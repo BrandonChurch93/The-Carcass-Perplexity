@@ -1,0 +1,17 @@
+START-19:14:39
+
+> the-carcass@0.1.0 gate
+> node tools/gate.mjs --phase 6 --only G1,G2,G6,G7,G8,G9,G11,G16
+
+G1 pass  npm run build exits clean with no type errors
+G2 pass  Unit tests pass
+G6 pass  The config passes startup validation and the judged list is in kit/PROGRESS.md
+G7 pass  The lengths of the film, of every place and of the loop, and the order of the places
+G8 pass  Third-party files, recipes and sound records are all written down
+G9 pass  File sizes, secrets, untracked folders, sound on a public repo and the approved hashes
+G11 pass  The cut follows the music
+G16 pass  The words of the narration in the cut list
+gate phase 6 (only G1, G2, G6, G7, G8, G9, G11, G16): pass. 8 of 8 passed, 0 failed, 0 not built.
+gate: out/work/gate/phase-6-only.json
+EXIT 0
+END-19:18:32
