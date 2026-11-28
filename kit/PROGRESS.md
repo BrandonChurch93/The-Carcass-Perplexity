@@ -24,26 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 240, 2026-11-28 19:02 UTC:
+Status 241, 2026-11-28 19:23 UTC:
 
-- `01-s240-ribs-0m29-4k-half.jpg`: The Ribs at 0:29 (frame 1759), the whole frame at half size, 1920x1080: drawn by the Ribs' measurer on the film's picture code as it is now, at the final tier in 3840x2160, and brought to half size by the Builder. Seen by the Builder in two halves at this size before sending: a wide tidal flat of wet sand and shallow water under a grey sky; three feeders on long thin legs, each with an orange-tan sail on its back and a fringe of long strands at its head, the nearest at the right with its head down in the water and its reflection in the shallows, one in the middle and a small one at the left; pale banded rock masses in haze behind them and a white line of surf at the horizon; boulders under brown weed, dark wet pebbles and soft sand in front. Faults that show at this size: the splashes at the heads are thin white straight scratch lines and not water, the weed on the front boulders reads as short fur combed one way, and the near feeder's neck is a smooth tube beside its wrinkled body. Not yet seen at full 4K size
-- `02-s240-ribs-0m40-4k-half.jpg`: The Ribs at 0:40 (frame 2401), the whole frame at half size, 1920x1080: drawn by the Ribs' measurer on the film's picture code as it is now, at the final tier in 3840x2160, and brought to half size by the Builder. Seen by the Builder in two halves at this size before sending: a wave breaking in white spray over dark green water between a dark wet rock at the left and a streaked rock mass at the right; great pale ribs rising from the surf like blades, a tall bright cloud and specks of flyers behind them; eight or so small winged animals at the water's edge, some with wings spread, on thin legs; boulders and wet sand in front, soft at the bottom. Faults that show at this size: the winged animals read flat and grey like paper shapes on stick legs, the streaks on both rock masses look smeared one way, the foam is busy and fine-grained, and nearly the lower half of the frame is an out-of-focus plain. Not yet seen at full 4K size
+- `01-s241-ribs-0m29-4k-full.jpg`: The Ribs at 0:29 (frame 1759), a part of the frame at full 4K size, 960x1080: the second quarter of the upper half, cut by the Builder without resizing from the frame the Ribs' measurer drew on the film's picture code as it is now, at the final tier in 3840x2160. Seen by the Builder whole at this size before sending: the middle feeder, a pale body with a fine wrinkled relief on two long thin legs with knobbed joints, an orange-tan sail with ribs reaching to the right edge, and a long neck ending in a fringe of long strands that hangs to the left; behind it a grey sky, a white bank of surf and cloud at the horizon and faint curved shapes in the haze; wet sand with flat dark stones under it. Faults that show at this size: the white strokes at the lower right, which are a splash, are straight hard-edged lines like bent wire and not water, and the body, the legs and the sail carry one and the same crumpled relief
+- `02-s241-ribs-0m29-4k-full-near.jpg`: The Ribs at 0:29 (frame 1759), a part of the frame at full 4K size, 960x1080: the right quarter of the upper half, cut by the Builder without resizing from the frame the Ribs' measurer drew on the film's picture code as it is now, at the final tier in 3840x2160. Seen by the Builder whole at this size before sending: the near feeder's sail in overlapping layers with orange edges and thin ribs, frayed at its tips, over its pale wrinkled body and the tops of its two legs with their knobbed joints; hazy pale rock masses behind at the left and the right, soft because the focus lies on the feeder; wet sand with dark flat stones below. This is the sharpest part of the frame and its fine detail holds at this size. Fault that shows: one crumpled relief lies on the sail, the body and the legs alike, so the legs read like wrapped paper
+- `03-s241-ribs-0m29-4k-full-near.jpg`: The Ribs at 0:29 (frame 1759), a part of the frame at full 4K size, 960x1080: the third quarter of the lower half, cut by the Builder without resizing from the frame the Ribs' measurer drew on the film's picture code as it is now, at the final tier in 3840x2160. Seen by the Builder whole at this size before sending: at the upper left the near feeder's fringe, a bundle of pale straight strands standing in shallow water with ring ripples round it; rippled water with a sheen; a field of dark and speckled pebbles in the middle, sharp; a broad soft darker band with straight edges running down to the lower right, which lies where the reflection of the feeder's neck falls; soft sand and a blurred stone at the bottom. Faults that show at this size: the splash round the fringe is drawn as long straight white strokes, some several hundred pixels long, like straws laid on the water and not like water; the ring ripples are thin drawn outlines; and the lower third is out of focus
 
+Status 240, 2026-11-28 19:02 UTC, showed: The Ribs at 0:29 (frame 1759), the whole frame at half size, 1920x1080: drawn by the Ribs' measurer on the film's picture code as it is...
 Status 239, 2026-11-28 18:46 UTC, showed: Sixteen frames across Preview 07 with its words on screen, one sheet, 2560x1616: each frame cut by the Builder from the file that is sent...
 Status 238, 2026-11-28 18:25 UTC, showed: The Ribs at 0:20 (frame 1241), the whole frame at half size, 1920x1080: drawn by the Ribs' measurer on the film's picture code as it is...
-Status 237, 2026-11-28 18:00 UTC, showed: The Ribs at 0:34 (frame 2081), the whole frame at half size, 1920x1080: drawn by the Ribs' measurer on the film's picture code as it is...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-28T19:02:21Z
-phase 6: 17.36 h used of 24.00 h
-build: 17.36 h used of 24.00 h
+2026-11-28T19:23:54Z
+phase 6: 17.72 h used of 24.00 h
+build: 17.72 h used of 24.00 h
 extra rounds: no
 half point: reached
-minutes since the last status: 16
+minutes since the last status: 22
 ```
 
 ## Phases
