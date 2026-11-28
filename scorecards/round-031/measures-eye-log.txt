@@ -1,0 +1,25 @@
+START-19:37:57
+
+> the-carcass@0.1.0 measure
+> node tools/measure.mjs --unit eye
+
+measure: eye, final tier in uhd
+measure: M1 pass  eye-0, frame 8412: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  eye-1, frame 9003: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  eye-2, frame 8600: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  eye-3, frame 8761: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  eye-4, frame 9221: 0 of 8294400 pixels hold an invalid value
+measure: M2 pass  eye-0, frame 8412: 11.23% of the picture moves, the floor is 3.00%
+measure: M2 pass  eye-1, frame 9003: 39.74% of the picture moves, the floor is 3.00%
+measure: M2 pass  eye-2, frame 8600: 55.92% of the picture moves, the floor is 3.00%
+measure: M2 pass  eye-3, frame 8761: 49.83% of the picture moves, the floor is 3.00%
+measure: M2 pass  eye-4, frame 9221: 48.06% of the picture moves, the floor is 3.00%
+measure: M3 pass  eye-0, frame 8412: fine detail is 1.5417 of the approved picture, the floor is 0.75
+measure: M3 pass  eye-1, frame 9003: fine detail is 1.9813 of the approved picture, the floor is 0.75
+measure: M3 pass  eye-2, frame 8600: fine detail is 2.1547 of the approved picture, the floor is 0.75
+measure: M3 pass  eye-3, frame 8761: fine detail is 2.3653 of the approved picture, the floor is 0.75
+measure: M3 pass  eye-4, frame 9221: fine detail is 4.0843 of the approved picture, the floor is 0.75
+measure: M1 green, M2 green, M3 green
+measure: out/work/measure/eye.json
+ENDED-eye 0
+END-19:58:00
