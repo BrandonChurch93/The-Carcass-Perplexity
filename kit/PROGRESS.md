@@ -24,26 +24,26 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 242, 2026-11-28 19:40 UTC:
+Status 243, 2026-11-28 20:05 UTC:
 
-- `01-s242-ribs-0m29-4k-full-far.jpg`: The Ribs at 0:29 (frame 1759), a part of the frame at full 4K size, 960x1080: the left quarter of the upper half, cut by the Builder without resizing from the frame the Ribs' measurer drew on the film's picture code as it is now, at the final tier in 3840x2160. Seen by the Builder whole at this size before sending: the far feeder, small and a little soft because it stands behind the focus, with a pale body, an orange-tan sail raised like a fan with ribs, a fringe of long strands hanging from its head to the ground at the left, thin legs with knobbed joints, a small pale fan of strands between its legs and a second small orange shape behind it; behind it two tall pale banded rock pillars in haze, a grey sky, a white bank of cloud at the horizon and a low dark headland at the right; wet sand with dark flecks below. Faults that show at this size: a few thin straight white strokes at its feet, which are its splash and read as scratches and not as water, and a thin dark ring standing nearly upright over the flat at the right
-- `02-s242-ribs-0m29-4k-full-near.jpg`: The Ribs at 0:29 (frame 1759), a part of the frame at full 4K size, 960x1080: the third quarter of the upper half, cut by the Builder without resizing from the frame the Ribs' measurer drew on the film's picture code as it is now, at the final tier in 3840x2160. Seen by the Builder whole at this size before sending: the near feeder's neck, a long tapering cone that runs from the body at the upper right down to the lower left, with the lower edge of its layered sail above it; behind it a large dark rock mass with fine slanting streaks, soft; the orange tip of the middle feeder's sail at the left edge; a wet flat with stones; white streaks and soft white blobs of splash along the bottom. At this size the neck is not a smooth tube: it carries the same wrinkled relief as the body. Faults that show: that one crumpled relief lies on neck and body alike, a thin pale line runs along the neck's upper edge, and the splash at the bottom is drawn as straight white strokes
+- `01-s243-reveal-2m40-4k-half.jpg`: The Reveal at 2:40 (frame 9621), the whole frame at half size, 1920x1080: drawn by the Reveal's measurer of round 31 on the commit the round judges, at the final tier in 3840x2160, and halved by the Builder. Seen by the Builder whole at this size before sending: the land seen straight down from high above; in the middle the round dark blue lake with an orange-brown band along much of its shore and a hook of the same orange curling into the water at the left; a thin dark river running in from the top with a small pale branching shape where it meets the lake; a few small grey-white cloud puffs over the water; folded mountain country in grey-blue and tan with fine branching gullies on both sides; a second lake with an orange rim at the top, a small lake of two lobes right of the middle and a teal lake at the lower right corner. Faults the Builder sees: a pale smear outside the orange band at the lake's lower left shore. Half the delivery size, so fine detail at 4K is not shown. No critic has judged this frame yet.
+- `02-s243-reveal-2m41-4k-half.jpg`: The Reveal at 2:41 (frame 9675), the whole frame at half size, 1920x1080: drawn by the Reveal's measurer of round 31 on the commit the round judges, at the final tier in 3840x2160, and halved by the Builder. Seen by the Builder whole at this size before sending: higher above the land; at the left dark blue sea under very many small white cloud puffs, with flat brown shoals between them and teal shallows with pale curling lines along the coast; from the middle to the right long curved ridges in tan with grey-blue and red-brown flanks and fine branching relief; many dark lakes among them, some with orange rims, the round lake of 2:40 small now in the middle of the frame, and a large dark teal lake with a toothed shore under white broken cloud right of the middle; soft grey cloud at the top. Faults the Builder sees: the small cloud puffs are of one size and hard edged and read as flakes laid on the picture, and the brown shoals are flat patches. Half the delivery size, so fine detail at 4K is not shown. No critic has judged this frame yet.
 
+Status 242, 2026-11-28 19:40 UTC, showed: The Ribs at 0:29 (frame 1759), a part of the frame at full 4K size, 960x1080: the left quarter of the upper half, cut by the Builder...
 Status 241, 2026-11-28 19:23 UTC, showed: The Ribs at 0:29 (frame 1759), a part of the frame at full 4K size, 960x1080: the second quarter of the upper half, cut by the Builder...
 Status 240, 2026-11-28 19:02 UTC, showed: The Ribs at 0:29 (frame 1759), the whole frame at half size, 1920x1080: drawn by the Ribs' measurer on the film's picture code as it is...
-Status 239, 2026-11-28 18:46 UTC, showed: Sixteen frames across Preview 07 with its words on screen, one sheet, 2560x1616: each frame cut by the Builder from the file that is sent...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-28T19:40:54Z
-phase 6: 18.00 h used of 24.00 h
-build: 18.00 h used of 24.00 h
+2026-11-28T20:05:37Z
+phase 6: 18.42 h used of 24.00 h
+build: 18.42 h used of 24.00 h
 extra rounds: no
 half point: reached
-minutes since the last status: 17
+minutes since the last status: 25
 ```
 
 ## Phases
