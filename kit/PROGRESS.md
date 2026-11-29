@@ -24,27 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 273, 2026-11-29 17:36 UTC:
+Status 274, 2026-11-29 17:42 UTC:
 
-- `01-the-carcass-still-448.jpg`: Opening, first half-second: accepted silhouette at left, brighter wing trial at right, held because it softens the outline
-- `02-the-carcass-still-449-snow.jpg`: Snow cave at 2:15: native 4K crops from the working picture, including remaining directional texture near the mouth
-- `03-the-carcass-still-446-marsh.jpg`: Delivered Preview 08 around 1:46: the young wallower lifts its muzzle before the adult shifts its weight
-- `04-the-carcass-still-445.jpg`: Orbit at 2:47, enlarged detail: the trial brightens the dark basin but makes the round rim easier to spot, so it is not kept
+- `01-the-carcass-still-452.jpg`: Opening: the two main flyers cross the pale ribs at different wing phases, sampled directly from Preview 08
+- `02-the-carcass-still-450-cave.jpg`: Snow cave: the paw-reflection trial did not clarify contact; the remaining straight dark lip is on the ice in both versions
+- `03-the-carcass-still-451-ribs.jpg`: Ribs: the spray trial reveals the crest earlier, then returns to the same late impact; final-tier key check pending
+- `04-the-carcass-still-453-heart.jpg`: Heart: the foreground stalker straightens progressively without a visible snap in this sampled window
 
+Status 273, 2026-11-29 17:36 UTC, showed: Opening, first half-second: accepted silhouette at left, brighter wing trial at right, held because it softens the outline; Snow cave at...
 Status 272, 2026-11-29 17:26 UTC, showed: Snow cave around 2:15: matched native renders with the rock update, now in the working picture; Lone drinker at 2:24: true 4K crop, before...
 Status 271, 2026-11-29 17:04 UTC, showed: Snow cave at 2:14.833: approved reference, Preview 08 and an unmerged wall trial; Snow cave wall at native 4K: the current material on the...
-Status 270, 2026-11-29 16:52 UTC, showed: All seven places and the last wide view, from the attached Preview 08; Opening birds from the full cut, sampled every 0.10 seconds; Eight...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T17:36:23Z
-phase 6: 3.35 h used of 24.00 h
-build: 3.35 h used of 24.00 h
+2026-11-29T17:42:42Z
+phase 6: 3.46 h used of 24.00 h
+build: 3.46 h used of 24.00 h
 extra rounds: yes
-minutes since the last status: 10
+minutes since the last status: 6
 ```
 
 ## Phases
@@ -2122,6 +2122,7 @@ Decided, note 25 (words on screen): the caption layer is a pass laid over finish
 - 2026-11-29. Reread 223 after the Status 272 handoff: progress slices, addendum 001, quality bar and build order. All 52 approved hashes pass. Read remote PUBLIC and retain visibility per note 29. Exact combined build and unchanged G9 control logged in scorecards/round-032/INTAKE.md. Give separate blind readers the unchanged Ribs R4 split, and try a distinct isolated orbital weather feature rather than a third terrain contrast pass.
 - 2026-11-29. Round 32 targeted intake: Ribs and Marsh limited R4 split both 6/10, below bar, not record scores. Protect current opening after brighter wings reduced silhouette clarity. Ribs bore lip only positive still scout; await actual cadence. Hold the Heart pad/fall trials and the Reveal basin filament; test one distinct upper-rib penumbra, and verify one cave paw-only reflection attenuation on isolated host. Round 31 regenerable packs moved to tmpfs; no source or deliverables removed.
 - 2026-11-29. Reread 224 after compaction: six standing slices and approval register. Held draft cave paw reflection and reveal penumbra; recorded Spine R3 split 3/5 as a fail. Preserve accepted cave wall, gait and purposeful tether-kites. Investigate actual hard-edge ownership; no more floor-tail or orbital grade retries without a different cause.
+- 2026-11-29. Completed a second chronological 395-frame scan of delivered Preview 08 (all seven units), plus four independent exact 30 fps window audits. No new proven hard pose discontinuity. Held colony preen and late Marsh albedo; Ribs bore scout goes to native scoped QA. Registered cave lip to a folded ice strip, not the gait; started isolated raster order diagnostic, not a permanent floor or camera change. Running Eye R4 blind critics, Spine kite optical scout and read-only Heart weight check. Status 274 covers the completed motion review, not picture signoff.
 
 ## Notes from Brandon
 
