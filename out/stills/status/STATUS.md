@@ -1,7 +1,8 @@
-# Status 284
+# Status 285
 
-2026-11-29 19:36 UTC. Phase 6, polish and deliver.
+2026-11-29 19:45 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-491.jpg`: The Eye at 2:26. The approved distance haze on the left; the harder reflection edge in Preview 10 on the right.
-- `02-the-carcass-still-492.jpg`: The lake climb in Preview 10. The largest brightness change is near 2:38.4, before the handoff to the Reveal.
-- `03-the-carcass-still-493-spine.jpg`: The Spine. The current material on the left and the trial on the right; the sails still read flat and the cave control is unchanged.
+- `01-the-carcass-still-494.jpg`: Approved Eye beside the exact Preview 10 shot at 2:26, with waterline detail.
+- `02-the-carcass-still-495-which.jpg`: Eye-03 layer controls: existing reflected mist already helps; removing direct mist makes the shot too dark.
+- `03-the-carcass-still-497.jpg`: One reflected-bank trial at three times. It moved the measured edge but did not clear blind visual review.
+- `04-the-carcass-still-496-what.jpg`: Eye climb before the Reveal: removing just the low veil removes the bright rush; this is a diagnostic, not a proposed edit.
