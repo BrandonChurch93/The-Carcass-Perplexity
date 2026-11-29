@@ -24,26 +24,26 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 255, 2026-11-29 06:54 UTC:
+Status 256, 2026-11-29 07:11 UTC:
 
-- `01-s255-ribs-0m25-uhd-half.jpg`: The Ribs at 0:25 (frame 1546), the whole frame at half size, 1920x1080: drawn by the Ribs' measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: the roost fills the right two thirds, a stepped cliff of dark grey strata with orange lichen and white drips hanging under every ledge, with dozens of pale winged animals perched on it, wings folded or half open, feathery tufts on their heads; at the left a huge pale slab of rock leans across the sky, covered in fine even scratch lines, with two flat blue shapes with hard edges behind it and small flyers around it; a band of dark brown weed hangs over the lowest ledges, crossed by thin dark blue upright lines; the sky is grey cloud, darkest above the roost. The size of the colony and the lichen on the grey rock hold up; the drips are one comb pattern on every ledge, the animals are copies of one kind in like poses, the slab and the blue shapes read as flat cut-outs and the weed band is smeared.
-- `02-s255-heart-1m01-uhd-half.jpg`: The Heart at 1:01 (frame 3685), the whole frame at half size, 1920x1080: drawn by the Heart's measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: at the right of the middle the buried carcass, a thick rounded arch with a rough bark-like skin and a thinner arch behind it, rising from a crumpled dark mound, with fine dark threads hanging under it; at the left a tall stilt-legged animal bends its long neck to the crust, a bundle of root-like tendrils at a glowing crack and a puff of dust at its feet; behind it the caldera wall with the cave, a dark arch with a thin red-orange line along its upper edge, and the lava fall as a bright zigzag stream; more stilt-legged animals stand in warm haze on the lava field at the right, before hazy cliffs; grey crust in front, with combed whorls on the slabs at the left and ropy folds at the right, and a dark blurred mass in the lower left corner. The warm haze, the animals in it and the ropy folds hold up; the arch reads as bark and not as bone under flaking skin, the whorls repeat like a stamp and the thin line round the cave is a fault.
+- `01-s256-ribs-0m34-uhd-half.jpg`: The Ribs at 0:34 (frame 2081), the whole frame at half size, 1920x1080: drawn by the Ribs' measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: at the left the hung body, a pale dried carcass of a four-legged animal hanging on the rock face, its skin shrunk over a row of ribs, its long neck stretched to the left and its thin legs hanging down, with small white animals on it and long strands of dark brown weed combed down the rock around it; the left third of the frame is weed and dark rock close to the camera and out of focus; at the right a wide grey tidal flat with a wet sheen, dark stones, two rounded boulders in front and small pale stilt-legged feeders in the shallows with their reflections; behind, huge pale ribs curve up out of the haze at the left and a pale wall with level lines and orange-pink blotches stands at the right under grey storm cloud. The dried carcass, the hanging weed and the wet flat with the feeders hold up; the left third is a blur with little to read, pale mesh-like patches show between the hung body's legs, the boulders have a hard pale rim, the far wall has even scratch lines and a hard outline, and the light is flat grey.
+- `02-s256-heart-0m52-uhd-half.jpg`: The Heart at 0:52 (frame 3156), the whole frame at half size, 1920x1080: drawn by the Heart's measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: three crust-walkers on the dark crust among thin glowing cracks: a near one left of the middle, a dark lumpy body carried high on four thin jointed legs, its pale ribbed neck coming down in the middle of the frame to a glowing crack and ending in a bundle of tendrils; a far one right of the middle in front of a dark flat-topped crag, in orange-pink haze, its long neck arched over and ending in a hanging bundle of tendrils; and a small one at the left in front of the lava fall, which is bright orange and yellow under the cave's dark red arch; a large dark blurred mass with orange blobs covers the lower left corner. The walkers' build, the haze round the far one and the glow of the cracks on legs and tendrils hold up; the lava fall is a flat blotchy bright patch with a dark hole in it, the near walker's body reads as a lump of burnt wood, the cracks are thin even zigzag lines of one width and the crag's pale flecks are an even speckle.
 
+Status 255, 2026-11-29 06:54 UTC, showed: The Ribs at 0:25 (frame 1546), the whole frame at half size, 1920x1080: drawn by the Ribs' measurer of round 31 on the commit the round...
 Status 254, 2026-11-29 06:39 UTC, showed: The Ribs at 0:29 (frame 1759), the whole frame at half size, 1920x1080: drawn by the Ribs' measurer of round 31 on the commit the round...
 Status 253, 2026-11-29 06:22 UTC, showed: The Blood Marsh at 1:41 (frame 6102), the whole frame at half size, 1920x1080: drawn by the Blood Marsh's measurer of round 31 on the...
-Status 252, 2026-11-29 06:11 UTC, showed: The Spine at 2:04 (frame 7418), the whole frame at half size, 1920x1080: drawn by the Spine's measurer of round 31 on the commit the round...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T06:54:17Z
-phase 6: 22.52 h used of 24.00 h
-build: 22.52 h used of 24.00 h
+2026-11-29T07:11:11Z
+phase 6: 22.80 h used of 24.00 h
+build: 22.80 h used of 24.00 h
 extra rounds: no
 half point: reached
-minutes since the last status: 15
+minutes since the last status: 17
 ```
 
 ## Phases
