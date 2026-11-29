@@ -6,6 +6,7 @@ import { ROOT, rel, readJson, writeJson, config } from './paths.mjs';
 import { state } from './hash.mjs';
 import { renderRaw, holdRenderer, releaseRenderer, filmInfo, rendererState, ensureDisk, closeRenderer } from './render.mjs';
 import * as core from './film-core.mjs';
+import { CARD_WEB_RECEIPT, cardMediaSha256, cardPaths, sameCardPaths } from './card-web-receipt.mjs';
 
 export const FILM_DIR = rel('out', 'work', 'film');
 export const LOOP_DIR = rel('out', 'work', 'loop');
@@ -261,11 +262,32 @@ export function copyFilm({ cfg = config(), src, format, fps = null, dir = FILM_D
   return { file: out, record, probe: read, frames };
 }
 
-export async function makeStill({ cfg = config(), format, tier, dir = LOOP_DIR, render = true, say = () => {} }) {
+export function cardLoopPathRoles({ master, web = null, still = null, chunks = null }) {
+  return {
+    master: [master, false], masterRecord: [`${master}.json`, false],
+    ...(web ? { web: [web, false], receipt: [`${web}.json`, false] } : {}),
+    ...(still ? { still: [still, false], stillRecord: [`${still}.json`, false] } : {}),
+    ...(chunks ? {
+      joinList: [path.join(chunks, `${path.basename(master)}.txt`), false],
+      joinTemp: [path.join(path.dirname(master), `.${path.basename(master)}.part`), false]
+    } : {}),
+  };
+}
+
+export async function makeStill({ cfg = config(), format, tier, dir = LOOP_DIR, render = true, say = () => {}, cardRoles = null }) {
   const f = core.formatOf(cfg, format);
   const film = await filmInfo();
   const renderer = await rendererState();
   const file = path.join(dir, cfg.export.files.cardStill);
+  if (render) fs.mkdirSync(path.dirname(file), { recursive: true });
+  if (!fs.existsSync(path.dirname(file))) {
+    say(`${shown(file)} is missing or is from another build, and --join renders nothing`);
+    return { file: null, record: null, reused: false };
+  }
+  const roles = cardRoles ?? cardLoopPathRoles({
+    master: path.join(dir, cfg.export.files.cardLoop), web: path.join(dir, cfg.export.files.cardLoopWeb), still: file
+  });
+  const paths = cardPaths(roles);
   const want = core.stillRecord({ renderer, format: f.id, tier, unit: film.loop.unit, also: [core.filmUnit(cfg)] });
   if (fs.existsSync(file) && fs.existsSync(`${file}.json`)) {
     const have = readJson(`${file}.json`);
@@ -279,11 +301,55 @@ export async function makeStill({ cfg = config(), format, tier, dir = LOOP_DIR, 
     return { file: null, record: null, reused: false };
   }
   const r = await renderRaw({ loop: 0, tier, format: f.id });
-  fs.mkdirSync(dir, { recursive: true });
-  await sharp(r.data, { raw: { width: r.width, height: r.height, channels: 4 } }).flip().removeAlpha().jpeg(JPEG).toFile(file);
-  writeJson(`${file}.json`, want);
+  const tmp = fs.mkdtempSync(path.join(path.dirname(paths.still.file), '.card-still-'));
+  try {
+    const output = path.join(tmp, 'still.jpg');
+    const record = path.join(tmp, 'still.json');
+    await sharp(r.data, { raw: { width: r.width, height: r.height, channels: 4 } }).flip().removeAlpha().jpeg(JPEG).toFile(output);
+    fs.writeFileSync(record, JSON.stringify(want, null, 2) + '\n', { flag: 'wx' });
+    sameCardPaths(paths);
+    fs.renameSync(output, paths.still.file);
+    fs.renameSync(record, paths.stillRecord.file);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
   say(`wrote ${shown(file)}, loop frame 0, ${r.width} x ${r.height}, ${tier} tier, in ${r.seconds.toFixed(1)} s`);
   return { file, record: want, reused: false };
+}
+
+export function makeCardWeb({ cfg, src, file, format, rate, frames, record, cardRoles = {} }) {
+  const size = core.webSize(cfg, format);
+  if (path.basename(src) === path.basename(file)) throw new Error('The card master and web derivative require distinct filenames.');
+  const paths = cardPaths({ ...cardRoles, master: [src], web: [file, false], receipt: [`${file}.json`, false] });
+  const tmp = fs.mkdtempSync(path.join(path.dirname(paths.web.file), '.card-web-'));
+  try {
+    // FFmpeg reads the same private bytes we hash, rather than opening a replaceable work path.
+    const input = path.join(tmp, `source-${path.basename(src)}`);
+    const output = path.join(tmp, `derived-${path.basename(file)}`);
+    const receipt = path.join(tmp, 'receipt.json');
+    fs.copyFileSync(paths.master.file, input, fs.constants.COPYFILE_EXCL);
+    const inputSha = cardMediaSha256(input);
+    ffmpeg(core.webArgs({ cfg, src: input, rate, out: output }));
+    const webRead = checked(output, { ...size, fps: rate, frames, sound: false });
+    const outputSha = cardMediaSha256(output);
+    if (cardMediaSha256(paths.master.file) !== inputSha) throw new Error('The card master changed during web derivative creation.');
+    const webRecord = {
+      ...record, name: path.basename(file), from: path.basename(src), ...size,
+      derivation: {
+        kind: CARD_WEB_RECEIPT,
+        master: { file: path.basename(src), sha256: inputSha },
+        web: { file: path.basename(file), sha256: outputSha }
+      }
+    };
+    fs.writeFileSync(receipt, JSON.stringify(webRecord, null, 2) + '\n', { flag: 'wx' });
+    sameCardPaths(paths);
+    // These are separate atomic renames, not a transaction. The receipt is the last commit marker.
+    fs.renameSync(output, paths.web.file);
+    fs.renameSync(receipt, paths.receipt.file);
+    return { file, probe: webRead };
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 export async function makeLoop({ cfg = config(), format, tier, first = null, last = null, joinOnly = false, dir = LOOP_DIR, name = null, web = true, still = true, say = () => {} }) {
@@ -300,10 +366,17 @@ export async function makeLoop({ cfg = config(), format, tier, first = null, las
   const common = { what: 'loop', format: f.id, tier, rate, cfg };
   const all = chunkStates({ plan, dir: chunks, renderer, ...common });
   say(`loop frames ${span.first} to ${span.last}, ${frames} frames at ${rate} a second, ${f.width} x ${f.height}, ${tier} tier, ${plan.length} ${plan.length === 1 ? 'chunk' : 'chunks'}`);
-  let run = { rendered: 0, seconds: 0 };
-  if (!joinOnly) run = await renderChunks({ todo: all, step, dir: chunks, say, ...common });
   const names = core.loopNames({ cfg, format: f.id, tier, span });
   const out = path.join(dir, name ?? names.loop);
+  const webFile = path.join(dir, names.web);
+  const stillFile = path.join(dir, names.still);
+  const roles = cardLoopPathRoles({ master: out, web: web ? webFile : null, still: still ? stillFile : null, chunks });
+  if (web && path.basename(out) === path.basename(webFile)) throw new Error('The card master and web derivative require distinct filenames.');
+  for (const [file] of Object.values(roles)) fs.mkdirSync(path.dirname(file), { recursive: true });
+  cardPaths(roles);
+  let run = { rendered: 0, seconds: 0 };
+  if (!joinOnly) run = await renderChunks({ todo: all, step, dir: chunks, say, ...common });
+  cardPaths(roles);
   joinFiles({ cfg, states: all, dir: chunks, out, sound: null });
   const read = checked(out, { width: f.width, height: f.height, fps: rate, frames, sound: false });
   const record = core.joinRecord({ renderer, what: 'loop', name: path.basename(out), format: f.id, tier, rate, first: span.first, last: span.last, whole: span.whole, frames, chunks: plan });
@@ -311,22 +384,11 @@ export async function makeLoop({ cfg = config(), format, tier, first = null, las
   say(`wrote ${shown(out)}, ${frames} frames, ${(fs.statSync(out).size / 1e6).toFixed(1)} MB, checked with ffprobe: ${read.width} x ${read.height}, ${rate} frames a second, no sound stream`);
   const made = { file: out, record, probe: read, plan, frames, rendered: run.rendered, seconds: run.seconds, span, rate, format: f, tier, web: null, still: null };
   if (web) {
-    const size = core.webSize(cfg, f.id);
-    const file = path.join(dir, names.web);
-    const tmp = path.join(dir, `.${names.web}.part`);
-    try {
-      ffmpeg(core.webArgs({ cfg, src: out, rate, out: tmp }));
-    } catch (e) {
-      fs.rmSync(tmp, { force: true });
-      throw e;
-    }
-    finish(tmp, file);
-    const webRead = checked(file, { width: size.width, height: size.height, fps: rate, frames, sound: false });
-    writeJson(`${file}.json`, { ...record, name: names.web, from: path.basename(out), width: size.width, height: size.height });
-    say(`wrote ${shown(file)}, ${size.width} x ${size.height}, ${(fs.statSync(file).size / 1e6).toFixed(1)} MB`);
-    made.web = { file, probe: webRead };
+    const file = webFile;
+    made.web = makeCardWeb({ cfg, src: out, file, format: f.id, rate, frames, record, cardRoles: roles });
+    say(`wrote ${shown(file)}, ${made.web.probe.width} x ${made.web.probe.height}, ${(fs.statSync(file).size / 1e6).toFixed(1)} MB`);
   }
-  if (still) made.still = await makeStill({ cfg, format: f.id, tier, dir, render: !joinOnly, say });
+  if (still) made.still = await makeStill({ cfg, format: f.id, tier, dir, render: !joinOnly, say, cardRoles: roles });
   return made;
 }
 

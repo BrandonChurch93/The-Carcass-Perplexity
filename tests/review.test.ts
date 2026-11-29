@@ -480,19 +480,20 @@ describe('keep', () => {
     expect(fs.readdirSync(path.join(r, 'out', 'stills', 'phase-4')).sort()).toEqual(['still-c.jpg', 'still-c.jpg.json']);
   });
 
-  it('refuses a file over the limit in a tracked folder and allows it in an ignored one', async () => {
+  it('refuses an oversized tracked still and does not keep an incomplete card tuple', async () => {
     const tiny = { ...cfg, repo: { ...cfg.repo, maxFileMb: 0.0001 } };
     const f = tiny.export.files;
     put(path.join(r, 'out', 'work', 'loop', f.cardLoop), Buffer.alloc(5000));
     put(path.join(r, 'out', 'work', 'loop', f.cardStill), Buffer.alloc(5000));
     const out = await keeper.keep({ root: r, cfg: tiny, deliver: true });
-    expect(out.kept.map((k: any) => k.file)).toEqual([`deliver/film/${f.cardLoop}`]);
+    expect(out.kept).toEqual([]);
     expect(out.refused.map((k: any) => k.file)).toEqual([`deliver/${f.cardStill}`]);
     expect(out.missing).toEqual([`out/work/loop/${f.cardLoopWeb}`]);
+    expect(fs.existsSync(path.join(r, 'deliver', 'film', f.cardLoop))).toBe(false);
     expect(fs.existsSync(path.join(r, 'deliver', f.cardStill))).toBe(false);
     const lines = keeper.report(out);
     expect(lines.some((l: string) => l.startsWith('refused '))).toBe(true);
-    expect(lines.at(-1)).toBe('kept 1, refused 1');
+    expect(lines.at(-1)).toBe('kept 0, refused 1');
   });
 
   it('knows which folders git tracks', () => {
