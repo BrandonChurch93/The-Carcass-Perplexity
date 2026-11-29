@@ -1,8 +1,8 @@
-# Status 274
+# Status 275
 
-2026-11-29 17:42 UTC. Phase 6, polish and deliver.
+2026-11-29 17:52 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-452.jpg`: Opening: the two main flyers cross the pale ribs at different wing phases, sampled directly from Preview 08
-- `02-the-carcass-still-450-cave.jpg`: Snow cave: the paw-reflection trial did not clarify contact; the remaining straight dark lip is on the ice in both versions
-- `03-the-carcass-still-451-ribs.jpg`: Ribs: the spray trial reveals the crest earlier, then returns to the same late impact; final-tier key check pending
-- `04-the-carcass-still-453-heart.jpg`: Heart: the foreground stalker straightens progressively without a visible snap in this sampled window
+- `01-the-carcass-still-454-ice.jpg`: Cave: the flat-chord proof removes the straight ice edge by darkening beside it; it does not clarify paw contact
+- `02-the-carcass-still-456.jpg`: Eye at 2:34: both near animals leave through the picture edges in consecutive Preview 08 samples
+- `03-the-carcass-still-455-lake.jpg`: Rise at 2:38: the camera keeps climbing, but the lake reads as a dark opening as cloud fills the frame
+- `04-the-carcass-still-458-wave.jpg`: Ribs: matched native 4K crop shows the crest with less detached spray; the key passes, late guard pending
