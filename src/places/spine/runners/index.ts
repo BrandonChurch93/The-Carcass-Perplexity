@@ -396,6 +396,29 @@ export function create(ctx: Context): Piece {
   const walked = (u: number): number => (u < -0.8 ? 0 : u < EASE ? 0.79 * (u + 0.8) ** 2 : EASED + PACE * (u - EASE));
   const whenGone = (g: number): number => (g <= 0 ? -0.8 : g < EASED ? Math.sqrt(g / 0.79) - 0.8 : EASE + (g - EASED) / PACE);
   const yawOf = (u: number): number => walker.yaw + (along - walker.yaw) * smooth(-0.8, 1.4, u);
+  const canalTrack = (g: number): Vec3 => tube(walker.d + g, walker.l, 0);
+  // The sampled ridge normal jumps here; fit a short world-space bridge with the same tangents at both ends.
+  const FIT_FROM = 1.65;
+  const FIT_TO = 3.95;
+  const FIT_SPAN = FIT_TO - FIT_FROM;
+  const fitA = canalTrack(FIT_FROM);
+  const fitB = canalTrack(FIT_TO);
+  const tangentAt = (g: number): Vec3 => {
+    const a = canalTrack(g - 0.025);
+    const b = canalTrack(g + 0.025);
+    return [(b[0] - a[0]) / 0.05, 0, (b[2] - a[2]) / 0.05];
+  };
+  const fitIn = tangentAt(FIT_FROM);
+  const fitOut = tangentAt(FIT_TO);
+  const walkAt = (g: number): Vec3 => {
+    if (g <= FIT_FROM || g >= FIT_TO) return canalTrack(g);
+    const t = (g - FIT_FROM) / FIT_SPAN;
+    const ease = t * t * (3 - 2 * t);
+    const entry = FIT_SPAN * t * (1 - t) ** 2;
+    const exit = FIT_SPAN * t * t * (t - 1);
+    const axis = (i: 0 | 2): number => fitA[i] + (fitB[i] - fitA[i]) * ease + fitIn[i] * entry + fitOut[i] * exit;
+    return [axis(0), FLOOR, axis(2)];
+  };
   /** The floor of the canal as the land folder builds it (the rig's land is the ridge over the canal, not its floor). */
   const floorAt = (x: number, z: number): number => {
     const at = locate(x, z);
@@ -439,7 +462,7 @@ export function create(ctx: Context): Piece {
     const landed = n - (PHASE[i] as number);
     const g = 0.5 * (metres(landed) + metres(landed + dutyOf(landed)));
     const yaw = yawOf(whenGone(g));
-    const at = tube(walker.d + g, walker.l, 0);
+    const at = walkAt(g);
     const rest = under[i] as [number, number];
     // Under way no two steps are one length or quite in line.
     const loose = landed > 0 ? 1 : 0;
@@ -591,7 +614,7 @@ export function create(ctx: Context): Piece {
         // The one at the mouth walks on after the key: its feet keep their places as it goes.
         const u = seconds - CANAL_KEY_AT;
         const gone = i === 0 ? walked(u) : 0;
-        const at = tube(h.d + gone, h.l, 0);
+        const at = i === 0 ? walkAt(gone) : tube(h.d, h.l, 0);
         const floor = i === 0 ? floorAt(at[0], at[2]) : FLOOR;
         const yaw = i === 0 ? yawOf(u) : h.yaw;
         a.ground.x = floor;
