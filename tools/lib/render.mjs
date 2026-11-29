@@ -9,6 +9,7 @@ import { chromium } from 'playwright-core';
 import { ROOT, rel, readJson, writeJson, config, utc } from './paths.mjs';
 import { state, filesHash } from './hash.mjs';
 import { assertRawFrame } from './raw-frame.mjs';
+import { WEB_MIX } from './webmix.mjs';
 import { addLook } from '../look.mjs';
 
 export const SITE = rel('out', 'work', 'site');
@@ -67,18 +68,27 @@ export function ensureDisk(cfg = config(), { noPrune = false } = {}) {
 
 // The page carries parts/PARTS.json for info().standIns, and no hash of the engine or of a unit
 // covers it, so the site is also built again when the register has changed.
-export function ensureSite(site = SITE) {
+export function ensureSite(site = SITE, { pictureOnly = false, reusePinnedSiteOnly = false } = {}) {
+  if (reusePinnedSiteOnly && (pictureOnly || site === SITE || !fs.existsSync(site) || fs.existsSync(path.join(site, WEB_MIX)))) {
+    throw new Error('Pinned site reuse requires an existing, isolated, silent site.');
+  }
+  if (pictureOnly && (site === SITE || fs.existsSync(site))) throw new Error('Picture-only preflight requires a fresh dedicated site.');
   const now = state();
   const file = path.join(site, 'build.json');
   const mark = path.join(site, 'register.json');
   const register = filesHash(['parts/PARTS.json']);
   const same = (f, v) => fs.existsSync(f) && JSON.stringify(readJson(f)) === JSON.stringify(v);
   if (same(file, now) && same(mark, { register })) return now;
+  if (reusePinnedSiteOnly) throw new Error('The existing pinned site does not match the current build/register. It was not rebuilt.');
   const viteCli = path.join(path.dirname(require.resolve('vite/package.json')), 'bin', 'vite.js');
-  const r = spawnSync(process.execPath, [viteCli, 'build', '--logLevel', 'error'], { cwd: ROOT, env: { ...process.env, CARCASS_OUT_DIR: site }, encoding: 'utf8',
+  const env = { ...process.env, CARCASS_OUT_DIR: site };
+  if (pictureOnly) env.CARCASS_CAPTURE_NO_WEB_MIX = '1';
+  else delete env.CARCASS_CAPTURE_NO_WEB_MIX;
+  const r = spawnSync(process.execPath, [viteCli, 'build', '--logLevel', 'error'], { cwd: ROOT, env, encoding: 'utf8',
     ...(site === SITE ? {} : { timeout: 180000 }) });
   if (r.error) throw new Error(`The site builder could not start: ${r.error.message}`);
   if (r.status !== 0) throw new Error(`The site did not build:\n${(r.stdout + r.stderr).trim().split('\n').slice(-20).join('\n')}`);
+  if (pictureOnly && fs.existsSync(path.join(site, WEB_MIX))) throw new Error('A picture-only build unexpectedly contains a web mix.');
   writeJson(mark, { register });
   return now;
 }
@@ -111,19 +121,27 @@ function dropLock() {
 
 let shared = null;
 let launch = null;
+let opening = null;
 
 export function configureRenderer(options = null) {
-  if (shared) throw new Error('configureRenderer has to be called before the first frame is asked for.');
+  if (shared || opening) throw new Error('configureRenderer has to be called before the first frame is asked for.');
   launch = options;
 }
 
-async function startServer(site = SITE) {
+export function startServer(site = SITE) {
   const waiting = new Map();
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
     if (req.method === 'POST' && url.pathname.startsWith('/frame/')) {
       const token = url.pathname.slice(7);
       const parts = [];
+      const fail = () => {
+        const done = waiting.get(token);
+        waiting.delete(token);
+        if (done) done(null);
+      };
+      req.once('aborted', fail);
+      req.once('error', fail);
       req.on('data', (d) => parts.push(d));
       req.on('end', () => {
         const done = waiting.get(token);
@@ -146,8 +164,30 @@ async function startServer(site = SITE) {
     res.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' });
     fs.createReadStream(file).pipe(res);
   });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  return { server, waiting, origin: `http://127.0.0.1:${server.address().port}` };
+  let cancelBound;
+  const bound = new Promise((resolve, reject) => {
+    cancelBound = () => reject(new Error('Renderer HTTP startup was cancelled.'));
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      server.removeListener('error', reject);
+      const address = server.address();
+      if (address) resolve(`http://127.0.0.1:${address.port}`);
+      else cancelBound();
+    });
+  });
+  return { server, waiting, bound, cancelBound };
+}
+
+export function closeServer(s) {
+  if (s.serverClosed) return s.serverClosed;
+  s.cancelBound();
+  for (const finish of s.waiting.values()) finish(null);
+  s.waiting.clear();
+  s.serverClosed = new Promise((resolve, reject) => {
+    s.server.close((error) => error && error.code !== 'ERR_SERVER_NOT_RUNNING' ? reject(error) : resolve());
+    s.server.closeAllConnections();
+  });
+  return s.serverClosed;
 }
 
 async function openPage(s, { portableOnly = false } = {}) {
@@ -187,34 +227,64 @@ async function openPage(s, { portableOnly = false } = {}) {
 
 async function open() {
   if (shared) return shared;
-  ensureDisk(config(), { noPrune: launch?.noPrune === true });
-  const site = launch?.siteDir ?? SITE;
-  const built = ensureSite(site);
-  const s = await startServer(site);
+  if (opening) return opening.ready;
+  const options = launch;
+  ensureDisk(config(), { noPrune: options?.noPrune === true });
+  const site = options?.siteDir ?? SITE;
+  const built = ensureSite(site, { pictureOnly: options?.pictureOnly === true, reusePinnedSiteOnly: options?.reusePinnedSiteOnly === true });
+  const s = startServer(site);
   s.built = built;
   s.formats = new Map(Object.values(config().formats).map((f) => [f.id, f]));
-  try {
-    s.browser = await chromium.launch({ executablePath: launch?.executablePath ?? browserPath(), headless: launch?.headless ?? true, args: launch?.args ?? FLAGS });
-    s.version = s.browser.version();
-    s.page = await openPage(s);
-    s.film = await s.page.evaluate(() => window.__carcass.film());
-    s.count = 0;
-    shared = s;
-    return s;
-  } catch (error) {
-    if (s.browser) await s.browser.close().catch(() => {});
-    await new Promise((r) => s.server.close(r));
-    throw error;
-  }
+  opening = s;
+  const current = () => {
+    if (s.cancelled) throw new Error('Renderer startup was cancelled.');
+  };
+  s.ready = (async () => {
+    try {
+      s.origin = await s.bound;
+      current();
+      s.browser = await chromium.launch({ executablePath: options?.executablePath ?? browserPath(),
+        headless: options?.headless ?? true, args: options?.args ?? FLAGS, timeout: options?.startTimeoutMs ?? 30000 });
+      current();
+      s.version = s.browser.version();
+      s.page = await openPage(s);
+      current();
+      s.film = await s.page.evaluate(() => window.__carcass.film());
+      current();
+      s.count = 0;
+      shared = s;
+      return s;
+    } catch (error) {
+      const results = await Promise.allSettled([closeServer(s), closeBrowser(s)]);
+      s.cleanupError = results.find((r) => r.status === 'rejected')?.reason;
+      throw error;
+    } finally {
+      if (opening === s) opening = null;
+    }
+  })();
+  return s.ready;
 }
 
-export async function closeRenderer() {
-  dropLock();
-  if (!shared) return;
-  const s = shared;
+function closeBrowser(s) {
+  if (s.browser && !s.browserClosed) s.browserClosed = s.browser.close();
+  return s.browserClosed;
+}
+
+export async function closeRenderer({ strict = false } = {}) {
+  const s = shared ?? opening;
+  let lockError;
+  try { dropLock(); } catch (error) { lockError = error; }
+  if (!s) {
+    if (lockError && strict) throw lockError;
+    return;
+  }
+  s.cancelled = true;
   shared = null;
-  await s.browser.close().catch(() => {});
-  await new Promise((r) => s.server.close(r));
+  const results = await Promise.allSettled([closeServer(s), closeBrowser(s), s.ready.catch(() => {})]);
+  if (strict) {
+    const error = results.find((r) => r.status === 'rejected')?.reason ?? s.cleanupError ?? lockError;
+    if (error) throw error;
+  }
 }
 
 export async function filmInfo() {
@@ -279,11 +349,16 @@ async function draw(page, at, tier, format, diag, part = null, lens = null, held
 
 async function grabRaw(s, page, { at, format, tier }) {
   const token = `${process.pid}-${++s.count}`;
-  const body = new Promise((resolve) => s.waiting.set(token, resolve));
-  const size = await page.evaluate((url) => window.__carcass.grab(url), `${s.origin}/frame/${token}`);
-  const raw = await body;
-  assertRawFrame(raw, size, s.formats.get(format), { frame: at.frame, loop: at.loop, format, tier });
-  return { raw, size };
+  try {
+    const body = new Promise((resolve) => s.waiting.set(token, resolve));
+    const size = await page.evaluate((url) => window.__carcass.grab(url), `${s.origin}/frame/${token}`);
+    const raw = await body;
+    if (!raw) throw new Error('Renderer readback was cancelled.');
+    assertRawFrame(raw, size, s.formats.get(format), { frame: at.frame, loop: at.loop, format, tier });
+    return { raw, size };
+  } finally {
+    s.waiting.delete(token);
+  }
 }
 
 async function grab(s, page, file, request) {

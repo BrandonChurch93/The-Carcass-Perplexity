@@ -10,7 +10,7 @@ State: preparation only. This file is not a freeze record, PC access authorizati
 
 ## Install and verify the test checkout
 
-Use an isolated local SSD checkout, not the existing Solar workspace. Keep Git line-ending conversion off before checkout and check the verified picture tree, rather than treating one branch name as a pin. The Builder will give the exact checkout and manifest separately. Keep enough Git history to verify the original picture pin is an ancestor of that checkout. Use an intentional picture-only sparse checkout when supplied so the site builder does not create a local web-audio mix. Do not move or delete another checkout's audio, change a tracked file, or switch commits while a test or capture is running.
+Use an isolated local SSD checkout, not the existing Solar workspace. Keep Git line-ending conversion off before checkout and check the verified picture tree, rather than treating one branch name as a pin. The Builder will give the exact checkout and manifest separately. Keep enough Git history to verify the original picture pin is an ancestor of that checkout. The isolated capture site explicitly skips audio even when the detached checkout includes the inherited mix. Do not move or delete another checkout's audio, change a tracked file, or switch commits while a test or capture is running.
 
 From PowerShell report `git rev-parse HEAD`, `git status --short`, `git config --get core.autocrlf`, `node --version`, `npm.cmd --version`, `ffmpeg -version`, `ffprobe -version`, `nvidia-smi`, `Get-PSDrive -PSProvider FileSystem`, and the active power plan. Check that FFmpeg has `libx264`. Record the exact Chrome executable and version; use the same executable for the test and capture. Install locked Node dependencies with `npm.cmd ci` in the isolated checkout. Do not sign in or change power settings unless Brandon authorizes the desktop operator to do so. Stop if software falls back, local access fails, or there is insufficient approved SSD headroom.
 
@@ -24,6 +24,8 @@ node tools/windows-preflight.mjs vulkan "$manifest" "$approvedManifestSha256" "$
 ```
 
 Report the real ANGLE backend, driver and Chrome build; latest checkout and manifest SHA; exact native sentinels, dimensions and raw guard; each frame’s render/readback timing; and the context/crop outputs plus `report.json`. A `STOP` or `LOOK` starts nothing. `CHECKS_PASS_REVIEW_REQUIRED` only means the bounded automatic checks passed. It does not certify all frames, full GOP timing, sustained capacity, repeatability, or permission to start. Report both attempted backends even if one fails. Do not substitute D3D11 or Vulkan based on the Solar schedule.
+
+Keep the short preflight supervised. Confirm the checkout, output and browser temporary profile resolve to accessible local volumes with approved free space, not a share or redirected junction; the Vite build has its own timeout before the browser window. If Chrome or the test process remains after a timeout or the receipt reports `cleanupError`, do not rerun or start the other backend. Keep the report and tell the Builder; this version does not have a separate, unattended Windows process-tree supervisor.
 
 ## Overnight gate and return
 

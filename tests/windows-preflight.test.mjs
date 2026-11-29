@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { backendOK, compareRgb, signalAboveBlack } from '../tools/windows-preflight.mjs';
+import { closeServer, ensureSite, SITE, startServer } from '../tools/lib/render.mjs';
+import { webMix } from '../tools/lib/webmix.mjs';
 
 test('the Windows gate requires an actual RTX hardware renderer and the explicit backend', () => {
   const base = { webgl: 'enabled', captureWebgl2: true, renderer: 'ANGLE (NVIDIA, NVIDIA GeForce RTX 5080 Direct3D11 vs_5_0, D3D11)' };
@@ -32,4 +34,42 @@ test('one corrupted tile is not diluted into a whole-frame score', () => {
   assert.equal(a.meanSignedCode, (244 - 12) / 64);
   assert.equal(compareRgb(expected, expected, 8, 8).minTilePsnr, 99);
   assert.throws(() => compareRgb(actual.subarray(1), expected, 8, 8), /length/);
+});
+
+test('local preflight server settles readbacks and closes its port', async () => {
+  const server = startServer();
+  const host = await server.bound;
+  const pending = new Promise((resolve) => server.waiting.set('pending', resolve));
+  await closeServer(server);
+  assert.equal(await pending, null);
+  assert.equal(server.waiting.size, 0);
+  assert.equal(server.server.listening, false);
+  await assert.rejects(fetch(`${host}/never`));
+  await closeServer(server);
+});
+
+test('cancelled startup cannot start listening later', async () => {
+  const server = startServer();
+  const rejected = assert.rejects(server.bound, /cancelled/);
+  await closeServer(server);
+  await rejected;
+  assert.equal(server.server.listening, false);
+});
+
+test('dedicated picture-only build never reads or transcodes an inherited mix', () => {
+  const key = 'CARCASS_CAPTURE_NO_WEB_MIX';
+  const before = process.env[key];
+  process.env[key] = '1';
+  try {
+    const options = { get source() { assert.fail('must not inspect source'); } };
+    assert.equal(webMix('unused', options).file, null);
+  } finally {
+    if (before === undefined) delete process.env[key];
+    else process.env[key] = before;
+  }
+});
+
+test('pinned site reuse fails before rebuilding a default or missing site', () => {
+  assert.throws(() => ensureSite(SITE, { reusePinnedSiteOnly: true }), /existing, isolated, silent/);
+  assert.throws(() => ensureSite(`${SITE}-missing-preflight-fixture`, { reusePinnedSiteOnly: true }), /existing, isolated, silent/);
 });

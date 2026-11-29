@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -153,25 +154,29 @@ export async function runPreflight({ backend, manifest, proofSha, output }) {
   need(executableSha256 === m.browser.executableSha256, 'The Windows Chrome executable SHA does not match approval.');
   need(fs.statSync(path.dirname(output), { throwIfNoEntry: false })?.isDirectory() && !fs.existsSync(output),
     'Use a vacant output directory with an existing parent; no older report will be overwritten.');
-  need(!fs.existsSync(path.join(ROOT, 'audio', 'mix', 'mix.flac')), 'Use the isolated picture-only checkout without the inherited local mix.');
-  need(freeGb() >= m.minFreeGb && freeGb(path.dirname(output)) >= m.minFreeGb, 'SSD free bytes are below the approved test floor.');
+  const diskPaths = [ROOT, path.dirname(output), os.tmpdir()].map((p) => fs.realpathSync.native(p));
+  need(diskPaths.every((p) => /^[A-Za-z]:[\\/]/.test(p)), 'Checkout, output and browser profile must use local drive paths.');
+  const free = () => diskPaths.map((p) => freeGb(p));
+  need(free().every((n) => n >= m.minFreeGb), 'Checkout, output or browser profile free bytes are below the approved test floor.');
   const references = await Promise.all(m.frames.map((s) => Promise.all(s.comparisons.map((c) => refFor(path.dirname(manifest), c)))));
   const lastLitRefs = references[m.frames.findIndex((f) => f.frame === 11743)];
   need(lastLitRefs.every((r) => signalAboveBlack(r.data) >= r.width * r.height / 20),
     'An approved last-lit reference has too little visible picture to witness the fade.');
   const flags = [...core.LOCAL_FLAGS, '--use-gl=angle', `--use-angle=${backend}`];
   fs.mkdirSync(output);
-  configureRenderer({ executablePath, headless: false, args: flags, noPrune: true, siteDir: path.join(output, 'capture-site') });
+  configureRenderer({ executablePath, headless: false, args: flags, noPrune: true, pictureOnly: true,
+    siteDir: path.join(output, 'capture-site'), startTimeoutMs: 45000 });
   const report = { schema: SCHEMA, approvedManifestSha256: proofSha, checkout: m.checkout, picture: m.picture, backend, flags,
     node: process.version, executablePath, executableSha256,
-    startedUtc: new Date().toISOString(), frames: [], status: 'STOP' };
+    startedUtc: new Date().toISOString(), frames: [], status: 'STOP', diskRoles: ['checkout', 'outputs', 'browser-temp'] };
   try {
     const f = await underDeadline(filmInfo(), 'Renderer startup', 240000);
     const renderer = await rendererState();
     const gpu = await underDeadline(rendererGraphics(), 'Hardware probe', 20000);
     const live = await underDeadline(pageInfo(), 'Live picture identity', 20000);
     const cfg = config();
-    Object.assign(report, { renderer, gpu, live, startFreeGb: freeGb(path.dirname(output)) });
+    const initial = free();
+    Object.assign(report, { renderer, gpu, live, startFreeGb: initial[1], startFreeGbByRole: initial });
     need(compareBuild(renderer.built, m.built) && compareBuild(live, m.built) && f.frameCount === COUNT && live.fps === 60 &&
       cfg.formats.master.id === 'uhd' && cfg.formats.master.width === WIDTH && cfg.formats.master.height === HEIGHT &&
       cfg.tiers.final.samplesPerFrame === 4 && renderer.browser === m.browser.version, 'Wrong live picture identity, Chrome version or timeline.');
@@ -182,8 +187,7 @@ export async function runPreflight({ backend, manifest, proofSha, output }) {
       need(f.shots.some((shot) => shot.id === s.shot && shot.first <= s.frame && s.frame <= shot.last),
         `f${s.frame} is outside its approved shot.`);
     for (const [i, s] of m.frames.entries()) {
-      need(freeGb() >= m.minFreeGb && freeGb(path.dirname(output)) >= m.minFreeGb,
-        'SSD free bytes fell below the approved test floor.');
+      need(free().every((n) => n >= m.minFreeGb), 'Checkout, output or browser profile free bytes fell below the approved test floor.');
       const t = performance.now();
       // This fresh site is independent of the regular shared render work tree.
       const r = await underDeadline(renderRaw({ frame: s.frame, tier: 'final', format: 'uhd', hold: true }), `f${s.frame}`);
@@ -217,12 +221,24 @@ export async function runPreflight({ backend, manifest, proofSha, output }) {
   } finally {
     report.finishedUtc = new Date().toISOString();
     try {
-      await underDeadline(closeRenderer(), 'Renderer cleanup', 15000);
+      await underDeadline(closeRenderer({ strict: true }), 'Renderer cleanup', 60000);
     } catch (error) {
       report.status = 'STOP';
-      report.error ??= String(error.message);
+      report.cleanupError = String(error.message);
+      report.error ??= report.cleanupError;
     }
-    try { report.endFreeGb = freeGb(path.dirname(output)); } catch { report.endFreeGb = null; }
+    try {
+      report.endFreeGbByRole = free();
+      report.endFreeGb = report.endFreeGbByRole[1];
+      if (!report.endFreeGbByRole.every((n) => n >= m.minFreeGb)) {
+        report.status = 'STOP';
+        report.error ??= 'Final disk check below the approved test floor.';
+      }
+    } catch {
+      report.endFreeGb = null;
+      report.status = 'STOP';
+      report.error ??= 'Final disk check unavailable.';
+    }
     fs.writeFileSync(path.join(output, 'report.json'), `${JSON.stringify(report, null, 2)}\n`, { flag: 'wx' });
   }
   return report;

@@ -22,7 +22,9 @@ export function webMixArgs(source, target, kbps = WEB_MIX_KBPS) {
   return ['-v', 'error', '-y', '-i', source, '-vn', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', '-c:a', 'aac', '-b:a', `${kbps}k`, '-movflags', '+faststart', target];
 }
 
-export function webMix(outDir, { source = newestMix(), cache = rel('out', 'work', 'webmix'), run = spawnSync } = {}) {
+export function webMix(outDir, options = {}) {
+  if (process.env.CARCASS_CAPTURE_NO_WEB_MIX === '1') return { file: null, why: 'Picture-only capture: no web mix was read or created.' };
+  const { source = newestMix(), cache = rel('out', 'work', 'webmix'), run = spawnSync } = options;
   const target = path.join(outDir, WEB_MIX);
   if (!source || !fs.existsSync(outDir)) return { file: null, why: source ? 'There is no build to add the sound to.' : 'There is no mix under audio/mix. The film plays silent.' };
   const tag = crypto.createHash('sha256').update(fs.readFileSync(source)).update(String(WEB_MIX_KBPS)).digest('hex').slice(0, 16);
