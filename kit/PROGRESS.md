@@ -24,25 +24,25 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 302, 2026-11-29 22:05 UTC:
+Status 303, 2026-11-29 22:15 UTC:
 
-- `01-the-carcass-still-548-snow.jpg`: Still 548: Eight native cave samples across the old snap
-- `02-the-carcass-still-549-snow.jpg`: Still 549: The cave walker in full-shot context
-- `03-the-carcass-still-550-heart.jpg`: Still 550: The straight Heart bands at native detail
-- `04-the-carcass-still-551-heart.jpg`: Still 551: The same bands below the main cascade
+- `01-the-carcass-still-552.jpg`: Still 552: The Breath hoof stays lifted across eight native samples
+- `02-the-carcass-still-553.jpg`: Still 553: The same samples in the full Breath shot
+- `03-the-carcass-still-554-eye.jpg`: Still 554: The Eye cloud diagonal has a measured cause; the trial is not in the film
+- `04-the-carcass-still-555.jpg`: Still 555: Opening wing detail, stock at left and held timing trial at right
 
+Status 302, 2026-11-29 22:05 UTC, showed: Still 548: Eight native cave samples across the old snap; Still 549: The cave walker in full-shot context; Still 550: The straight Heart...
 Status 301, 2026-11-29 21:55 UTC, showed: Opening: twelve successive 60 fps full compositions, reduced from the native frames; Native viewing crop: both leads are present; the...
 Status 300, 2026-11-29 21:45 UTC, showed: Last lit source frame: the skull, ribs and arm remain readable in an earlier final-tier proof; Preview 11 switches from the last sampled...
-Status 299, 2026-11-29 21:40 UTC, showed: First lake frame: the trial clears the stripe at the right without changing the whole composition; The same area at native 4K: the strict...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T22:05:33Z
-phase 6: 7.84 h used of 24.00 h
-build: 7.84 h used of 24.00 h
+2026-11-29T22:15:39Z
+phase 6: 8.01 h used of 24.00 h
+build: 8.01 h used of 24.00 h
 extra rounds: no
 minutes since the last status: 10
 ```
@@ -1126,6 +1126,7 @@ Result, written 2026-11-26 at 10:25 UTC: the Ribs, 5 votes of 5. Every juror ans
 
 One line each: the date, the decision and the reason.
 
+- 2026-11-29 3:16 PM MT. Status 303: Stills 552 (`8e996ae4-f42d-4b8d-92fb-84ecd11294a5`), 553 (`8fee761b-1755-443a-a197-0b3913205815`), 554 (`9dc05ffe-7792-4a61-8c33-8c51302f7b08`), 555 (`22eec10c-ecff-4825-b60d-78cacaa00dac`) and Clip 22 (`74328ad8-7a7f-4a05-86de-428b3a43f42c`). Breath f5240–5247 shows the lift, not a plant; the actual 540p even samples narrow the plausible water meeting to f5252–5254. Continued the local Breath test f5250–5257 and the held opening hero exposure test in two isolated halves f80–85/f86–91. Doubled-zero native controls confirm the two tested stills' smaller wing steps do not come from doubling additions. The Eye-side cloud fixed-five diagnostic identifies a substantial source contribution but is held for wide collateral change; the separate legacy cyan omission remains held. The hurricane shows relative movement in reduced-size stock daytime evidence and stays unchanged. Card checker R2 accepts inert endpoints only after audit, no registration or real D6. No freeze, master, hosted swap or audio calls. 5,037/17,000 spent, 3,000 held.
 - 2026-11-29 3:06 PM MT. Status 302: Stills 548 (`667ff97a-27e9-4674-88b8-1b4b4fbc0b67`), 549 (`1094a410-6da7-4876-9f0a-8aa5c71a7db0`), 550 (`344ec84b-2eb5-405f-b55e-089485304981`), 551 (`ccf77411-0e0d-420c-9368-97dbdcbede2b`) and Clip 21 (`758af74d-6f6b-4a89-9181-41baf355e829`). The old backward cave snap is not visible in f8158–8165; the sole remains occluded around 2:16. Keep the Heart bands held: they are steady and secondary to the cascade in the whole frame but still straight at native detail. The raw opacity guard accepted one actual native tail frame without changing bytes, not the whole tail or final film. P11 remains the thread review cut; no site swap, picture lock or master. No sound calls; 5,037/17,000 used, 3,000 held.
 - 2026-11-29 1:52 PM MT. Hold the Heart-05 direct-melt trial. Both pinned draft pairs dim the foreground stripes yet keep the unwanted straight rails; no conditional guard renders or runtime changes. Status 292 shows all three pictures; keep P11 as the active review cut. Prepare a linked material attribution for what still draws the rails instead of adding more dimming. `scorecards/round-032/FINAL-PICTURE-PREFLIGHT.md` tracks the pending frozen native and technical gates, not a pass.
 - 2026-11-29 1:57 PM MT. Status 293 closes the one-frame Heart attribution, not the shot, and shows Stills 523 (`48712a0f-20cd-4646-b825-78673e43a2c6`) and 524 (`45f613b7-adcf-4cd8-8b88-7f00167d3ed7`). Phase 6: 6.71/24.00 hours; 5,037/17,000 ElevenLabs credits used, 3,000 reserved, no new calls. Exact probe-off parity; one approximately aligned pre-resolve band shows the direct far-plate melt already draws the rail. One next-rung physical crust-bridge sketch started on stock in a disposable isolate for initial f4218/f4220 only; it is not a scored round, accepted change, freeze or new movie. P11 remains the review film in the thread, P09 on the private page, and Marsh remains held without pixel attribution. See `scorecards/round-032/INTAKE.md`.
