@@ -25,6 +25,8 @@ node tools/windows-preflight.mjs vulkan "$manifest" "$approvedManifestSha256" "$
 
 Report the real ANGLE backend, driver and Chrome build; latest checkout and manifest SHA; exact native sentinels, dimensions and raw guard; each frame’s render/readback timing; and the context/crop outputs plus `report.json`. A `STOP` or `LOOK` starts nothing. `CHECKS_PASS_REVIEW_REQUIRED` only means the bounded automatic checks passed. It does not certify all frames, full GOP timing, sustained capacity, repeatability, or permission to start. Report both attempted backends even if one fails. Do not substitute D3D11 or Vulkan based on the Solar schedule.
 
+Preserve the reference manifest and return the digest and the unmodified `report.json` with its digest to the Builder through the private route. For visual review, return the scored whole-frame PNGs and native crops with their recorded digests. Whole-image and tile error plus per-channel bias are screening signals, not cross-GPU equivalence. Framing, missing material, structured seams and last-lit body readability are reviewed by eye even when those metrics pass.
+
 Keep the short preflight supervised. Confirm the checkout, output and browser temporary profile resolve to accessible local volumes with approved free space, not a share or redirected junction; the Vite build has its own timeout before the browser window. If Chrome or the test process remains after a timeout or the receipt reports `cleanupError`, do not rerun or start the other backend. Keep the report and tell the Builder; this version does not have a separate, unattended Windows process-tree supervisor.
 
 ## Overnight gate and return

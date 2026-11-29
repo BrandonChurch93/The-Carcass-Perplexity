@@ -48,6 +48,7 @@ export function backendOK(gpu, backend) {
 export function compareRgb(actual, expected, width, height) {
   need(actual.length === expected.length && actual.length === width * height * 3, 'Reference raster length mismatch.');
   const tiles = Array.from({ length: 16 }, () => [0, 0]);
+  const channels = [0, 0, 0];
   let sum = 0;
   let signed = 0;
   let peak = 0;
@@ -57,6 +58,7 @@ export function compareRgb(actual, expected, width, height) {
       for (let c = 0; c < 3; c++, i++) {
         const d = actual[i] - expected[i];
         signed += d;
+        channels[c] += d;
         sum += d * d;
         t[0] += d * d;
         t[1]++;
@@ -69,6 +71,7 @@ export function compareRgb(actual, expected, width, height) {
     psnr: psnr(sum, actual.length),
     minTilePsnr: Math.min(...tiles.filter(([, n]) => n).map(([s, n]) => psnr(s, n))),
     meanSignedCode: signed / actual.length,
+    meanSignedCodeByChannel: channels.map((v) => v / (width * height)),
     peakCode: peak,
   };
 }
@@ -206,7 +209,7 @@ export async function runPreflight({ backend, manifest, proofSha, output }) {
         fs.writeFileSync(path.join(output, outputFile), png, { flag: 'wx' });
         const values = compareRgb(seen, ref.data, ref.width, ref.height);
         observations.push({ image: c.image, outputFile, outputSha256: sha(png), ...values, pass: values.psnr >= c.minPsnr &&
-          values.minTilePsnr >= c.minTilePsnr && Math.abs(values.meanSignedCode) <= c.maxAbsBias &&
+          values.minTilePsnr >= c.minTilePsnr && values.meanSignedCodeByChannel.every((n) => Math.abs(n) <= c.maxAbsBias) &&
           (!s.black || (values.peakCode <= 3 && upright.every((v) => v <= 3))) &&
           (s.frame !== 11743 || signalAboveBlack(seen) >= signalAboveBlack(ref.data) / 2) });
       }

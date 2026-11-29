@@ -36,6 +36,12 @@ test('one corrupted tile is not diluted into a whole-frame score', () => {
   assert.throws(() => compareRgb(actual.subarray(1), expected, 8, 8), /length/);
 });
 
+test('opposite channel tints cannot hide in a zero average', () => {
+  const q = compareRgb(Buffer.from([72, 64, 56]), Buffer.from([64, 64, 64]), 1, 1);
+  assert.equal(q.meanSignedCode, 0);
+  assert.deepEqual(q.meanSignedCodeByChannel, [8, 0, -8]);
+});
+
 test('local preflight server settles readbacks and closes its port', async () => {
   const server = startServer();
   const host = await server.bound;
