@@ -1,4 +1,4 @@
-# Animal motion review: Preview 07
+# Animal motion review: Preview 07 and Preview 08
 
 This is a production audit, not a scored round or a pass. The delivered file is the current 960×540, 30 fps, 197.7-second review cut. A full decode completed without errors; that checks the file, not the animation. Picture, config, public assets, and cut inputs were unchanged from the preview build. The existing soundtrack and words were left in place.
 
@@ -30,6 +30,14 @@ This is a production audit, not a scored round or a pass. The delivered file is 
 | Spine exterior and snow cave | The dark exterior silhouettes near 2:02–2:04 change, but are too small for a gait judgment. In the cave the walker is there from 2:11 and alternates low shapes under its coat around 2:15–2:17. The rear view, fur and dark floor obscure individual steps. | Make the single walk read without enlarging it or changing the cut. Inspect foot separation, load transfer, floor contact and progression against static floor features. |
 | Eye | At 2:27.4–2:31.1 the near drinker lowers its neck and holds; most of the flank and leg silhouettes behind it barely change while water and framing do. The direction of camera parallax is not evidence of sliding. | Check the single drinker near 2:23, then give the group staggered neck, breath and weight changes. Compare planted toes against the lakebed, not the moving reflection. |
 | Reveal | No living figure resolves at the orbital scale. | Not a creature-gait item. Compare storm and cloud drift separately in the established Reveal polish. |
+
+## Post-preview picture trials
+
+These tests are isolated from the delivered Preview 08. Neither a visual preference between sampled frames nor a successful isolated measure constitutes a score for the current film.
+
+- Cave wall, f8090 (2:14.833): the final-tier UHD comparison against the approved canal picture makes the distinction clear. The new left wall shows fracture planes in place of noisy flutes; the bright lip still shows stretched, near-parallel bands. The lead walker, floor contact and change in sky light read essentially as before in two matched preview sample windows, f8082–8104 and f8158–8172. This trial improves neither the visibility of the footfalls nor the head-on/rear reading of the animal. Awaiting the remaining depth/performance proof and independent visual review.
+- Lone lake drinker, f8648–8680 (2:24.133–2:24.667): the isolated trial advances the lift and keeps the sampled planted coordinates unchanged. The peak one-native-frame muzzle lift is 0.114 m versus 0.165 m; the muzzle clears the measured water plane at f8655 versus f8665. Matched samples lead into and finish at the original pose. An independent sample review preferred the braced lift and saw no obvious silhouette or reflection jump. The existing water ring outlasts the new exit; this is acceptable only if it looks like a residual wave and does not appear to continue emitting. Native key and water-cue proof pending.
+- Heart grit, native f2788 (first frame after the true f2787.1108 contact): hold the envelope-sweep scout. Seven clods take one-frame steps greater than their own width; the largest is about 0.61 m for a clod about 0.16 m wide, close to four widths in the contact bracket. Keep the existing pose and debris rather than exchange a possible intersection for a new snap. No picture change.
 
 ## Verification before merge
 
