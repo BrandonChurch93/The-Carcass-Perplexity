@@ -293,11 +293,12 @@ export function makePlan(index: number, b: Build, env: Env, t0: number): Plan {
         // Trunk raised and swinging, as if tasting the air. Once, after the key of the feeding picture has seen it raised, it brings its tuft
         // half way down to the crust, slowly, and takes it up again when that shot is over.
         const reach = 0.55 * pulse(seconds, 11.45, 14.6, 14.8, 17.2);
+        const sweep = pulse(seconds, T1 - 1.66, T1 - 1.20, T1 - 0.79, T1 - 0.21);
         return {
           down: reach,
           target,
-          raised: [b.neckLen * (0.27 + 0.1 * Math.sin(seconds * om * 0.7 + 1)), b.neckLen * (0.72 + 0.07 * Math.sin(seconds * om * 0.85 + phase * 6)), b.neckLen * 0.3 * Math.sin(seconds * om + phase * 6)],
-          shape: lerp(0.8, 0.5, reach / 0.55),
+          raised: [b.neckLen * (0.27 + 0.1 * Math.sin(seconds * om * 0.7 + 1)), b.neckLen * (0.72 + 0.07 * Math.sin(seconds * om * 0.85 + phase * 6) - 0.15 * sweep), b.neckLen * (0.3 * Math.sin(seconds * om + phase * 6) + 0.33 * sweep)],
+          shape: lerp(0.8, 0.5, reach / 0.55) - 0.09 * sweep,
         };
       }
       // It feeds, and now and then lifts its tuft out of the heat for a moment.
@@ -324,9 +325,11 @@ export function makePlan(index: number, b: Build, env: Env, t0: number): Plan {
     // up for a moment and comes down with weight just before the key: the body sinks on it a beat late. Its fore pad goes early after
     // the key, slower, a third of the leg's length up, knee folded, and the body leans farther off it. The animal is on its own time, at its own
     // weight, before the shot, at the key and from the end of the shot on, so that the key and the shots either side see it as they did.
-    const early = index === 1 ? (s: number): number => 0.42 * pulse(s, 7.15, 8.4, 8.7, 9.6) + 0.35 * pulse(s, 10.83, 12.05, 12.25, 14.9) : undefined;
-    const stepUp = index === 1 ? (s: number, j: number): number => (j === 2 ? 2.4 * pulse(s, 7.2, 8.0, 10.4, 10.8) : j === 1 ? 3.2 * pulse(s, 10.9, 11.9, 14.6, 15.2) : 0) : undefined;
-    const weight = index === 1 ? (s: number): number => 1 + 0.3 * pulse(s, 10.83, 11.5, 14.6, 15.4) : undefined;
+    // The close feeders keep their timing. In the wide, the near feeder takes longer to replace its fore pad after the key.
+    const wideLoad = (s: number): number => pulse(s, T1 + 0.17, T1 + 0.70, T1 + 1.35, T1 + 2.33);
+    const early = index === 1 ? (s: number): number => 0.42 * pulse(s, 7.15, 8.4, 8.7, 9.6) + 0.35 * pulse(s, 10.83, 12.05, 12.25, 14.9) : index === 0 ? (s: number): number => -0.21 * wideLoad(s) : undefined;
+    const stepUp = index === 1 ? (s: number, j: number): number => (j === 2 ? 2.4 * pulse(s, 7.2, 8.0, 10.4, 10.8) : j === 1 ? 3.2 * pulse(s, 10.9, 11.9, 14.6, 15.2) : 0) : index === 0 ? (s: number, j: number): number => (j === 1 ? 0.95 * k * pulse(s, T1 + 0.20, T1 + 0.55, T1 + 0.85, T1 + 1.42) : 0) : undefined;
+    const weight = index === 1 ? (s: number): number => 1 + 0.3 * pulse(s, 10.83, 11.5, 14.6, 15.4) : index === 0 ? (s: number): number => 1 + 0.15 * wideLoad(s) : undefined;
     const sink = index === 1 ? (s: number): number => 1 + 3 * pulse(s, 9.9, 10.2, 10.45, 10.8) : undefined;
     // Once the hind pad has taken its weight the hero straightens its legs and stands to its full height over its pool, as the picture has it,
     // and gives that height up again as it leans off the fore pad that goes next.
