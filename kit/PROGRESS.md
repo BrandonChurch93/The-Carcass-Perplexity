@@ -24,27 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 280, 2026-11-29 18:47 UTC:
+Status 281, 2026-11-29 18:58 UTC:
 
-- `01-the-carcass-still-477.jpg`: The Ribs, 0:02.03. The revised wing clears the smaller lead in the 4K comparison.
-- `02-the-carcass-still-478.jpg`: The same crossing at native pixel scale. The pale rib makes the nearer wing brighter, while the smaller lead stays separate.
-- `03-the-carcass-still-475-cave.jpg`: The Spine, 2:16.2. Matched cave frames with stock left and the isolated hip-load test right.
-- `04-the-carcass-still-476-cave.jpg`: Five moments through the cave stride. The coat still covers the foot plant.
+- `01-the-carcass-still-479-cave.jpg`: The Spine at 2:16.2. The new pelvis shift leans into the supporting hind leg; the fur still hides the exact paw plant.
+- `02-the-carcass-still-480-heart.jpg`: The Heart at 0:46.7. The trunk drops in the trial but does not read as a stronger step, so the cut keeps the original.
+- `03-the-carcass-still-484-marsh.jpg`: The Blood Marsh. Removing only the raised mud in the right comparison exposes a strip of flank, confirming that the stock geometry covers the belly.
+- `04-the-carcass-still-483.jpg`: The Reveal at 3:01. Less glare on dry land did not make the distant coast clearer at review size; the original stays.
 
+Status 280, 2026-11-29 18:47 UTC, showed: The Ribs, 0:02.03. The revised wing clears the smaller lead in the 4K comparison; The same crossing at native pixel scale.
 Status 279, 2026-11-29 18:38 UTC, showed: Opening at 0.60 s, stock at left and the background-flock test in the middle, both drawn at 4K; 4K pixel detail: stock above, test below.
 Status 278, 2026-11-29 18:27 UTC, showed: All seven places in the exact 540p review cut, from Ribs to Reveal; First wingbeats: two leads cross the gap between the ribs on different...
-Status 277, 2026-11-29 18:14 UTC, showed: Reveal at 2:47, stock left and held trial right.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T18:47:27Z
-phase 6: 4.54 h used of 24.00 h
-build: 4.54 h used of 24.00 h
+2026-11-29T18:58:22Z
+phase 6: 4.72 h used of 24.00 h
+build: 4.72 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 9
+minutes since the last status: 11
 ```
 
 ## Phases
@@ -2637,11 +2637,19 @@ Each reports by message to the Builder.
 | `opening_phone_critic` | shared read-only critic, GPT-6.2 Sol | Independent decoded 400-wide and native preview paired looks. Small positive boundary, separate crossing still open. | none | Returned after status 278, 2026-11-29 | done |
 | `opening_crossing_scout` | isolated proof, GPT-6.2 Sol | Attribute possible near-wing overlap at 1.97–2.07 s; B/B+ only if one nonhero wing phase preserves all other locks. | none | Ordered after status 278, 2026-11-29 | 20 minutes |
 | `cave_readability_critic` | shared independent scout, GPT-6.2 Sol | Check projected hind load with unchanged anchors, foot timing, root and rear framing. No repeated coat/camera trial. | none | Ordered after status 278, 2026-11-29 | 20 minutes |
-| `cave_weight_beauty` | isolated beauty verifier, GPT-6.2 Sol | Strict 540p matched f8158–8190 for the four-line rear-hip candidate, with exact off guards; require read of load rather than squat. | none | Ordered after status 278, 2026-11-29 | 25 minutes |
+| `cave_weight_beauty` | isolated beauty verifier, GPT-6.2 Sol | Complete: exact three native guards, native active f8172 M1 green, review cadence supports weight without a new paw-plant claim. | none | Returned 2026-11-29 18:57 UTC | done |
 | `heart_weight_next_rung` | shared independent scout, GPT-6.2 Sol | Exact visible wide stalker contact and load around 0:46.3–46.7, without repeating grit or fall-foot holds. | none | Ordered after status 278, 2026-11-29 | 20 minutes |
-| `heart_weight_beauty` | isolated independent renderer, GPT-6.2 Sol | Exact corrected forepad-trunk pulse, f2778–2822 and retained guards including delayed feed light; no patch acceptance before actual motion. | none | Ordered after status 279, 2026-11-29 | 25 minutes |
-| `spine_mouth_depth_scout` | shared independent local attribution, GPT-6.2 Sol | Distinguish distant cave-mouth layer vs flat material, no rig/route/camera edits. | none | Ordered after status 279, 2026-11-29 | 18 minutes |
-| `marsh_weight_attribution` | shared CPU-only scout, GPT-6.2 Sol | Attribute the late wallower's weak mud contact without repeating tint or trim trials. | none | Ordered 2026-11-29 18:46 UTC | 12 minutes |
+| `heart_weight_beauty` | isolated independent renderer, GPT-6.2 Sol | HOLD: f2778–2822 matched cadence gives small short trunk drop, no clear weight improvement at review size. All four guard frames and six replay comparisons exact. | none | Returned after status 280, 2026-11-29 | done |
+| `spine_mouth_depth_scout` | shared independent local attribution, GPT-6.2 Sol | Returned: weak exterior-only diffuse return improves one shoulder modestly. Three draft off guards exact; no native/cadence result or merge. | none | Returned after status 280, 2026-11-29 | done |
+| `marsh_weight_attribution` | shared CPU-only scout, GPT-6.2 Sol | Returned: late animal pose is a single rise; only the crust layer moves in height. Geometry-only diagnostic defined; no pose/tint edit. | none | Ordered 2026-11-29 18:46 UTC | done |
+| `marsh_contact_beauty` | isolated diagnostic renderer, GPT-6.2 Sol | Matched 540p geometry-only knockout of the annular ridge; diagnose contact visibility, do not ship. | none | Ordered 2026-11-29 18:50 UTC | 20 minutes |
+| `breath_timing_attribution` | shared CPU-only scout, GPT-6.2 Sol | Attribute the near waders' simultaneous lowering. Seek one timing or counteraction adjustment with exact plants and guards, no lift-height repeat. | none | Ordered 2026-11-29 18:49 UTC | 10 minutes |
+| `reveal_sequence_art_critic` | shared read-only art critic, GPT-6.2 Sol | Review geography-first vs final body across Preview 09; identify a genuinely distinct cue or hold. | none | Ordered 2026-11-29 18:50 UTC | 12 minutes |
+| `p09_renderer_1` through `p09_renderer_4` (P10 Ribs) | isolated renderers, GPT-6.2 Sol | Pre-render only accepted Ribs on `37b31633`, indices 0–4, 5–10, 11–16 and 17–22; exact original preview chunk rules, pinned Chrome. Send to assembler, no P10 join yet. | none | Ordered 2026-11-29 after Status 280 | 35 minutes |
+| `reveal_orbital_scatter_proof` (dry land only) | isolated shader comparison, GPT-6.2 Sol | HOLD at matched f10880: the faint 960 crop change does not improve other-land read at 400 wide. | none | Returned 2026-11-29 after Status 280 | done |
+| `p09_renderer_7` (late Ribs raw attribution) | isolated proof, GPT-6.2 Sol | Independent pinned 540p raw `9ff9cd10` / `60572f7d` / `37b31633` at f1926, f1946 and adjacent controls, with out-of-order repeat. No substitution or join. | none | Ordered 2026-11-29 after Status 280 | 15 minutes |
+| `p09_renderer_8` (Breath) | isolated draft proof, GPT-6.2 Sol | Exact dry LH phase-only patch, f5238–5272 even samples, exact f5242 and f5268 first; inspect true matched cadence at 400 wide. | none | Ordered 2026-11-29 after Status 280 | 17 minutes |
+| `p09_renderer_5` and `p09_renderer_6` (P10 Spine) | isolated renderers, GPT-6.2 Sol | Render only the accepted hip-load section, original chunk indices 66–71 and 72–78, current pin and Spine hash `25fe5a028dbb24e3`. No join until Ribs attribution. | none | Ordered at Status 281, 2026-11-29 | 35 minutes |
 | `p09_renderer_1` through `p09_renderer_8` | isolated renderers, GPT-6.2 Sol | Exact `9ff9cd10`, pinned Chrome 147.0.7727.15; draft 960×540/30, original pairs 0–4, 5–10, 11–16, 17–22, 66–71, 72–78, 79–84, 85–91. Direct handoff to assembler. | none | Ordered 2026-11-29 17:56–57 UTC | 45 minutes per share from receipt |
 | `p09_assembler` | isolated strict join and QA, GPT-6.2 Sol | 49 replacements plus verified 63 reused pairs; original 22-cue render, unchanged AAC payload; no publish and no freeze. | none | Ordered 2026-11-29 17:57 UTC | 50 minutes from receipt |
 | `eye_gait_prover` | shared, read-only motion, GPT-6.2 Sol | Compare held-camera R4 claims to exact delivered cut and world-space planted feet. | none | Ordered 2026-11-29 17:54 UTC | 8 minutes from receipt |
@@ -3214,3 +3222,4 @@ What happens next is yours:
 - 2026-11-29, after Status 278. The same exact Preview 09 is first in Watch on the existing private review app `c69fe444-e7a9-4486-a9a1-5b8e1b572637`. Local stage movie SHA-256 matched the attached file. First deploy result was interrupted by an overlapping wake, retried once on the same existing asset, receipt `uploaded`, `unpublished`. The public-facing routes in signed-out sandbox still present the private-artifact dialog; the authorized private preview read shows the new Watch entry first, responds to MP4 byte-range requests and starts muted playback as 960×540/197.700 s. No visibility change, no public publish. Suppressed the overlapping scheduled notification; do not alter the automation.
 - 2026-11-29 18:39 UTC. Status 279, 11:38 AM Mountain Time stamp, Phase 6 4.39/24.00 worked hours. Stills 470, 471, 474 and 473 inline and attached; silent three-second opening background comparison Clip 09 attached as `98122a5e-19ed-4257-b648-25e0efba64bd`. Independent native proof confirms small local improvement and exact f180; official native film-f0 M1 0/8,294,400 invalid. Native card loop and establishing key still pending. Near-wing scout proves smaller hero overlap is a second issue; isolated f122 comparison separates them, with the broader cadence check running. Cave hip projection and stock crops shown, separate matched render running; no integration yet. Preview 09 current in thread and private page, film still below final bar. No new sound generation; 5,037/17,000 spent and 3,000 held.
 - 2026-11-29 18:47 UTC. Status 280, 11:47 AM Mountain Time, Phase 6 4.54/24.00 worked hours. Stills 477, 478, 475 and 476 inline and individually attached. Silent 30 fps clips attached: opening wing crossing 10 (`a978b955-5d26-4b53-9c4f-28d7e9c54d27`) and cave hip-load trial 11 (`9ac71453-82ce-49d1-b613-1957d40f9e21`). Accepted the exact two-file B+ phase patch after independent pinned 4K f122, M1, f180 and card f0; 149 scoped tests and TypeScript pass. The smaller lead stays separate, with a brighter near wing against the pale rib as the tradeoff. Cave hip-load and Heart loading remain isolated. New Marsh scout attributes late heave-to-mud lag. Next: weigh native cave and Heart cadence and batch meaningful changes for the next strict full preview. Preview 09 remains the full review cut; below release bar, no freeze or full 4K record. No new sound calls; 5,037/17,000 spent, 3,000 held.
+- 2026-11-29 18:58 UTC. Status 281, 11:58 AM Mountain Time stamp, Phase 6 4.72/24.00 worked hours. Four unique attachments plus inline: native cave 479 (`1737f81b`), Heart 480 (`2b347b4f`), Marsh 484 (`e85bb056`), Reveal 483 (`22acbd36`). New silent Clip 12 (`13a43dfc-23e5-4f80-8743-7455ad433dcf`), 23 matched actual-cadence Heart samples, HOLD the trial. Cave hip-load-only patch accepted after exact native off and approved key guards, M1, scoped M3, and independent cadence; TypeScript and 151 tests pass. Marsh diagnostic proved stock crest geometry contributes, not that a new treatment improves motion. Reveal dry-land glare and Heart trunk compression held. Ribs and Spine fresh preview parts ordered; hold Preview 10 assembly for independent attribution of late Ribs compressed differences. Preview 09 remains the current private full film; no freeze or public change, picture still below bar. No new audio calls, 5,037/17,000 spent and 3,000 held.

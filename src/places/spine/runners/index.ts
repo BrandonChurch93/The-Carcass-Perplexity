@@ -527,6 +527,10 @@ export function create(ctx: Context): Piece {
     const surge = 0.014 * Math.sin(2 * w + 1.2) * go;
     about(m4, j.hip, -0.05 * hind, 0.04 * fore, 0.02 * Math.sin(2 * w + 1) * go, [surge, sink, 0.022 * hind]);
     (a.bones[0] as THREE.Matrix4).premultiply(m4);
+    // One right-hind support catches the pelvis; the left hind lifts during the loaded hold.
+    // This precedes the existing reach solve, so both hind soles still follow their stock targets.
+    const rightHindLoad = smooth(2.75, 2.93, c) * (1 - smooth(2.97, 3.21, c));
+    if (rightHindLoad > 0) (a.bones[0] as THREE.Matrix4).premultiply(m4.makeTranslation(0, -0.045 * rightHindLoad, 0.064 * rightHindLoad));
     about(m4, j.chest, -0.075 * fore, -0.05 * Math.sin(w - 1.2) * go, -0.02 * Math.sin(2 * w + 1) * go, [surge, sink - 0.012 * Math.abs(fore), 0.032 * fore]);
     (a.bones[1] as THREE.Matrix4).premultiply(m4);
     about(m5, j.chest, 0, 0.05 * fore, 0.06 * Math.sin(2 * w + 0.8) * go);
