@@ -28,6 +28,8 @@ Status 283, 2026-11-29 19:26 UTC:
 
 Verified full Preview 10 attached as `5a59f827-8475-49a8-99bd-2655ec0d5c5c`. Four stills attached: 487 (`695ebea2`), 488 (`3e9c1159`), 489 (`ea5f4d76`), 490 (`9c06a523`). Draft review only; still below the release bar.
 
+Private-page upload did not complete. Verified local playback and seeks at 2.03 and 136.2 seconds, all 40 media byte-range checks, and unchanged renderer assets before a same-app upload. Hosting killed the upload twice with exit 137, including the 787 MB fallback preserving the remaining pages and clips. No public publish or access change. The exact P10 is in the thread; do not claim it is hosted. Keep the local stage for later recovery and move picture work on separately.
+
 - `01-the-carcass-still-487.jpg`: The Ribs. In Preview 10 the smaller dark flyer stays separate through the near wing crossing at about 0:02.
 - `02-the-carcass-still-488-snow.jpg`: The Spine. Around 2:16.2 the walker settles into the supporting hind leg, though the fur still hides the exact plant.
 - `03-the-carcass-still-489-all.jpg`: All seven places, sampled from the attached 540p film.
