@@ -1475,6 +1475,12 @@ export function create(ctx: Context): Piece {
     0: { ahead: 40, closes: -4, right: -0.0655, up: 0.0527, turns: 0.95, left: 12, climbs: 10, bank: 0.55, size: 1.15 },
     3: { ahead: 150, closes: 52, right: -0.02, up: 0.14, turns: 1.85, left: 5, climbs: 11, bank: 0.6, size: 1.05 },
   };
+  const OPENING_CROSSES: Record<number, { ahead: number; closes: number; right: number; drift: number; up: number; lift: number; turns: number; climbs: number; bank: number; crab: number; beats: number; phase: number }> = {
+    0: { ahead: 54, closes: 6, right: -0.073, drift: 0.101, up: 0.051, lift: 0.018, turns: 1.5, climbs: 16, bank: -0.4, crab: -0.43, beats: 1.43, phase: 0.22 },
+    3: { ahead: 106, closes: 11, right: 0.064, drift: -0.066, up: 0.155, lift: -0.006, turns: 1.92, climbs: 17, bank: 0.34, crab: 0.3, beats: 1.61, phase: 0.51 },
+  };
+  // Return to the existing trajectories only after both crosses have left through the sky.
+  const crossWeight = (t: number): number => 1 - smooth(3.15, 4.15, t);
   const HERO_TONE = 0.4;
   const heroPlace = (k: number, t: number, out: Spot): void => {
     const h = HEROES[k] as (typeof HEROES)[number];
@@ -1493,10 +1499,19 @@ export function create(ctx: Context): Piece {
     const ux = -rz * fy;
     const uy = rz * fx - rx * fz;
     const uz = rx * fy;
-    const a = h.ahead - h.closes * t;
+    let a = h.ahead - h.closes * t;
     const away = Math.max(0, (t - h.turns) / 0.6) ** 2;
-    const r = a * h.right - h.left * away + 0.5 * Math.sin(t * 1.9 + k);
-    const u = a * h.up + h.climbs * away + 0.4 * Math.sin(t * 2.6 + k * 2);
+    let r = a * h.right - h.left * away + 0.5 * Math.sin(t * 1.9 + k);
+    let u = a * h.up + h.climbs * away + 0.4 * Math.sin(t * 2.6 + k * 2);
+    const cross = OPENING_CROSSES[k];
+    const weight = crossWeight(t);
+    if (cross && weight > 0) {
+      const depth = cross.ahead - cross.closes * t;
+      const climb = Math.max(0, (t - cross.turns) / 0.85) ** 2;
+      a += weight * (depth - a);
+      r += weight * (depth * (cross.right + cross.drift * t) - r);
+      u += weight * (depth * (cross.up + cross.lift * t) + cross.climbs * climb - u);
+    }
     out.x = cam.position[0] + fx * a + rx * r + ux * u;
     out.y = cam.position[1] + fy * a + uy * u;
     out.z = cam.position[2] + fz * a + rz * r + uz * u;
@@ -1730,10 +1745,18 @@ export function create(ctx: Context): Piece {
             F.tone *= HERO_TONE;
             // Banked into its turn from the first frame, and harder as it goes away.
             F.roll = hero.bank + 0.25 * smooth(hero.turns, hero.turns + 0.5, seconds) + 0.06 * Math.sin(seconds * 2.3 + k);
+            const cross = OPENING_CROSSES[k];
+            const weight = crossWeight(seconds);
+            if (cross && weight > 0) {
+              const bank = cross.bank * (1 + 0.65 * smooth(cross.turns, cross.turns + 0.5, seconds));
+              F.roll += weight * (bank - F.roll);
+              F.deep += weight * (0.9 - F.deep);
+              F.stroke += weight * (TAU * (cross.beats * seconds + cross.phase) - F.stroke);
+            }
             // The lens comes up behind it, and from behind a level flier is two edges: it climbs with its head held off its way, so that
             // the lens has the under side of both sails, with their struts and the light through the skin.
             F.pitch += 0.42;
-            F.yaw += 0.5;
+            F.yaw += 0.5 + (cross ? weight * (cross.crab - 0.5) : 0);
             flight.put(STREAM + SWIRL + k, F);
             continue;
           }
