@@ -24,25 +24,24 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 275, 2026-11-29 17:52 UTC:
+Status 276, 2026-11-29 18:02 UTC:
 
-- `01-the-carcass-still-454-ice.jpg`: Cave: the flat-chord proof removes the straight ice edge by darkening beside it; it does not clarify paw contact
-- `02-the-carcass-still-456.jpg`: Eye at 2:34: both near animals leave through the picture edges in consecutive Preview 08 samples
-- `03-the-carcass-still-455-lake.jpg`: Rise at 2:38: the camera keeps climbing, but the lake reads as a dark opening as cloud fills the frame
-- `04-the-carcass-still-458-wave.jpg`: Ribs: matched native 4K crop shows the crest with less detached spray; the key passes, late guard pending
+- `01-the-carcass-still-459-wave.jpg`: Ribs at 0:40: the lower-right update clears stray spray from the attached crest without retiming the wave
+- `02-the-carcass-still-460-late.jpg`: Late Ribs impact: the two original 3840 × 2160 files compare byte for byte; this is a reduced display copy
+- `03-the-carcass-still-461-lake.jpg`: Eye: six samples from the actual moving-camera shot; dots identify body roots rather than hooves
 
+Status 275, 2026-11-29 17:52 UTC, showed: Cave: the flat-chord proof removes the straight ice edge by darkening beside it; it does not clarify paw contact; Eye at 2:34: both near...
 Status 274, 2026-11-29 17:42 UTC, showed: Opening: the two main flyers cross the pale ribs at different wing phases, sampled directly from Preview 08; Snow cave: the paw-reflection...
 Status 273, 2026-11-29 17:36 UTC, showed: Opening, first half-second: accepted silhouette at left, brighter wing trial at right, held because it softens the outline; Snow cave at...
-Status 272, 2026-11-29 17:26 UTC, showed: Snow cave around 2:15: matched native renders with the rock update, now in the working picture; Lone drinker at 2:24: true 4K crop, before...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T17:52:57Z
-phase 6: 3.63 h used of 24.00 h
-build: 3.63 h used of 24.00 h
+2026-11-29T18:02:41Z
+phase 6: 3.79 h used of 24.00 h
+build: 3.79 h used of 24.00 h
 extra rounds: yes
 minutes since the last status: 10
 ```
@@ -2632,6 +2631,12 @@ Each reports by message to the Builder.
 
 | Agent | Kind | Job | Branch | Started | Limit |
 | --- | --- | --- | --- | --- | --- |
+| `p09_renderer_1` through `p09_renderer_8` | isolated renderers, GPT-6.2 Sol | Exact `9ff9cd10`, pinned Chrome 147.0.7727.15; draft 960×540/30, original pairs 0–4, 5–10, 11–16, 17–22, 66–71, 72–78, 79–84, 85–91. Direct handoff to assembler. | none | Ordered 2026-11-29 17:56–57 UTC | 45 minutes per share from receipt |
+| `p09_assembler` | isolated strict join and QA, GPT-6.2 Sol | 49 replacements plus verified 63 reused pairs; original 22-cue render, unchanged AAC payload; no publish and no freeze. | none | Ordered 2026-11-29 17:57 UTC | 50 minutes from receipt |
+| `eye_gait_prover` | shared, read-only motion, GPT-6.2 Sol | Compare held-camera R4 claims to exact delivered cut and world-space planted feet. | none | Ordered 2026-11-29 17:54 UTC | 8 minutes from receipt |
+| `p09_manifest_planner`, `phase6_high_value_triage` | shared, read-only, GPT-6.2 Sol | Strict P09 compatibility and transport; identify a distinct Reveal material proof. | none | Ordered 2026-11-29 17:55 UTC | 5–7 minutes from receipt |
+| `reveal_orbital_scatter_proof` | isolated shader comparison, GPT-6.2 Sol | One angular/altitude-gated atmospheric scatter proof against `9ff9cd10`, out of Preview 09. Keep actual cloud, terrain and authored ending. | none | Ordered 2026-11-29 17:58 UTC | 20 minutes from receipt |
+| `breath_motion_read`, `master_finish_preflight` | shared, read-only, GPT-6.2 Sol | Exact shipped-cut Breath motion audit; recorder, disk, cadence and final-caption contract. | none | Ordered 2026-11-29 17:58–59 UTC | 8 minutes from receipt |
 | `motion_ribs_note34` | motion builder, own machine | Read the opening flyer sequence and diagnose or trial a change that makes wingbeats and a visible flight path clear; brief `out/work/briefs/p11/motion-ribs-note34.txt`. | `agent/ribs-motion34` | Ordered after this row, 2026-11-29 | 35 minutes from receipt |
 | `motion_spine_note34` | motion builder, own machine | Read the Spine canal sequence and diagnose or trial one clearly visible planted walk; brief `out/work/briefs/p11/motion-spine-note34.txt`. | `agent/spine-motion34` | Ordered after this row, 2026-11-29 | 35 minutes from receipt |
 | `motion_audit_note34` | motion reviewer, own machine | Audit motion evidence across Preview 07 without scoring or editing the build; brief `out/work/briefs/p11/motion-audit-note34.txt`. | none | Ordered after this row, 2026-11-29 | 15 minutes from receipt |
@@ -3190,3 +3195,4 @@ What happens next is yours:
 - 2026-11-29 16:08 UTC. Status 268 preparation: latest display set replaces the three tracked Status 267 JPEGs; originals and thread attachments are retained. No new full-film MP4 yet.
 - 2026-11-29 16:09 UTC. Status 268 stamped 16:08:48 UTC, 9:08 AM MT, 21 minutes since the previous stamp. Four stills from cave UHD key and seam, Ribs native review size, and Eye A/B. Cave seam merged; no new full preview yet. Scheduled continuation left in place.
 - 2026-11-29 17:53 UTC. Status 275, 10:53 AM Mountain Time: inline four pictures and attached Stills 454, 456, 455 and 458 plus 240-frame Clip 08 (asset ebdaa778-d7ff-48d7-aa36-dbd81410857b, exact Preview 08 span at 2:32–2:40, review re-encode). Cave floor and route trials held, Eye R4 both splits 4/10 and below bar; Ribs candidate final UHD key measures green, late native guard running. No picture merge in this status. Active next work: verify Ribs late guard, triage Eye held-shot complaints against exact cadence and prepare scope of refreshed preview. The overlapping 17:41 UTC scheduled wake added no work.
+- 2026-11-29 18:03 UTC. Status 276 delivered at ~11:03 AM Mountain Time, stamp 18:02:41 UTC, phase 6 3.79/24.00 h. Stills 459–461 attached and shown inline (assets 5a6780dc, c7cca2a4, 79a5eff5). Ribs alpha-only 9ff9cd10 pushed, exact final-tier f2440 guard and scoped f2401 M1–M3. Eye wide-herd ground-vs-camera review recommends HOLD on gait, legibility open. Strict Preview 09 running eight isolated GPT-6.2 Sol shares; 63 original pairs accepted by actual assembler preflight, 49 exact new pairs needed. Unchanged 22 lines and Preview 08 AAC direct copy. No new complete movie or clip to attach; delivered Preview 08 remains the current full review film. Scope-only Reveal daylight scatter proof continues separately, not P09. No freeze, still below bar. No new ElevenLabs calls: 5,037 of 17,000 used, 3,000 held.
