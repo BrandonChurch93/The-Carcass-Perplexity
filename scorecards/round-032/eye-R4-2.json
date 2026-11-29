@@ -1,0 +1,35 @@
+{
+  "critic": "R4",
+  "score": 4,
+  "pass": false,
+  "issues": [
+    {
+      "severity": "severe",
+      "file": "set-B-01.png",
+      "where": "All 12 frames (0.00 s to 6.00 s); shallow microbial-mat pools and shoreline water (lower middle band), far-shore vapour bank, cliffs, and sky",
+      "what": "Most of the held shot reads as a frozen still picture with isolated animated masks cut into it: central lake motion terminates along an abrupt horizontal seam just above the orange microbial mats, leaving nearly all foreground shallow pools and shoreline channels completely static over 6 s, while the dense white vapour band at the cliff base is frozen still and sky clouds shift by less than 1-2 px with zero light evolution on the ridge.",
+      "fix": "Extend continuous water surface motion and subtle shoreward lap across all shallow mat channels and shoreline pools without hard mask cutoffs, drive heavy low-lying drift and pooling through the cliff-base vapour bank, and add slow cloud drift and subtle atmospheric light variation across the 6 s hold."
+    },
+    {
+      "severity": "severe",
+      "file": "set-B-01.png",
+      "where": "All 12 frames (0.00 s to 6.00 s); shoreline herd across lower third and wading pair in center-left mat pool",
+      "what": "Herd motion breaks animal believability in three ways: roughly half the herd (including animals at left-center shore, behind the center foreground animal's tail, the center-right trio, and the right wading animal) have completely frozen bodies and legs that read as static models (some with only a 1-2 px head-tip bob); moving small quadrupeds at left-center (0.00-6.00 s) and far right slide across the mud with locked parallel leg silhouettes while the center foreground long-neck treadmills in place from 0.00 to 2.18 s before freezing its stance; and the center foreground long-neck and right-shore long-neck run an identical grazing cycle in lockstep (steep raised neck at 1.64 s, horizontal at 3.27 s, downward grazing hook at 3.82 s).",
+      "fix": "Give every animal independent, phase-offset skeletal behaviour with weight transfer before foot lift and ground-locked foot plants that match root translation, break synchronization by assigning distinct clips/timings and occasional turns or pauses, and add subtle breathing and tail/neck micro-motion to resting animals."
+    },
+    {
+      "severity": "major",
+      "file": "set-B-01.png",
+      "where": "Frames 0.00 s to 6.00 s; central blue lake reflection and wading area in center-left shallow pool",
+      "what": "Mid-lake water moves like an in-place 2D reflection warp shader—stretching and horizontally smearing the orange cliff reflection before rebounding toward its initial state around 4.91-6.00 s—rather than weighted wind-rippled water with perspective foreshortening, and the wading animals' legs generate no outward ripples in the surrounding pool (only a tight rectangular shimmer patch around the left wader).",
+      "fix": "Replace in-place 2D image warping with perspective-correct travelling capillary/gravity wave normals across the full water plane, shoreline lap along wet mud edges, and expanding concentric contact ripples around wading legs."
+    },
+    {
+      "severity": "major",
+      "file": "set-B-01.png",
+      "where": "Consecutive frames across 0.00 s to 6.00 s; oval shoreline patches behind left-center and right-center animal groups, and narrow rill in lower-left foreground rocks",
+      "what": "Fine-detail luma oscillates back and forth between adjacent 0.55 s frames across the bare mud/water behind two animal clusters and along the lower-left rock crevice, producing localized sub-pixel shimmer and texture crawl rather than directional flow.",
+      "fix": "Remove noisy high-frequency displacement masks over static ground/shore textures, animate actual directional trickle flow in the rock rill with temporal supersampling/filtering, and ensure ground pixels outside moving animal silhouettes remain temporally stable."
+    }
+  ]
+}
