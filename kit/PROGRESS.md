@@ -24,27 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 271, 2026-11-29 17:04 UTC:
+Status 272, 2026-11-29 17:26 UTC:
 
-- `01-the-carcass-still-435-snow.jpg`: Snow cave at 2:14.833: approved reference, Preview 08 and an unmerged wall trial
-- `02-the-carcass-still-436-snow.jpg`: Snow cave wall at native 4K: the current material on the left and the fractured rock test on the right
-- `03-the-carcass-still-437-lone.jpg`: Lone lake drinker near 2:24: paired frames from the earlier lift test, not in Preview 08
-- `04-the-carcass-still-438-orbit.jpg`: Orbit at 2:47: Preview 08 on the left and the first terrain treatment on the right; still too skeletal at first glance
+- `01-the-carcass-still-439-cave.jpg`: Snow cave around 2:15: matched native renders with the rock update, now in the working picture
+- `02-the-carcass-still-440-lake.jpg`: Lone drinker at 2:24: true 4K crop, before on the left and corrected lift on the right
+- `03-the-carcass-still-441-cave.jpg`: Cave head-turn test, not kept: a few strands separate, but the head is still hidden
+- `04-the-carcass-still-442.jpg`: Orbital land at 2:47: stronger surface contrast beneath the original, held because the skeleton still reads first
 
+Status 271, 2026-11-29 17:04 UTC, showed: Snow cave at 2:14.833: approved reference, Preview 08 and an unmerged wall trial; Snow cave wall at native 4K: the current material on the...
 Status 270, 2026-11-29 16:52 UTC, showed: All seven places and the last wide view, from the attached Preview 08; Opening birds from the full cut, sampled every 0.10 seconds; Eight...
 Status 269, 2026-11-29 16:34 UTC, showed: Preview 08, opening: the lead flyers across the first 0.7 seconds; Preview 08, snow cave: eight successive 30 fps frames around the...
-Status 268, 2026-11-29 16:08 UTC, showed: The cave key at 2:14.833, before and after the merged seam fix, each drawn at 3840x2160 final tier.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T17:04:55Z
-phase 6: 2.83 h used of 24.00 h
-build: 2.83 h used of 24.00 h
+2026-11-29T17:26:15Z
+phase 6: 3.19 h used of 24.00 h
+build: 3.19 h used of 24.00 h
 extra rounds: yes
-minutes since the last status: 12
+minutes since the last status: 21
 ```
 
 ## Phases

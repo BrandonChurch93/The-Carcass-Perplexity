@@ -1,8 +1,8 @@
-# Status 271
+# Status 272
 
-2026-11-29 17:04 UTC. Phase 6, polish and deliver.
+2026-11-29 17:26 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-435-snow.jpg`: Snow cave at 2:14.833: approved reference, Preview 08 and an unmerged wall trial
-- `02-the-carcass-still-436-snow.jpg`: Snow cave wall at native 4K: the current material on the left and the fractured rock test on the right
-- `03-the-carcass-still-437-lone.jpg`: Lone lake drinker near 2:24: paired frames from the earlier lift test, not in Preview 08
-- `04-the-carcass-still-438-orbit.jpg`: Orbit at 2:47: Preview 08 on the left and the first terrain treatment on the right; still too skeletal at first glance
+- `01-the-carcass-still-439-cave.jpg`: Snow cave around 2:15: matched native renders with the rock update, now in the working picture
+- `02-the-carcass-still-440-lake.jpg`: Lone drinker at 2:24: true 4K crop, before on the left and corrected lift on the right
+- `03-the-carcass-still-441-cave.jpg`: Cave head-turn test, not kept: a few strands separate, but the head is still hidden
+- `04-the-carcass-still-442.jpg`: Orbital land at 2:47: stronger surface contrast beneath the original, held because the skeleton still reads first
