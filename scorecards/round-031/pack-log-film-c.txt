@@ -1,0 +1,29 @@
+START-20:03:46
+
+> the-carcass@0.1.0 pack
+> node tools/pack.mjs --round 31 --unit film --critic R2
+
+pack: R2-1: 1 files in out/work/packs/round-31/film/R2-1
+pack: R2-2: 1 files in out/work/packs/round-31/film/R2-2
+pack: R2-3: 1 files in out/work/packs/round-31/film/R2-3
+pack: R2-4: 1 files in out/work/packs/round-31/film/R2-4
+pack: R2-5: 1 files in out/work/packs/round-31/film/R2-5
+pack: R2-6: 1 files in out/work/packs/round-31/film/R2-6
+pack: R2-7: 1 files in out/work/packs/round-31/film/R2-7
+pack: R2-8: 1 files in out/work/packs/round-31/film/R2-8
+pack: R2-9: 1 files in out/work/packs/round-31/film/R2-9
+pack: R2-10: 1 files in out/work/packs/round-31/film/R2-10
+pack: R2-11: 1 files in out/work/packs/round-31/film/R2-11
+pack: R2-12: 1 files in out/work/packs/round-31/film/R2-12
+pack: R2: Each pack is one picture for one call. Each goes to 5 jurors. The votes on a control are collected once and reused.
+pack: R2: rendered at the final tier in uhd
+pack: out/work/packs/round-31/film/manifest.json
+
+> the-carcass@0.1.0 pack
+> node tools/pack.mjs --round 31 --unit film --critic R6
+
+pack: R6: 10 files in out/work/packs/round-31/film/R6
+pack: R6: rendered at the final tier in hd
+pack: out/work/packs/round-31/film/manifest.json
+ENDED-film 0
+END-20:15:54

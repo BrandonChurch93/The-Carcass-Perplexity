@@ -1,0 +1,15 @@
+START-20:03:45
+
+> the-carcass@0.1.0 stress
+> node tools/stress.mjs --moments heart
+
+stress: heart frame 10 of 60
+stress: heart frame 20 of 60
+stress: heart frame 30 of 60
+stress: heart frame 40 of 60
+stress: heart frame 50 of 60
+stress: heart frame 60 of 60
+stress: The Heart's peak, film frame 4010 (the event surge): as delivered 14.28 Mb/s and 36.44 dB against the rendered frame, at 10 Mb/s 9.22 Mb/s measured and 35.84 dB.
+stress: wrote out/work/stress/stress.json with 1 of the 4 moments
+ENDED-heart 0
+END-20:47:06

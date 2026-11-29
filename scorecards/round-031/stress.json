@@ -1,0 +1,207 @@
+{
+  "schema": "carcass/stress 1",
+  "made": "2026-11-28T20:47:06Z",
+  "engine": "4c711b8d6f06f3f4",
+  "browser": "147.0.7727.15",
+  "machine": "space-sandbox",
+  "format": "hd",
+  "tier": "final",
+  "fps": 60,
+  "clipSeconds": 1,
+  "stressMbps": 10,
+  "crf": 16,
+  "pixelFormat": "yuv420p",
+  "asTheFilmIsDelivered": true,
+  "moments": [
+    {
+      "id": "heart",
+      "name": "The Heart's peak",
+      "unit": "heart",
+      "frame": 4010,
+      "timecode": "1:06.50",
+      "source": "the event surge",
+      "exact": true,
+      "notes": [],
+      "first": 3980,
+      "last": 4039,
+      "frames": 60,
+      "format": "hd",
+      "tier": "final",
+      "width": 1920,
+      "height": 1080,
+      "files": {
+        "delivered": "heart-hd-final-delivered.mp4",
+        "stress": "heart-hd-final-stress.mp4",
+        "stillSource": "heart-hd-final-source.png",
+        "stillDelivered": "heart-hd-final-delivered.png",
+        "stillStress": "heart-hd-final-stress.png",
+        "sideBySide": "heart-hd-final-side-by-side.png"
+      },
+      "measured": {
+        "delivered": {
+          "bytes": 1784673,
+          "mbps": 14.28,
+          "psnrDb": 36.44
+        },
+        "stress": {
+          "bytes": 1152608,
+          "mbps": 9.22,
+          "psnrDb": 35.84
+        },
+        "betweenPsnrDb": 40.4
+      },
+      "harsher": true,
+      "reused": false,
+      "crop": {
+        "left": 1120,
+        "top": 810,
+        "width": 321,
+        "height": 180
+      }
+    },
+    {
+      "id": "marsh",
+      "name": "The seep pool on the marsh",
+      "unit": "marsh",
+      "frame": 6158,
+      "timecode": "1:42.38",
+      "source": "the event burst",
+      "exact": true,
+      "notes": [],
+      "first": 6128,
+      "last": 6187,
+      "frames": 60,
+      "format": "hd",
+      "tier": "final",
+      "width": 1920,
+      "height": 1080,
+      "files": {
+        "delivered": "marsh-hd-final-delivered.mp4",
+        "stress": "marsh-hd-final-stress.mp4",
+        "stillSource": "marsh-hd-final-source.png",
+        "stillDelivered": "marsh-hd-final-delivered.png",
+        "stillStress": "marsh-hd-final-stress.png",
+        "sideBySide": "marsh-hd-final-side-by-side.png"
+      },
+      "measured": {
+        "delivered": {
+          "bytes": 4024657,
+          "mbps": 32.2,
+          "psnrDb": 39.01
+        },
+        "stress": {
+          "bytes": 1313126,
+          "mbps": 10.51,
+          "psnrDb": 35.07
+        },
+        "betweenPsnrDb": 36.04
+      },
+      "harsher": true,
+      "reused": false,
+      "crop": {
+        "left": 640,
+        "top": 90,
+        "width": 321,
+        "height": 180
+      }
+    },
+    {
+      "id": "spine",
+      "name": "The storm on the Spine",
+      "unit": "spine",
+      "frame": 7450,
+      "timecode": "2:04.10",
+      "source": "the event strike-3",
+      "exact": true,
+      "notes": [],
+      "first": 7420,
+      "last": 7479,
+      "frames": 60,
+      "format": "hd",
+      "tier": "final",
+      "width": 1920,
+      "height": 1080,
+      "files": {
+        "delivered": "spine-hd-final-delivered.mp4",
+        "stress": "spine-hd-final-stress.mp4",
+        "stillSource": "spine-hd-final-source.png",
+        "stillDelivered": "spine-hd-final-delivered.png",
+        "stillStress": "spine-hd-final-stress.png",
+        "sideBySide": "spine-hd-final-side-by-side.png"
+      },
+      "measured": {
+        "delivered": {
+          "bytes": 2638968,
+          "mbps": 21.11,
+          "psnrDb": 38.5
+        },
+        "stress": {
+          "bytes": 1335597,
+          "mbps": 10.68,
+          "psnrDb": 35.37
+        },
+        "betweenPsnrDb": 36.9
+      },
+      "harsher": true,
+      "reused": false,
+      "crop": {
+        "left": 0,
+        "top": 450,
+        "width": 321,
+        "height": 180
+      }
+    },
+    {
+      "id": "titan",
+      "name": "The titan frame",
+      "unit": "reveal",
+      "frame": 10027,
+      "timecode": "2:47.07",
+      "source": "the titan frame",
+      "exact": true,
+      "notes": [],
+      "first": 9997,
+      "last": 10056,
+      "frames": 60,
+      "format": "hd",
+      "tier": "final",
+      "width": 1920,
+      "height": 1080,
+      "files": {
+        "delivered": "titan-hd-final-delivered.mp4",
+        "stress": "titan-hd-final-stress.mp4",
+        "stillSource": "titan-hd-final-source.png",
+        "stillDelivered": "titan-hd-final-delivered.png",
+        "stillStress": "titan-hd-final-stress.png",
+        "sideBySide": "titan-hd-final-side-by-side.png"
+      },
+      "measured": {
+        "delivered": {
+          "bytes": 2721036,
+          "mbps": 21.77,
+          "psnrDb": 37.23
+        },
+        "stress": {
+          "bytes": 1264121,
+          "mbps": 10.11,
+          "psnrDb": 34.86
+        },
+        "betweenPsnrDb": 36.89
+      },
+      "harsher": true,
+      "reused": false,
+      "crop": {
+        "left": 0,
+        "top": 450,
+        "width": 321,
+        "height": 180
+      }
+    }
+  ],
+  "joinedFrom": [
+    "stress-heart.json",
+    "stress-marsh.json",
+    "stress-spine.json",
+    "stress-titan.json"
+  ]
+}

@@ -1,0 +1,15 @@
+START-20:03:50
+
+> the-carcass@0.1.0 stress
+> node tools/stress.mjs --moments titan
+
+stress: titan frame 10 of 60
+stress: titan frame 20 of 60
+stress: titan frame 30 of 60
+stress: titan frame 40 of 60
+stress: titan frame 50 of 60
+stress: titan frame 60 of 60
+stress: The titan frame, film frame 10027 (the titan frame): as delivered 21.77 Mb/s and 37.23 dB against the rendered frame, at 10 Mb/s 10.11 Mb/s measured and 34.86 dB.
+stress: wrote out/work/stress/stress.json with 1 of the 4 moments
+ENDED-titan 0
+END-20:16:12
