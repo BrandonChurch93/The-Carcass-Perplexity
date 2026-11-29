@@ -24,26 +24,26 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 250, 2026-11-29 05:45 UTC:
+Status 251, 2026-11-29 06:01 UTC:
 
-- `01-s250-eye-2m23-uhd-half.jpg`: The Eye at 2:23 (frame 8600), the whole frame at half size, 1920x1080: drawn by the Eye's measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: under a peach sky, sunlit orange and cream cliffs with dark stains and cave mouths at the right and haze at their feet; on the far water at the left three long-necked four-legged animals without eyes or ears, the nearest large, pale and wrinkled, standing in the shallows with its neck bent to the water, two smaller ones behind it, each with its mirror image; a dark blue band of water under the cliffs; nearer, the water mirrors the cliffs in rust, orange and cream; the lower half is clear shallow water over a pale shelf, thick with gold and rust weed strands, with a dark channel crossing it at the right. Faults the Builder sees: short rows of evenly spaced white dots stand in the weed like drawn dotted lines; the pale patches of the shelf are flat blotches with hard edges; the weed strands are all of one thickness, like scribbled lines; the mirror colours in the middle band are stretched smeared streaks; the near animal's mirror image is a soft blur; a small pale shape lies on the far water right of the middle that the Builder cannot name at this size. Round 31's critics have answered on this frame and their answers are not read yet.
-- `02-s250-eye-2m30-uhd-half.jpg`: The Eye at 2:30 (frame 9003), the whole frame at half size, 1920x1080: drawn by the Eye's measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: under a peach sky, sunlit pink and cream cliffs with scree slopes, dark stains and cave mouths; in the middle of the frame a group of the long-necked animals in the shallows, close: one tall with its neck raised, a small young one beside it, a third half hidden behind them, and a large one at the right with its neck stretched down to the water, their skin pale pink-grey, ring ripples round their legs and their mirror images in orange and pink on the water; across the bottom a wet shore of flat pebbles in grey, cream and rust. Faults the Builder sees: the animals' skin is smooth and waxy, like clay, with little relief at this distance; their legs meet the water in thin drawn rings with no splash; their mirror images are soft blobs; the ripples are fine even parallel waves; the pebbles are flat discs of like size with soft edges; the shore at the lower left is a dark smeared ground. Round 31's critics have answered on this frame and their answers are not read yet.
+- `01-s251-eye-2m34-uhd-half.jpg`: The Eye at 2:34 (frame 9221), the whole frame at half size, 1920x1080: drawn by the Eye's measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: across the top, sunlit orange and cream cliffs with dark stains, a round cave mouth and a scree slope, a band of haze at their feet; below them dark blue-grey water with fine ripples, wide rings around a low dark swell in the middle and broken orange reflections of the cliff; small pale curved points stand out of the water in seven places; in the foreground two of the long-necked animals seen from behind, without eyes or ears, the left one mottled with its neck raised, the right one smooth and pale with its neck stretched away over the water. To the Builder's eye the animals' smooth bodies and the even bands of ripples still read as drawn. Round 31 scored the Eye 5, 3 and 2 against 9, and 1 of its 25 jurors took a frame of it for a photograph or a film frame.
+- `02-s251-spine-2m15-uhd-half.jpg`: The Spine at 2:15 (frame 8090), the whole frame at half size, 1920x1080: drawn by the Spine's measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: the inside of a cave of dark brown-grey rock with icicles hanging from the arch of its mouth; on the ice floor at the left a huddle of large humped animals under long pale frosted hair, and one more on four legs nearer the mouth, seen from behind; through the mouth a purple-grey storm sky of heaped cloud with a strip of warm light at the horizon, and a ridge under snow with one curved grey spike rising from it; a snow bank at the right. To the Builder's eye the rock of the cave's wall and roof shows a stretched, streaked texture and the icicles are plain cones. Round 31 scored the Spine 4, 3 and 5 against 9, and 1 of its 25 jurors took a frame of it for a photograph or a film frame.
 
+Status 250, 2026-11-29 05:45 UTC, showed: The Eye at 2:23 (frame 8600), the whole frame at half size, 1920x1080: drawn by the Eye's measurer of round 31 on the commit the round...
 Status 249, 2026-11-29 05:19 UTC, showed: The Eye at 2:26 (frame 8761), the whole frame at half size, 1920x1080: drawn by the Eye's measurer of round 31 on the commit the round...
 Status 248, 2026-11-29 04:58 UTC, showed: The Heart at 1:06 (frame 4010) under round 31's stress test, one sheet of 1308x838 made by that moment's helper on the commit the round...
-Status 247, 2026-11-29 04:38 UTC, showed: The Blood Marsh at 1:42 (frame 6158) under round 31's stress test, one sheet of 1308x838 made by that moment's helper on the commit the...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T05:45:52Z
-phase 6: 21.38 h used of 24.00 h
-build: 21.38 h used of 24.00 h
+2026-11-29T06:01:02Z
+phase 6: 21.64 h used of 24.00 h
+build: 21.64 h used of 24.00 h
 extra rounds: no
 half point: reached
-minutes since the last status: 26
+minutes since the last status: 15
 ```
 
 ## Phases
