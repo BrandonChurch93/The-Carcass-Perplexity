@@ -24,29 +24,28 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 297, 2026-11-29 21:24 UTC:
+Status 298, 2026-11-29 21:30 UTC:
 
-- `01-the-carcass-still-534-eye.jpg`: Eye entry: the cyan stripe sits at the extreme right, separate from the main shelf
-- `02-the-carcass-still-535-eye.jpg`: Later in the same comparison: the cyan stripe slips off the right edge without a visible pop
-- `03-the-carcass-still-536.jpg`: Breath transition: one 4K frame repeated exactly across four captures
-- `04-shot-ribs-01.jpg`: sheet: shot ribs-01 · frames 0 to 1041 · 12 spread evenly
+- `01-the-carcass-still-537-eye.jpg`: Eye entry: six consecutive native 4K crops, original above and trial below
+- `02-the-carcass-still-538-eye.jpg`: The lake and reflected cliffs in the full 4K composition, reduced for comparison
+- `03-the-carcass-still-539-eye.jpg`: As the camera advances, the original streak moves off to the right; the trial remains even
 
+Status 297, 2026-11-29 21:24 UTC, showed: Eye entry: the cyan stripe sits at the extreme right, separate from the main shelf; Later in the same comparison: the cyan stripe slips off...
 Status 296, 2026-11-29 21:14 UTC, showed: Native 1:1 deep-water detail: the right streak clears and the separate inner curve stays; Matched whole-frame render context, reduced from...
 Status 295, 2026-11-29 21:08 UTC, showed: The analyzed stock Heart seam in the whole shot; The measured curve barely moves when its relief is flattened; Eye f8688 full frames: stock...
-Status 294, 2026-11-29 21:01 UTC, showed: Frame 4218: approved image, stock and one held bridge trial; Frame 4220: the reference bends into foreground depth; the trial still has...
 
-Status 297 delivery: Stills 534–536 and silent draft Clip 18 (`b0374cbb-99bd-4e03-b435-2e0daead5e00`). Two independent blind frame-step readers prefer the Eye edge without the isolated cyan streak. The f4221 Breath final-tier repeat agrees on all four fresh draws. Both native Eye windows are required before any merge. No runtime, audio or publication action. Preview 11 remains the full review film; final picture still below the bar.
+Status 298 delivery: Stills 537–539 and silent native crop Clip 19 (`d8195f32-b59c-4634-8099-ec7b9695e8da`). Native f8686–8691 and f8702–8707 clear their local gates. Later same-shot curve, adjacent cut guards and official key measures are running on separate machines. Still below the final picture bar. No freeze, merge, full render, audio or publication action.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T21:24:43Z
-phase 6: 7.16 h used of 24.00 h
-build: 7.16 h used of 24.00 h
+2026-11-29T21:30:29Z
+phase 6: 7.26 h used of 24.00 h
+build: 7.26 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 10
+minutes since the last status: 6
 ```
 
 ## Phases
