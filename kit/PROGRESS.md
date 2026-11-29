@@ -24,27 +24,28 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 310, 2026-11-29 23:27 UTC:
+Status 311, 2026-11-29 23:31 UTC:
 
-Pictures 573–574 were attached privately in the build thread. The stock-safe diagnostic identifies the opening spray edge as sea-depth occlusion, not the card texture or the flyers. One bounded f84 variant is in progress away from the retained picture. No freeze or render launch.
+Pictures 575–577 were attached privately in the build thread. The opening spray contact trial is held after both readers found no normal-size gain. The stock cut remains P11. Another isolated reader is checking a Heart flow candidate against earlier held decisions; no new candidate is in the cut.
 
-- `01-the-carcass-still-573.jpg`: Stock opening spray at the water contact in adjacent UHD source frames f84 and f85
-- `02-the-carcass-still-574-what.jpg`: Across four shutters the sea sharply occludes the spray; the original spray texture does not step
+- `01-the-carcass-still-575.jpg`: Stock f84, the full opening frame in Preview 11
+- `02-the-carcass-still-576.jpg`: Held f84 variant, full frame: normal-size result tied
+- `03-the-carcass-still-577-stock.jpg`: Native crop: the trial softens individual rows, but the ledge remains
 
+Status 310, 2026-11-29 23:27 UTC, showed: no picture.
 Status 309, 2026-11-29 23:21 UTC, showed: no picture.
 Status 308, 2026-11-29 23:08 UTC, showed: The timed lightning pulse at f7874 immediately precedes the hard cut to the cave; Native crop: a spatial line across five outgoing frames...
-Status 307, 2026-11-29 23:04 UTC, showed: One matched water-only test at f10600; the surrounding land does not read more clearly; Stock f10600, unscaled; keep the hurricane, stars...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T23:27:41Z
-phase 6: 9.21 h used of 24.00 h
-build: 9.21 h used of 24.00 h
+2026-11-29T23:31:26Z
+phase 6: 9.27 h used of 24.00 h
+build: 9.27 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 6
+minutes since the last status: 4
 ```
 
 ## Phases
