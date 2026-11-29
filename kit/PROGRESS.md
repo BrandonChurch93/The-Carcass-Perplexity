@@ -2110,6 +2110,7 @@ Decided, note 25 (words on screen): the caption layer is a pass laid over finish
 - 2026-11-29. 16:11:13 UTC. Six standing-rule rereads completed after the compaction. This reread is late: the visible record contains the earlier test-log inspection, parallel agent mail and Eye source review, the wake suppression, and motion evidence filing before the reread. At least 91 of 219 reads are known late; 217 remains unclassified. Status 268 remains the latest delivered status.
 - 2026-11-29. 16:14 UTC. The builder volume has 191 MB free; remove only the ignored, regenerable out/work/gate/dist staging copy after this log is pushed. Keep the sibling gate JSON and logs, archived measurements, current dist and public source. This does not affect the remote agents or the render hashes.
 - 2026-11-29. Compaction reread 220: the six required reads ran in parallel, 2026-11-29 16:20:47–48 UTC. They were late, after the Eye merge and initial helper dispatch. Preserve the targeted Eye confirmation separately from a full phase gate, retain public repo through BUILD COMPLETE, and keep held cloud and weathering variants out of the motion review preview.
+- 2026-11-29. Compaction reread 221: the six required reads ran in parallel at 2026-11-29 16:30:57 UTC. Keep Preview 08 a motion-review cut, not the frozen-build preview or master; run the official join and verify the complete cut before attachment. Keep the repo public through BUILD COMPLETE under the later owner note.
 
 ## Notes from Brandon
 
