@@ -24,27 +24,25 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 301, 2026-11-29 21:55 UTC:
+Status 302, 2026-11-29 22:05 UTC:
 
-- `01-the-carcass-still-546.jpg`: Opening: twelve successive 60 fps full compositions, reduced from the native frames
-- `02-the-carcass-still-547-lead.jpg`: Native viewing crop: both leads are present; the stepped wing silhouettes belong to separate shutter samples
-- `03-the-carcass-still-544-the.jpg`: The exact last lit source frame, rendered fresh at 4K and shown reduced
-- `04-the-carcass-still-545-titan.jpg`: Native last-frame chest and forelimb detail without brightening
+- `01-the-carcass-still-548-snow.jpg`: Still 548: Eight native cave samples across the old snap
+- `02-the-carcass-still-549-snow.jpg`: Still 549: The cave walker in full-shot context
+- `03-the-carcass-still-550-heart.jpg`: Still 550: The straight Heart bands at native detail
+- `04-the-carcass-still-551-heart.jpg`: Still 551: The same bands below the main cascade
 
-Status 301 delivery: 2:55 PM Mountain Time, phase 6 7.67/24.00 clock hours. Stills 546 (`a5941315-270c-4641-a68d-148e30bea94f`), 547 (`45dfb1c7-9b5f-445f-bc25-81c6386315f7`), 544 (`8c23dd8b-b236-425e-8443-0843ca35f5f3`), 545 (`c58f7006-110a-47d3-8e6f-548f8298a86a`) attached and inline. Clip 20 (`cc7abd6d-1479-4834-adf5-916fc686136d`), silent 720p derivative, is the twelve exact 60 fps UHD source samples f80–91; verified SHA `b5ba2eaa170bd0dd19b300f0944b575eed5c81e7b70840e287a0c13ed9369972`, monotonic 1,000-tick frames and strict decode. The two lead birds remain separately identifiable against the blue-gray gap. Native sampled wing edges are visibly stepped, and the independent attribution read identifies a separate local spray discontinuity but cannot name its emitter from retained RGB. Both first-view readers read a body at the fresh native ending, with the distant limbs softer. Close later Eye parity with the original first-frame HOLD intact. The Spine GPU-reset raw failure is an explicit capture-integrity hold to resolve before master; it is not an observed picture fault. Cave, handoff, Heart, Breath, Marsh, late Ribs and Spine optics receipts are next to check. Status 300 and the separate mix-tool producer were verified on remote `main` at `69bac8541b0f0189396076604377f75a8e1b75bc` after an alternate isolated worker's ordinary authorized non-force push. Only a byte-identical root scratch P07 copy was cleared for transfers (two preserved copies matched SHA `acd7001c3fa623d79f03033a5d55ed31fa0e81e0b028c52894e33b1cc3b8973b`). P11 remains the current whole film, site unchanged. No freezes, full renders or ElevenLabs calls; 5,037/17,000 spent, 3,000 held.
-
+Status 301, 2026-11-29 21:55 UTC, showed: Opening: twelve successive 60 fps full compositions, reduced from the native frames; Native viewing crop: both leads are present; the...
 Status 300, 2026-11-29 21:45 UTC, showed: Last lit source frame: the skull, ribs and arm remain readable in an earlier final-tier proof; Preview 11 switches from the last sampled...
 Status 299, 2026-11-29 21:40 UTC, showed: First lake frame: the trial clears the stripe at the right without changing the whole composition; The same area at native 4K: the strict...
-Status 298, 2026-11-29 21:30 UTC, showed: Eye entry: six consecutive native 4K crops, original above and trial below; The lake and reflected cliffs in the full 4K composition...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T21:55:31Z
-phase 6: 7.67 h used of 24.00 h
-build: 7.67 h used of 24.00 h
+2026-11-29T22:05:33Z
+phase 6: 7.84 h used of 24.00 h
+build: 7.84 h used of 24.00 h
 extra rounds: no
 minutes since the last status: 10
 ```
@@ -1128,6 +1126,7 @@ Result, written 2026-11-26 at 10:25 UTC: the Ribs, 5 votes of 5. Every juror ans
 
 One line each: the date, the decision and the reason.
 
+- 2026-11-29 3:06 PM MT. Status 302: Stills 548 (`667ff97a-27e9-4674-88b8-1b4b4fbc0b67`), 549 (`1094a410-6da7-4876-9f0a-8aa5c71a7db0`), 550 (`344ec84b-2eb5-405f-b55e-089485304981`), 551 (`ccf77411-0e0d-420c-9368-97dbdcbede2b`) and Clip 21 (`758af74d-6f6b-4a89-9181-41baf355e829`). The old backward cave snap is not visible in f8158–8165; the sole remains occluded around 2:16. Keep the Heart bands held: they are steady and secondary to the cascade in the whole frame but still straight at native detail. The raw opacity guard accepted one actual native tail frame without changing bytes, not the whole tail or final film. P11 remains the thread review cut; no site swap, picture lock or master. No sound calls; 5,037/17,000 used, 3,000 held.
 - 2026-11-29 1:52 PM MT. Hold the Heart-05 direct-melt trial. Both pinned draft pairs dim the foreground stripes yet keep the unwanted straight rails; no conditional guard renders or runtime changes. Status 292 shows all three pictures; keep P11 as the active review cut. Prepare a linked material attribution for what still draws the rails instead of adding more dimming. `scorecards/round-032/FINAL-PICTURE-PREFLIGHT.md` tracks the pending frozen native and technical gates, not a pass.
 - 2026-11-29 1:57 PM MT. Status 293 closes the one-frame Heart attribution, not the shot, and shows Stills 523 (`48712a0f-20cd-4646-b825-78673e43a2c6`) and 524 (`45f613b7-adcf-4cd8-8b88-7f00167d3ed7`). Phase 6: 6.71/24.00 hours; 5,037/17,000 ElevenLabs credits used, 3,000 reserved, no new calls. Exact probe-off parity; one approximately aligned pre-resolve band shows the direct far-plate melt already draws the rail. One next-rung physical crust-bridge sketch started on stock in a disposable isolate for initial f4218/f4220 only; it is not a scored round, accepted change, freeze or new movie. P11 remains the review film in the thread, P09 on the private page, and Marsh remains held without pixel attribution. See `scorecards/round-032/INTAKE.md`.
 - 2026-11-29 2:01 PM MT. Status 294 shows Stills 525 (`0b420c8f-2f4f-454e-a11b-83544b9aa78b`) and 526 (`d2b968b0-91ec-4f4a-b130-9e75c4d8218b`). Phase 6: 6.78/24.00 hours; 5,037/17,000 ElevenLabs credits used, 3,000 reserved, no new calls. Held the bank-bridge candidate; in both 400-wide frames notches fail to alter the dominant nearly level axes. Trial reverted with no guarded renders or merges. Compare the seam projection to terrain relief before a broader Heart design. In parallel, scope the Eye-03 entry streak separately from the accepted central lake change; both follow-ups are read-only until bounded. No new preview, score, freeze, publish or repo visibility change.
