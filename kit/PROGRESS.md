@@ -24,27 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 272, 2026-11-29 17:26 UTC:
+Status 273, 2026-11-29 17:36 UTC:
 
-- `01-the-carcass-still-439-cave.jpg`: Snow cave around 2:15: matched native renders with the rock update, now in the working picture
-- `02-the-carcass-still-440-lake.jpg`: Lone drinker at 2:24: true 4K crop, before on the left and corrected lift on the right
-- `03-the-carcass-still-441-cave.jpg`: Cave head-turn test, not kept: a few strands separate, but the head is still hidden
-- `04-the-carcass-still-442.jpg`: Orbital land at 2:47: stronger surface contrast beneath the original, held because the skeleton still reads first
+- `01-the-carcass-still-448.jpg`: Opening, first half-second: accepted silhouette at left, brighter wing trial at right, held because it softens the outline
+- `02-the-carcass-still-449-snow.jpg`: Snow cave at 2:15: native 4K crops from the working picture, including remaining directional texture near the mouth
+- `03-the-carcass-still-446-marsh.jpg`: Delivered Preview 08 around 1:46: the young wallower lifts its muzzle before the adult shifts its weight
+- `04-the-carcass-still-445.jpg`: Orbit at 2:47, enlarged detail: the trial brightens the dark basin but makes the round rim easier to spot, so it is not kept
 
+Status 272, 2026-11-29 17:26 UTC, showed: Snow cave around 2:15: matched native renders with the rock update, now in the working picture; Lone drinker at 2:24: true 4K crop, before...
 Status 271, 2026-11-29 17:04 UTC, showed: Snow cave at 2:14.833: approved reference, Preview 08 and an unmerged wall trial; Snow cave wall at native 4K: the current material on the...
 Status 270, 2026-11-29 16:52 UTC, showed: All seven places and the last wide view, from the attached Preview 08; Opening birds from the full cut, sampled every 0.10 seconds; Eight...
-Status 269, 2026-11-29 16:34 UTC, showed: Preview 08, opening: the lead flyers across the first 0.7 seconds; Preview 08, snow cave: eight successive 30 fps frames around the...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T17:26:15Z
-phase 6: 3.19 h used of 24.00 h
-build: 3.19 h used of 24.00 h
+2026-11-29T17:36:23Z
+phase 6: 3.35 h used of 24.00 h
+build: 3.35 h used of 24.00 h
 extra rounds: yes
-minutes since the last status: 21
+minutes since the last status: 10
 ```
 
 ## Phases
@@ -2120,6 +2120,7 @@ Decided, note 25 (words on screen): the caption layer is a pass laid over finish
 - 2026-11-29. At 17:19 UTC builder disk is down to 39 MiB. Only the ignored, regenerable out/work/site staging copy (331 MiB) is moved to tmpfs, leaving delivered films, source and proof galleries untouched. Eye submission fb509f4a passes the visual/raw renderer boundary; encoded output is not exact because stock encoding itself differs on identical input. Move no thresholds; preserve Preview 08 unchanged.
 - 2026-11-29. Integrated Eye 20d59c92 and cave wall b3811375 after targeted visual and machine proof. The Eye guard is exact at the checked renderer boundary, not in independently encoded H.264; the cave depth and exterior controls are exact, M1/M2/M3 pass and native fold tracks within one pixel. These are working picture updates only. Keep Preview 08 and all sound unchanged; no final score, freeze or full 4K render.
 - 2026-11-29. Reread 223 after the Status 272 handoff: progress slices, addendum 001, quality bar and build order. All 52 approved hashes pass. Read remote PUBLIC and retain visibility per note 29. Exact combined build and unchanged G9 control logged in scorecards/round-032/INTAKE.md. Give separate blind readers the unchanged Ribs R4 split, and try a distinct isolated orbital weather feature rather than a third terrain contrast pass.
+- 2026-11-29. Round 32 targeted intake: Ribs and Marsh limited R4 split both 6/10, below bar, not record scores. Protect current opening after brighter wings reduced silhouette clarity. Ribs bore lip only positive still scout; await actual cadence. Hold the Heart pad/fall trials and the Reveal basin filament; test one distinct upper-rib penumbra, and verify one cave paw-only reflection attenuation on isolated host. Round 31 regenerable packs moved to tmpfs; no source or deliverables removed.
 
 ## Notes from Brandon
 
@@ -2925,6 +2926,7 @@ Ended with nothing kept: `narration_cut_builder`, started 2026-11-26 22:51:53 UT
 2026-11-29 16:55–56 UTC, after Preview 08 delivery. Exact 6bc7e8fa; 35-minute lone Eye drinker discrepancy scout (p08_eye_chunks_a, agent/eye-single-drinker-wave4); 40-minute orbital landform material scout (p08_ribs_proof_a, agent/reveal-orbital-relief-wave4); 30-minute opening flyer edge-readability scout (p08_ribs_chunks_c, agent/ribs-opening-flyer-readability-wave4). Isolated scopes and held from the delivered review cut by construction. None changes camera, timing, grades at large, or merges on its own.
 2026-11-29 16:56–59 UTC. New isolated 35-minute Heart grit contact scout by motion_heart_note34 on exact Preview 08 (forepad f2788, not f2800 from the held gait), and 38-minute Reveal handoff step 3, try 1 by reveal_join_step2_wave4 (local approved backdrop fragment with moving atmosphere only when plausible). No integration in the delivered review cut.
 - 2026-11-29 17:30 UTC: targeted Ribs R4 split readers critic_r32_ribs_a and critic_r32_ribs_b, 45-minute limit. No record-round role.
+- 2026-11-29 17:35 UTC: cave_reflection_capture (isolated exact-b3811375 30 fps preview proof, 25 min), Ribs wave/colony candidates (isolated frames/cadence, 18/25 min), Reveal penumbra (draft, 20 min), accepted Spine R3/Eye R4 packs ongoing; Ribs/Marsh split readers returned.
 
 ## Rounds
 
