@@ -17,6 +17,7 @@ This is a production audit, not a scored round or a pass. The delivered file is 
 
 ## Verification before merge
 
+- Spine native-frame follow-up: baseline frames 8159–8164 show a sudden growth and backward jump of the lead walker between 8161 and 8162 (136.0167–136.0333 seconds) against the continuous cave. The Spine builder's root trace reports approximately 0.73 m backward in that frame interval at a sampled canal-basis flip. Treat this separately from gait readability. Require matched native frames and world/projection continuity before taking a seam fix, and reject a gait change with unresolved plant reach. Neither has landed.
 - Compare the same before and after windows with the same cut, playback rate, camera, grade and crop. Check both normal speed and dense individual frames. Do not infer a hold or slide just from sparse samples or a moving reflection.
 - For walk cycles, watch one full stance-to-swing transition on both sides, the foot at landing and takeoff, and the torso loading the planted leg. For flyer motion, check continuous travel relative to background, wing silhouette through the stroke, and separation from spray.
 - A scene can contain quiet animals. The goal is believable weight and distinct timing, not constant activity. Keep the original approved views, eyeless designs, quiet pauses and sound.
