@@ -1,6 +1,8 @@
 // The drinkers: tall lean grazers at the water. Each is a body of its own build (body.data.ts: one computed surface, skinned to 26 bones),
 // posed from its hooves up in herd.ts and skeleton.ts and drawn with the place's light. The near ones are the full body, the far herd a thinned one.
 import * as THREE from 'three';
+import { FPS } from '../../../config';
+import { secondsInPlace, shotById } from '../../../film/cut';
 import { shoreOf } from '../layout';
 import { landHeight } from '../land/height';
 import type { Context, Piece } from '../shared/context';
@@ -10,7 +12,7 @@ import { FAR_DATA, LEVELS, MID_DATA } from './body.data';
 import { createCards } from './cards';
 import { createDrips, fallen } from './drips';
 import { CLOSE_COUNT, footfalls, herd, standPose, wadeOf, type Drinker } from './herd';
-import { BONES, solve, standing, type Solved } from './skeleton';
+import { BONES, solve, standing, type Pose, type Solved } from './skeleton';
 
 export const PARTS: readonly string[] = ['drinkers'];
 
@@ -428,6 +430,9 @@ interface Drawn {
 }
 
 const CLOSE = CLOSE_COUNT;
+const MATS_NEAR = 6;
+const MATS_END = secondsInPlace('eye', shotById('eye-02').last);
+const MATS_RELEASE = 40 / FPS;
 
 export function create(ctx: Context): Piece {
   // The animals a close shot is about are bodies while their shot runs: the four of the shore and the three beyond the mats. The herd is
@@ -435,7 +440,7 @@ export function create(ctx: Context): Piece {
   const all = herd(ctx.rng('drinkers-bodies'), ctx.events.rise - 1.7);
   const cast = all.map((_, index) => index);
   // The two under the last camera stay cards in every shot: their slender necks are the approved picture's, and the unit keeps them as they are.
-  const shotOf = (index: number): string => (index < 4 ? 'eye-04' : index < 6 ? 'eye-05' : index < CLOSE ? 'eye-02' : 'eye-01');
+  const shotOf = (index: number): string => (index < 4 ? 'eye-04' : index < MATS_NEAR ? 'eye-05' : index < CLOSE ? 'eye-02' : 'eye-01');
   const animals = cast.map((index) => all[index] as Drinker);
   const cards = createCards(ctx);
   const mid = bodyGeometry(MID_DATA, LEVELS.mid);
@@ -485,9 +490,9 @@ export function create(ctx: Context): Piece {
   const wetAt = (x: number, z: number): boolean => Math.hypot(x, z) < shoreOf(x, z) - 0.2;
 
   // The pose at t: one that drinks has its neck let down just as far as brings its mouth to the water where it stands.
-  const poseAt = (d: Drinker, t: number, into: Float32Array): Solved => {
+  const poseFor = (d: Drinker, t: number, into: Float32Array): Pose => {
     const low = d.down(t);
-    if (low < 0.3 || d.level !== undefined) return solve(d.build, standPose(d, t, ground, 1), into);
+    if (low < 0.3 || d.level !== undefined) return standPose(d, t, ground, 1);
     let lo = 0.6;
     let hi = 1.3;
     for (let i = 0; i < 12; i++) {
@@ -498,7 +503,22 @@ export function create(ctx: Context): Piece {
     }
     // The reach comes on as the neck goes down, so a head on its way to the water or up from it never jumps.
     const on = Math.min(1, Math.max(0, (low - 0.3) / 0.4));
-    return solve(d.build, standPose(d, t, ground, 1 + (0.5 * (lo + hi) - 1) * on * on * (3 - 2 * on)), into);
+    return standPose(d, t, ground, 1 + (0.5 * (lo + hi) - 1) * on * on * (3 - 2 * on));
+  };
+  const poseAt = (d: Drinker, t: number, into: Float32Array): Solved => solve(d.build, poseFor(d, t, into), into);
+
+  // The mats drinker starts to lift before the cut, then arrives at the same pose. Hooves and water cue times do not move.
+  const matsRelease = (d: Drinker, t: number, into: Float32Array): Solved | undefined => {
+    const u = (t - (MATS_END - MATS_RELEASE)) / MATS_RELEASE;
+    if (u <= 0 || u >= 1) return;
+    const lead = Math.sin(Math.PI * u) ** 2;
+    const pose = poseFor(d, t, scratch);
+    const lifted = poseFor(d, t + 10 / FPS * lead, scratch);
+    const s = d.build.size * lead;
+    pose.shift[1] += 0.012 * s;
+    pose.shift[2] -= 0.022 * s;
+    pose.pitch -= 0.011 * lead;
+    return solve(d.build, { ...pose, neck: lifted.neck, turn: lifted.turn, gulp: lifted.gulp }, into);
   };
 
   return {
@@ -528,7 +548,9 @@ export function create(ctx: Context): Piece {
           ctx.rig.setDisc(shade, g.index, d.x, d.z, 0, 0);
           continue;
         }
+        const mats = g.index === MATS_NEAR && running === 'eye-02';
         const solved = poseAt(d, t, g.bones);
+        if (mats) matsRelease(d, t, g.bones);
         g.pose.x = Math.min(1, Math.max(0, 1 - d.down(t)));
         g.near.y = t;
         g.solved = solved;
@@ -586,8 +608,10 @@ export function create(ctx: Context): Piece {
               }
             }
             if (d.down(left) < 0.93 && since < 9 && part(mark * 3.7) > since / 2.1 && wetAt(then.muzzle[0], then.muzzle[2])) {
-              const y = then.muzzle[1] - 0.02 * size - fall;
-              if (y > 0) drips.put(then.muzzle[0], y, then.muzzle[2], size * (0.006 + 0.005 * part(mark * 9.1)), speed);
+              // Keep the same drops and gravity, but start them at the lip actually drawn at launch, not at the old drinking pose.
+              const mouth = (mats ? matsRelease(d, left, scratch)?.muzzle : undefined) ?? then.muzzle;
+              const y = mouth[1] - 0.02 * size - fall;
+              if (y > 0) drips.put(mouth[0], y, mouth[2], size * (0.006 + 0.005 * part(mark * 9.1)), speed);
             }
             // From a hoof lifted out of the lake, while it is in the air.
             if (g.own.z < -0.02) {
