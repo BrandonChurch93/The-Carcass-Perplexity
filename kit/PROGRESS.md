@@ -24,25 +24,26 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 266, 2026-11-29 15:36 UTC:
+Status 267, 2026-11-29 15:48 UTC:
 
-- `01-s266-heart-1m06-uhd-crop.jpg`: The Heart at 1:06 (frame 4006), a crop at full 4K size, 1152x1080, from x 640 to 1792 and y 130 to 1210 of the 3840x2160 frame: the frame was drawn by the Heart's look drawer, a helper on a fresh machine, on 29 November at the final tier on the picture code round 31 judged, and sent as a JPEG whose hash agrees with its mail; the Builder cut the crop, one pixel for one pixel, and saved it as a JPEG. Seen by the Builder at full size before sending: the upper left of the cave's arch with its lower lip and the top of the lava fall; the inside of the cave is dark brown-black with nothing to read in it but a few tiny orange sparks; the arch is a thick rim of red-brown rock lit orange from below, its inner face drawn in smooth marbled folds like draped cloth or poured wax; along its outer left edge and over its upper left runs a bright orange lit edge with a ragged, scalloped contour; right of the middle the rim turns into level bands with soft smeared streaks; a soft blotchy wisp of grey-brown fume rises over the lip at the right; at the lower left the lip carries a pale grey slab, smooth and flat as a shelf of putty, with soft edges and no grain, and under it lies rubble in a busy mottled speckle of olive, tan and black; at the lower right the lava leaves the lip, orange with a white-hot core that pours between two dark rounded rocks, its crust in dark lumps, its edges drawn with thin bright outlines and small bright beads along the lip. What holds up: the heat of the lava and its light on the rim. The faults: the bright ragged shapes along the arch's upper edge and the flat grey slab across its lower lip, both named by round 31's judges; the bright line round the arch, on the list since status 254, which reads as an outline drawn on; the rim's rock as smooth marbled folds with stretched streaks and no broken stone; the dark inside with no depth; the rubble as one busy pattern. A single frame, not the film in motion.
-- `02-s266-heart-0m52-uhd-crop.jpg`: The Heart at 0:52 (frame 3156), a crop at full 4K size, 1152x1080, from x 0 to 1152 and y 400 to 1480 of the 3840x2160 frame: the frame was drawn by the Heart's look drawer, a helper on a fresh machine, on 29 November at the final tier on the picture code round 31 judged, and sent as a JPEG whose hash agrees with its mail; the Builder cut the crop, one pixel for one pixel, and saved it as a JPEG. Seen by the Builder at full size before sending: the lava fall and the far edge of the lava lake behind the small animal, both out of focus, with two legs of the near animal sharp at the right; the fall is a flat bright orange and yellow patch at the upper left, made of blotches with ragged edges, each edge drawn with a thin red-orange outline, with an almond-shaped dark hole near its top, and it reads more like torn bright paper than like flowing lava; below it, across the lower middle, the far lava edge is a level band of small bright blobs in a row with a ragged upper edge and the same thin outlines; the small animal stands before them, a sausage-shaped body on thin stick legs that cross, with flat wedge-shaped feet and a long thin curved neck that ends in a brush of dark strands near the top; the wall behind is a soft brown blur with smeared patches, the ground dark brown with a few level glowing dashes; at the right the near animal's two legs, long, with knobbed joints and a ridged bark-like skin, a thin orange rim of light down their right sides, and a corner of its body at the top. What holds up: the near legs keep their ridges and knots at this size. The faults: the lava fall as a flat blotchy patch with a dark hole in it, on the list since status 256; the band of blobs at the far lava edge, most likely the row of sawtooth shapes that round 31's judges name there, which is a reading; thin outlines that stay sharp round shapes that are out of focus, new to the list; the small animal's legs as thin even lines with no body to them. A single frame, not the film in motion.
+- `01-opening-0s-step-0p30s.jpg`: Preview 07, 0:00-0:02.7, one frame every 0.30 seconds. The largest dark flyer changes wing pose near the left rib before travelling up and left; the smaller flyers are hard to see through spray.
+- `02-walker-135s-step-0p20s.jpg`: Preview 07, 2:15-2:17.2, one frame every 0.20 seconds. The center cave walker has alternating low foot shapes, but the rear angle and long coat hide most of the step.
+- `03-drinkers-147p4s-step-0p33s.jpg`: Preview 07, 2:27.4-2:31.1, one frame about every one third of a second. The nearest animal lowers its neck to the lake and holds; the rear silhouettes change little.
 
+Status 266, 2026-11-29 15:36 UTC, showed: The Heart at 1:06 (frame 4006), a crop at full 4K size, 1152x1080, from x 640 to 1792 and y 130 to 1210 of the 3840x2160 frame: the frame...
 Status 265, 2026-11-29 09:44 UTC, showed: The Eye at 2:26 (frame 8761), a crop at full 4K size, 1152x1080, from x 1900 to 3052 and y 760 to 1840 of the 3840x2160 frame: the frame...
 Status 264, 2026-11-29 09:24 UTC, showed: The Eye at 2:23 (frame 8600), a crop at full 4K size, 1152x1080, from x 350 to 1502 and y 100 to 1180 of the 3840x2160 frame: the frame was...
-Status 263, 2026-11-29 09:07 UTC, showed: The Ribs at 0:20 (frame 1241), a crop at full 4K size, 1152x1080, from x 200 to 1352 and y 420 to 1500 of the 3840x2160 frame: the frame...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T15:36:17Z
-phase 6: 1.35 h used of 24.00 h
-build: 1.35 h used of 24.00 h
+2026-11-29T15:48:00Z
+phase 6: 1.55 h used of 24.00 h
+build: 1.55 h used of 24.00 h
 extra rounds: yes
-minutes since the last status: 352, status overdue
+minutes since the last status: 12
 ```
 
 ## Phases
@@ -3139,3 +3140,4 @@ What happens next is yours:
 - 2026-11-26 09:58 UTC. Status 105 shown at 09:57 UTC: the crab fix at the Ribs, the Reveal's cloud (round 3 beside the new build), the Breath and the Eye in motion.
 - 2026-11-26 10:28 UTC. 10:29 UTC. Published at 10:28 UTC after Phase 4's gate: npm run review built dist/ (301 MB in 156 files: the review page with the Heart clip, the animatic with all eight clips, 34 comparison pictures and 33 motion sheets) and it went up to the published address as The Carcass. The pick ran from 10:23 to 10:25 UTC: 5 of 5 for the Ribs. Sheets jobs A and C are in (the establishing sheet, four whole film sheets, the opening, the hook, the ending, the heartbeat, and four seconds around each of the six joins), each from 480c0ab2 at the review tier in the preview format; job B (every frame across the joins, the loop and its seam) is still out.
 - 2026-11-29 15:47 UTC. Repository visibility measured public in this task, consistent with note 29. Do not push preview media or change visibility now.
+- 2026-11-29 15:48 UTC. Status 267 replaces the two tracked Status 266 display crops in out/stills/status; the shared attachments and workspace source crops stay intact. Stamped 15:48:00 UTC (8:48 AM Mountain Time). Three Preview 07 motion sheets, no new render, no new sound calls. The current low-resolution full film was already attached in the same turn.
