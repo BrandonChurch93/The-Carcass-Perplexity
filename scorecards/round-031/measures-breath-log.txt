@@ -1,0 +1,25 @@
+START-19:38:12
+
+> the-carcass@0.1.0 measure
+> node tools/measure.mjs --unit breath
+
+measure: breath, final tier in uhd
+measure: M1 pass  breath-0, frame 4409: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  breath-1, frame 5242: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  breath-2, frame 5510: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  breath-3, frame 4973: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  breath-4, frame 4731: 0 of 8294400 pixels hold an invalid value
+measure: M2 pass  breath-0, frame 4409: 30.38% of the picture moves, the floor is 8.00%
+measure: M2 pass  breath-1, frame 5242: 49.03% of the picture moves, the floor is 8.00%
+measure: M2 pass  breath-2, frame 5510: 30.07% of the picture moves, the floor is 8.00%
+measure: M2 pass  breath-3, frame 4973: 45.79% of the picture moves, the floor is 8.00%
+measure: M2 pass  breath-4, frame 4731: 49.47% of the picture moves, the floor is 8.00%
+measure: M3 pass  breath-0, frame 4409: fine detail is 1.4286 of the approved picture, the floor is 0.75
+measure: M3 pass  breath-1, frame 5242: fine detail is 1.2952 of the approved picture, the floor is 0.75
+measure: M3 pass  breath-2, frame 5510: fine detail is 2.5609 of the approved picture, the floor is 0.75
+measure: M3 pass  breath-3, frame 4973: fine detail is 1.184 of the approved picture, the floor is 0.75
+measure: M3 pass  breath-4, frame 4731: fine detail is 3.8699 of the approved picture, the floor is 0.75
+measure: M1 green, M2 green, M3 green
+measure: out/work/measure/breath.json
+ENDED-breath 0
+END-20:16:51

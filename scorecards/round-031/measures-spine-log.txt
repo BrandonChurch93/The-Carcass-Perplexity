@@ -1,0 +1,25 @@
+START-19:38:25
+
+> the-carcass@0.1.0 measure
+> node tools/measure.mjs --unit spine
+
+measure: spine, final tier in uhd
+measure: M1 pass  spine-0, frame 7234: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  spine-1, frame 7579: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  spine-2, frame 7418: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  spine-3, frame 7668: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  spine-4, frame 8090: 0 of 8294400 pixels hold an invalid value
+measure: M2 pass  spine-0, frame 7234: 96.82% of the picture moves, the floor is 8.00%
+measure: M2 pass  spine-1, frame 7579: 39.09% of the picture moves, the floor is 8.00%
+measure: M2 pass  spine-2, frame 7418: 41.76% of the picture moves, the floor is 8.00%
+measure: M2 pass  spine-3, frame 7668: 95.57% of the picture moves, the floor is 8.00%
+measure: M2 pass  spine-4, frame 8090: 94.69% of the picture moves, the floor is 8.00%
+measure: M3 pass  spine-0, frame 7234: fine detail is 1.0436 of the approved picture, the floor is 0.75
+measure: M3 pass  spine-1, frame 7579: fine detail is 0.8667 of the approved picture, the floor is 0.75
+measure: M3 pass  spine-2, frame 7418: fine detail is 1.0243 of the approved picture, the floor is 0.75
+measure: M3 pass  spine-3, frame 7668: fine detail is 1.9236 of the approved picture, the floor is 0.75
+measure: M3 pass  spine-4, frame 8090: fine detail is 1.2518 of the approved picture, the floor is 0.75
+measure: M1 green, M2 green, M3 green
+measure: out/work/measure/spine.json
+ENDED-spine 0
+END-20:08:53
