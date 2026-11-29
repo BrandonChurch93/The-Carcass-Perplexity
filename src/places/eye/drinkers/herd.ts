@@ -18,6 +18,10 @@ export interface Drinker {
   watches: boolean;
   /** One of the animals a close shot is about: it is drawn with the full body and has rings round its legs. */
   close: boolean;
+  /** The four side-on animals have one quiet exchange while the near one drinks. */
+  shoreBeat?: 'watch' | 'calf' | 'middle' | 'near';
+  /** The original sip clock, to retain its ripple slot when the new gesture briefly breaks contact. */
+  shoreSip?: (t: number) => number;
   /** One of the herd that stands where a low camera of a close shot would meet it: it is there for the wide shot alone. */
   wideOnly?: boolean;
   /** The level its feet stand at, where that is not the ground under it. */
@@ -78,6 +82,13 @@ const ease = (lo: number, hi: number, v: number): number => {
   return t * t * (3 - 2 * t);
 };
 const part = (v: number): number => v - Math.floor(v);
+
+// One slow gesture with time to settle, in seconds around the fixed shore key.
+const beat = (t: number, start: number, arrive: number, leave: number, end: number): number =>
+  ease(start, arrive, t - SHORE_KEY) * (1 - ease(leave, end, t - SHORE_KEY));
+const watch = (t: number): number => beat(t, -1.49, -1.00, -0.86, -0.09);
+const swallow = (t: number): number => beat(t, -0.92, -0.55, -0.44, -0.10);
+const settle = (t: number): number => beat(t, 0.15, 0.55, 0.70, 1.43);
 
 const build = (size: number, own: number, calf = false): Build =>
   calf
@@ -144,7 +155,15 @@ export function herd(rng: Rng, riseAt: number): Drinker[] {
   };
   const from = (key: { position: [number, number, number] }, bearing: number, distance: number, facing: number, size: number, down: (t: number) => number, watches: boolean, calf = false): Drinker =>
     one(key.position[0] + Math.sin(bearing * DEG) * distance, key.position[2] - Math.cos(bearing * DEG) * distance, facing, size, down, watches, true, calf);
-  const shore = (d: Drinker): Drinker => ({ ...d, key: SHORE_KEY });
+  const shore = (d: Drinker, shoreBeat: NonNullable<Drinker['shoreBeat']>): Drinker => {
+    const down = (t: number): number => {
+      if (shoreBeat === 'watch') return d.down(t) + 0.105 * watch(t);
+      if (shoreBeat === 'middle') return d.down(t) - 0.31 * swallow(t);
+      if (shoreBeat === 'calf') return d.down(t + 0.31 * beat(t, 0.21, 0.49, 1.09, 1.70));
+      return d.down(t);
+    };
+    return { ...d, key: SHORE_KEY, down, shoreBeat, ...(shoreBeat === 'middle' || shoreBeat === 'calf' ? { shoreSip: d.down } : {}) };
+  };
   const made = (d: Drinker, as: Partial<Build>, stance: [number, number, number, number], moves: Move[]): Drinker => ({ ...d, build: { ...d.build, ...as }, stance, moves });
   // Out on the mats the bed is knee deep, and they stand on it: the lake cuts each leg half way up the cannon.
   const mats = (d: Drinker): Drinker => ({ ...d, key: MATS_KEY, wade: -0.44 });
@@ -156,16 +175,16 @@ export function herd(rng: Rng, riseAt: number): Drinker[] {
     // The four of the shore shot: they stand off in the shallows, side on, the low sun behind them. One has its head up, a calf beside it, two drink.
     // No two are of one build: a tall rangy one, its calf, a short deep-chested one, and the big one, long in the back. Each stands its own
     // way and shifts a hoof at its own moment, and the trunk goes with the hoof. The calf lifts its head and takes a few steps on.
-    made(shore(from(KEYS.shore, H - 7.5, 31, H + 84, 1, up(0.3), true)), { leg: 1.1, neck: 1.12, girth: 1.0, depth: 0.88, long: 1.07, head: 0.96 }, [0.05, -0.07, 0.02, 0.1], [
+    made(shore(from(KEYS.shore, H - 7.5, 31, H + 84, 1, up(0.3), true), 'watch'), { leg: 1.1, neck: 1.12, girth: 1.0, depth: 0.88, long: 1.07, head: 0.96 }, [0.05, -0.07, 0.02, 0.1], [
       { leg: 1, at: SHORE_KEY - 1.9, by: [0.02, 0.15] },
       { leg: 2, at: SHORE_KEY + 0.7, by: [-0.02, 0.16] },
     ]),
-    { ...shore(from(KEYS.shore, H - 5.2, 29.5, H + 96, 1, sips(4.6, SHORE_KEY, 0.36), false, true)), gait: { pace: 0.5, cycle: 0.98, duty: 0.64, curve: 0.01, key: SHORE_KEY, from: SHORE_KEY + 1.35 } },
-    made(shore(from(KEYS.shore, H - 1.5, 27, H + 92, 1, sips(7.5, SHORE_KEY, 0.14), false)), { leg: 0.95, neck: 0.93, girth: 1.32, depth: 1.08, long: 0.93, head: 1.04 }, [-0.11, 0.06, 0.12, -0.02], [
+    { ...shore(from(KEYS.shore, H - 5.2, 29.5, H + 96, 1, sips(4.6, SHORE_KEY, 0.36), false, true), 'calf'), gait: { pace: 0.5, cycle: 0.98, duty: 0.64, curve: 0.01, key: SHORE_KEY, from: SHORE_KEY + 1.35 } },
+    made(shore(from(KEYS.shore, H - 1.5, 27, H + 92, 1, sips(7.5, SHORE_KEY, 0.14), false), 'middle'), { leg: 0.95, neck: 0.93, girth: 1.32, depth: 1.08, long: 0.93, head: 1.04 }, [-0.11, 0.06, 0.12, -0.02], [
       { leg: 0, at: SHORE_KEY - 0.75, by: [0, 0.17] },
       { leg: 3, at: SHORE_KEY + 1.55, by: [0.02, -0.13] },
     ]),
-    made(shore(from(KEYS.shore, H + 6.5, 21, H - 82, 1.04, sips(6.2, SHORE_KEY, 0.27), false)), { leg: 1.04, neck: 1.05, girth: 1.2, depth: 1.0, long: 1.09, head: 1.0 }, [0.1, -0.08, -0.05, 0.13], [
+    made(shore(from(KEYS.shore, H + 6.5, 21, H - 82, 1.04, sips(6.2, SHORE_KEY, 0.27), false), 'near'), { leg: 1.04, neck: 1.05, girth: 1.2, depth: 1.0, long: 1.09, head: 1.0 }, [0.1, -0.08, -0.05, 0.13], [
       { leg: 3, at: SHORE_KEY - 1.45, by: [0, 0.18] },
       { leg: 0, at: SHORE_KEY + 0.35, by: [0.02, 0.16] },
       { leg: 2, at: SHORE_KEY + 1.75, by: [0, 0.12] },
@@ -418,6 +437,16 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
   // Before it sets off it leans back onto its haunches and then forward into the first step; as it halts the trunk runs on over the fore legs and settles back.
   if (g?.from !== undefined) shift[2] += s * (0.07 * ease(g.from - 0.1, g.from + 0.5, t) * (1 - ease(g.from + 0.6, g.from + 1.4, t)) - 0.05 * ease(g.from - 0.7, g.from - 0.25, t) * (1 - ease(g.from - 0.15, g.from + 0.3, t)));
   if (g?.to !== undefined) shift[2] += 0.06 * s * ease(g.to + 0.3, g.to + 0.9, t) * (1 - ease(g.to + 1.0, g.to + 2.0, t));
+  // Different loads, not an extra step: the watcher sits into the scan; the middle animal rocks back to swallow;
+  // the nearest eases its shoulder forward and onto the three supporting feet as its existing hind step starts.
+  const w = d.shoreBeat === 'watch' ? watch(t - 0.08) : 0;
+  const m = d.shoreBeat === 'middle' ? swallow(t) : 0;
+  const n = d.shoreBeat === 'near' ? settle(t) : 0;
+  shift[0] -= 0.025 * s * n;
+  shift[1] += s * (0.023 * m - 0.028 * w - 0.045 * n);
+  shift[2] += s * (0.038 * w - 0.043 * m + 0.084 * n);
+  roll += 0.025 * n;
+  tip += 0.018 * n - 0.012 * m;
   // The neck: each joint follows the one below it a little late, the head last.
   // Seen close, the head leads: it levels before the neck lifts it, and tips before the neck lets it down.
   const drive = (i: number): number => (d.close ? d.down(i === 4 ? t + 0.16 : t - 0.02 * i) : d.down(t - 0.075 * i));
@@ -425,6 +454,14 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
   const neck: [number, number, number, number, number] = [0, 0, 0, 0, 0];
   // A walking head nods: down as each fore hoof takes the weight, the head a little after the neck.
   for (let i = 0; i < 5; i++) neck[i] = drive(i) * reach + 0.045 * pace * Math.sin(round * Math.PI * 4 + 1.1 - 0.5 * i);
+  // The near muzzle stays at the surface: the shoulder loads, the base of the neck drops and the upper joints give back.
+  if (n > 0) {
+    neck[0] += 0.045 * n;
+    neck[1] += 0.035 * n;
+    neck[2] -= 0.020 * n;
+    neck[3] -= 0.035 * n;
+    neck[4] -= 0.065 * n;
+  }
   // One that stares holds its head level, whatever its neck does.
   if (d.alert !== undefined) neck[4] *= 1 - 0.8 * ease(d.alert, d.alert + 0.5, t);
   // One that looks up at what rises lifts its muzzle past level, and holds it there.
@@ -446,6 +483,10 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
   const free = (1 - 0.85 * sipping) * (d.alert === undefined ? 1 : 1 - 0.9 * ease(d.alert, d.alert + 0.45, t));
   for (let i = 0; i < 4; i++) turn[i] = 0.12 * neckTurn * free;
   turn[4] = 0.52 * headTurn * free;
+  if (d.shoreBeat === 'watch') {
+    for (let i = 0; i < 4; i++) turn[i] -= 0.040 * watch(t - 0.018 * (3 - i));
+    turn[4] -= 0.15 * watch(t + 0.12);
+  }
   // What rises is off to one side of where it faces: the neck turns a little to it and the head the rest of the way.
   if (d.alert !== undefined && d.looks) {
     const to = d.looks * ease(d.alert + 0.05, d.alert + 0.75, t);
@@ -458,7 +499,8 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
   const fs = (fu - Math.floor(fu)) * flickEvery;
   const tail: [number, number] = [0.05 + 0.04 * Math.sin(t * 0.7 + o * 9), 0.07 * Math.sin(t * 1.3 + o * 20) + 0.55 * Math.sin(fs * 15) * Math.exp(-fs * 3.5)];
   const breathEvery = 2.7 + 1.2 * hash(o * 83);
-  const breath = 0.05 * Math.sin((t / breathEvery + o) * Math.PI * 2);
+  const breath = 0.05 * Math.sin((t / breathEvery + o) * Math.PI * 2) + 0.035 * w - 0.022 * m
+    + (d.shoreBeat === 'near' ? 0.072 * settle(t - 0.16) : 0);
   shift[0] += 0.012 * s * Math.sin(t * 0.47 + o * 12);
   shift[2] += 0.01 * s * Math.sin(t * 0.31 + o * 25) + 0.07 * s * low;
   shift[1] += 0.004 * s * Math.sin((t / breathEvery + o) * Math.PI * 2) - 0.045 * s * low - 0.02 * s;
