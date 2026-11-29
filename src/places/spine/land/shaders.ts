@@ -356,6 +356,20 @@ Lay lay(sampler2D colour, sampler2D nh, vec2 at, vec2 gx, vec2 gy) {
   return Lay(textureLod(colour, at, lod).rgb, (k.rg - 0.5) * vec2(1.0, -1.0), k.b);
 }
 
+#if KIND == 2
+struct CaveLay { vec3 c; vec2 slope; float height; float detail; };
+CaveLay caveLay(vec2 at, mat2 axes, vec2 offset) {
+  vec2 face = axes * at;
+  vec2 uv = face / vec2(9.6, 6.4) + offset;
+  // The sheet is 3:2: one native LOD for its colour and relief, with no added grazing taps.
+  float lod = lodOf(tGran, dFdx(face) / 9.6, dFdy(face) / 9.6);
+  vec3 nh = textureLod(tGranNh, uv, lod).rgb;
+  vec2 slope = (nh.rg - 0.5) * vec2(-1.0, 1.0);
+  float detail = 1.0 - smoothstep(0.7, 3.1, lod + log2(uTall / 2160.0));
+  return CaveLay(textureLod(tGran, uv, lod).rgb, transpose(axes) * slope, nh.b, detail);
+}
+#endif
+
 // The spires and the canal keep this main; the ground has its own (open.ts).
 #if KIND != 0
 void main() {
@@ -412,6 +426,7 @@ void main() {
   vec3 crustTint = vec3(1.0);
   float wallRime = 0.0;
   vec3 wallRimeC = vec3(0.7);
+  vec3 wallSlope = vec3(0.0);
   // What the lays below would be spent on unseen: ground the snow buries whole, and a spire's broad face where its sheet covers it.
   // The gale strips the flanks to ribs of dark rock that run down the fall, and leaves the snow in the lee of each.
   float steep = smoothstep(0.985, 0.85, smoothN.y);
@@ -438,25 +453,58 @@ void main() {
   vec3 across = normalize(mix(ax, bx, step(0.5, wa)));
   vec3 upAlong = up;
   if (inside) {
-    float r = flareAt(dCanal);
-    vec2 axis = vec2(vSL.y - canalAt(dCanal), vWorld.y - (CANAL_FLOOR + 0.62 * r));
-    // The rock of the canal by world position on three planes, its beds 7 m to the picture so they read broad and water-worn: nothing is laid along or round the tube.
     vec3 tw = pow(abs(n0), vec3(4.0));
     tw /= tw.x + tw.y + tw.z;
-    vec2 pX = vWorld.zy / 7.0;
-    vec2 pY = vWorld.xz / 7.0 + 0.31;
-    vec2 pZ = vWorld.xy / 7.0 + 0.67;
-    vec3 c1 = texture2D(tCanal, pX).rgb * tw.x + texture2D(tCanal, pY).rgb * tw.y + texture2D(tCanal, pZ).rgb * tw.z;
-    vec3 n1 = texture2D(tCanalNh, pX).rgb * tw.x + texture2D(tCanalNh, pY).rgb * tw.y + texture2D(tCanalNh, pZ).rgb * tw.z;
-    // Slabs: the same rock again at five times the size, turned, to break the wall into blocks larger than the picture.
-    vec2 qX = vec2(vWorld.z + 0.35 * vWorld.y, vWorld.y - 0.35 * vWorld.z) / 19.0 + 0.13;
-    vec2 qZ = vec2(vWorld.x + 0.35 * vWorld.y, vWorld.y - 0.35 * vWorld.x) / 19.0 + 0.53;
-    vec3 n2 = texture2D(tCanalNh, qX).rgb * tw.x + texture2D(tCanalNh, pY * 0.21).rgb * tw.y + texture2D(tCanalNh, qZ).rgb * tw.z;
-    // Water-worn stone in level beds, cream and brown as its picture has it; broad darker bands run through it, larger than the picture.
-    float band = vnoise(vec2(vWorld.y * 0.42 + 0.6 * n2.b, 0.035 * (vWorld.x + vWorld.z)));
-    rock = c1 * 1.9 * mix(vec3(1.04, 1.0, 0.93), vec3(0.5, 0.42, 0.36), smoothstep(0.42, 0.78, band) * (uUnder > 1.5 ? 1.0 : 0.35)) * (0.62 + 0.76 * n2.b);
-    t = ((n1.rg - 0.5) * 0.22 + (n2.rg - 0.5) * 0.6) * vec2(1.0, -1.0);
-    pit = 0.55 * n1.b + 0.45 * n2.b;
+#if KIND == 2
+    if (uUnder > 1.5) {
+      // The old canal's long flutes are glaze on the relief, not the shape of each bed.
+      vec3 at = vWorld - vec3(EXIT_AT.x, CANAL_FLOOR, EXIT_AT.z);
+      const mat2 ax = mat2(0.80, -0.60, 0.60, 0.80);
+      const mat2 ay = mat2(0.62, 0.78, -0.78, 0.62);
+      const mat2 az = mat2(0.89, 0.46, -0.46, 0.89);
+      CaveLay px = caveLay(at.zy, ax, vec2(0.13, 0.41));
+      CaveLay py = caveLay(at.xz, ay, vec2(0.39, 0.27));
+      CaveLay pz = caveLay(at.xy, az, vec2(0.78, 0.19));
+      vec3 c1 = px.c * tw.x + py.c * tw.y + pz.c * tw.z;
+      float h1 = dot(vec3(px.height, py.height, pz.height), tw);
+      float detail = dot(vec3(px.detail, py.detail, pz.detail), tw);
+      vec3 slope = vec3(0.0, px.slope.y, px.slope.x) * tw.x
+        + vec3(py.slope.x, 0.0, py.slope.y) * tw.y
+        + vec3(pz.slope.x, pz.slope.y, 0.0) * tw.z;
+      const mat2 glaze = mat2(0.90, 0.44, -0.44, 0.90);
+      vec3 gx = texture2D(tCanalNh, (glaze * at.zy) / vec2(3.8, 8.3) + 0.13).rgb;
+      vec3 gy = texture2D(tCanalNh, (glaze * at.xz) / vec2(4.3, 8.3) + 0.32).rgb;
+      vec3 gz = texture2D(tCanalNh, (transpose(glaze) * at.xy) / vec2(3.8, 8.3) + 0.53).rgb;
+      vec2 sx = transpose(glaze) * ((gx.rg - 0.5) * vec2(1.0, -0.46));
+      vec2 sy = transpose(glaze) * ((gy.rg - 0.5) * vec2(1.0, -0.52));
+      vec2 sz = glaze * ((gz.rg - 0.5) * vec2(1.0, -0.46));
+      vec3 sheen = vec3(0.0, sx.y, sx.x) * tw.x
+        + vec3(sy.x, 0.0, sy.y) * tw.y
+        + vec3(sz.x, sz.y, 0.0) * tw.z;
+      float h2 = dot(vec3(gx.b, gy.b, gz.b), tw);
+      float band = vnoise(vec2(vWorld.y * 0.42 + 0.6 * (0.5 + 0.48 * (h2 - 0.5)), 0.035 * (vWorld.x + vWorld.z)));
+      rock = mix(CANAL_MEAN, c1 * (CANAL_MEAN / GRAN_MEAN), 0.37 + 0.43 * detail) * 1.9
+        * mix(vec3(1.04, 1.0, 0.93), vec3(0.5, 0.42, 0.36), smoothstep(0.42, 0.78, band))
+        * (1.0 + (h2 - 0.5) * (0.14 + 0.24 * detail));
+      wallSlope = (0.28 + 0.72 * detail) * (0.34 * slope + (0.05 + 0.13 * smoothstep(0.40, 0.70, h1)) * sheen);
+      wallSlope -= n0 * dot(n0, wallSlope);
+      pit = 0.55 * h1 + 0.45 * h2;
+    } else
+#endif
+    {
+      vec2 pX = vWorld.zy / 7.0;
+      vec2 pY = vWorld.xz / 7.0 + 0.31;
+      vec2 pZ = vWorld.xy / 7.0 + 0.67;
+      vec3 c1 = texture2D(tCanal, pX).rgb * tw.x + texture2D(tCanal, pY).rgb * tw.y + texture2D(tCanal, pZ).rgb * tw.z;
+      vec3 n1 = texture2D(tCanalNh, pX).rgb * tw.x + texture2D(tCanalNh, pY).rgb * tw.y + texture2D(tCanalNh, pZ).rgb * tw.z;
+      vec2 qX = vec2(vWorld.z + 0.35 * vWorld.y, vWorld.y - 0.35 * vWorld.z) / 19.0 + 0.13;
+      vec2 qZ = vec2(vWorld.x + 0.35 * vWorld.y, vWorld.y - 0.35 * vWorld.x) / 19.0 + 0.53;
+      vec3 n2 = texture2D(tCanalNh, qX).rgb * tw.x + texture2D(tCanalNh, pY * 0.21).rgb * tw.y + texture2D(tCanalNh, qZ).rgb * tw.z;
+      float band = vnoise(vec2(vWorld.y * 0.42 + 0.6 * n2.b, 0.035 * (vWorld.x + vWorld.z)));
+      rock = c1 * 1.9 * mix(vec3(1.04, 1.0, 0.93), vec3(0.5, 0.42, 0.36), smoothstep(0.42, 0.78, band) * (uUnder > 1.5 ? 1.0 : 0.35)) * (0.62 + 0.76 * n2.b);
+      t = ((n1.rg - 0.5) * 0.22 + (n2.rg - 0.5) * 0.6) * vec2(1.0, -1.0);
+      pit = 0.55 * n1.b + 0.45 * n2.b;
+    }
     // Rime: the frost picture at its own 3 m, only round each mouth where the gale reaches; farther in the rock is bare and wet.
     vec3 rimeC = texture2D(tRime, vWorld.zy / 3.0).rgb * tw.x + texture2D(tRime, vWorld.xz / 3.0 + 0.4).rgb * tw.y + texture2D(tRime, vWorld.xy / 3.0 + 0.7).rgb * tw.z;
     float frost = smoothstep(0.32, 0.62, dot(rimeC, vec3(0.33)));
@@ -465,6 +513,7 @@ void main() {
     wallRimeC = rimeC;
     // Under frost the rock's grain is filled.
     t *= 1.0 - 0.9 * wallRime;
+    wallSlope *= 1.0 - 0.9 * wallRime;
     upAlong = tw.y > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
     across = tw.x > max(tw.y, tw.z) ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
   } else if (buried) {
@@ -639,7 +688,11 @@ void main() {
   // Under the lens the low warm light counts every small tilt of the rock: a face tilted a hundred ways at the size of a few pixels takes a
   // little of it everywhere and reads as one brown. There the light is the slab's own, and the photograph's relief is left to its shade.
   if (spire) t *= 1.0 - 0.75 * fineRock;
+#if KIND == 2
+  vec3 nRock = normalize(n0 + mix(across * t.x + upAlong * t.y, vec3(t.x, 0.0, t.y), top) + wallSlope);
+#else
   vec3 nRock = normalize(n0 + mix(across * t.x + upAlong * t.y, vec3(t.x, 0.0, t.y), top));
+#endif
   // A spire is cut from its feature sheet: the sheet lies on its two broad faces, square on, and gives them their rock, their joints and
   // their snow, whole, at the size of the spire. The tiles stay under it as its grain, and take over on the thin ends where the sheet
   // would be seen edge on. The rock over the mouth takes the first spire's sheet too, so the mouth stands in one face.
