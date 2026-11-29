@@ -24,26 +24,26 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 286, 2026-11-29 19:52 UTC:
+Status 287, 2026-11-29 20:02 UTC:
 
-- `01-the-carcass-still-498.jpg`: Current 4K Eye at 2:26 beside approved Eye, shown at the same small size
-- `02-the-carcass-still-499-lake.jpg`: Unscaled 4K crop showing that the hard lake reflection edge is in the source
-- `03-the-carcass-still-500.jpg`: Lake edges aligned locally to compare the sharp transition with the approved soft bank
+- `01-the-carcass-still-504.jpg`: Approved Eye, current stock and held finite-form trial at ordinary size
+- `02-the-carcass-still-505.jpg`: Preview-pixel crops: the held shapes still have straight bright edges
+- `03-the-carcass-still-501.jpg`: Three matched frames of the held light-only trial
 
+Status 286, 2026-11-29 19:52 UTC, showed: Current 4K Eye at 2:26 beside approved Eye, shown at the same small size; Unscaled 4K crop showing that the hard lake reflection edge is in...
 Status 285, 2026-11-29 19:45 UTC, showed: Approved Eye beside the exact Preview 10 shot at 2:26, with waterline detail; Eye-03 layer controls: existing reflected mist already helps...
 Status 284, 2026-11-29 19:36 UTC, showed: The Eye at 2:26.
-Status 283, 2026-11-29 19:26 UTC, showed: opening birds, snow cave walker, seven places, and the Reveal's last lit frame. The exact full Preview 10 MP4 was delivered in the thread; it was not installed on the private review page.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T19:52:42Z
-phase 6: 5.63 h used of 24.00 h
-build: 5.63 h used of 24.00 h
+2026-11-29T20:02:51Z
+phase 6: 5.80 h used of 24.00 h
+build: 5.80 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 8
+minutes since the last status: 10
 ```
 
 ## Phases
@@ -2665,6 +2665,13 @@ Each reports by message to the Builder.
 | `p10_eye03_native_stock_attribution` | isolated stock still and source provenance, GPT-6.2 Sol | One exact native stock Eye-03 key and normal-size/1:1 waterline witness if no current equivalent exists. No candidate, full film or freeze. | none | Ordered after Status 285 | 14 minutes with heartbeat |
 | `p10_record_readiness_auditor` | shared read-only then isolated scratch QA checks, GPT-6.2 Sol | Returned exact record prerequisites and 114/114 mostly stock/mock tests. Independent synthetic fixture found false-green audio in the quiet tail; scoped producer-proof and still reuse repair in scratch. No actual Carcass audio, render, freeze or main edit. | none | First patch returned at Status 285; fixture repair ordered after it | 15 minutes |
 | `p10_review_host_recovery_planner` | shared read-only and scratch, GPT-6.2 Sol | HOLD same-app deploy. Palette rehearsal passed 10 synthetic tests. Independent real fixtures verified stock PTS and D6 image comparison, and exposed D5 false pass for added quiet-tail sound. No changes on main. | none | Cross-review returned after Status 285 | done |
+| `p10_eye_edge_component_prover` (submerged detail) | isolated exact-stock and one-factor draft A/B, GPT-6.2 Sol | No-op attributes the bright mark and removes other faint returns too; reverted. One isolated `0.5`→`0.8` alternate on just the submerged radiance to prove three beats, protected scene, and negative guards. | none | Ordered at Status 286, 2026-11-29 | report at evidence or stop |
+| `p10_lake_bridge_beauty_critic` (submerged detail) | independent, no render, GPT-6.2 Sol | Pre-registered that a cyan slash is material at ordinary size, but hold on lost depth, flicker, sustained hotspot or changes to protected areas. Fresh blinded comparison when pairs return. | none | Ordered after Status 286, 2026-11-29 | 8 minutes |
+| `p10_eye03_coverage_scout` (reflection lobe) | read-only physical optics, GPT-6.2 Sol | Check specular-lobe support against actual near-zero water-to-bank rays. Initial result HOLD; no code changes or renders. | none | Ordered after Status 286, 2026-11-29 | 10 minutes |
+| `p10_review_host_recovery_planner`, `p10_record_readiness_auditor` (receipt recheck) | independently isolated synthetic fixtures and QA design, GPT-6.2 Sol | 118 tests independently reproduced; main and actual mix untouched. Verify and close the upstream mix input-decode/first-hash ordering in scratch before any release claim. | none | Ordered after Status 286, 2026-11-29 | 12 and 15 minutes |
+| `p10_whole_cut_critic` (native gate prep) | read-only, GPT-6.2 Sol | Inventory exact-resolution moving details and lean repeatable test guide for later record gate. No film, freeze or file edits. | none | Ordered after Status 286, 2026-11-29 | 10 minutes |
+| `p10_eye03_native_stock_attribution` (Ribs native motion), `p10_cave_native_crop_prover` | separate exact-runtime native crop workers, GPT-6.2 Sol | Provisional inspection of wings f116–127 and cave f8166–8177 in true UHD/final/60 with four shutter samples. Fixed 1:1 silent crops, no extra frames, frozen gate, audio, final encode or publication. | none | Ordered 12:56–57 PM MT after Status 286 | 22 minutes; pulse at 8 |
+| `p10_fidelity_priority_critic` (remnant shape) | read-only source and art, GPT-6.2 Sol | Verify whether a finite distinct remnant geometry is a genuinely separate approach after attenuation HOLD. No patch or render. | none | Ordered after Status 286 | 8 minutes |
 | `heart_weight_next_rung` (far arch) | shared read-only visual attribution, GPT-6.2 Sol | HOLD. Stock west rock return is a narrow textured cue timed to the eruption; no isolated gain proven at review size. No candidate or render. | none | Returned 2026-11-29 at Status 282 | done |
 | `p09_renderer_1` through `p09_renderer_8` | isolated renderers, GPT-6.2 Sol | Exact `9ff9cd10`, pinned Chrome 147.0.7727.15; draft 960×540/30, original pairs 0–4, 5–10, 11–16, 17–22, 66–71, 72–78, 79–84, 85–91. Direct handoff to assembler. | none | Ordered 2026-11-29 17:56–57 UTC | 45 minutes per share from receipt |
 | `p09_assembler` | isolated strict join and QA, GPT-6.2 Sol | 49 replacements plus verified 63 reused pairs; original 22-cue render, unchanged AAC payload; no publish and no freeze. | none | Ordered 2026-11-29 17:57 UTC | 50 minutes from receipt |
