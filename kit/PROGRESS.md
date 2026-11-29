@@ -24,28 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 311, 2026-11-29 23:31 UTC:
+Status 312, 2026-11-29 23:51 UTC:
 
-Pictures 575–577 were attached privately in the build thread. The opening spray contact trial is held after both readers found no normal-size gain. The stock cut remains P11. Another isolated reader is checking a Heart flow candidate against earlier held decisions; no new candidate is in the cut.
+Private pictures 578–579 show the approved Heart key and native stock f4006/f4030. One isolated attribution draw is next; no candidate or picture merge. GitHub resumed accepting the local change history at 4:44 PM MT and exact remote HEAD was verified.
 
-- `01-the-carcass-still-575.jpg`: Stock f84, the full opening frame in Preview 11
-- `02-the-carcass-still-576.jpg`: Held f84 variant, full frame: normal-size result tied
-- `03-the-carcass-still-577-stock.jpg`: Native crop: the trial softens individual rows, but the ledge remains
+- `01-the-carcass-still-578-heart.jpg`: The approved Heart key has one oblique foreground glow; stock P11 has several near-horizontal bands
+- `02-the-carcass-still-579-heart.jpg`: f4006 and f4030 at native 4K: the low foreground bands persist apart from the cascade
 
+Status 311, 2026-11-29 23:31 UTC, showed: no picture.
 Status 310, 2026-11-29 23:27 UTC, showed: no picture.
 Status 309, 2026-11-29 23:21 UTC, showed: no picture.
-Status 308, 2026-11-29 23:08 UTC, showed: The timed lightning pulse at f7874 immediately precedes the hard cut to the cave; Native crop: a spatial line across five outgoing frames...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T23:31:26Z
-phase 6: 9.27 h used of 24.00 h
-build: 9.27 h used of 24.00 h
+2026-11-29T23:51:47Z
+phase 6: 9.61 h used of 24.00 h
+build: 9.61 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 4
+minutes since the last status: 20
 ```
 
 ## Phases
