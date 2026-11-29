@@ -24,26 +24,26 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 256, 2026-11-29 07:11 UTC:
+Status 257, 2026-11-29 07:25 UTC:
 
-- `01-s256-ribs-0m34-uhd-half.jpg`: The Ribs at 0:34 (frame 2081), the whole frame at half size, 1920x1080: drawn by the Ribs' measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: at the left the hung body, a pale dried carcass of a four-legged animal hanging on the rock face, its skin shrunk over a row of ribs, its long neck stretched to the left and its thin legs hanging down, with small white animals on it and long strands of dark brown weed combed down the rock around it; the left third of the frame is weed and dark rock close to the camera and out of focus; at the right a wide grey tidal flat with a wet sheen, dark stones, two rounded boulders in front and small pale stilt-legged feeders in the shallows with their reflections; behind, huge pale ribs curve up out of the haze at the left and a pale wall with level lines and orange-pink blotches stands at the right under grey storm cloud. The dried carcass, the hanging weed and the wet flat with the feeders hold up; the left third is a blur with little to read, pale mesh-like patches show between the hung body's legs, the boulders have a hard pale rim, the far wall has even scratch lines and a hard outline, and the light is flat grey.
-- `02-s256-heart-0m52-uhd-half.jpg`: The Heart at 0:52 (frame 3156), the whole frame at half size, 1920x1080: drawn by the Heart's measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: three crust-walkers on the dark crust among thin glowing cracks: a near one left of the middle, a dark lumpy body carried high on four thin jointed legs, its pale ribbed neck coming down in the middle of the frame to a glowing crack and ending in a bundle of tendrils; a far one right of the middle in front of a dark flat-topped crag, in orange-pink haze, its long neck arched over and ending in a hanging bundle of tendrils; and a small one at the left in front of the lava fall, which is bright orange and yellow under the cave's dark red arch; a large dark blurred mass with orange blobs covers the lower left corner. The walkers' build, the haze round the far one and the glow of the cracks on legs and tendrils hold up; the lava fall is a flat blotchy bright patch with a dark hole in it, the near walker's body reads as a lump of burnt wood, the cracks are thin even zigzag lines of one width and the crag's pale flecks are an even speckle.
+- `01-s257-ribs-0m40-uhd-half.jpg`: The Ribs at 0:40 (frame 2401), the whole frame at half size, 1920x1080: drawn by the Ribs' measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: a low camera just above the wet tidal flat; a big breaking wave throws white spray across the middle of the frame against four huge grey rib bones that curve up out of the sea, two at the left under dark storm cloud and two at the right in front of a bright heaped cloud with small dark flyers round the tip; in front of the wave about eight winged waders stand in the shallows on thin legs, most with tan wings spread, the largest right of the middle with its neck straight up; a tall rock stack stands at each edge of the frame, pale on top and dark with weed below; dark stones lie in a row on the flat and the bottom third is out of focus. The breaking wave with its spray, the wet sheen of the flat and the storm light hold up; the grain on all four ribs is one pattern of fine parallel lines, the waders' wings are flat striped sheets like paper and most hold the same spread pose, the white wavy lines on the right stack and the combed strands on the left read as drawn patterns, thin dark curved lines lie on the wet flat at the lower right, and the bottom third of the frame is one wide blur.
+- `02-s257-breath-1m13-uhd-half.jpg`: The Breath at 1:13 (frame 4409), the whole frame at half size, 1920x1080: drawn by the Breath's measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: a low sun in the top left corner in pale gold haze over a wide shallow flat of water and pale rock, with about thirty small pale long-necked waders scattered across it, two soft white steam columns behind them and snowy cliffs in the haze beyond; at the right the pit, a wide round collapse with dark layered walls, crossed by two pale cream and orange arches one above the other, with mist in it; at its rim a white long-necked animal stands beside a dark red frond clump and a second pale animal lies dead on the ground in front of it; in front a green-teal pool between pale cream rock shelves, more red clumps and a grey-brown mud puddle. The low sun with its glint on the flat, the many small waders in the haze, the red clumps against the pale rock and the two arches hold up; the ripples on the pool are one fine pattern of one size like scales, the near cream rock is smooth and waxy, the rock along the bottom at the right is stretched into smeared streaks, the pit's walls and the grey water behind it carry long level smears, the right end of the lower arch breaks into a row of rounded lumps, and the white dots in the mud are like beads.
 
+Status 256, 2026-11-29 07:11 UTC, showed: The Ribs at 0:34 (frame 2081), the whole frame at half size, 1920x1080: drawn by the Ribs' measurer of round 31 on the commit the round...
 Status 255, 2026-11-29 06:54 UTC, showed: The Ribs at 0:25 (frame 1546), the whole frame at half size, 1920x1080: drawn by the Ribs' measurer of round 31 on the commit the round...
 Status 254, 2026-11-29 06:39 UTC, showed: The Ribs at 0:29 (frame 1759), the whole frame at half size, 1920x1080: drawn by the Ribs' measurer of round 31 on the commit the round...
-Status 253, 2026-11-29 06:22 UTC, showed: The Blood Marsh at 1:41 (frame 6102), the whole frame at half size, 1920x1080: drawn by the Blood Marsh's measurer of round 31 on the...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T07:11:11Z
-phase 6: 22.80 h used of 24.00 h
-build: 22.80 h used of 24.00 h
+2026-11-29T07:25:29Z
+phase 6: 23.04 h used of 24.00 h
+build: 23.04 h used of 24.00 h
 extra rounds: no
 half point: reached
-minutes since the last status: 17
+minutes since the last status: 14
 ```
 
 ## Phases
