@@ -24,26 +24,26 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 251, 2026-11-29 06:01 UTC:
+Status 252, 2026-11-29 06:11 UTC:
 
-- `01-s251-eye-2m34-uhd-half.jpg`: The Eye at 2:34 (frame 9221), the whole frame at half size, 1920x1080: drawn by the Eye's measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: across the top, sunlit orange and cream cliffs with dark stains, a round cave mouth and a scree slope, a band of haze at their feet; below them dark blue-grey water with fine ripples, wide rings around a low dark swell in the middle and broken orange reflections of the cliff; small pale curved points stand out of the water in seven places; in the foreground two of the long-necked animals seen from behind, without eyes or ears, the left one mottled with its neck raised, the right one smooth and pale with its neck stretched away over the water. To the Builder's eye the animals' smooth bodies and the even bands of ripples still read as drawn. Round 31 scored the Eye 5, 3 and 2 against 9, and 1 of its 25 jurors took a frame of it for a photograph or a film frame.
-- `02-s251-spine-2m15-uhd-half.jpg`: The Spine at 2:15 (frame 8090), the whole frame at half size, 1920x1080: drawn by the Spine's measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: the inside of a cave of dark brown-grey rock with icicles hanging from the arch of its mouth; on the ice floor at the left a huddle of large humped animals under long pale frosted hair, and one more on four legs nearer the mouth, seen from behind; through the mouth a purple-grey storm sky of heaped cloud with a strip of warm light at the horizon, and a ridge under snow with one curved grey spike rising from it; a snow bank at the right. To the Builder's eye the rock of the cave's wall and roof shows a stretched, streaked texture and the icicles are plain cones. Round 31 scored the Spine 4, 3 and 5 against 9, and 1 of its 25 jurors took a frame of it for a photograph or a film frame.
+- `01-s252-spine-2m04-uhd-half.jpg`: The Spine at 2:04 (frame 7418), the whole frame at half size, 1920x1080: drawn by the Spine's measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: at the left a steep cliff of pale tan and brown rock with dark stains, two patches of frost and a soft grey band across it; on its right edge five clumps of dark lumpy bodies, each with a long dark tail streaming to the right; across the right half six or seven long translucent ribbons streaming over a dark blue-grey storm sky of heaped cloud; at the bottom a strip of warm light at the horizon over a pale cloud sea, and small dark spires with hooked tips at the lower middle. To the Builder's eye the sky reads as filmed, while the cliff's stretched, smeared rock texture, the frost drawn as small white dashes and the ribbons' glassy streaks still read as drawn.
+- `02-s252-spine-2m08-uhd-half.jpg`: The Spine at 2:08 (frame 7668), the whole frame at half size, 1920x1080: drawn by the Spine's measurer of round 31 on the commit the round judges, at 3840x2160 at the final tier, then made half size by the Builder and saved as a JPEG. Seen by the Builder whole at full size before sending: left of the middle a lightning bolt strikes the tip of a dark rock spire, with a white glare, a few orange sparks and thinner branches, and lights the cloud around it violet; about the left quarter of the frame is filled by a large blurred dark brown mass close to the camera; from the spire three lavender ribbons stream to the right on thin tethers, the top one with a dark gap in its middle; below them a horn-shaped rock in mist, an orange strip at the horizon and a blue-grey cloud sea. To the Builder's eye the strike and the sky carry the frame, while the blurred mass hides about a quarter of the picture, the spire's rock is streaked and the cloud above the ribbons holds a band of flat horizontal smears.
 
+Status 251, 2026-11-29 06:01 UTC, showed: The Eye at 2:34 (frame 9221), the whole frame at half size, 1920x1080: drawn by the Eye's measurer of round 31 on the commit the round...
 Status 250, 2026-11-29 05:45 UTC, showed: The Eye at 2:23 (frame 8600), the whole frame at half size, 1920x1080: drawn by the Eye's measurer of round 31 on the commit the round...
 Status 249, 2026-11-29 05:19 UTC, showed: The Eye at 2:26 (frame 8761), the whole frame at half size, 1920x1080: drawn by the Eye's measurer of round 31 on the commit the round...
-Status 248, 2026-11-29 04:58 UTC, showed: The Heart at 1:06 (frame 4010) under round 31's stress test, one sheet of 1308x838 made by that moment's helper on the commit the round...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T06:01:02Z
-phase 6: 21.64 h used of 24.00 h
-build: 21.64 h used of 24.00 h
+2026-11-29T06:11:43Z
+phase 6: 21.81 h used of 24.00 h
+build: 21.81 h used of 24.00 h
 extra rounds: no
 half point: reached
-minutes since the last status: 15
+minutes since the last status: 11
 ```
 
 ## Phases
