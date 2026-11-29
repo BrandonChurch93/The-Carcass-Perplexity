@@ -24,26 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 267, 2026-11-29 15:48 UTC:
+Status 268, 2026-11-29 16:08 UTC:
 
-- `01-opening-0s-step-0p30s.jpg`: Preview 07, 0:00-0:02.7, one frame every 0.30 seconds. The largest dark flyer changes wing pose near the left rib before travelling up and left; the smaller flyers are hard to see through spray.
-- `02-walker-135s-step-0p20s.jpg`: Preview 07, 2:15-2:17.2, one frame every 0.20 seconds. The center cave walker has alternating low foot shapes, but the rear angle and long coat hide most of the step.
-- `03-drinkers-147p4s-step-0p33s.jpg`: Preview 07, 2:27.4-2:31.1, one frame about every one third of a second. The nearest animal lowers its neck to the lake and holds; the rear silhouettes change little.
+- `01-spine34-key-native.jpg`: The cave key at 2:14.833, before and after the merged seam fix, each drawn at 3840x2160 final tier. No pixels changed.
+- `02-spine34-seam-comparison.jpg`: Six consecutive source frames near 2:16, before and after. The old creature jumps nearer while the cave stays continuous; the merged version advances smoothly through these same frames.
+- `03-alternative-first-stroke.jpg`: The opening flight candidate at preview size. The two lead birds cross in opposite directions against clear sky through the first wingbeat; not merged yet.
+- `04-eye-note34-group-comparison.jpg`: The lake group candidate at 2:28 to 2:31. The watcher turns and the calf lifts separately while the near animal keeps drinking; not merged yet.
 
+Status 267, 2026-11-29 15:48 UTC, showed: Preview 07, 0:00-0:02.7, one frame every 0.30 seconds.
 Status 266, 2026-11-29 15:36 UTC, showed: The Heart at 1:06 (frame 4006), a crop at full 4K size, 1152x1080, from x 640 to 1792 and y 130 to 1210 of the 3840x2160 frame: the frame...
 Status 265, 2026-11-29 09:44 UTC, showed: The Eye at 2:26 (frame 8761), a crop at full 4K size, 1152x1080, from x 1900 to 3052 and y 760 to 1840 of the 3840x2160 frame: the frame...
-Status 264, 2026-11-29 09:24 UTC, showed: The Eye at 2:23 (frame 8600), a crop at full 4K size, 1152x1080, from x 350 to 1502 and y 100 to 1180 of the 3840x2160 frame: the frame was...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T15:48:00Z
-phase 6: 1.55 h used of 24.00 h
-build: 1.55 h used of 24.00 h
+2026-11-29T16:08:48Z
+phase 6: 1.90 h used of 24.00 h
+build: 1.90 h used of 24.00 h
 extra rounds: yes
-minutes since the last status: 12
+minutes since the last status: 21
 ```
 
 ## Phases
@@ -3148,3 +3149,5 @@ What happens next is yours:
 - 2026-11-29 15:47 UTC. Repository visibility measured public in this task, consistent with note 29. Do not push preview media or change visibility now.
 - 2026-11-29 15:48 UTC. Status 267 replaces the two tracked Status 266 display crops in out/stills/status; the shared attachments and workspace source crops stay intact. Stamped 15:48:00 UTC (8:48 AM Mountain Time). Three Preview 07 motion sheets, no new render, no new sound calls. The current low-resolution full film was already attached in the same turn.
 - 2026-11-29 16:08 UTC. Cave seam-only c440aad9 is merged on main. Pinned preview needs all 13 Spine chunks because the unit fingerprint changed; existing 112 chunk sidecars match the old engine/picture. Independent clean candidate npm test: 976 pass, one skipped, including 42 pack tests; Builder Node 20 run reported nine failures and reporter broke with Map.groupBy, clean candidate on the same Node version did not reproduce. Native cave key and 7579 control matched exactly; broader gait remains held.
+- 2026-11-29 16:08 UTC. Status 268 preparation: latest display set replaces the three tracked Status 267 JPEGs; originals and thread attachments are retained. No new full-film MP4 yet.
+- 2026-11-29 16:09 UTC. Status 268 stamped 16:08:48 UTC, 9:08 AM MT, 21 minutes since the previous stamp. Four stills from cave UHD key and seam, Ribs native review size, and Eye A/B. Cave seam merged; no new full preview yet. Scheduled continuation left in place.
