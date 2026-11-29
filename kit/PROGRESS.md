@@ -24,27 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 279, 2026-11-29 18:38 UTC:
+Status 280, 2026-11-29 18:47 UTC:
 
-- `01-the-carcass-still-470.jpg`: Opening at 0.60 s, stock at left and the background-flock test in the middle, both drawn at 4K.
-- `02-the-carcass-still-471.jpg`: 4K pixel detail: stock above, test below. The distant wings are quieter; the two lead silhouettes stay in place.
-- `03-the-carcass-still-474.jpg`: Separate wing-phase test near 2.03 s. The nearer bird's wing no longer covers the smaller lead in this matched frame.
-- `04-the-carcass-still-473-cave.jpg`: Actual Preview 09 cave frames, with projected hip and foot positions marked separately. The arrows are a test, not a new render.
+- `01-the-carcass-still-477.jpg`: The Ribs, 0:02.03. The revised wing clears the smaller lead in the 4K comparison.
+- `02-the-carcass-still-478.jpg`: The same crossing at native pixel scale. The pale rib makes the nearer wing brighter, while the smaller lead stays separate.
+- `03-the-carcass-still-475-cave.jpg`: The Spine, 2:16.2. Matched cave frames with stock left and the isolated hip-load test right.
+- `04-the-carcass-still-476-cave.jpg`: Five moments through the cave stride. The coat still covers the foot plant.
 
+Status 279, 2026-11-29 18:38 UTC, showed: Opening at 0.60 s, stock at left and the background-flock test in the middle, both drawn at 4K; 4K pixel detail: stock above, test below.
 Status 278, 2026-11-29 18:27 UTC, showed: All seven places in the exact 540p review cut, from Ribs to Reveal; First wingbeats: two leads cross the gap between the ribs on different...
 Status 277, 2026-11-29 18:14 UTC, showed: Reveal at 2:47, stock left and held trial right.
-Status 276, 2026-11-29 18:02 UTC, showed: Ribs at 0:40: the lower-right update clears stray spray from the attached crest without retiming the wave; Late Ribs impact: the two...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T18:38:37Z
-phase 6: 4.39 h used of 24.00 h
-build: 4.39 h used of 24.00 h
+2026-11-29T18:47:27Z
+phase 6: 4.54 h used of 24.00 h
+build: 4.54 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 11
+minutes since the last status: 9
 ```
 
 ## Phases
@@ -2641,6 +2641,7 @@ Each reports by message to the Builder.
 | `heart_weight_next_rung` | shared independent scout, GPT-6.2 Sol | Exact visible wide stalker contact and load around 0:46.3–46.7, without repeating grit or fall-foot holds. | none | Ordered after status 278, 2026-11-29 | 20 minutes |
 | `heart_weight_beauty` | isolated independent renderer, GPT-6.2 Sol | Exact corrected forepad-trunk pulse, f2778–2822 and retained guards including delayed feed light; no patch acceptance before actual motion. | none | Ordered after status 279, 2026-11-29 | 25 minutes |
 | `spine_mouth_depth_scout` | shared independent local attribution, GPT-6.2 Sol | Distinguish distant cave-mouth layer vs flat material, no rig/route/camera edits. | none | Ordered after status 279, 2026-11-29 | 18 minutes |
+| `marsh_weight_attribution` | shared CPU-only scout, GPT-6.2 Sol | Attribute the late wallower's weak mud contact without repeating tint or trim trials. | none | Ordered 2026-11-29 18:46 UTC | 12 minutes |
 | `p09_renderer_1` through `p09_renderer_8` | isolated renderers, GPT-6.2 Sol | Exact `9ff9cd10`, pinned Chrome 147.0.7727.15; draft 960×540/30, original pairs 0–4, 5–10, 11–16, 17–22, 66–71, 72–78, 79–84, 85–91. Direct handoff to assembler. | none | Ordered 2026-11-29 17:56–57 UTC | 45 minutes per share from receipt |
 | `p09_assembler` | isolated strict join and QA, GPT-6.2 Sol | 49 replacements plus verified 63 reused pairs; original 22-cue render, unchanged AAC payload; no publish and no freeze. | none | Ordered 2026-11-29 17:57 UTC | 50 minutes from receipt |
 | `eye_gait_prover` | shared, read-only motion, GPT-6.2 Sol | Compare held-camera R4 claims to exact delivered cut and world-space planted feet. | none | Ordered 2026-11-29 17:54 UTC | 8 minutes from receipt |
@@ -3212,3 +3213,4 @@ What happens next is yours:
 - 2026-11-29 18:29 UTC. Status 278 at the full-preview gate, 11:27 AM Mountain Time clock stamp, Phase 6 and build 4.20/24.00 h. Attached exact Preview 09, 960×540, 3:17.700, film asset `fb80f2ea-905e-467a-b135-58cd849985e7`, and unique Stills 466–469 with inline pictures. Full decode and cadence, direct-copied audio packets, and near-black tail verified; no change to words or audio. Three independent reviewers sampled across the film with dense exact frames on opening wingbeats, cave stride, Eye lift, and other animal beats. Remaining holds include background opening readability, concealed weight transfer in cave/Heart, similar Breath leg timing and Marsh mud contact. Below final picture bar, no freeze or full 4K record, no new paid audio: 5,037/17,000 spent, 3,000 reserved. Continue isolated opening legibility proof and further targeted picture work. Review-page and repo visibility unchanged.
 - 2026-11-29, after Status 278. The same exact Preview 09 is first in Watch on the existing private review app `c69fe444-e7a9-4486-a9a1-5b8e1b572637`. Local stage movie SHA-256 matched the attached file. First deploy result was interrupted by an overlapping wake, retried once on the same existing asset, receipt `uploaded`, `unpublished`. The public-facing routes in signed-out sandbox still present the private-artifact dialog; the authorized private preview read shows the new Watch entry first, responds to MP4 byte-range requests and starts muted playback as 960×540/197.700 s. No visibility change, no public publish. Suppressed the overlapping scheduled notification; do not alter the automation.
 - 2026-11-29 18:39 UTC. Status 279, 11:38 AM Mountain Time stamp, Phase 6 4.39/24.00 worked hours. Stills 470, 471, 474 and 473 inline and attached; silent three-second opening background comparison Clip 09 attached as `98122a5e-19ed-4257-b648-25e0efba64bd`. Independent native proof confirms small local improvement and exact f180; official native film-f0 M1 0/8,294,400 invalid. Native card loop and establishing key still pending. Near-wing scout proves smaller hero overlap is a second issue; isolated f122 comparison separates them, with the broader cadence check running. Cave hip projection and stock crops shown, separate matched render running; no integration yet. Preview 09 current in thread and private page, film still below final bar. No new sound generation; 5,037/17,000 spent and 3,000 held.
+- 2026-11-29 18:47 UTC. Status 280, 11:47 AM Mountain Time, Phase 6 4.54/24.00 worked hours. Stills 477, 478, 475 and 476 inline and individually attached. Silent 30 fps clips attached: opening wing crossing 10 (`a978b955-5d26-4b53-9c4f-28d7e9c54d27`) and cave hip-load trial 11 (`9ac71453-82ce-49d1-b613-1957d40f9e21`). Accepted the exact two-file B+ phase patch after independent pinned 4K f122, M1, f180 and card f0; 149 scoped tests and TypeScript pass. The smaller lead stays separate, with a brighter near wing against the pale rib as the tradeoff. Cave hip-load and Heart loading remain isolated. New Marsh scout attributes late heave-to-mud lag. Next: weigh native cave and Heart cadence and batch meaningful changes for the next strict full preview. Preview 09 remains the full review cut; below release bar, no freeze or full 4K record. No new sound calls; 5,037/17,000 spent, 3,000 held.

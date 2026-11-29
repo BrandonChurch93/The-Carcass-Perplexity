@@ -1768,7 +1768,9 @@ export function create(ctx: Context): Piece {
           // wind of the storm, by its own amount, one sail low, so that a flank and the top of a sail are what the lens has of it.
           F.yaw += CRAB * (0.34 + 0.3 * hash(k, 98));
           F.roll += CRAB * (0.24 + 0.2 * hash(k, 99));
-          flight.put(STREAM + SWIRL + k, F, swarm);
+          // Only this nonhero's passing sail crosses hero 3 at the left blade. Keep its path, bank and body ride.
+          const sailPhase = k === 44 && inOpening() ? -2.30 * smooth(1.30, 1.93, seconds) * (1 - smooth(2.12, 2.75, seconds)) : 0;
+          flight.put(STREAM + SWIRL + k, F, swarm, sailPhase);
         }
         flight.commit();
       }

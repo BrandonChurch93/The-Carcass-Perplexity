@@ -1,8 +1,8 @@
-# Status 279
+# Status 280
 
-2026-11-29 18:38 UTC. Phase 6, polish and deliver.
+2026-11-29 18:47 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-470.jpg`: Opening at 0.60 s, stock at left and the background-flock test in the middle, both drawn at 4K.
-- `02-the-carcass-still-471.jpg`: 4K pixel detail: stock above, test below. The distant wings are quieter; the two lead silhouettes stay in place.
-- `03-the-carcass-still-474.jpg`: Separate wing-phase test near 2.03 s. The nearer bird's wing no longer covers the smaller lead in this matched frame.
-- `04-the-carcass-still-473-cave.jpg`: Actual Preview 09 cave frames, with projected hip and foot positions marked separately. The arrows are a test, not a new render.
+- `01-the-carcass-still-477.jpg`: The Ribs, 0:02.03. The revised wing clears the smaller lead in the 4K comparison.
+- `02-the-carcass-still-478.jpg`: The same crossing at native pixel scale. The pale rib makes the nearer wing brighter, while the smaller lead stays separate.
+- `03-the-carcass-still-475-cave.jpg`: The Spine, 2:16.2. Matched cave frames with stock left and the isolated hip-load test right.
+- `04-the-carcass-still-476-cave.jpg`: Five moments through the cave stride. The coat still covers the foot plant.

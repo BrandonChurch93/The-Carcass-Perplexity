@@ -365,7 +365,7 @@ export class Flight {
     for (let v = 0; v < VERTS; v++) this.at[from + v * 3 + 1] = -500;
   }
 
-  put(i: number, p: Flying, swarm = 0): void {
+  put(i: number, p: Flying, swarm = 0, sailPhase = 0): void {
     if (p.size <= 0) {
       this.hide(i);
       return;
@@ -413,7 +413,8 @@ export class Flight {
     };
     // The stroke: the arm goes down faster than it comes up, the hand follows it a quarter of a beat late, and on the way up the hand is
     // drawn in so that the sail spills the air it would have to lift.
-    const s = p.stroke;
+    // An optional phase applies only to sail and spar geometry; body ride stays on the original stroke above.
+    const s = sailPhase === 0 ? p.stroke : p.stroke + sailPhase;
     // Gliding, the arm is held up and the hand hangs from the wrist.
     const glide = (1 - p.deep) * (1 - p.drawn);
     const arm = 0.26 + 0.14 * glide + p.deep * (0.56 * Math.cos(s + 0.25 * Math.sin(s)) - 0.06) - 0.5 * p.drawn;
