@@ -24,27 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 288, 2026-11-29 20:13 UTC:
+Status 289, 2026-11-29 20:24 UTC:
 
-- `01-the-carcass-still-506.jpg`: Opening near two seconds, true 4K frame shown small
-- `02-the-carcass-still-507.jpg`: Unscaled 4K crops of crossing wings and separate spray
-- `03-the-carcass-still-508-lake.jpg`: 4K stock and curved-depth draft compared with approved Eye at equal display size
-- `04-the-carcass-still-509.jpg`: Unscaled 4K pocket: plume removed by a still-provisional curved-shape trial
+- `01-the-carcass-still-510-snow.jpg`: Snow cave at 2:16.2, exact 4K source shown smaller
+- `02-the-carcass-still-511-snow.jpg`: Four unscaled 4K crops of the weight shift and left hind lift
+- `03-the-carcass-still-512-lake.jpg`: Seven native lake samples keep the dark curve above the shelf
+- `04-the-carcass-still-513-left.jpg`: Unscaled close detail of the left submerged bend across seven frames
 
+Status 288, 2026-11-29 20:13 UTC, showed: Opening near two seconds, true 4K frame shown small; Unscaled 4K crops of crossing wings and separate spray; 4K stock and curved-depth...
 Status 287, 2026-11-29 20:02 UTC, showed: Approved Eye, current stock and held finite-form trial at ordinary size; Preview-pixel crops: the held shapes still have straight bright...
 Status 286, 2026-11-29 19:52 UTC, showed: Current 4K Eye at 2:26 beside approved Eye, shown at the same small size; Unscaled 4K crop showing that the hard lake reflection edge is in...
-Status 285, 2026-11-29 19:45 UTC, showed: Approved Eye beside the exact Preview 10 shot at 2:26, with waterline detail; Eye-03 layer controls: existing reflected mist already helps...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T20:13:07Z
-phase 6: 5.97 h used of 24.00 h
-build: 5.97 h used of 24.00 h
+2026-11-29T20:24:18Z
+phase 6: 6.15 h used of 24.00 h
+build: 6.15 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 10
+minutes since the last status: 11
 ```
 
 ## Phases
@@ -1126,6 +1126,7 @@ Result, written 2026-11-26 at 10:25 UTC: the Ribs, 5 votes of 5. Every juror ans
 
 One line each: the date, the decision and the reason.
 
+- 2026-11-29 1:20 PM MT. Keep the existing P10 snow-cave motion; seven more Eye UHD samples support integrating only the curved submerged forms for the pending P11 verification (`f3acbf98`), not approval of the whole Eye, the hard waterline, or any freeze. Exact native cave and Eye limits, independent G9 distinction and candidate receipts are in `scorecards/round-032/INTAKE.md`. P11 requires official fresh Eye pairs 79–91 plus 99 preserved originals, an 80-sample actual-cut comparison across 83→84 with both adjacent cuts, and unchanged captions/audio. Typecheck and 60 local focused tests pass; inherited public G9 remains open. No new credits or public action.
 - 2026-11-24. The start of the clock was set to 20:30 UTC, the minute the task began, with `--start --at`, so the reading done before the clock existed is counted.
 - 2026-11-24. Voice: `Carcass Narrator` chosen by the Builder because the kickoff line was a placeholder. See "Voice".
 - 2026-11-24. Harness scripts are plain Node ES modules under `tools/` and the film's code is TypeScript under `src/`. A small command, `npm run progress`, edits sections of this file so that logging is cheap.
