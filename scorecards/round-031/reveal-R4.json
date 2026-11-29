@@ -1,0 +1,35 @@
+{
+  "round": 31,
+  "unit": "reveal",
+  "pack": "R4",
+  "family": "gpt",
+  "answered": "2026-11-29 05:23 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 7,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "the lower-right cyclone and the cloud field over the sea, across the six-second camera hold",
+        "what": "The cyclone keeps virtually the same eye and spiral outline, and the surrounding cloud field barely changes. The orbital reveal settles into what reads as a still image.",
+        "fix": "Let the cyclone's outer bands shear and drift around the eye, and give the smaller offshore clouds their own drift so the world keeps moving after the camera stops."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the crater from frames 9604 to 9773",
+        "what": "The crater shrinks rapidly just after the clouds clear, then its scale changes very little while the terrain starts sliding sideways. The climb stays spatially continuous but loses its upward pull before the orbital reveal.",
+        "fix": "Blend the fast recession into a steadier gain in altitude and ease the lateral drift in without nearly arresting the change in scale."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the short white plume immediately left of the red ridge",
+        "what": "A compact bright spot reappears at the same point while the trail stays nearly unchanged, so the variation reads as a blink rather than moving vapor.",
+        "fix": "Have the bright pocket travel downwind, spread and fade into the plume instead of brightening in place."
+      }
+    ]
+  }
+}

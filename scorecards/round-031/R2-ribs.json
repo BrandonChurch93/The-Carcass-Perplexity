@@ -1,0 +1,255 @@
+{
+  "round": 31,
+  "unit": "ribs",
+  "question": "kit/07-QUALITY-BAR.md, R2, word for word",
+  "panel": [
+    {
+      "juror": "a",
+      "model": "gpt_6_2_sol"
+    },
+    {
+      "juror": "b",
+      "model": "claude_opus_5_5"
+    },
+    {
+      "juror": "c",
+      "model": "gemini_neon"
+    },
+    {
+      "juror": "d",
+      "model": "gpt_6_2_astra"
+    },
+    {
+      "juror": "e",
+      "model": "claude_sonnet_5_5"
+    }
+  ],
+  "note": "Each vote is one fresh agent that received one picture and the question of R2 and nothing else. The pictures carry neutral names; which judged frame each is stands in the key file, added when every answer is in. Each juror sent its one line to a clerk agent that saved it unchanged; the lines are read from those files by a script.",
+  "votes": [
+    {
+      "image": "R2-1",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 84,
+      "why": "the visibly repeated poses of the scattered creatures.",
+      "answered": "05:24 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 50,
+      "why": "polished alien beach with good water and atmosphere, but the repeated, low-detail creatures look like a standalone 3D render rather than a film frame",
+      "answered": "05:24 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 74,
+      "why": "repeated identical alien creature models with stiff poses and weak water contact alongside slightly uniform procedural rock geometry suggest an ordinary 3D render rather than a top-budget film or AAA cinematic",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 80,
+      "why": "The same stretched stone texture runs across the giant arches regardless of how sharply they bend.",
+      "answered": "05:24 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 80,
+      "why": "the alien-world scene (giant curved rock arches, winged creatures) has rich atmospheric haze, wet-sand reflections and detailed rock and creature work, which fits a big-budget film or game cinematic. The small scattered pebbles look slightly repetitive.",
+      "answered": "05:24 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "b",
+      "confidence": 74,
+      "why": "the intricate surface detail on the foreground creature.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "b",
+      "confidence": 70,
+      "why": "film-quality creature carcass and dense hair-like seaweed simulation with atmospheric depth haze and pterosaurs, typical of a high-end VFX/documentary frame",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "b",
+      "confidence": 75,
+      "why": "the cohesive sci-fi art direction with highly detailed creature sculpting, volumetric coastal atmosphere, and cinematic depth of field reminiscent of a AAA video game cinematic.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 83,
+      "why": "the foreground seaweed looks like glossy texture strips with sharp cutout edges.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 72,
+      "why": "the detailed seaweed-draped cliff and the desiccated creature, plus the atmospheric depth, shallow focus and cinematic grading, look like high-end film or cinematic work (the stylised alien arches and tiny background creatures are slightly less polished than top-budget).",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 85,
+      "why": "the foreground splash looks like rigid angular strips rather than fluid spray.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "b",
+      "confidence": 60,
+      "why": "highly detailed creature design with film-quality water interaction and atmospheric compositing, though some soft water splashes hint at a strong personal/stock render (c).",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 72,
+      "why": "The simple ribbon-like water splashes and lack of realistic ripples where the creatures' legs intersect the flat reflective surface fall short of a top-budget cinematic while the lighting and skin shading exceed a low-budget or mobile render.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 87,
+      "why": "The foreground splash looks like a few rigid transparent ribbons rather than water breaking into droplets.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 80,
+      "why": "the fictional creatures have detailed anatomy, wet-sand reflections, splashes and atmospheric haze at film-VFX quality, so it is not a photo or a generic render.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 78,
+      "why": "the near-identical dragon models repeat across the cliff face.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 65,
+      "why": "procedural-looking cliff textures and repeated, flatly shaded creature instances lacking the integration and detail of top-tier film VFX",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "b",
+      "confidence": 82,
+      "why": "cinematic overcast lighting and motion-blurred flight paired with richly detailed fictional winged creatures and guano-streaked cliff ecology",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 86,
+      "why": "The same stiffly posed dragon model appears repeatedly across the cliff ledges.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 45,
+      "why": "the dense rock texture and the many winged creatures are ambitious in scale, but the creatures look malformed and copy-pasted, and the rock detail is stretched and procedural. That points to a procedural render, not a hand-polished film frame.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 76,
+      "why": "the stiff, nearly identical winged creatures look like repeated 3D assets.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 75,
+      "why": "the pterosaurs and rocks have plain, repeated stock-looking textures and simple shapes next to strong simulated water spray, which reads as a hobbyist or stock Blender-style render, not film-grade work.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "d",
+      "confidence": 72,
+      "why": "the crude low-poly winged creatures with stiff faceted wings and stick-like legs in the midground",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 90,
+      "why": "the foreground flying creatures have stiff, flat wings that look like folded paper.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 45,
+      "why": "The wave spray, volumetric haze and lighting look polished, but the crude, stiff pterosaur models and stretched rock textures point to an ordinary 3D render rather than a top-budget frame (d is the runner-up).",
+      "answered": "05:25 UTC"
+    }
+  ]
+}

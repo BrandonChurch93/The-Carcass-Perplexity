@@ -1,0 +1,35 @@
+{
+  "round": 31,
+  "unit": "film",
+  "pack": "R7-2",
+  "family": "claude",
+  "answered": "2026-11-29 05:23 UTC",
+  "answer": {
+    "critic": "R7",
+    "score": 8,
+    "pass": true,
+    "issues": [
+      {
+        "severity": "minor",
+        "file": "set-B-06.png",
+        "where": "the grey haze band just above the horizon and the sea mist below it, right third",
+        "what": "the smooth haze shows faint blotchy patches and the wind-blown mist wisps soften into smeared shapes, visible only when looking closely at the crop",
+        "fix": "give the low-contrast haze and sea mist more bitrate or a lower quantizer in flat areas, and add light dither before encoding"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-02.png",
+        "where": "the dark storm cloud masses behind the upper tethers, left and centre",
+        "what": "the billowing cloud edges lose their crisp rims and the darkest cloud shadows flatten slightly toward smooth patches; no visible steps or blocks",
+        "fix": "raise bitrate for dark low-contrast regions (adaptive quantization tuned for dark areas)"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-04.png",
+        "where": "the lightning glow and the translucent ribbon crossing it, centre",
+        "what": "the glow halo stays smooth but the fine fork branches and the ribbon's thin streaks are slightly softened; the halo does not break into steps",
+        "fix": "none needed beyond a small bitrate increase if the bolt is a hero moment"
+      }
+    ]
+  }
+}

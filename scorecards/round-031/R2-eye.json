@@ -1,0 +1,255 @@
+{
+  "round": 31,
+  "unit": "eye",
+  "question": "kit/07-QUALITY-BAR.md, R2, word for word",
+  "panel": [
+    {
+      "juror": "a",
+      "model": "gpt_6_2_sol"
+    },
+    {
+      "juror": "b",
+      "model": "claude_opus_5_5"
+    },
+    {
+      "juror": "c",
+      "model": "gemini_neon"
+    },
+    {
+      "juror": "d",
+      "model": "gpt_6_2_astra"
+    },
+    {
+      "juror": "e",
+      "model": "claude_sonnet_5_5"
+    }
+  ],
+  "note": "Each vote is one fresh agent that received one picture and the question of R2 and nothing else. The pictures carry neutral names; which judged frame each is stands in the key file, added when every answer is in. Each juror sent its one line to a clerk agent that saved it unchanged; the lines are read from those files by a script.",
+  "votes": [
+    {
+      "image": "R2-1",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 78,
+      "why": "The shoreline animals look like repeated, stiffly posed 3D assets.",
+      "answered": "05:40 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 75,
+      "why": "small pale untextured dinosaur/animal models scattered on the shore look pasted-in and lack proper grounding, typical of a hobbyist/stock 3D landscape render despite the convincing terrain.",
+      "answered": "05:40 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 72,
+      "why": "the stiffly posed CG animals and plain procedural gravel shore lack the detail and integration of a real photo or top-budget film frame while the detailed cliffs and lighting exceed a low-budget or web 3D demo.",
+      "answered": "05:40 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 79,
+      "why": "the shoreline herd looks like repeated low-detail animal models.",
+      "answered": "05:40 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 45,
+      "why": "the small, stiff, evenly lit creatures look pasted onto the shore and the water has a repeating painted pattern, while the cliffs are strong. This reads as a good solo-artist CG scene rather than a film frame.",
+      "answered": "05:40 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 85,
+      "why": "the creatures’ skin looks like a uniformly sculpted texture.",
+      "answered": "05:40 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 75,
+      "why": "hairless clay-like creature models with uniform untextured skin over a photo-style backdrop, typical of a standalone CG/paleoart render rather than film-grade or real photography",
+      "answered": "05:40 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 78,
+      "why": "the creatures' lumpy procedural skin without real fur detail and the lack of realistic water interaction where their legs enter the surface.",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 86,
+      "why": "the same sculpted folds recur on the flanks of the foreground and middle animals, making them look like copies of one 3D model.",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "the photoreal landscape and water are convincing but the smooth, skin-like, anatomically odd animals look like a paleoart-style stock CG render rather than film-grade creatures.",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 78,
+      "why": "the foreground animal’s stiff, sculpted anatomy.",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 70,
+      "why": "the creatures look like a single paleo-art CGI model, with smooth, uniform skin and a pasted-in look, set on a procedural water-and-algae landscape that has a stock-render feel.",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 75,
+      "why": "the stiff, low-detail creature anatomy and procedural skin texture paired with decent offline-style water reflections and golden-hour lighting.",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 77,
+      "why": "the nearest creature’s submerged neck makes a flat oval ripple that looks stamped onto the water.",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 50,
+      "why": "the shallow water with its realistic reflections, underwater strands and misty atmosphere looks high-end, though the soft, slightly rough creature anatomy keeps it from being certain.",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 86,
+      "why": "the conspicuously stretched texture along the underwater drop-off.",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 70,
+      "why": "stretched/streaky textures on the underwater drop-off and the blocky, smeared reflection artifacts that look like a standalone CG landscape render rather than film-grade work",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 75,
+      "why": "the stretched procedural texture along the steep underwater drop-off wall",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 86,
+      "why": "The shoreline texture stretches into a smooth streaked sheet where the shelf drops into the water.",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 50,
+      "why": "The lighting and cliff look good, but the water edge is physically wrong: streaky, smeared texture and blocky reflections. That points to an ordinary or procedural 3D render rather than a film-grade frame. It is only a little short of the low-budget category (d).",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 82,
+      "why": "the water’s mechanically uniform ripples look like a procedural shader.",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 72,
+      "why": "the simple, smooth, toy-like creature models with basic spotted textures sitting in a nicely lit, path-traced scene with fog and cliffs: good lighting but clearly an ordinary hobbyist/stock-style 3D render rather than film-grade detail.",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "d",
+      "confidence": 70,
+      "why": "the crude blobby foreground creature models with smooth low-detail surfaces and uniform mathematical water ripples without splashes",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 96,
+      "why": "the water ripples form evenly spaced ridges that look molded rather than fluid.",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 50,
+      "why": "the cliffs, mist and water look convincing, but the creature models are smooth, simple, clay-like shapes that look like an ordinary 3D render and not top-budget film quality.",
+      "answered": "05:41 UTC"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "round": 31,
+  "unit": "breath",
+  "pack": "R3-2",
+  "family": "gpt",
+  "answered": "2026-11-29 05:19 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the stacked pale ledges across the middle of the chasm",
+        "what": "several levels repeat the same thick, wavy shelf profile, with stepped ends and nearly black gaps, so the cliff reads as stacked modeled pieces",
+        "fix": "vary ledge thickness and continuity, break up the repeating profiles with fractures and talus, and reveal a little bounce light on the recessed wall"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the mist rising through the left and center of the chasm",
+        "what": "the vapour reads as soft beige blobs laid over the rock, with little change in lighting or density as it crosses in front of one ledge and behind another",
+        "fix": "shape the vapour in depth and give the sunlit wisps and shadowed pockets visibly different scattering"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the base and lower forks of the foreground red plant",
+        "what": "the thick stems are smoothly tapered and almost uniformly satin, and the base sits ON the rock without convincing roots or debris around the contact",
+        "fix": "add fibrous surface relief and roughness variation, and seat the roots into cracks with grit and local contact shading"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-06.png",
+        "where": "both native crops, especially the pale shelf face in the left crop and the large near boulders in the right crop",
+        "what": "the cream and brown mottling smears over rounded surfaces while the shelf lip breaks into short angular steps, making the rock look like textured clay",
+        "fix": "use sharper scale-appropriate fracture and grain detail, align strata with the rock form, and replace stepped contours with irregular chips"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-05.png",
+        "where": "the two loose blocks on top of the ledge in the upper-right crop",
+        "what": "the blocks look perched on the rounded shelf, with narrow contacts and little local shadow or rubble to seat them",
+        "fix": "sink their bases into plausible fractures and add local occlusion and fragments at the contact"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the red fronds in the left crop, also visible in set-B-02.png",
+        "what": "the shiny spots repeat as similar bright beads across smooth red ribbons, giving the wet foliage a manufactured finish",
+        "fix": "vary droplet size and placement, collect some at tips and veins, and add leaf roughness and fine surface detail"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-05.png",
+        "where": "the hazy near rock in the lower-right crop",
+        "what": "the warm highlights break into short blocky dashes rather than a coherent sheen on the rock",
+        "fix": "filter the specular signal and vary wetness so the highlights follow the surface and collect in plausible patches"
+      }
+    ]
+  }
+}

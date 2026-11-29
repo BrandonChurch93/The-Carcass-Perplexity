@@ -1,0 +1,126 @@
+{
+  "round": 31,
+  "unit": "heart",
+  "pack": "R1-1",
+  "family": "gemini",
+  "answered": "2026-11-29 05:19 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 5,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "foreground lava channel and banks (also detailed in set-A-04.png top)",
+        "what": "the molten stream has smooth, beveled, curb-like edges with flat overlapping plates and 2D marbled color bands instead of viscous 3D molten lava recessed inside rough, overhanging basalt banks",
+        "fix": "recess the lava beneath jagged, dark overhanging basalt crusts, replace the smooth beveled rim and flat plates with thick ropy molten flow, and let the incandescent lava softly illuminate the inner channel walls"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "cooled pahoehoe basalt crust across the lava plain (also prominent in set-A-03-b.png, set-A-05-b.png, and set-A-06.png)",
+        "what": "the dark, gritty, porous charcoal basalt of -a is replaced by a lighter, smoother mid-grey surface with high-contrast woodgrain-like striping and sharp procedural fractures",
+        "fix": "darken the basalt albedo to deep charcoal-black, add fine gritty volcanic micro-roughness, and break up the repeating striated pattern into organic ropy crust folds"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "background caldera cliffs, lava cave, and distant creatures",
+        "what": "the background is rendered nearly as sharp as the foreground, losing the shallow depth of field of -a and flattening the sense of scale",
+        "fix": "match the shallow optical depth of field of -a so the midground lava channel is sharp while the distant plain, creatures, cave, and cliffs fall into soft bokeh"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "background creatures, lava cave, and caldera cliffs",
+        "what": "the entire background stays sharp instead of falling softly out of focus behind the foreground carcass as in -a",
+        "fix": "narrow the depth of field to focus on the foreground carcass and surrounding lava folds, throwing the left creature, distant herd, cave, and cliffs into soft blur"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "buried carcass in the foreground",
+        "what": "the exposed leg forms a thick, rounded U-shaped arch with uniform grey-brown striated bark instead of a sharp angular bony joint with pale flaking skin peeling over charred dark tissue, and the torso mound looks overly chunky and heavily plated",
+        "fix": "reshape the exposed leg into a sharper bony knee angle with pale dry flaking crust over dark charred bone, and refine the torso mound so it settles naturally into the ropy lava"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "smoke plume rising above the right promontory",
+        "what": "a dense, lumpy, hard-edged grey-brown cloud mass sits above the bluff instead of soft, translucent, warmly backlit volcanic fume drifting into the overcast sky",
+        "fix": "make the plume much wispier, softer-edged, and more translucent so it diffuses naturally into the sky and catches the warm orange backlight from the right"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "lava cave opening in the caldera wall (also visible in set-A-03-b.png and set-A-05-b.png)",
+        "what": "a thin, hard orange-red glowing outline traces the entire upper arch of the cave against a flat dark interior, rather than natural shadowed rock softly underlit by the lava cascade",
+        "fix": "remove the thin red rim outline around the arch and softly bounce warm orange light from the lava stream onto the rough rocky ceiling inside the cavern"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "foreground basalt slope and lava crack (top crop of set-A-01-b.png)",
+        "what": "the dark jagged scoria and fractured rubble of -a are replaced by a smooth grey-brown ground surface with scattered rounded grey boulders and a flat bright-orange lava strip that lights nothing around it",
+        "fix": "replace the smooth ground and rounded pebbles with dense, dark, jagged volcanic rubble and fine grit, and recess the glowing crack with warm bounce light on its edges"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "left foreground fumarole and steam (bottom crop of set-A-01-b.png)",
+        "what": "the billowing white-grey steam and encrusted sulfur mound of -a are reduced to faint vertical smoky streaks rising from flat yellow-stained patches on dark rock",
+        "fix": "build up rough yellow sulfur encrustation around the vent and emit denser, softly billowing cool white-grey steam"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-06.png",
+        "where": "carcass torso seam and foreground ember pocket (crops of set-A-05-b.png)",
+        "what": "fuzzy dark-grey noise tufts appear along the contact seam between the carcass and lava crust, and the ember pocket shows sharp-edged bright orange bands on smooth grey folds rather than recessed glowing embers in rough charred basalt",
+        "fix": "clean up the fuzzy seam artifacts where the carcass meets the crust, roughen the surrounding lava folds, and soften the ember glow so it radiates from deep within the crevice with wispy smoke"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "lava plain cracks and right-side lava fountain",
+        "what": "the foreground-right plain shows a uniform polygonal mud-crack grid, distant lava cracks run in overly straight horizontal lines, and a dense localized orange fog puff obscures the crisp spattering lava fountain on the far right",
+        "fix": "break up the regular polygonal and horizontal crack patterns into organic branching lava fissures, and clear the heavy fog puff over the right fountain so bright lava spatter arcs read clearly"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "left foreground bank and sulfur fumarole",
+        "what": "the craggy dark basalt outcrop with bright crusty sulfur and clean white-grey steam in -a becomes a steep, smooth blurred brown slope with muddy orange-tinted smoke and sparse yellow flecks",
+        "fix": "restore stepped, rough dark basalt rock along the left edge with a distinct crusty yellow sulfur vent and cool white-grey rising steam"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "tall creature on the left midground",
+        "what": "the creature is heavier and darker than in -a, its feeding tendrils are dark tangled threads over a pale smoky smudge instead of slender pale tendrils catching the warm lava glow, and an extra bright flame patch burns behind its legs",
+        "fix": "slim down the creature silhouette, warmly light its pale tendrils from the lava crack below, and remove the extra flame patch behind its left legs"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "midground tall creatures on the right",
+        "what": "the main midground creature has an awkwardly kinked, overstretched horizontal neck silhouette and the creatures sit too sharply against the background compared to the atmospheric silhouettes in -a",
+        "fix": "give the creature a cleaner, natural arched neck pose and integrate all distant creatures into the warm atmospheric haze and soft focus"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-01-b.png",
+        "where": "foreground tall creature's lower right leg and tendrils",
+        "what": "stray floating dark debris specks hang around the lifted lower leg and the tendrils remain dark rather than catching the warm glow of the lava crack",
+        "fix": "remove the floating debris specks near the foot and add subtle warm rim lighting on the tendrils"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-01-b.png",
+        "where": "cliff rock just above the upper edge of the lava cave arch",
+        "what": "a small stray pale blue-white sliver artifact sits on the dark cliff face right above the cave rim",
+        "fix": "remove the stray light artifact on the cliff face above the cave arch"
+      }
+    ]
+  }
+}

@@ -1,0 +1,133 @@
+{
+  "round": 31,
+  "unit": "ribs",
+  "pack": "R1-1",
+  "family": "claude",
+  "answered": "2026-11-29 05:17 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 2,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "whole frame, light and sky",
+        "what": "-a has a low warm sun breaking from upper right through dark storm cloud with bright cumulus gaps, lighting the arch faces gold and throwing glints on the wet flats; -b is flat, cool, overcast grey with no sun direction, no warm key and no bright cloud breaks",
+        "fix": "bring back a warm low key from upper right, open bright cloud gaps behind the right arches, and let it rake the arches and spark on the wet ground"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "the sea arches, midground and background",
+        "what": "-a arches are thin, weathered, cracked rock with orange lichen patches and bird colonies, receding in a long row into sea haze with surf at their feet; -b arches are bulky, smooth, pale horn shapes with regular striation, crowded closer, little lichen, no surf and the far row is lost",
+        "fix": "thin and roughen the arches into weathered rock with orange lichen and nesting birds, push them back and add the receding chain fading into haze with breaking surf at the base"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "foreground beach, x 0 to 100% y 55 to 100%",
+        "what": "-a is a cobble and pebble shore with seaweed clumps and braided rivulets; -b is smooth dark wet sand with a noisy procedural ripple texture, fur-like seaweed mats, smooth blob rocks with tiled texture, and hard-edged white foam streaks on the left",
+        "fix": "replace with a mixed pebble and cobble flat, distinct kelp clumps and shallow rivulets; remove the hard white streaks"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "the wading creatures across the flats",
+        "what": "-a creatures are pale grey-white with muted wings, few and spread, some splashing; -b creatures have saturated hot orange wings, are more numerous and larger in a line along the midground",
+        "fix": "desaturate wings toward the pale grey-buff of -a, reduce count and scale, scatter them in depth"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "left cliff and carcass",
+        "what": "-a cliff shows layered pale strata above a dripping seaweed curtain; -b is a dark furry mass with a separate smooth pale slab, and the carcass is smaller and lower",
+        "fix": "rebuild the cliff as stratified rock with a hanging kelp curtain and match the carcass size and place"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "sky, upper frame",
+        "what": "-a has dense flocks of birds wheeling around the arches; -b has only sparse specks",
+        "fix": "add the large flocks around and between the arches"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "background, x 55 to 100% y 0 to 60%",
+        "what": "-a shows a chain of arches receding into haze under sunlit cloud with puddles mirroring bright sky; -b shows a huge pale wall close and foggy, the arch chain is gone and the beach reflections are dull",
+        "fix": "restore the receding arch chain at distance under broken bright cloud and the bright sky reflections in the pools"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "the carcass",
+        "what": "-a carcass has torn, translucent drying skin, crabs feeding on it, and long tendrils hanging from the head, lit warm from the right; -b is smooth plaster-like with neat ribs, no crabs, no tendrils and dim flat light",
+        "fix": "add torn skin and drips, the crabs on the back and shoulder, the hanging head tendrils, and a warm side key from the right"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "cliff face and kelp, left half",
+        "what": "-a has a trickle of water running down the rock with sparkling droplets and distinct glossy kelp blades; -b has no water trickle and the kelp reads as brushed hair with smeared white streaks",
+        "fix": "add the falling water and droplet highlights and render kelp as separate glossy blades"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "right of the carcass on the cliff",
+        "what": "-a has further skeletal remains (rib cage, bones) on the cliff; -b has none",
+        "fix": "add the extra bones and rib remains along the cliff"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "foot of the cliff, x 60 to 80% y 78 to 98%",
+        "what": "-b adds two large smooth blob boulders not in -a, where -a has a broken rocky, weedy shore",
+        "fix": "remove the blobs and continue the rough weedy rock shore"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "whole frame, light and colour",
+        "what": "-a is warm backlit: wings glow orange translucent at the edges, water sparkles with speculars, mood warm silver; -b is flat grey with no backlight, no glints and a cold cast",
+        "fix": "add a warm back key from upper right, translucent glow through the wings, and specular sparkle on the water"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "background",
+        "what": "-a has breaking surf and misty curved arches dissolving in spray; -b has sheer vertical pillars, a clear distant shoreline and no surf",
+        "fix": "swap the pillars for the curved arches, add breaking surf and spray haze that swallows the far shapes"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the feeding creature's face tendrils, x 48 to 62% y 45 to 65%",
+        "what": "-a shows a pink worm caught in the tendrils with a real water splash and droplets; -b has no prey and the splash is stiff white strokes with hard edges",
+        "fix": "add the captured worm and a physical splash with droplets"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "foreground, x 0 to 60% y 65 to 100% and depth of field",
+        "what": "-a has a shallow focus with soft out-of-focus seaweed rocks and bokeh in front; -b is sharp throughout, with a flat brown furry slab and smooth plates",
+        "fix": "rebuild the foreground as weedy rocks thrown out of focus and add shallow depth of field"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "water below the creatures, x 60 to 85% y 70 to 100% and x 8 to 20% y 45 to 58%",
+        "what": "-b shows large translucent ghost legs and bodies that do not line up with the creatures, reading as a double exposure",
+        "fix": "replace with correctly placed broken reflections directly under each creature"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "creature wings and bodies",
+        "what": "-a wings are ragged, layered membranes, partly lowered, bodies feathery; -b wings are neat raised fans and bodies and legs carry a regular striped texture",
+        "fix": "rough up the wing membranes, match wing poses and break up the regular striping"
+      }
+    ]
+  }
+}

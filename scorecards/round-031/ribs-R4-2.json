@@ -1,0 +1,35 @@
+{
+  "round": 31,
+  "unit": "ribs",
+  "pack": "R4-2",
+  "family": "gpt",
+  "answered": "2026-11-29 05:15 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-03.png",
+        "where": "the animals along the midground waterline, especially the larger ones at center-right and the right edge, over the six-second hold",
+        "what": "They travel a short distance, then are back in almost their starting places and poses by the end. Their bodies glide between leg poses without a clear planted step or weight transfer.",
+        "fix": "Lock feet during stance, carry weight over the supporting leg, and let individuals turn, pause or continue out of frame on separate timings without resetting their positions."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the breaking wave behind the animals across frames 2400 to 2411, also shown in set-B-01.png",
+        "what": "The foam changes more than the body of the wave: the crest churns, but the foot of the front holds nearly the same line behind the animals, so the water reads more like a frothing backdrop than an advancing wall.",
+        "fix": "Move the body and foot of the wave forward together, letting sections of the crest pitch over and send a connected surge around the rocks."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the low vapor around the bases of the distant arches",
+        "what": "The most visible lower bank on the right changes shape repeatedly but stays centered in the same pocket; it swells and thins more than it pours across the ground.",
+        "fix": "Feed the bank from upslope, then carry distinct lobes around the rock bases at different speeds so they spread and pool downslope."
+      }
+    ]
+  }
+}

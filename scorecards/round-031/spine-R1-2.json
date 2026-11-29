@@ -1,0 +1,105 @@
+{
+  "round": 31,
+  "unit": "spine",
+  "pack": "R1-2",
+  "family": "gpt",
+  "answered": "2026-11-29 05:21 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "main spire and the slope below its left flank",
+        "what": "The narrow, faceted summit and long snow-covered flank have become a broad, hooked, near-vertical tower. Open air replaces much of the snowy apron, and the snow that remains sits mostly on a shelf to the right.",
+        "fix": "Sharpen and fracture the summit, restore the sloping apron on the left, and carry irregular wind-packed snow down the rock ledges."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "cave ceiling, left wall and opening",
+        "what": "A heavy, dark, uniformly striated wall and a squared-off overhang replace the rounded, layered arch. The mouth lacks the target's glossy ice lining and is fringed with long, straight, opaque spikes instead of fine, uneven icicles.",
+        "fix": "Shape a rounder, more irregular opening with readable rock layers, clear ice on the inner rim and shorter, varied icicles that catch the exterior light."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "mountain and snowfield beyond the cave mouth",
+        "what": "A small hooked spur and hard, dark, angular ridge replace the tall, slanted rock fin and its broad snow-covered approach. The slope reads as a wall rather than a pass leading away from the cave.",
+        "fix": "Bring back the tall exposed fin, the windblown streamers trailing from it, and a snow-covered apron that leads naturally away from the threshold."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "right-hand peaks behind the main spire",
+        "what": "The background forms read as nearby cut-off pillars, including an upturned hook, instead of a sequence of left-leaning fins fading back into the cloud sea.",
+        "fix": "Place the fins at distinct receding distances, extend their lower slopes into the cloud deck, and mute their contrast with distance."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "lightning channel, summit contact and upper rock face",
+        "what": "A nearly upright bolt with a very broad lavender halo washes the sky, while the point of contact has few sparks, no distinct plume and little electrical light on the adjacent rock and lines.",
+        "fix": "Favor a narrower diagonal, branching channel and a tight, hot strike point. Bring back the orange sparks and illuminated drift of vapor, with violet-white highlights tracing nearby rock and lines."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "air and sky beyond the cave opening",
+        "what": "The exterior reads as a clearer, brighter violet overcast. It lacks the visible diagonal spindrift, low windblown haze and concentrated purple storm light of the target.",
+        "fix": "Layer in slanting snow and low drifting haze over the pass, darken the blue-gray cloud base and keep the violet flash localized above the subdued warm horizon."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "streamers trailing right of the summit",
+        "what": "The streamers are broad, pale, regularly ribbed bands that float in parallel, with little light variation or electrical activity. The target has thinner uneven sheets that fold and break up in the wind, with fine wet or charged highlights.",
+        "fix": "Make the sheets narrower and more translucent with irregular curls, frayed ends and varied angles; concentrate violet glints and fine arcs on selected edges and tethers."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "extreme left foreground",
+        "what": "The near wall is an almost black, largely snowless mass. Even with the shallow depth of field, the target's broad, light snow shelves and hints of brown stone should read.",
+        "fix": "Keep the defocus but restore substantial snow cover and a little reflected cool light and warm stone tone."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "storm body, far horizon and valley cloud layers",
+        "what": "The blue-violet sky and lower haze flatten into horizontal bands, while a broad mist patch interrupts the far spires and the sunset is taller and paler. In the target, directional spindrift and low rolling clouds give depth below a narrow orange seam.",
+        "fix": "Keep the horizontal motion where intended, but give the storm volume with irregular cloud bodies at different depths, slanting snow around the slope, and a lower, narrower orange break."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "ice floor from the foreground to the threshold, including the right bank",
+        "what": "The broad, smooth floor and uniform snow bank lose the target's broken glaze, sharp reflected highlights, exposed stones and uneven snow edges.",
+        "fix": "Add shallow seams and chips, intermittent wet glints from the cave mouth, buried rock and rough transitions between glaze and drifted snow."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "resting group along the left wall",
+        "what": "The sheltered group reads as a low strip of overlapping backs. It loses the distinct upright and curled bodies staggered in depth that make the target feel like a group taking shelter.",
+        "fix": "Keep the chosen creature designs, but stagger the resting bodies at different heights and depths so more individual poses remain readable."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "coats of the resting animals and nearby rock and ice",
+        "what": "The visible coats look like long, even strands combed in one direction, with little surface crust or cool edge light. The target has matted, frost-caked clumps picked out by light from the opening.",
+        "fix": "Vary strand length and clumping, add patchy frozen crust and catch a little violet rim light on exposed frost without lifting the intentionally shadowed animal."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "snow immediately outside the opening",
+        "what": "The smooth snow omits the track line and the small rock breaks that tie the cave to the country beyond.",
+        "fix": "Carry an uneven line of partly drifted-over tracks into the pass between low rock outcrops."
+      }
+    ]
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "round": 31,
+  "unit": "heart",
+  "pack": "R3-1",
+  "family": "gpt",
+  "answered": "2026-11-29 05:17 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "the bright lava channel crossing the foreground",
+        "what": "The main flow reads as a flat graphic ribbon: smooth, bright orange pools and fine parallel streaks stay sharply separated from dark patches, with little sense of thickness or cooling crust at the bank.",
+        "fix": "Break up the orange ribbons with uneven rafting crust, visible menisci and partly submerged edges, and vary the glow and thickness as the flow moves around the rock."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-09.png",
+        "where": "both foreground crops, especially below the base of the arch in the right crop",
+        "what": "Basalt detail stretches into long blurry horizontal bands, and the adjacent folds are uniformly rounded like molded clay.",
+        "fix": "Remove the texture stretch and layer in sharp grain, broken edges, and irregular relief at the close camera distance."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-06.png",
+        "where": "left crop, raised lip immediately above the orange channel",
+        "what": "A patch of triangular facets shows through the crust, and the cut face below it is conspicuously smooth and evenly orange.",
+        "fix": "Refine the geometry and shading across the lip, then break up the cut face with fractured and partly cooled material."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "right crop, the thin glowing line across the dark plain",
+        "what": "A long, almost perfectly even orange line reads as a drawn seam; the nearby orange grain sits on the surface without making the fissure feel recessed.",
+        "fix": "Give the fissure irregular width and depth, break it with cooling crust, and let its light fall across actual nearby relief."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "bottom-left crop, orange fume above the lake horizon",
+        "what": "The orange fume rises from a ruler-straight baseline and grades into a broad flat veil, so it reads more like a composited layer than air with depth.",
+        "fix": "Anchor separate volumetric plumes to visible heat sources and vary density, overlap, and illumination with distance."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "bottom-right crop, near basalt plain",
+        "what": "The same tight combed whorls cover broad slabs and broken edges alike, making the foreground read like a stamped surface.",
+        "fix": "Vary rope scale and direction by individual flow lobe and interrupt the pattern with fractured, granular and smoother cooled areas."
+      }
+    ]
+  }
+}

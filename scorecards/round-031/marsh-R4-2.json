@@ -1,0 +1,56 @@
+{
+  "round": 31,
+  "unit": "marsh",
+  "pack": "R4-2",
+  "family": "claude",
+  "answered": "2026-11-29 05:21 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the dome on the red water, frames 6157 to 6167",
+        "what": "the bubble does not burst. Between 6157 and 6158 the whole opaque dome turns into a clear shell in one frame with a dark tear at the crown. Over the next nine frames the intact shell sinks into the water plane like rigid geometry. There is no spray, no droplets, no film shreds flying off and no ring wave running out across the pool. The water around it stays flat.",
+        "fix": "burst from a point and let the film tear back fast, throwing droplets and fine spray. Drop a collapse wave into the pool with rings that travel out and rock the foreground surface."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-02.png",
+        "where": "the haze over the whole frame, 4.91 s to 5.46 s",
+        "what": "the fog thickens evenly over the whole picture from 0 to 4.91 s, then clears in a single 0.55 s step. The far flats and horizon pop back, so it reads as an opacity fade over the image, not banks of mist drifting through, and it looks like a loop reset.",
+        "fix": "move the vapour as separate banks at set heights that drift across and pool in the low channels. Keep density changes local and gradual, with no global step."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the left pool beside the rock, 5.46 s and 6.00 s",
+        "what": "a bright white blob appears in the water with no build-up, at the same moment the fog clears",
+        "fix": "either remove it or bring it in as a visible event (gas bubble, foam rising) that grows over several frames"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the red channels, the salt crust and the pink plants, all twelve frames",
+        "what": "with the camera held for 6 s, the water does not visibly flow or ripple, and the plants never stir. Apart from the veil, the place reads as a still picture.",
+        "fix": "add slow current and surface ripple to the channels and wind sway to the stalks, with each clump out of phase. Add small surface events such as bubbles and lapping at the crust edges."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the dome rim over the tree line, frames 6160 to 6167",
+        "what": "the sinking shell's edge stays as a thin dark drawn line. It arcs over the trees, then lies on the water as an outline that does not dissolve into the liquid.",
+        "fix": "let the film rim break up and merge into the surface as foam or slick that spreads and fades"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-01.png",
+        "where": "the haze among the trees at upper left, frames 6159 to 6161",
+        "what": "the mist density at the left edge jumps from frame to frame instead of drifting",
+        "fix": "keep the volume temporally coherent and advect it slowly"
+      }
+    ]
+  }
+}

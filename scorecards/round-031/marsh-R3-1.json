@@ -1,0 +1,63 @@
+{
+  "round": 31,
+  "unit": "marsh",
+  "pack": "R3-1",
+  "family": "gpt",
+  "answered": "2026-11-29 05:19 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "the large right-hand mud bubble and the splash to its left",
+        "what": "The dome reads like a molded glossy shell, and the eruption breaks into rigid ribbon-like sheets and a blunt upright peg rather than one connected liquid splash.",
+        "fix": "Taper and deform the bubble skin into the pool, and let the splash thin and tear into irregular droplets as it rises from the surface."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "both native crops, especially the slabs and pale mounds on the right",
+        "what": "The rock and mineral crust have soft stretched streaks, blocky slab boundaries and pale deposits that smear down the mounds like paint.",
+        "fix": "Break up the slab boundaries and add crisp mineral grains, fracture relief and porous buildup that follows the local rock geometry."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "the broad midground channels in the upper crops and lower left",
+        "what": "The pools become nearly flat red cutouts against the white flats, with sharp boundaries and very little visible shallows or wet transition.",
+        "fix": "Keep subtle reflections and surface variation into the middle distance, and grade the edge through a shallow wet shelf and broken mineral deposits."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the herd in and beside the right-hand channel",
+        "what": "The rounded animals share a low hunched silhouette, and the nearest bodies have weakly defined footing and little localized disturbance where they meet the water.",
+        "fix": "Vary weight-bearing poses and make each submerged contact read through darker wet coats, local ripples and grounded shadow."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "the trunk and splash edge in the upper-left crop",
+        "what": "The trunk has regular stacked bands with a stepped silhouette, while the adjacent splash has several conspicuous parallel edges.",
+        "fix": "Vary the trunk's growth bands and silhouette, and remove the hard repeated lines from the thinning fluid sheet."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-09.png",
+        "where": "the two pale insects on the trunk in the left crop",
+        "what": "The insects repeat almost the same side-on pose and wing pattern, with little visible grip or contact shadow against the bark.",
+        "fix": "Vary the wing posture and markings, and add visible contact and subtle occlusion at the grip points."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "the airborne insects in the upper-right crop and the mist behind them",
+        "what": "Several wings read as similarly stippled translucent cutouts against a broad, even grey veil that flattens the spacing between trees.",
+        "fix": "Give the wings pose-dependent translucency and lighting, and vary mist density in depth around the plant layers."
+      }
+    ]
+  }
+}

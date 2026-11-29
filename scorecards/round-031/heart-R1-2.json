@@ -1,0 +1,84 @@
+{
+  "round": 31,
+  "unit": "heart",
+  "pack": "R1-2",
+  "family": "gemini",
+  "answered": "2026-11-29 05:19 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the upper-left cave mouth and lava fall",
+        "what": "the lava pour reads as a flat, chunky procedural orange blotch exiting a featureless dark-brown arch, lacking natural molten flow, bloom, and atmospheric depth",
+        "fix": "rework the lava cascade into a finer, organically branched molten stream with soft emissive bloom and smoky recession inside a detailed rock cave"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-02.png",
+        "where": "the ground lava cracks in both -b crops (and across the floor of set-B-01-b.png)",
+        "what": "the cracks look like flat, hard-edged orange ribbons painted onto dark rock with almost no warm glow or bounce light spilling onto the surrounding basalt",
+        "fix": "recess the molten cracks inside rough crusted fissures and add warm orange-red light spill and specular bounce onto the adjacent rock"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the foreground creature's feeding tendrils and underside",
+        "what": "the tendrils read as stiff, dark grey-brown strips that catch almost no warm glow from the lava pool directly beneath them, while the top of the head has a cold pale highlight",
+        "fix": "give the tendrils warm golden-orange under-lighting and subsurface glow from the lava below, and soften the cold highlight on the neck end"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the cave mouth rim, lower lip ledges, and cavern interior",
+        "what": "smooth, flat untextured grey ledges cut across the lower lip of the opening, bright jagged geometry artifacts appear along the upper arch, and the interior ceiling lacks ribbed rock detail and warm orange bounce light",
+        "fix": "remove the upper-arch artifacts, replace the flat grey ledges with rugged dark basalt blended into the slope, and add ribbed rock texture lit warmly from below inside the cave"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the lava cascade edge in the upper-right -b crop (x 29 to 46%, y 54 to 71%)",
+        "what": "the edge of the lava flow shows a hard, stylized double-banded contour outline and casts almost no warm orange light onto the neighbouring rock",
+        "fix": "replace the banded edge with a natural cooling crust gradient and let the molten flow cast warm orange bounce light across the adjacent basalt"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the background cliffs, right crag, and midground haze",
+        "what": "the upper cliff and right crag are too sharp and flat grey-brown, while the warm mist sits as an abrupt, isolated peach-orange fog bank behind the right creature instead of cohesive layered haze",
+        "fix": "soften the background with deeper lens defocus and distribute warm smoky volcanic haze evenly across the midground and distant cliffs"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the out-of-focus foreground strip at the bottom of the frame",
+        "what": "the foreground shows flat horizontal blurry orange streaks and small dark silhouette bumps instead of a rugged basalt crust with a diagonal glowing lava crack",
+        "fix": "build an uneven out-of-focus foreground basalt ridge with a single natural diagonal glowing fissure matching the target's framing"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the upper-right corner of the top-right -b crop (x 54 to 71%, y 79 to 96%)",
+        "what": "a small row of jagged sawtooth geometry artifacts appears along the far lava edge, and the foreground ground has smooth scattered pebbles rather than crusty volcanic basalt",
+        "fix": "clean up the jagged edge artifact and replace the loose smooth pebbles with continuous rough volcanic crust"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the left scree slope in the lower-right -b crop (x 4 to 21%, y 54 to 71%)",
+        "what": "the slope surface looks flat, muddy, and low-detail with one oversized flat grey rock, lacking the target's crisp diagonal volcanic scree and rocky relief",
+        "fix": "add sharper angular volcanic gravel and diagonal scree detail across the slope and break up the flat grey stone"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the upper-left cliff face, overall shadows, and right-side vapour",
+        "what": "blacks are lifted and milky, the upper-left rock has an unnatural yellowish highlight, and the vapour on the right reads as an opaque pinkish-orange cloud rather than translucent backlit steam",
+        "fix": "deepen the dark basalt shadows, neutralize the yellowish highlight on the upper-left cliff, and make the right-side steam thinner and more translucent"
+      }
+    ]
+  }
+}

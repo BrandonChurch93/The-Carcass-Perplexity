@@ -1,0 +1,84 @@
+{
+  "round": 31,
+  "unit": "reveal",
+  "pack": "R3-2",
+  "family": "gemini",
+  "answered": "2026-11-29 05:24 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-07.png",
+        "where": "the cloud deck across the center and right half of the crater lake (also in set-B-08.png and set-B-09.png)",
+        "what": "the clouds read as flat, muddy grey-beige noise layers and blurry out-of-focus blobs at native size with no crisp sunlit tops, volumetric depth, or fine cumulus structure",
+        "fix": "replace the soft noise layer with higher-resolution volumetric clouds that have crisp sunlit edges, internal self-shadowing, and fine wispy detail matching the terrain sharpness"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the surrounding cloud ring and scattered puffs over the lake (also in set-B-05.png and set-B-06.png)",
+        "what": "at native crop size the vapour dissolves into mushy, low-resolution grey-brown blur with almost no directional sunlight in it",
+        "fix": "increase volumetric cloud resolution and add strong directional sun scattering and backlit edges so the clouds hold up at 4K"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-07.png",
+        "where": "the crater lake water and shoreline (also in set-B-04.png, set-B-05.png, set-B-06.png, set-B-08.png, and set-B-09.png)",
+        "what": "the water is a flat matte dark blue with no surface ripples, no sky or cloud reflections, no shallow-to-deep depth gradient, no foam or wet edge along the brown shore or river mouth, and cloud shadows that crush to near-black blotches",
+        "fix": "add wind-ripple micro-normals, Fresnel sky and cloud reflections, shallow turquoise-brown depth and sediment transitions at the shore and river delta, and lifted ambient light in cloud shadows"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the tan dust or haze band along the right edge (also in set-B-02.png bottom-left crop)",
+        "what": "the haze is a completely smooth, uniform airbrushed beige tint with no internal dust structure, eddies, or lit cloud detail",
+        "fix": "break up the right-edge haze with multi-scale wind-streaked dust plumes, cloud filaments, and directional sunlight scattering"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the inland rivers and waterways in the left crop (also in set-B-02.png top-right crop)",
+        "what": "waterways and low basins show uniform bright double-edged outlines and closed contour loops that look like heightmap shader bands or drawn map strokes rather than real rivers",
+        "fix": "replace the uniform contour-edge shading with physically varied riverbeds, natural floodplains, and subtle organic moisture gradients"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the brown plains in the top-right crop (also in set-B-03.png left crop and set-B-09.png right crop)",
+        "what": "the ground texture turns soft, muddy, and slightly clay-like at native 4K size, lacking fine geological micro-detail",
+        "fix": "add higher-frequency rock, sediment, and erosion detail maps so the terrain stays crisp at native crop resolution"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-07.png",
+        "where": "the tan mountain slope in the upper-right corner",
+        "what": "parallel stepped contour stripes appear across the slope, reading as heightmap quantization or procedural terracing artifacts",
+        "fix": "smooth out the heightmap quantization and break up the slope with irregular natural rock strata and scree"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the clouds near the far bottom-right corner",
+        "what": "a straight tilted seam cuts across the cloud layer like a bounding-box or card edge",
+        "fix": "extend or feather the cloud volume beyond the camera frustum so no boundary edge is visible"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the bright red branching basin on the white patch right of center",
+        "what": "the red fluid reads as a flat painted-on color fill with no surface depth, specular sheen, or atmospheric haze tying it to the surrounding land",
+        "fix": "add depth variation, wet shoreline crusting, subtle specular reflection, and atmospheric scattering over the red basin"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-01.png",
+        "where": "the moon in the upper-left corner",
+        "what": "its crisp cutout edge and top-left lit phase feel disconnected from the bright sunlight glow coming from the right side of the planet",
+        "fix": "align the moon's lit phase with the main sun direction and soften its limb slightly to match the orbital camera optics"
+      }
+    ]
+  }
+}

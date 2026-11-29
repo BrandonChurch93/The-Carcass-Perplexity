@@ -1,0 +1,147 @@
+{
+  "round": 31,
+  "unit": "spine",
+  "pack": "R1-1",
+  "family": "gpt",
+  "answered": "2026-11-29 05:21 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "main pinnacle, cave and near ridge",
+        "what": "The summit is cut off, the face is a squat snow-blanketed mass around a wide, low cave mouth, and the approach is a broad shelf. The target has a fully visible hooked summit, a steep exposed slab face, and a narrow rising trail into a tall oblique cave.",
+        "fix": "Give the hooked tip clearance, build the exposed angular slabs and narrow raised trail, and set the cave higher into the near face with a taller, angled mouth."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "middle and far ridge on the right",
+        "what": "The hooked towers read as separate formations emerging from a cloudy basin rather than teeth of one continuous, plunging ridge that diminishes into the distance.",
+        "fix": "Join the spires to the same descending rocky spine, vary their height and silhouettes, and progressively veil the far peaks."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "lightning and struck peak",
+        "what": "The oversized bright white-violet bolt dominates the sky, breaks into a separate bright lower segment, and leaves little violet spill on the rock and streamers at the strike. The target flash is finer and more localized.",
+        "fix": "Pull the flash back to the middle-distance peak, narrow and dim the bolt, and put the violet light into the nearby cloud, rock and streamers at its contact point."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "foreground animal's coat and its contact with the ground",
+        "what": "The coat reads as stiff, uniformly tan strips even on the lit back, rather than individually matted, pale, frost-loaded hairs. The body has hard edges where it should settle into snowy ice.",
+        "fix": "Keep the intended anatomy but use finer, irregular clumps with patchy crystalline frost and edge glints; press the body into the snow and add contact shadow and loose ice around it."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "foreground framing around the animal",
+        "what": "The head fringe is cut off at the left and the near forefoot reaches nearly to the bottom, leaving very little of the ice approach. In the target the fringe is comfortably inside frame, the forefoot sits farther back, and wet ground leads in from the bottom and left.",
+        "fix": "Reframe the animal to the right and slightly farther back, keeping its head fringe in frame and more foreground ground visible."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "snowfield behind the animal, cave peak and skyline",
+        "what": "A level open snowfield replaces the snow slope dropping away from the cave, and the opaque gray veil nearly erases the cave while the far needles remain busy silhouettes. The bolt hangs near the center instead of meeting a farther peak to the right.",
+        "fix": "Bring back the slanted ridge and readable dark cave, grade haze by distance, soften the distant ridge, and reconnect the slim flash to a peak behind the subject on the right."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "left cliff and streamer anchor line",
+        "what": "The smooth, light, convex wall and regularly spaced projecting knobs replace a dark, broken cliff with square rock faces and irregular frost-covered clusters tucked into its ledges.",
+        "fix": "Build deep fractures and angular rock planes, reintroduce blue-black recesses and warm grazing light, and nest uneven clusters into the rock at different depths and heights."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "streamers in the top and right half",
+        "what": "Nearly parallel lines open into smooth, ribbed, glassy sheets. They lack the asymmetric twists, ragged tears and fine lilac translucency of the target membranes.",
+        "fix": "Break the parallel spacing and regular outlines, vary twists and widths, and use fine vein texture, ragged perforations and selective violet rim reflections."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "right-hand background from the spires to the horizon",
+        "what": "The ridge drops into the bottom of the frame as isolated silhouettes above a flat, straight cloud horizon; the target has taller ridged peaks fading into haze, a narrow orange opening and a soft violet lightning glow behind them. The lightning cue is absent.",
+        "fix": "Lift and layer the descending mountain spine into the right half, soften it with distance and billowing cloud, narrow the warm horizon slit, and restore the soft localized storm flash."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "foreground route to the cave",
+        "what": "The single trail of deep footprints is gone, and fine regular rilling replaces the target's drifted snow and irregular crust over ledges.",
+        "fix": "Put a curving, recessed track from lower center to the mouth and vary the snow into smooth drifts, scoured crust and isolated exposed edges."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "cave rim and interior",
+        "what": "A dark almost featureless cutout, uniform icicle fringe and rounded snow humps replace the rough layered interior, fractured rim and clear sloping floor.",
+        "fix": "Carry rock layering around and inside the mouth, retain subtle reflected snow light near the threshold, and break up the icicles and mounds."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "streamers around the summit and unstruck peaks",
+        "what": "Broad, flat pale strips lack the finer dark tethers, irregular translucent membrane and warm-violet reflected edges seen in the target.",
+        "fix": "Vary length and width, visibly attach the membranes to slender tethers, and let light and sky show through thinner sections."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "sky, drifting snow and cloud sea",
+        "what": "The sky is busy with crisp repeating cloud rolls, the valley cloud is comparatively pale and lumpy, and there is less blue shadow versus warm right-side light on the mountain. The target has broader storm masses and vapor wrapping the slopes.",
+        "fix": "Simplify and deepen the cloud banks, let vapor wrap individual faces, and restore warmer grazing light against cooler shadows while keeping the narrow orange dusk band."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "exposed ice in front of and under the animal",
+        "what": "The dark floor looks broadly matte and marbled rather than fractured, wet and glassy; the left snowy slope is also missing the readable line of deep prints.",
+        "fix": "Add broken clear ice, mineral slabs and small sharp reflections, vary the snow edge and restore depressed tracks left of the animal."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "animal's left fringe and back wound",
+        "what": "The fringe is mostly smooth, evenly coated cords rather than dark wet strands with crusted frost, and the wound is a broad near-black opening with more abrupt edges than the target's partly veiled tear.",
+        "fix": "Mix exposed dark strands with irregular frost deposits and damp glints; taper the opening, soften its red-black contrast and break the edges with wet hair and snow."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "air just above the left slope and over the subject",
+        "what": "The gray veil mutes the whole midground instead of leaving clear pockets and localized fine snow spray crossing the slope and playing in the rim light.",
+        "fix": "Keep the air near the subject clearer and add shallow, broken plumes of snow following the actual terrain and catching sidelight."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the anchor clusters and short lengths of cord at the cliff",
+        "what": "The anchors are faceted with blank snow caps and the cords are thick, smooth and swollen; the target has rugged knotted surfaces, fine frost, slender cords and hanging ice droplets.",
+        "fix": "Refine the anchor surfaces and their contact shadows, slim and roughen the cords and add isolated transparent droplet tips."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "rock faces and ledges in the lower left",
+        "what": "Fine smeared mottling substitutes for distinct stone plates, pale fissures and small ledge-bound snow deposits.",
+        "fix": "Carry sharp planar fractures down the wall and collect raised rime and snow on shelves rather than painting it uniformly across the face."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "air alongside the left cliff and through the streamers",
+        "what": "The heavily etched background cloud competes with the near elements and there is little localized spindrift in the light by the cliff.",
+        "fix": "Soften far cloud detail and add thin, intermittently lit snow wisps coming off the upwind rock edges."
+      }
+    ]
+  }
+}

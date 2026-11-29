@@ -1,0 +1,38 @@
+{
+  "round": 31,
+  "unit": "reveal",
+  "question": "kit/07-QUALITY-BAR.md, R8, word for word",
+  "viewers": [
+    {
+      "viewer": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "A surreal view of Earth from space shows a colossal skeleton sprawled across the planet’s surface, with the Moon visible above the horizon.",
+      "answered": "05:23 UTC"
+    },
+    {
+      "viewer": "b",
+      "model": "claude_opus_5_5",
+      "answer": "The image shows an orbital view of a planet whose continent is shaped like a giant skeletal creature, with mountain ridges forming ribs, spine and skull, surrounded by ocean, clouds, a hurricane, and a moon in the corner.",
+      "answered": "05:23 UTC"
+    },
+    {
+      "viewer": "c",
+      "model": "gemini_neon",
+      "answer": "An orbital view of an Earth-like planet with a continent-sized landmass whose snow-capped mountain ridges form a sprawling human skeleton, surrounded by blue oceans, swirling storm clouds, and a small moon in the starry sky above.",
+      "answered": "05:24 UTC"
+    },
+    {
+      "viewer": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "Seen from space, a mountainous landmass resembles a giant human skeleton lying on its back, with its skull on the left and a swirling storm off its feet.",
+      "answered": "05:24 UTC"
+    },
+    {
+      "viewer": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "The image shows a planet seen from orbit, with a large continent whose mountain ranges look like a giant skeleton or fossilized creature, surrounded by ocean and clouds, with a moon at the top left and a hurricane at the lower right.",
+      "answered": "05:24 UTC"
+    }
+  ],
+  "note": "Each answer is one fresh agent that received the titan frame at 400 px wide and the question of R8 and nothing else. Whether an answer counts is marked by the Builder by the rule of R8 (a body, a corpse, a skeleton or a giant figure counts; only a landscape, an island, a coast or a map does not) in the field `counts`, added after all answers are in."
+}

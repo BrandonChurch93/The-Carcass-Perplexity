@@ -1,0 +1,63 @@
+{
+  "round": 31,
+  "unit": "ribs",
+  "pack": "R3-2",
+  "family": "gemini",
+  "answered": "2026-11-29 05:17 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the crashing wave wall across the center and the foreground water",
+        "what": "the surf and spray read as flat 2D cards and white dot speckles, while the foreground water is a smooth grey-blue sheet with no depth, foam, or wet edge where it meets the rocks and cliffs",
+        "fix": "replace the flat spray cards with volumetric lit mist and varied droplets, add layered foam and turbulence at the wave base, and build real water depth with wet edges and ripples around the rocks and cliff bases"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the creatures flying and standing near the water in the lower half",
+        "what": "the creatures look pasted in with stiff smooth wings and stick legs that cast no shadows, cast no reflections, and create no splashes or ripples on the water, with no spray or wetness on their bodies",
+        "fix": "ground the creatures with soft shadows, water reflections, and foot splashes where they touch the surface, vary their wing poses, and add wet sheen and mist catch on their bodies"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the cliff ledges and background rock faces behind the perched creatures",
+        "what": "white guano streaks and ledge covers read as floating flat polygonal cards with sharp straight edges, visible facets, and severely stretched vertical texture bands",
+        "fix": "conform the guano and snow/salt streaks directly to displaced rock geometry, remove floating flat planes, and fix UV stretching across the vertical crevices and ledges"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-06.png",
+        "where": "the water-to-cliff boundary on the right, the splash at top center, and the wingtip at top left",
+        "what": "the water sheet intersects the right cliff on a razor-sharp polygonal cut with no foam or wet transition, the central splash ends on a flat horizontal line, and the wingtip shows a dark matte outline",
+        "fix": "blend the water into the cliff with foaming wash and darkened wet rock, feather the splash base into disturbed water geometry, and remove the dark compositing fringe around the wing"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-05.png",
+        "where": "the right cliff wall (bottom left crop), left cliff base (top left crop), and spray (top right crop)",
+        "what": "the right cliff has smeared, stretched texture over a clay-like surface, the left cliff shadows crush to near pure black with faceted edges, and the spray is flat white dot noise against uniform grey mist",
+        "fix": "add high-resolution layered rock detail and micro-displacement to both cliffs, lift the crushed black shadows with sky fill light, and give the spray varied droplet sizes with directional sky lighting"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the ledge streaks (bottom left and top right crops) and the distant rock stacks (bottom right and top left crops)",
+        "what": "the close rock ledges show angular facets, smeared white streaks, and unblended orange patches, while the distant sea stacks are flat blue-grey cutouts against a flat-tinted sky and the upper-left cliff texture is soft and stretched",
+        "fix": "increase geometric and texture fidelity on the foreground ledges, add realistic aerial haze with tonal depth to the distant stacks, and sharpen the geological layering on the large background cliff"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the perched creatures across the ledges (also visible in set-B-01.png and set-B-02.png)",
+        "what": "the creatures lack contact shadows under their feet and bodies, repeat similar hunched poses across the colony, and look uniformly clean and dry against the wet, stained rock",
+        "fix": "add ambient occlusion and grounded contact shadows under every foot, diversify silhouettes and poses across the flock, and weather their skin and wings with dust, moisture, and grime from the cliff"
+      }
+    ]
+  }
+}

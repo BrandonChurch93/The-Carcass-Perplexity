@@ -1,0 +1,35 @@
+{
+  "round": 31,
+  "unit": "eye",
+  "pack": "R4-2",
+  "family": "gemini",
+  "answered": "2026-11-29 05:23 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 2,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the flock of animals along the foreground shore",
+        "what": "every animal stays in the exact same position and posture across all 6 seconds, reading as frozen models rather than living creatures",
+        "fix": "animate the animals with asynchronous weight shifts, steps, head turns, and pauses so the group moves naturally and never in lockstep"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the central pool and shallow mineral water",
+        "what": "the water surface and cliff reflections are completely static from 0.00 s to 6.00 s with no ripples, drift, or breaking motion",
+        "fix": "add continuous wind-driven ripples and subtle surface movement so the water and its reflections evolve over time"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the mist band along the far shoreline and the cloud wisp in the upper-right sky",
+        "what": "neither the vapour at the base of the cliffs nor the cloud streak above the ridge rises, drifts, or changes shape over 6 seconds, making the entire frame read as a still picture",
+        "fix": "animate the shoreline vapour to curl and drift slowly across the water and give the upper clouds independent slow drift"
+      }
+    ]
+  }
+}

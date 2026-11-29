@@ -1,0 +1,49 @@
+{
+  "round": 31,
+  "unit": "reveal",
+  "pack": "R3-3",
+  "family": "gemini",
+  "answered": "2026-11-29 05:23 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "major",
+        "file": "set-C-02.png",
+        "where": "clouds in the top-right crop (x 42 to 58%, y 25 to 42%) and across the center of set-C-01.png",
+        "what": "the clouds look like soft, blurry procedural noise with airbrushed edges and dull grey-beige tops instead of crisp, sunlit billowing cloud structure",
+        "fix": "increase volumetric detail and edge crispness in the cloud shader and brighten sunlit cloud tops relative to shadowed undersides"
+      },
+      {
+        "severity": "major",
+        "file": "set-C-03.png",
+        "where": "the smaller lake in the right crop (x 83 to 100%, y 58 to 75%) and the main lake in the left crop (x 42 to 58%, y 58 to 75%)",
+        "what": "the water is a nearly flat dark blue-teal with no sky reflection, wave micro-detail, or wet-edge and shallow-water transition where it meets the rock",
+        "fix": "add subtle surface roughness and sky reflection to the water, plus a shallow bathymetry gradient and wet shoreline edge where land meets water"
+      },
+      {
+        "severity": "major",
+        "file": "set-C-03.png",
+        "where": "cloud shadows on the dark lake in the left crop (x 42 to 58%, y 58 to 75%) and across set-C-01.png",
+        "what": "deep water and cloud shadows drop to near-black with almost no high-altitude atmospheric haze between the camera and the ground",
+        "fix": "add altitude-appropriate aerial perspective and bluish atmospheric scattering to lift deep shadows and separate the cloud deck from the surface below"
+      },
+      {
+        "severity": "major",
+        "file": "set-C-02.png",
+        "where": "mountain ridges in the bottom-right crop (x 0 to 17%, y 58 to 75%) and right-hand terrain in set-C-03.png",
+        "what": "the rock detail softens at native 4K crop size and relies on one repetitive procedural slate-blue and tan slope shader across the whole range",
+        "fix": "add higher-frequency rock micro-displacement and vary surface materials across strata, scree, and drainage basins"
+      },
+      {
+        "severity": "minor",
+        "file": "set-C-01.png",
+        "where": "the upper-left crater rim around 11 o'clock and the concentric inner rim along the left shore",
+        "what": "the straight dark inlet cut and smooth concentric grey-blue rim band look procedurally carved and slightly stretched compared to natural erosion",
+        "fix": "break up the inlet path with natural meandering erosion and add varied talus and rock breakup across the inner crater rim"
+      }
+    ]
+  }
+}

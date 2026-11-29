@@ -1,0 +1,56 @@
+{
+  "round": 31,
+  "unit": "spine",
+  "pack": "R4-1",
+  "family": "gemini",
+  "answered": "2026-11-29 05:23 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-03.png",
+        "where": "the fallen shaggy carcass, pale tendrils on the left, snowfield, and background clouds across frames 7572 to 7659",
+        "what": "once the push-in settles, the frame is completely dead: the long fur and loose tendrils never stir in the storm wind, no snow drifts, and the clouds stay frozen, making the shot read like a still 3D model",
+        "fix": "add wind-driven ripple to the fur and tendrils, blowing spindrift across the snow, and continuous drift in the background mist and clouds"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "the storm cloud deck and lower sea of clouds across frames 7699 to 7855 (and similarly outside the cave mouth in set-A-05.png frames 7875 to 8304 and the cloud sea in set-A-01.png)",
+        "what": "during long near-static holds, the storm clouds and cloud sea stay practically motionless like a painted backdrop instead of churning and drifting at separate heights",
+        "fix": "animate layered cloud drift and rolling turbulence in the lower cloud sea so the sky stays alive independent of camera motion"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-02.png",
+        "where": "the horizontal banners/streamers extending off the cliff face across frames 7382 to 7498 and consecutive frames in set-A-08.png",
+        "what": "in wind strong enough to pull them horizontal, the streamers barely whip or travel; the pleated wave bulge in the upper streamer stays nearly locked in place like a rigid sculpted mesh",
+        "fix": "drive traveling wave ripples and high-frequency flutter along the length of each streamer from anchor to tip"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "the huddled shaggy creatures on the left side of the cave across frames 7875 to 8148 and during the lightning flash in set-A-10.png",
+        "what": "unlike the standing beast that shifts weight and walks after the strike, the huddled animals never breathe, shift, or flinch at the lightning, reading as static models",
+        "fix": "add subtle breathing, ear or head shifts, and an unsynchronized flinch or weight shift when the lightning strikes"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-07.png",
+        "where": "the distant lightning strike behind the carcass on frames 7579 to 7581",
+        "what": "the bolt flashes without casting any bounce light on the snowfield, carcass, or adjacent mountain, making the strike look pasted onto the sky",
+        "fix": "add a brief matching flash across the surrounding clouds, distant ridge, and foreground snow and fur rim"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "the camera move across frames 7454 to 7498",
+        "what": "the sideways track drifts almost completely off the cliff face and ends on a weak, empty frame of stretched streamers over static clouds",
+        "fix": "hold more of the cliff and anchors in frame or ease the move to land on a stronger composition with clear depth"
+      }
+    ]
+  }
+}

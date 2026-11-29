@@ -1,0 +1,63 @@
+{
+  "round": 31,
+  "unit": "reveal",
+  "pack": "R1-2",
+  "family": "claude",
+  "answered": "2026-11-29 05:23 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the open sea around the land, whole frame",
+        "what": "-a's sea is deep navy, combed everywhere by fine white wind-streak cloud that runs in long parallel bands; -b's sea is lighter teal-blue with wide turquoise shallows and scattered popcorn cumulus, so the streaked, wind-driven ocean surface and its mood are gone",
+        "fix": "darken the deep water toward -a's navy, pull the turquoise shallows in close to the coast, and bring back the long, aligned, fibrous streak cloud over the sea"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "frame edges: the large island at top centre-right, the island chain and landmass down the left and bottom-left",
+        "what": "-b adds separate landmasses that -a doesn't have. -a's figure lies alone in open ocean",
+        "fix": "remove the separate islands and continents at the frame edges and leave open, streaked sea there. Keep any extra land joined to the figure's own mass"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "top-left space above the limb",
+        "what": "-b adds a moon that -a doesn't have, and makes the black sky starry where -a's is plain",
+        "fix": "remove the moon and stars and leave the sky plain black above the thin blue limb"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the hurricane, bottom right",
+        "what": "-a's cyclone is a smooth spiral of thin, combed bands that tightens to a clean dark eye. -b's is broken into chunky, puffy cumulus clumps with a soft, faint eye, and it reads more ragged than banded",
+        "fix": "rebuild the cyclone as continuous, finely striated spiral arms that wind tightly into a distinct dark eye, as in -a"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "right edge, sun glare",
+        "what": "-a has a soft, warm sunglint pooled on the sea at upper right, with the water still readable through it. -b has a hard, milky, vertical haze column on the edge that washes out the land and sea beneath it",
+        "fix": "turn it into a gentle specular glow on the water at upper right, fading smoothly and not a flat opaque band"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "sea to the right of the pelvis, between the legs",
+        "what": "-a has long rust-red and ochre plumes bleeding out from the red pelvic lava across the water toward the right. In -b the red stays a small stain on the land, and the coloured outflow in the sea is nearly gone",
+        "fix": "extend the rust-red and ochre discharge plumes into the sea to the right of the pelvis, the way -a has them"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-01-b.png",
+        "where": "the land where it meets the sea, all around the figure",
+        "what": "-a's land fades into the water through a soft green-teal and amber fringe of discoloured water. -b's coastline is a sharper edge of brown land against turquoise shallows",
+        "fix": "soften the coast with -a's greenish-amber tinted water fringe"
+      }
+    ]
+  }
+}

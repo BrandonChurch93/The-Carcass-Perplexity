@@ -1,0 +1,56 @@
+{
+  "round": 31,
+  "unit": "heart",
+  "pack": "R4-2",
+  "family": "claude",
+  "answered": "2026-11-29 05:17 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 3,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the lava fall from the cave mouth down to the pool, across frames 4008-4019",
+        "what": "the shape and brightness of the fall jump from one consecutive frame to the next (wide bright sheet at 4011, 4015 and 4019, thin broken rivulets between them). At 0.01 s a frame it reads as a flickering texture swap on a roughly 4-frame cycle, not thick lava moving slowly",
+        "fix": "simulate or advect the flow continuously so the stream keeps its shape from frame to frame, with the crust folding and slow surges building over seconds rather than every few frames"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-02.png",
+        "where": "the stilt-legged animals across the plain, with the camera held for 6 s",
+        "what": "every animal holds the same pose and position in all twelve samples. Nothing steps, shifts weight or turns, so the herd reads as placed models",
+        "fix": "give each animal its own offset walk or graze cycle, with weight shifts, pauses and head turns, and let some cross the plain during the hold"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the lava fall below the cave arch",
+        "what": "it switches between a thin trickle (0.00-3.27 s) and a broad bright gush (3.82, 4.36 and 6.00 s) and back with no build-up, an even on/off pulse rather than a surge of heavy fluid",
+        "fix": "ramp surges up and down over a second or more and carry the extra volume down into the pool so it spreads and lights the ground below"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the sky and the cloud bank above the cliff",
+        "what": "the cloud masses barely change over 6 s, so the upper half of the frame reads as a still painting",
+        "fix": "drift the cloud layer slowly at its own height and let the fume from the vents rise and shear into it"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-02.png",
+        "where": "the glowing cracks across the crust in the mid-ground",
+        "what": "the crack glow brightens and dims more or less in unison across the plain, like one pulsing emissive map",
+        "fix": "vary the glow locally and over time so separate cracks flare and cool independently"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-01.png",
+        "where": "the dark overhang above the fall",
+        "what": "the lit underside of the rock stays the same as the fall under it changes brightness a lot",
+        "fix": "tie the bounce light on the overhang and the fume to the brightness of the flow"
+      }
+    ]
+  }
+}

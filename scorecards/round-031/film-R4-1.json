@@ -1,0 +1,42 @@
+{
+  "round": 31,
+  "unit": "film",
+  "pack": "R4-1",
+  "family": "gpt",
+  "answered": "2026-11-29 05:25 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 7,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "the orbital hold, frames 10094–10851, especially the spiral at lower right",
+        "what": "The storm keeps almost the same arm shapes and sits against the same stretch of ocean over roughly thirteen seconds. The camera drifts, but the weather reads as painted onto the globe.",
+        "fix": "Let the storm arms curl and change shape while the cloud mass drifts independently of the coastline."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-09.png",
+        "where": "the shaggy animal walking away in the ice passage, frames 8299–8304",
+        "what": "The camera creeps forward, but the rear silhouette and the legs under the fur barely articulate. The animal reads more like a posed model than a body carrying weight down the passage.",
+        "fix": "Show the weight transfer through the hips and the planted foot before the other foot lifts, then let the fur settle behind that motion."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-10.png",
+        "where": "the edge of the dark opening in the clouds, especially frames 9543–9546",
+        "what": "Small dark flecks appear outside the main opening, but the broad cloud pattern stays nearly locked. The change reads as a hole spreading through a flat layer rather than the camera clearing clouds at different depths.",
+        "fix": "Separate the nearer wisps from the distant cloud deck and let the edge peel past the camera with depth before exposing the terrain below."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-06.png",
+        "where": "the molten foreground below the lava fall, frames 4215–4220",
+        "what": "The fall shows local activity, but the molten foreground holds as thin straight orange bands with little visible deformation where the fall feeds it.",
+        "fix": "Carry one slow, thick surge out from the foot of the fall, bending the bright seams and rafting the cooling crust with it."
+      }
+    ]
+  }
+}

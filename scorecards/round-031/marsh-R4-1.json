@@ -1,0 +1,63 @@
+{
+  "round": 31,
+  "unit": "marsh",
+  "pack": "R4-1",
+  "family": "claude",
+  "answered": "2026-11-29 05:21 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "the large furred creature and the smaller one lying in the foreground mud",
+        "what": "over five seconds of a slow dolly neither animal shifts weight, breathes, lifts a leg or turns its head; the legs under the big body stay planted, so the pair read as props the camera slides past",
+        "fix": "give the big animal a weight shift and a step or a head turn, add breathing swell to both bodies, and stagger their timing so they are not both frozen"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-09.png",
+        "where": "both creatures across frames 6424 to 6435",
+        "what": "consecutive frames match apart from camera drift; no secondary motion in fur, flank or the mud around the feet",
+        "fix": "add breathing, fur response to air, and small settling of the mud or water at the contact points"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-07.png",
+        "where": "the small splash or blob at left of the large dome, frames 6102 to 6113",
+        "what": "from frame to frame it swaps between a capped stalk, a bare stalk and a low dome, so it reads as popping or flicker rather than one continuous splash",
+        "fix": "run the splash as one continuous simulation with motion blur so its shape changes smoothly between frames"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the red stream channels and the rain curtain on the horizon",
+        "what": "during the push in the water surface streaks and the distant rain hold their pattern; the place reads as a still picture the camera moves through, with only the distant birds showing life",
+        "fix": "let the stream flow visibly with surface breakup at the stones, and let the rain curtain and low mist drift"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-03.png",
+        "where": "the ripple rings after the burst, frames 6204 to 6262",
+        "what": "the rings are very even and concentric, close to a pulsing texture, and they do not break against the floating salt crust",
+        "fix": "vary ring spacing and decay, and let the rings meet and disturb the floating crust"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-03.png",
+        "where": "the large dome, frames 6106 to 6145",
+        "what": "the dome swells as a rigid smooth hemisphere with no wobble before it fails, though the collapse and splash that follow land well",
+        "fix": "add surface tension wobble and thinning to the skin before it bursts"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-06.png",
+        "where": "the reeds and the fume on the left bank, frames 5725 to 5736",
+        "what": "reeds and mist barely change from frame to frame even allowing for the short span",
+        "fix": "add light wind motion to the reeds and a slow drift to the fume"
+      }
+    ]
+  }
+}

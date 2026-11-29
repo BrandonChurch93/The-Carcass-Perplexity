@@ -1,0 +1,28 @@
+{
+  "round": 31,
+  "unit": "film",
+  "pack": "R7-3",
+  "family": "gemini",
+  "answered": "2026-11-29 05:25 UTC",
+  "answer": {
+    "critic": "R7",
+    "score": 9,
+    "pass": true,
+    "issues": [
+      {
+        "severity": "minor",
+        "file": "set-C-05.png",
+        "where": "out-of-focus dark red water along the upper-left and upper-center of the top-right (-b) crop",
+        "what": "subtle blocky flattening and faint banding steps appear in the smooth defocused red water gradient compared to the uncompressed frame",
+        "fix": "raise bitrate or use 10-bit encoding with gentle dithering to preserve smooth dark red gradients"
+      },
+      {
+        "severity": "minor",
+        "file": "set-C-03.png",
+        "where": "smooth dark red water ripples in the bottom-right (-b) crop",
+        "what": "faint tonal banding and slight flattening in the low-contrast maroon water gradients where fine grain was smoothed away",
+        "fix": "increase encode quality or preserve subtle dither in dark red chroma gradients"
+      }
+    ]
+  }
+}

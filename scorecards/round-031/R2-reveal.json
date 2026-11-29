@@ -1,0 +1,255 @@
+{
+  "round": 31,
+  "unit": "reveal",
+  "question": "kit/07-QUALITY-BAR.md, R2, word for word",
+  "panel": [
+    {
+      "juror": "a",
+      "model": "gpt_6_2_sol"
+    },
+    {
+      "juror": "b",
+      "model": "claude_opus_5_5"
+    },
+    {
+      "juror": "c",
+      "model": "gemini_neon"
+    },
+    {
+      "juror": "d",
+      "model": "gpt_6_2_astra"
+    },
+    {
+      "juror": "e",
+      "model": "claude_sonnet_5_5"
+    }
+  ],
+  "note": "Each vote is one fresh agent that received one picture and the question of R2 and nothing else. The pictures carry neutral names; which judged frame each is stands in the key file, added when every answer is in. Each juror sent its one line to a clerk agent that saved it unchanged; the lines are read from those files by a script.",
+  "votes": [
+    {
+      "image": "R2-1",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 84,
+      "why": "the unnaturally uniform concentric terrain bands around the central lake.",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 65,
+      "why": "procedural erosion-style terrain with uniform repeating ridge patterns and painted-looking shoreline, typical of a heightmap terrain render rather than real satellite imagery",
+      "answered": "05:41 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 80,
+      "why": "the uniform procedural-looking hydraulic erosion ridges and height-masked orange-brown shoreline ring around the crater lake look like a standard heightfield 3D terrain render rather than real satellite photography or a cinematic shot.",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 76,
+      "why": "the pale ring around the lake follows its contours so uniformly that it looks like a procedural elevation band.",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 45,
+      "why": "the terrain is a procedurally generated heightfield (repetitive ridge texture, near-perfect circular crater lake, a few small isolated cloud puffs) that reads as a polished CG render, but not at film or photographic quality.",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 81,
+      "why": "the same finely branching erosion texture repeats across nearly every mountain ridge.",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "uniformly repeating procedural erosion ridges and flat-looking clouds in a fake satellite-style terrain view",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 75,
+      "why": "The overly uniform procedural erosion ridges and identical height-mapped orange shoreline rings around the lakes look like a computer-generated heightfield terrain render rather than real geology or high-end film VFX.",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 77,
+      "why": "the same feather-shaped ridge pattern repeats across nearly every mountain range.",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "d",
+      "confidence": 45,
+      "why": "the ridges are uniform procedural noise (same erosion-like pattern everywhere, lakes placed arbitrarily, clouds as flat white blobs), which reads as a generated terrain demo rather than a real satellite photo or a hand-art-directed film shot.",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 82,
+      "why": "the mountain ridges repeat the same comb-like erosion pattern across the terrain.",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 60,
+      "why": "procedurally generated terrain with uniform eroded ridges and noise-like scattered clouds reads as a synthetic orbital render, not a real satellite photo",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 72,
+      "why": "the overly regular procedural comb-like mountain ridges and flat fractal noise clouds typical of a 3D terrain render",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 77,
+      "why": "the mountain ridges repeat the same feathered erosion pattern across the landscape.",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "d",
+      "confidence": 40,
+      "why": "the terrain looks procedurally generated, with repetitive ridge patterns, noise-blob clouds, and an unrealistic ring-shaped volcano area, which looks like a procedural planet demo and not a real satellite photo or a polished cinematic.",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 85,
+      "why": "the continent’s uniformly etched mountain ridges look like a procedural terrain map.",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 60,
+      "why": "the procedural, stylized radial terrain ridges and flat sprite-like clouds look like an ordinary hobbyist planet render rather than film-grade or photographic.",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 65,
+      "why": "the flat procedural cloud layer without surface shadows and the simple textured moon against a starfield look like an independent 3D render rather than top-budget film VFX",
+      "answered": "05:43 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 83,
+      "why": "The mountain ranges have the exaggerated, uniformly sharp relief of a digital height map.",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 50,
+      "why": "the continent's repetitive, fern-like procedural ridge patterns and uniform scattered cloud noise read as a hobbyist or generator-made planet render, not a film frame or a photograph.",
+      "answered": "05:42 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 82,
+      "why": "The continent’s exaggerated, evenly etched mountain relief looks like a rendered height map.",
+      "answered": "05:43 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 70,
+      "why": "procedurally generated fantasy planet terrain with repetitive radial erosion ridges and flat cloud sprites, typical of a hobbyist/stock 3D render rather than film-grade cinematic",
+      "answered": "05:43 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 70,
+      "why": "the detailed procedural terrain paired with flat-looking cloud layers and a simple CG moon against a crisp starfield",
+      "answered": "05:43 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 80,
+      "why": "the mountain ridges repeat in tightly spaced bands that make the continent look like an embossed relief map.",
+      "answered": "05:43 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 45,
+      "why": "the procedural-looking terrain (repetitive comb-like ridges, odd continent shape, a stylized red lava patch) on a polished orbital view reads as a hobbyist or stock-style planet render, not a film or AAA cinematic.",
+      "answered": "05:43 UTC"
+    }
+  ]
+}

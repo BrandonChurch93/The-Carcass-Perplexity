@@ -1,0 +1,77 @@
+{
+  "round": 31,
+  "unit": "eye",
+  "pack": "R4-1",
+  "family": "gemini",
+  "answered": "2026-11-29 05:24 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-05.png",
+        "where": "the climb from ground to orbit across frames 9438 to 9506",
+        "what": "the ascent breaks with a blurry, distorted lake transition (9438–9472) followed by an abrupt altitude jump and picture swap into a dense white cloud deck (9506) that was not present a half-second earlier",
+        "fix": "build one continuous altitude curve with consistent cloud layers introduced gradually as the camera rises, removing the sudden scale jump and image swap"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-02.png",
+        "where": "the drinking animal in the midground across frames 8520 to 8680",
+        "what": "the animal stays rigidly frozen like a statue for over two seconds (8520–8665) and then its neck abruptly snaps up to horizontal in the last 15 frames (8665–8680), while the background animals on the left never move",
+        "fix": "give the drinking animal continuous subtle breathing, weight shifts, and a smooth eased head lift, and add staggered idle motion to the background animals"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "the herd of four animals standing in the shallow water across frames 8842 to 9164",
+        "what": "three of the four animals remain completely frozen in identical poses for the entire five-second hold, and even the one drinking animal keeps its legs and torso completely rigid with no weight shift as its neck lowers and rises",
+        "fix": "animate staggered, independent idle movement, head turns, and weight shifts across all four animals, including torso and leg adjustment on the drinking animal"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01.png",
+        "where": "the herd along the shoreline and the crater lake across frames 8305 to 8519",
+        "what": "every animal in the shoreline herd is frozen in place with no steps or head turns, and the lake surface and far-cliff mist show no movement across 3.3 seconds, making the place read as a still scene the camera slides over",
+        "fix": "add independent walking, grazing, and head-turn cycles across the herd plus gentle wind ripples on the water and drifting steam along the cliff base"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "the dark pool, reflections, and far-shore mist across frames 8681 to 8841",
+        "what": "the water surface, reflections, and atmospheric haze are completely static throughout the 2.8-second push toward the skeleton, reading as a still picture the camera glides across",
+        "fix": "introduce subtle surface currents, gentle wind ripples that break up the mirror reflection, and slowly drifting mist"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "the concentric rings around the drinking animal's muzzle across frames 8600 to 8611",
+        "what": "the ripple rings stay fixed in place from frame to frame instead of expanding and dissipating outward across the water",
+        "fix": "drive the rings with a real outward wave propagation and decay from the muzzle contact point"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "camera framing from frames 8607 to 8680",
+        "what": "the camera pushes forward and pans right past the drinking animal, leaving the subject cramped on the far left edge while empty flat mud fills most of the ending frame",
+        "fix": "re-aim the camera track so the move settles on a balanced composition that keeps the animal and lake environment framed with intent"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-10.png",
+        "where": "the lake surface disturbance and white flecks across frames 9221 to 9232",
+        "what": "tiny white vertical specks across the water hover in fixed positions across consecutive frames instead of rising, breaking, and falling, and the central boil lacks real fluid weight",
+        "fix": "replace the static flecks with physically timed surface splashes and expanding, breaking concentric waves from the central disturbance"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-07.png",
+        "where": "the shallow water around the drinking animal across frames 9003 to 9014",
+        "what": "the water ripples and reflections remain nearly static across consecutive frames despite the animal's muzzle dipping into the water",
+        "fix": "animate continuous outward ripples and subtle surface shimmer responding to the animal's drinking and standing legs"
+      }
+    ]
+  }
+}

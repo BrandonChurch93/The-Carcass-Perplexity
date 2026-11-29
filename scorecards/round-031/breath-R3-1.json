@@ -1,0 +1,56 @@
+{
+  "round": 31,
+  "unit": "breath",
+  "pack": "R3-1",
+  "family": "gpt",
+  "answered": "2026-11-29 05:19 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "the two prominent wading animals in the center and right",
+        "what": "the same deeply grooved torso and sharply bent crossing-leg pose repeat almost joint for joint, making the two animals look like copies of one rigid model",
+        "fix": "vary the torso shape and gait phase, and give each animal a distinct weight-bearing stance"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-09.png",
+        "where": "left crop, the downed animal's belly and folded legs",
+        "what": "the pale markings smear into long swirls around the folds and give the hide a marbled, molded-clay look",
+        "fix": "use skin detail that follows the anatomy through the folds, with distinct surface roughness and sediment on the ground-facing side"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-06.png",
+        "where": "left crop, the central animal's feet along the top edge",
+        "what": "the feet end abruptly at the surface, with small hard-edged dark patches at contact and little visible displacement beyond the existing ripple pattern",
+        "fix": "add a wet transition on the feet and localized ripples or small wakes where they meet the water"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "bottom-left crop, the water beyond the sinkhole rim",
+        "what": "the surface collapses into long parallel brown and gray streaks that read as stretched texture rather than waves receding in perspective",
+        "fix": "vary the size and direction of the ripples and soften the distant bands with reflected sky and haze"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "left crop, the close shoreline and the squared rock face on its right",
+        "what": "the rounded rock surface is smooth and smeared at native size, and the water meets it on a clean outline with little wet gradation",
+        "fix": "sharpen the near-rock grain, break up the rounded edge, and add a patchy wet band and small waterline ripples"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "directly below the raised central animal's tassel",
+        "what": "the falling water reads as isolated bright dashes in a narrow column, with little size variation or visible interaction where it lands",
+        "fix": "vary droplet size and spacing, keep the highlights consistent with the backlight, and show a few impact rings below"
+      }
+    ]
+  }
+}

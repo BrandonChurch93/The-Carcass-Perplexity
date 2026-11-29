@@ -1,0 +1,35 @@
+{
+  "round": 31,
+  "unit": "film",
+  "pack": "R4-2",
+  "family": "gpt",
+  "answered": "2026-11-29 05:23 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 7,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-02.png",
+        "where": "the final orbital hold, frames 11623–11743",
+        "what": "The planet drifts slightly, but the right-hand storm, the wisps over the center and the orange vent retain nearly the same shapes relative to the surface. The ending reads like a pan across a still.",
+        "fix": "Keep the slow camera drift, but let the storm bands shear at different rates and the vent glow change locally beneath drifting haze."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the center-right shore animal, loop frames 174–348",
+        "what": "Its head and torso cycle from down to upright and back, but the body stays over nearly the same patch of ground, so the change reads as a pose cycle rather than a weighted step.",
+        "fix": "Plant a foot before shifting the body onto it, give any step a small advance, and offset the pauses and head turns from neighboring animals."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the big breaker against the right cliff, frames 33–87",
+        "what": "The spray climbs and spreads, but the tall white mass holds upright at the cliff through several samples without a clear crest folding over or heavy water falling back into the sea.",
+        "fix": "Give the impact a distinct crest collapse and a heavier falling sheet, with lighter mist continuing after the water drops."
+      }
+    ]
+  }
+}

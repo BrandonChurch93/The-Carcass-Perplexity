@@ -1,0 +1,126 @@
+{
+  "round": 31,
+  "unit": "reveal",
+  "pack": "R1-1",
+  "family": "claude",
+  "answered": "2026-11-29 05:23 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 5,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the ribs on the right half of the frame",
+        "what": "in -a the ribs are thin, sharp white ridges standing on dark, near-black basalt ground. In -b they are broad, cream-and-brown snowy mountain ranges with lit brown valleys between them, so the dark field that set them off is gone",
+        "fix": "narrow the ribs back to thin bright crests and return the ground between them to the dark blue-black basalt of -a"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the dark ground between the upper ribs",
+        "what": "-a has a scatter of glowing orange embers on the dark ground. -b keeps only one or two faint points on brown terrain, and they light nothing",
+        "fix": "restore the ember field at the same count and spread, glowing against dark ground"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "above the skull, from the centre-top toward the crater",
+        "what": "the long white vapour plumes that curl down across the land in -a are missing. Only diffuse haze and cumulus are left",
+        "fix": "bring back the streaming vapour plumes in the same place and with the same curl"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "upper right, the red-brown pitted plain",
+        "what": "-a has a rust-red plain dotted with many dark round pits. In -b most of it is replaced by grey-brown ridged terrain with a few small lakes ringed in gold",
+        "fix": "restore the rust-coloured plain and its dense field of dark pits"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "top right, above the pitted plain",
+        "what": "the white vapour streams that flow down and curl in -a are missing",
+        "fix": "add the curling vapour streams back in place"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "over the crater lake, top right",
+        "what": "in -a a thin wisp of vapour spills over the rim into the lake. In -b it is replaced by a puffy cumulus cloud floating over the water, which changes the weather and the event",
+        "fix": "replace the cumulus with a fine vapour plume pouring off the upper-right rim"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the crater rim, all the way round",
+        "what": "-a has a bright, steep white cliff ring, strongest at the upper right. In -b the rim is a soft, broad grey slope that a strong blue shadow darkens across the lower left, so the walled crater reads as a shallow basin",
+        "fix": "steepen and brighten the inner rim cliff, and soften the cast shadow to the even light of -a"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "bottom right, sea and coast",
+        "what": "-a has deep blue sea flecked with white spray and cloudlets. In -b the water is a flat teal with no flecks",
+        "fix": "darken the water to the blue of -a and add the scattered white flecks"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "top right, the paired lakes",
+        "what": "-a shows two connected lakes with a gold margin and a channel running through them. -b shows one lake with a different shape and a thinner margin",
+        "fix": "match the two-basin shape and the gold shoreline of -a"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the large inlet to the right of the crater",
+        "what": "in -a the inlet is a dark navy basin. In -b it is bright turquoise with a cumulus sitting on it, so it reads as a shallow lagoon",
+        "fix": "darken the inlet to the deep navy of -a"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the inlet beside the crater",
+        "what": "the dark navy basin of -a is turquoise in -b, with a cloud on it",
+        "fix": "return the inlet to dark navy water"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the whole frame, light and colour",
+        "what": "-a is dim, cool and dusky, with the land in grey-white and rust. -b is noticeably brighter and warmer, with cream and tan land, so the mood shifts toward full daylight",
+        "fix": "lower the exposure and cool the land tones to the dusky grade of -a"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the skull landmass",
+        "what": "-a has a fine, lacy, frost-like ridge texture with fractal fringed edges. -b has coarse, long ridge lines with hard dark shadows and a strong raking light, which is harsher in light and surface",
+        "fix": "soften the shadow contrast and bring back the fine lacy ridge texture and fringed edges"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "upper centre, the crater lakes above the main crater",
+        "what": "-a has one large, softly shaded crater lake with a cluster of smaller ones beside it. -b has three hard-edged black blobs and a separate blue lake",
+        "fix": "match the single large crater lake and its soft rim shading"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-01-b.png",
+        "where": "where the river enters the lake, upper left of the rim",
+        "what": "the bright branching delta fan of -a is faint and small in -b",
+        "fix": "make the delta fan brighter and larger where it meets the lake"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-01-b.png",
+        "where": "the lake surface",
+        "what": "the lake in -b is a lighter, clearer blue than the deep near-black navy of -a",
+        "fix": "darken the lake toward the navy of -a"
+      }
+    ]
+  }
+}

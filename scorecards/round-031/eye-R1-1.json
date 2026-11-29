@@ -1,0 +1,105 @@
+{
+  "round": 31,
+  "unit": "eye",
+  "pack": "R1-1",
+  "family": "gpt",
+  "answered": "2026-11-29 05:23 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "foreground banks, especially lower left and lower right",
+        "what": "The target's rocky inlet with white water leading into the lake and its steep gray scree bank read instead as a flat, dark gravel beach between two bedrock outcrops. The conspicuous brown slab on the right has long, stretched grooves.",
+        "fix": "Restore the diagonal boulder-lined inlet and the rising gray scree bank, with the large rocks embedded in them rather than framing a flat beach."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "water around the animals and across the middle foreground",
+        "what": "Broad, overlapping wave bands turn the reflections into large copper smears. The target puddles the reflections into tight concentric rings at the drinking points in otherwise quieter water.",
+        "fix": "Calm the underlying water and put fine, separate rings at each muzzle and around the wading feet; break up the reflected bodies more locally."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "submerged growth and stone from the lower edge to mid-frame",
+        "what": "The foreground is a pale, almost continuous gold veil. The target has distinct raised-looking ropes and tufts, pockets of dark clear water, and pale rocks that the growth winds over and around.",
+        "fix": "Group the strands into varied rusty orange and gold bundles with open dark gaps, give the rocks distinct relief, and reduce the veiling surface reflection so the depth reads."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "open pool and orange ring of shallows",
+        "what": "The dark blue bowl is much narrower in depth and the saturated yellow-orange shallows blanket more of the lake. The cliff reflection is chopped up throughout, with no clear equivalent of the isolated rings in the calm center.",
+        "fix": "Reopen the dark blue center, concentrate the rust-toned material in irregular shallows, soften the broad reflection, and let separate gentle rings read across it."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "herd along the lower shoreline",
+        "what": "Most animals are strung across the dry bank in a horizontal row with muted gray-pink light, instead of distributed up the sloping shore and through the inlet shallows with clearer warm edges and water contact.",
+        "fix": "Break the line into loose groups on the bank and in the water, give waders contact ripples and short reflections, and carry the left-hand sunlight onto their exposed sides."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "sky and basin walls from the left rim to the right overhang",
+        "what": "The right overhang sits lower in frame and the walls are more uniformly etched and warm gray. The sky loses some cool blue at right while the left is stronger orange, weakening the target's golden ledges against blue-gray shade.",
+        "fix": "Give the right overhang more height, keep warmth on the sunward ledges, and cool and soften the shaded wall and upper-right sky."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "dry gravel and loose stones below the herd",
+        "what": "The gravel has a uniform fine texture and isolated angular stones look set on top of it rather than mixed into the irregular rubble of the target.",
+        "fix": "Vary the grain and relief, bed the loose rocks into mixed scree, and add smaller stones and occasional dark growth between them."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "near shoreline and water across the lower frame",
+        "what": "A wide horizontal apron of brown gravel replaces the target's lower-left rocky edge and wet shallows with scattered copper-colored growth and glinting pebbles.",
+        "fix": "Bring the shallow water farther toward the lower edge and let the shore break into uneven cool rocks, wet pebbles, and little threads and patches of orange growth."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "far cliffs and their meeting with the lake",
+        "what": "The rock wall is much crisper and more evenly orange, while the water begins at a hard blue stripe. The target has a softer, cooler cliff face behind a low haze that blends the transition into the water.",
+        "fix": "Soften distant rock detail optically, restrict direct warmth largely to the upper ledges, and taper a low mist into both cliff foot and lake."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "mid-lake water and reflected animal under the left side",
+        "what": "The pool reads as a smooth navy band over broad copper mirror patches, with much of the animal reflected as a single image. The target has fine, widespread horizontal texture and distinct drinking rings that interrupt the reflection.",
+        "fix": "Break the mirror patches with finer low-amplitude ripples and build a clear ring pattern at the drinking point, leaving the far pool calm but not flat."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "far shore, cliff foot and upper ledges",
+        "what": "A bright, nearly continuous white fog bank ends on a straight edge over dark water, and the cliffs above it have harder gray and orange contrast. The target has more gently layered haze and softer depth in the rock.",
+        "fix": "Keep the animals' intended concealment but vary the fog's density and feather it locally into the water; soften the far rock and use warmer, less harsh light on the ledges."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "bubble trails in the central and lower foreground",
+        "what": "The trails read as strings of similarly sized opaque white dots rather than clear bubbles with curved highlights and irregular spacing among the strands.",
+        "fix": "Use transparent bubbles with rim glints, varied sizes, and uneven spacing and height, so some catch light and others nearly disappear."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "left-side drinking animal and the far-left animals",
+        "what": "The main animal has a pinched bend where the neck meets the body and very dark lower legs; the leftmost background animal stands upright and is cut by the frame rather than reading as a distant grazer.",
+        "fix": "Preserve the intended distance but soften the neck-to-body transition and lighten the leg shadows with water bounce. Let the far-left animal graze clearly within the frame."
+      }
+    ]
+  }
+}

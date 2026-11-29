@@ -1,0 +1,112 @@
+{
+  "round": 31,
+  "unit": "eye",
+  "pack": "R3-1",
+  "family": "claude",
+  "answered": "2026-11-29 05:23 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 3,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "reflections of the herd in the water below the animals",
+        "what": "the reflections do not match the animals above them: a head-down neck is reflected under the upright left animal, and the bodies are offset and the wrong shape, so the water reads as composited",
+        "fix": "render the reflection from the actual animal geometry and pose, mirrored at the contact point of each leg"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01.png",
+        "where": "the lake surface from the middle distance to the shore",
+        "what": "the coloured mat is a flat, smeared painted texture with no depth, wet sheen or crust at its edges, and the cliff reflection ends abruptly in a blob shape",
+        "fix": "build the microbial mat as layered shallow water over real crust with a Fresnel reflection that fades smoothly, and add wet edges and salt rims"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "the flanks and neck of the two centre animals",
+        "what": "the skin has a regular vertical stripe or grid pattern across the body, which reads as a tiled or procedural texture, and the creatures have a smooth sculpt look with no wet, mud or salt on the legs",
+        "fix": "replace the skin with non-repeating, varied displacement and add wet darkening, mud and splash on the legs below the waterline"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the herd along the shoreline",
+        "what": "many tiny pale animals in near-identical poses with a cut-out look; several have weak or no contact shadows and seem to float on the flat",
+        "fix": "vary the poses and scale, ground each foot with a contact shadow and a wet footprint, and match their colour to the scene light"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "the brown object floating in the middle of the lake near the top of the crop",
+        "what": "a stray floating sliver of debris or geometry with no reflection or ripple",
+        "fix": "remove it, or make it a real object with a reflection and ripples"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-07.png",
+        "where": "the small rock island on the horizon at the centre (also visible in set-A-08)",
+        "what": "a lone floating clump sits on the flat horizon line with no base, haze or reflection, and looks pasted in",
+        "fix": "remove it, or seat it in the water with a matching reflection and atmospheric haze"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-09.png",
+        "where": "the right-hand crop, where the grey crust meets the algae",
+        "what": "the grey crust and the algae meet on a hard, straight diagonal seam like a mask edge, with no wet transition",
+        "fix": "break up the edge with a feathered, irregular boundary, wet darkening and algae thinning into the crust"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "the algae in the foreground water (also set-A-09 left)",
+        "what": "the algae strands are uniform stretched hair-like strokes of one golden colour with no variation in depth or refraction, and they look procedurally combed",
+        "fix": "vary strand density, colour and depth, and add refraction caustics and silt between the clumps"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-07.png",
+        "where": "the vertical chains of white dots in the foreground water",
+        "what": "the bubbles are evenly spaced white dots in straight lines and read as particles, not gas",
+        "fix": "randomise bubble size and spacing, add refraction and highlight, and cluster them at the vents"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "the left and right water crops near the horizon (also set-A-08 right crops)",
+        "what": "the water is heavily smeared along the horizontal, like a stretched texture, with no ripple detail and a flat dark band at the horizon with no air",
+        "fix": "render real ripple normals at distance and add aerial perspective haze over the far water"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-06.png",
+        "where": "the animal reflection and the submerged stones",
+        "what": "the reflection breaks into jagged stair-step slivers, and the stones under the water are soft smeared blobs",
+        "fix": "use a proper ripple-distorted reflection and sharpen the submerged pebbles with refraction"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the ripple rings around the animals' legs",
+        "what": "the rings are concentric and evenly spaced across the whole pool, like one stamped pattern, and they do not interact between the animals",
+        "fix": "simulate interfering ripples from each leg with decay and varying wavelength"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-02.png",
+        "where": "the cliff face and the cave in the crops",
+        "what": "the rock is soft and painterly at native size, and the black seep streaks look painted on with uniform drips",
+        "fix": "add sharper rock micro-detail and vary the seep stains with mineral colour and wet sheen"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-01.png",
+        "where": "the low mist across the lake",
+        "what": "the mist is a flat uniform band of tint with no structure or light in it",
+        "fix": "give the mist volume with wisps, density variation and backlight from the low sun"
+      }
+    ]
+  }
+}

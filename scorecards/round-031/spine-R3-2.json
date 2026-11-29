@@ -1,0 +1,98 @@
+{
+  "round": 31,
+  "unit": "spine",
+  "pack": "R3-2",
+  "family": "claude",
+  "answered": "2026-11-29 05:21 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 3,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the wind streamers running right from the spire top",
+        "what": "the cloud/spindrift reads as solid lavender ribbons of flat sheet with a cut-out hole, attached by thin white string lines to the rock; nothing like real vapour",
+        "fix": "replace the ribbons with volumetric, wispy blown snow/cloud that thins and breaks up, no strings or hard edges"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the cave walls and ceiling",
+        "what": "the rock texture is smeared and stretched along one direction, like motion-blurred fur projected onto the surface; it reads as a texture stretch, not stone or ice",
+        "fix": "re-map the cave with properly scaled ice/rock texture and real relief, no directional smearing"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the snow bank right and the far ridge under the arch",
+        "what": "the snow is flat untextured low-poly shading with visible facets and hard polygon creases; the ridge is a faceted grey cone",
+        "fix": "add snow micro-texture, sparkle and soft drift shapes; raise geometry detail on the ridge and give it rock and snow variation"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the lightning strike at the spire top",
+        "what": "the bolt is a near-white glow that lights almost nothing on the spire, cloud base or ground; the scene stays evenly lit",
+        "fix": "add a strong flash lighting the spire, the clouds near it and the foreground"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the main spire face, crop x 42-58% y 58-75%",
+        "what": "the rock has swirled, smeared, clay-like texture with stretched streaks and snow painted as flat white patches with no thickness",
+        "fix": "use sharper rock strata with real cracks and put snow in ledges with depth and soft edges"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the right-hand fin rock and the far stack",
+        "what": "the curved fin is a smooth tapered shape with a stretched texture and the stacks have soft, mushy edges; they read as modelled props",
+        "fix": "break up the silhouettes with fractures and add detail and atmospheric depth"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the fur creatures left and centre, crops x 0-17% y 58-75% and x 42-58% y 58-75%",
+        "what": "the fur is flat card strands with blocky, aliased, repeated texture; the shapes are shapeless mops with no readable anatomy; the left group repeats one form",
+        "fix": "use real hair grooming with fine strands, clumping and frost, varied poses and a readable body under the fur"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the icicles hanging from the arch",
+        "what": "the icicles are uniform grey spikes with no translucency, refraction or rim light against the bright sky",
+        "fix": "give the icicles translucent ice shading that catches the back light, and vary their size and shape"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the curved fin shape beyond the ridge",
+        "what": "a flat dark-teal silhouette with no shading or haze, cut out against the sky",
+        "fix": "shade it with light and atmospheric depth to match the ridge, or remove it"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the left foreground out-of-focus rock",
+        "what": "a huge blurred dark mass with a hard edge against the sky and almost black shadows; it reads as a flat matte overlay",
+        "fix": "light it with a rim from the lightning and sky and let some shadow detail show"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-01.png",
+        "where": "the sea of cloud and horizon right, crop x 83-100% y 58-75%",
+        "what": "the fog layer is a flat soft tint with vertical streak marks and a pasted-on sunset band",
+        "fix": "give the cloud deck depth and lit tops and blend the horizon glow into it"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-04.png",
+        "where": "the icy floor under the central creature",
+        "what": "the reflection is soft and the contact is weak; the feet sit on the surface with little shadow, wet or snow buildup",
+        "fix": "add contact shadows, snow clinging to the feet and a sharper ice reflection"
+      }
+    ]
+  }
+}

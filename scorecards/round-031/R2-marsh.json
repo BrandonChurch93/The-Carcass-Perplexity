@@ -1,0 +1,255 @@
+{
+  "round": 31,
+  "unit": "marsh",
+  "question": "kit/07-QUALITY-BAR.md, R2, word for word",
+  "panel": [
+    {
+      "juror": "a",
+      "model": "gpt_6_2_sol"
+    },
+    {
+      "juror": "b",
+      "model": "claude_opus_5_5"
+    },
+    {
+      "juror": "c",
+      "model": "gemini_neon"
+    },
+    {
+      "juror": "d",
+      "model": "gpt_6_2_astra"
+    },
+    {
+      "juror": "e",
+      "model": "claude_sonnet_5_5"
+    }
+  ],
+  "note": "Each vote is one fresh agent that received one picture and the question of R2 and nothing else. The pictures carry neutral names; which judged frame each is stands in the key file, added when every answer is in. Each juror sent its one line to a clerk agent that saved it unchanged; the lines are read from those files by a script.",
+  "votes": [
+    {
+      "image": "R2-1",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 76,
+      "why": "The same stiff, spiky plant shapes repeat across the terrain.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "b",
+      "confidence": 55,
+      "why": "the high-end documentary-VFX look of this prehistoric salt-flat scene (carefully built salt-crusted carcasses, plants, and atmospheric rain haze), well beyond a stock render but plainly not a real photo",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 72,
+      "why": "flat procedural water and terrain textures where the creatures and plants clip abruptly into the surfaces without realistic contact or lighting integration",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 78,
+      "why": "The stream banks have sharp polygonal corners that remain visible through the ground textures.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 55,
+      "why": "the soft overcast lighting, atmospheric haze and detailed water and salt-crust surfaces look like a high-end rendered scene, but the repeated plants and rocks and the imaginary landscape keep it from reading as a photograph.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 78,
+      "why": "the splash looks like a rigid sculpted mesh rather than moving liquid.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 70,
+      "why": "the repeated palm tree models and simple glossy dome shapes give it the look of an ordinary Blender-style render, not a real photo or a high-end film frame",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 78,
+      "why": "The rudimentary polygonal splash geometry and overly smooth bubble shaders set against clean offline-rendered water reflections mark it as an ordinary 3D render.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 86,
+      "why": "The sharply segmented palm trunks look like repeated low-polygon game assets.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 45,
+      "why": "a polished fluid-sim render with foam and fog, but the repeated palm assets and plain domes read as an ordinary 3D render and not a big-budget film frame.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 81,
+      "why": "The same ridged trunk texture repeats conspicuously across the foreground trees.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "b",
+      "confidence": 55,
+      "why": "a polished, 16:9 cinematic alien landscape with dense, detailed foliage, atmospheric haze, and flying creatures that looks like a high-end documentary or film VFX frame, not a simple stock render.",
+      "answered": "05:38 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 80,
+      "why": "the visibly procedural segmented trunks and simplified water-bubble intersections under flat overcast CG lighting",
+      "answered": "05:38 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 82,
+      "why": "The foreground fronds look like flat ribbons cut from the same template.",
+      "answered": "05:38 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 55,
+      "why": "the dense, detailed alien vegetation with soft atmospheric haze, a cohesive color palette and a film-like look suggests high-end cinematic CGI, though its smooth, somewhat CG surfaces could also mean a good ordinary 3D render (c).",
+      "answered": "05:38 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 86,
+      "why": "the creatures look like scaled copies of the same sculpt, with nearly identical folds and proportions.",
+      "answered": "05:38 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 60,
+      "why": "The creatures have detailed skin texture, but the lighting is flat and uniform, and the palm trees look generic and repeated, which feels like a polished personal or stock render rather than a top-budget film frame.",
+      "answered": "05:38 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 75,
+      "why": "flat overcast lighting with procedural skin/ground shaders and simple repeated trees intersecting the ground and water cleanly, typical of a standard offline 3D render rather than a AAA cinematic or real-time mobile/web engine.",
+      "answered": "05:39 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 90,
+      "why": "The smaller creatures look like scaled copies of the foreground animal, down to the pose and skin folds.",
+      "answered": "05:39 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 55,
+      "why": "detailed wrinkled skin and wet, reflective red-water surfaces with a cohesive atmospheric grade look like high-end film/cinematic CG, though the creature anatomy is a bit blobby, so it could be a high-quality ordinary 3D render (c).",
+      "answered": "05:38 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 85,
+      "why": "the ground’s visibly repetitive procedural texture.",
+      "answered": "05:39 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 65,
+      "why": "alien creatures and procedural-looking textures with flat, uniform overcast lighting read as a competent standalone CG render rather than film-grade compositing or a real photo",
+      "answered": "05:39 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 78,
+      "why": "the stiff polygonal spikes clipping straight out of the procedurally textured central mound despite decent path-traced lighting and reflections",
+      "answered": "05:39 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 86,
+      "why": "the foreground creature’s whiskers look like smooth tapered rods stuck into its face.",
+      "answered": "05:39 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 50,
+      "why": "richly detailed, cohesive alien-landscape surface and material work (frosted textures, wet reflections, atmospheric haze) reads as high-end CG, though odd creature forms and muddy textures leave c plausible.",
+      "answered": "05:39 UTC"
+    }
+  ]
+}

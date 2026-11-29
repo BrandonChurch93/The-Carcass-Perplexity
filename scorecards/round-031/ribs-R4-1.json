@@ -1,0 +1,28 @@
+{
+  "round": 31,
+  "unit": "ribs",
+  "pack": "R4-1",
+  "family": "gpt",
+  "answered": "2026-11-29 05:16 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 8,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "the foreground forager from frames 1788 to 1866",
+        "what": "the close hold exposes a nearly locked torso and leg pose while the head stays down and spray keeps firing at the same spot, so the animal reads as a posed model with a splash effect",
+        "fix": "Keep the feet planted but animate an independent weight shift through the hips and legs, and tie each splash to a distinct dip or pull with a settling interval."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "the occupied lower and middle roost ledges, especially frames 1517 to 1574",
+        "what": "flyers cross the cliff, but most of the prominent perched animals keep the same hunched silhouette as the camera passes, making the colony on the ledges look pinned in place",
+        "fix": "Stagger a few head turns, folded-wing adjustments, and balance shifts among the nearest perched animals while leaving others at rest."
+      }
+    ]
+  }
+}

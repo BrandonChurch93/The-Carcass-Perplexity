@@ -1,0 +1,63 @@
+{
+  "round": 31,
+  "unit": "heart",
+  "pack": "R4-1",
+  "family": "claude",
+  "answered": "2026-11-29 05:19 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "the arched creature in the foreground and the walkers on the far left",
+        "what": "over 3.5 seconds the arched creature holds exactly the same pose, with no breath, weight shift or head turn, and the left walker barely changes. It reads as a placed model, and the only event is a small vent that glows late",
+        "fix": "give the arched creature a slow motion of its own (a shift of weight, a lift of the head, a flex of the back) and offset the gaits of the background walkers"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05.png",
+        "where": "the lava fall from the cave mouth down to the plain",
+        "what": "across 7 seconds the lava channel keeps the same braided shape and brightness, so the flow reads as a fixed glowing texture that the camera eases back from. No fronts surge, no crust folds and no blobs break off. The fume to the right is also almost unchanged",
+        "fix": "make the fall pulse unevenly, with surges that travel down the channel, crust that tears and rolls at the base, and spatter and fume that rise and drift"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the herd of walkers across the middle distance",
+        "what": "during the long push in, the distant walkers keep the same places and poses from frame 2507 to 2936. Only the near walker changes its stance. The herd reads as set dressing, not animals going about their lives",
+        "fix": "have the far walkers step, graze and turn at their own times, and let one or two cross the frame"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "the walkers on the far bench",
+        "what": "while the lava river in the foreground advances and widens well, with a crust that folds convincingly, the three far walkers stay frozen in the same poses through the shot",
+        "fix": "add small, out-of-phase motion to the far walkers (a step, a dip, a sway)"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "the end of the shot, frames 4103 to 4220",
+        "what": "the pull back slows to a stop on a frame almost identical to the middle of the move. The move travels without revealing anything new and ends on a weaker composition",
+        "fix": "either carry the move further so that the plain or the herd comes into view, or end on a clear event such as a surge or a collapse at the lip"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-09.png",
+        "where": "the creature's proboscis tip and the glowing cracks beneath it",
+        "what": "from frame to frame the tip and the plume of ember dust it stirs barely change. The feeding reads as a held pose with sparks added, though the legs elsewhere in shot 2 shift their weight well",
+        "fix": "add small probing motions of the tip and let the dust it lifts drift and settle"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-06.png",
+        "where": "the fine rock texture on the near slope",
+        "what": "across consecutive frames the fine texture is stable. Only a very slight shimmer in the distant glowing cracks shows when zoomed in",
+        "fix": "raise the temporal anti-aliasing slightly on the bright distant crack lines"
+      }
+    ]
+  }
+}

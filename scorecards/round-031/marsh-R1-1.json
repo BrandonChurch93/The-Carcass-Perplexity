@@ -1,0 +1,91 @@
+{
+  "round": 31,
+  "unit": "marsh",
+  "pack": "R1-1",
+  "family": "gemini",
+  "answered": "2026-11-29 05:21 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "the large bubble on the right and the popping splash on the left of the pool",
+        "what": "the large bubble reads as an opaque, thick rubbery dome with blotchy surface patches and a hard dark seam at the water, the left splash looks like a solid sculpted crown with a rigid vertical column, and the smaller frothy foreground bubbles on the lower left are missing",
+        "fix": "make the domes thin, glossy, and translucent with fine wet reflections and natural surface tension where they meet the brine, break the splash into delicate liquid sheets and droplets, and restore the cluster of smaller bubbles in the lower left"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "the background bank, stalks, creature, and air over the left pool",
+        "what": "the shallow macro depth of field is lost so the far bank is sharp and packed with dense rigid stalks that obscure the grazing creature, and the thick steam billowing over the left side of the pool is mostly gone",
+        "fix": "match the shallow focus falloff of set-A-03-a.png, thin out the background stalks so the wading creature reads clearly in the distance, and bring back dense soft steam rising over the left pool"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the background pool, horizon, and air behind the foreground stalks",
+        "what": "the background is too sharp and cluttered with dense clusters of tall stalks, losing the open misty salt plain, crusty mound, visible wading creature, and drifting steam, while adding two distracting opaque bubbles in the red water",
+        "fix": "soften the background with shallower depth of field and heavier steam and haze, clear the crowded stalks to reveal the open plain, mound, and wading creature, and remove the stark bubbles from the mid-ground pool"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "the bubbling pool on the left, the foreground brine channel, and the distant water channels",
+        "what": "the left pool lacks prominent glossy bubbles, concentric ripples, and billowing steam; the foreground channel looks opaque matte red covered in bright white floating streaks instead of glossy reflective brine; and the distant channels cut across the flats like uniform flat ribbons",
+        "fix": "add distinct translucent bubbles, concentric ripples, and rising steam to the left pool, remove the white streaks and restore glossy dark-crimson reflections in the channel, and break up the distant channels into organic flooded salt-pan pools"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the foreground stalks and red plumes (also seen in set-A-06.png)",
+        "what": "the stalks look dry and uniformly ribbed without thick knobby white salt crust, and the red plumes are dry, wide, smooth ribbons with a few oversized spherical droplets instead of wet, glistening, tangled fine filaments dripping water",
+        "fix": "build up irregular crusty mineral deposits on the wet stalks and replace the dry ribbon fronds with denser, finer, wet glistening filaments with fine clinging and dripping water"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the mid-ground salt flats, mid-left mound, and lower-right cracked crust",
+        "what": "the mid-ground salt flats are overly smooth and washed-out white without mineral relief or red staining, the mid-left mound is a smooth geometric dome, and the lower-right polygonal crust looks like flat dark-seamed tiles",
+        "fix": "add layered mineral relief, wet red-brown staining along crust edges, rocky crags and a red mineral skirt on the mound, and natural crusty thickness to the lower-right polygonal plates"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the foreground rock outcrop in the lower left (also seen in set-A-02.png)",
+        "what": "the rock looks blobby, deeply pitted like porous foam, and soft-textured rather than jagged, stratified salt-crusted stone",
+        "fix": "replace the porous blobby displacement with sharper fractured geological planes, finer grit, and subtle rust-red mineral staining"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the wading creatures in the mid-right channel and the remains on the right bank",
+        "what": "the living creatures look dry, smooth, and clay-like with weak water contact and ripples, and the encrusted remains on the right bank have overly long, stiff geometric white spikes",
+        "fix": "darken and wet the lower bodies of the wading creatures with proper water contact ripples and submerged lower limbs, and make the bank remains more slumped, weathered, and organically salt-encrusted"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the red-plumed stalks across the pool edge and flats (also seen in set-A-02.png)",
+        "what": "the stalks have smooth, rigid, tapered segmented stems and stiff spiky star-shaped red tops instead of irregular encrusted stems and drooping tangled plumes",
+        "fix": "roughen and encrust the stems with irregular mineral buildup and soften the red tops into denser, drooping, wet hair-like tufts"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the brine surface and foreground salt rim (also seen in set-A-04.png)",
+        "what": "the water surface shows smooth, glassy repetitive ripples with flat white foam patches instead of thick churning viscous brine, the small winged insects on the surface are missing entirely, and the foreground salt rim looks soft and mushy",
+        "fix": "add viscous micro-turbulence and fine churned foam to the brine, populate the surface with small dark-bodied brine flies, and sharpen the foreground salt rim into crisp crystalline crust"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the flying insects and the broken hollow stalk on the lower right (also seen in set-A-06.png)",
+        "what": "several foreground insects read as overly bright, opaque white moth-like silhouettes against the water rather than delicate translucent-winged flies, and the broken stalk rim looks thin and paper-like with a flat dark interior",
+        "fix": "give the insects slender darker bodies with fine semi-transparent wings lit consistently with the overcast sky, and thicken the broken stalk rim with jagged, salt-encrusted mineral walls"
+      }
+    ]
+  }
+}

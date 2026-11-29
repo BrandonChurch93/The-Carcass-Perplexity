@@ -1,0 +1,42 @@
+{
+  "round": 31,
+  "unit": "spine",
+  "pack": "R4-2",
+  "family": "gemini",
+  "answered": "2026-11-29 05:23 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 5,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-07.png",
+        "where": "the storm clouds overhead, the sea of clouds below the ridge, and the wispy sky streaks across 0.55 s to 6.00 s",
+        "what": "once the initial lightning bolt clears, the entire landscape is completely frozen over 6 seconds with no cloud drift, rolling vapour, wind motion, or light change, so the world reads as a still picture that the camera slides across",
+        "fix": "animate layered drift in the upper storm clouds, slow pouring and rolling motion in the lower cloud sea, and subtle wind-driven light and mist movement so the place stays alive when the camera holds"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-06.png",
+        "where": "the standing shaggy animal in the center of the cave across frames 8091 to 8098",
+        "what": "the animal drops from full standing height to lying flat on the ice in about 6 to 7 frames (~0.10 to 0.12 s), reacting almost instantly after the flash with no weight shift, anticipation, or realistic heavy-body settling",
+        "fix": "add a brief reaction beat after the flash, shift the animal's weight before folding its legs, and extend the crouch and settle over roughly half a second or more so the body reads with real mass"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the lightning bolt on the right and the foreground snowy ridge across frames 7231 to 7234",
+        "what": "the flash illumination on the foreground ridge and main peak drops back to dark ambient by frames 7233 and 7234 while the lightning bolt itself remains blazing bright white in the sky, detaching the bolt from the scene lighting",
+        "fix": "drive the ridge and cloud illumination directly from the bolt's frame-by-frame intensity so the snow and sky brighten and dim in sync with every return stroke"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the horizontal cloud ribbons stretching right from the left cliff edge across frames 7448 to 7459",
+        "what": "the pleated vapour ribbons hang rigidly from the rock with no visible wind-driven billowing or drift, reading like static banner geometry rather than moving cloud or vapour",
+        "fix": "give the ribbons continuous wind-driven undulation, shearing, and trailing dissipation so they move like fast mountain vapour instead of fixed strips"
+      }
+    ]
+  }
+}

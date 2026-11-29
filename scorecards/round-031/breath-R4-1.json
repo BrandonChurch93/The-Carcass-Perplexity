@@ -1,0 +1,70 @@
+{
+  "round": 31,
+  "unit": "breath",
+  "pack": "R4-1",
+  "family": "claude",
+  "answered": "2026-11-29 05:19 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 5,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-09.png",
+        "where": "the red windswept tree filling the frame, frames 4973 to 4984 (and across set-A-03 from 4944 to 5080)",
+        "what": "the tree is shaped as if bent by a strong wind but no frond, branch or tip moves from frame to frame or across the shot. It reads as a rigid model the camera pushes toward, and the haze behind it barely changes",
+        "fix": "add wind motion with varied phase: the main limb sways slowly, fronds flutter and lag behind it in gusts, and the haze streams past in the same direction"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-07.png",
+        "where": "the long-legged grazers in the shallows, frames 5242 to 5253",
+        "what": "over half a second the two mid-ground animals hold their poses almost exactly. The head tassels, legs and bodies don't move, there is no weight shift and the water around the legs doesn't ripple, so they read as placed models while only the water texture moves",
+        "fix": "give each animal its own idle: breathing, small weight shifts between legs, a swaying neck or tassel, a lifted hoof, and rings spreading from the legs where they stand in the water"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the herd across the shot, frames 5081 to 5402",
+        "what": "the animals change pose (heads lift, necks arch) but don't step or travel, and no feet lift or plant. The foreground animal leaves frame only because the camera moves, so the herd reads as posed rather than alive",
+        "fix": "let at least one animal take steps with a visible weight transfer and pause, and offset each animal's timing so none move in unison"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "the grazer among the red fronds and the carcass, frames 5510 to 5521 (and set-A-05 overall)",
+        "what": "the standing animal and the plants around it are frozen while the camera creeps in, and the steam on the right is the only thing that moves. The animal's outline also merges into the red fronds, so it's hard to read what is animal and what is plant",
+        "fix": "animate the grazer feeding (its head and jaw working, the body shifting) and the fronds stirring, and separate the animal from the plants with rim light or a gap in depth"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "end of the push in, frames 5022 to 5080",
+        "what": "the move ends with the tree blocking most of the frame and the herd and pools lost in haze behind it. It is a weak final picture with no subject resolved",
+        "fix": "stop the push earlier, or arc it so the tree frames the herd rather than covering it"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "the crater terraces, frames 4597 to 4865",
+        "what": "the camera drifts slowly over a static crater. The steam on the left swells as one soft blob without rising, curling or breaking up, and nothing else in the place changes, so the shot reads as a still picture with fog over it",
+        "fix": "make the steam rise and shear with buoyant curls and wisps that thin out, add vents breathing in other places on the terraces, and let the light flicker through the moving vapour"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-01.png",
+        "where": "the foreground slab and overall exposure, frames 4460 to 4528",
+        "what": "as the dark slab comes into view, the foreground grade shifts from warm and flat to cooler with more contrast over about a second, which reads as an exposure change rather than the camera travelling",
+        "fix": "hold exposure and white balance steady through the push in, and let the slab come out of shadow gradually"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-06.png",
+        "where": "the sun glints on the water, top left, frames 4409 to 4420",
+        "what": "the highlights on the water change slightly from frame to frame in a way that looks like the texture swimming rather than waves",
+        "fix": "tie the glints to the wave motion and its speed, or add temporal smoothing to the specular highlights"
+      }
+    ]
+  }
+}

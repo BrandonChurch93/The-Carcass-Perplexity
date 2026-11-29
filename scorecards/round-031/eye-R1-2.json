@@ -1,0 +1,98 @@
+{
+  "round": 31,
+  "unit": "eye",
+  "pack": "R1-2",
+  "family": "gpt",
+  "answered": "2026-11-29 05:23 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 5,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the near ledge and underwater drop-off across the middle and right",
+        "what": "The shelf projects much farther into the basin, and its long, smooth, diagonally streaked flank reads as a ramp rather than a jagged rim dropping almost vertically into a deep pool.",
+        "fix": "Pull the shelf back toward the foreground, break its rim into uneven rocky outcrops, and show a short, fractured submerged wall that fades into dark water with depth."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the lake surface under the far cliffs",
+        "what": "The saturated orange and near-black cliff reflections are much harder and more crisply outlined than the target, and the broad, fine rings on the otherwise calm lake are missing.",
+        "fix": "Soften and mute the reflected cliffs, blend their lower edges into the blue-gray water, and give the calm right half a few low-contrast concentric rings."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the open water around and between the two foreground animals",
+        "what": "The water is laid out in long, evenly spaced horizontal bands, with a concentrated bright gold strip left of center and a nearly blank gray-blue right half; the target has broader, irregular broken reflections and a less uniform surface across the basin.",
+        "fix": "Vary ripple spacing, length, and direction, break the gold into softer scattered patches across the frame, and retain cool reflected detail toward the right."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the center of the lake where the water rises",
+        "what": "The disturbance reads as a dark, separate puckered patch with combed lines and a sharply drawn rim instead of a broad liquid swell rolling into its surroundings.",
+        "fix": "Shape the surface into a smoother swell, carry irregular reflected streaks and glints over its crown, and let the curved wakes spread out and decay into the rest of the lake without a seam."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the full width of the far shoreline",
+        "what": "A bright, continuous white fog stripe and upward wash dominate the rock-water boundary; the target has a thin, quieter gray veil with a localized warm glow on the left and more visible shore relief.",
+        "fix": "Lower the fog density and brightness, break up its straight boundary, keep the warmer pooling to the left, and reveal more of the foot of the slopes."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the skeleton on the near rim",
+        "what": "The skeleton sits farther left and more diagonally inland, with high open ribs, widely scattered limb pieces, and smooth, clean-looking, angular bones. The target has a lower, more coherent weathered skeleton hugging the lower-right rim.",
+        "fix": "Lay the rib cage and connected limb forms lower along the lower-right edge, weather the bone surfaces, and embed contact points into the dark wet growth and rock."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the exposed foreground shelf, especially lower left and center",
+        "what": "The shelf reads as a flat, glossy, amber skin, with broad pale shine and smeared fiber patterns instead of duller rough rock interrupted by wet patches and distinct tangled brown strands.",
+        "fix": "Build up actual rock relief, localize the wet sheen, and separate muted mineral patches from clumps and trailing strands of growth."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the far crater walls, sky, and waterline haze",
+        "what": "The distant cliffs are sharply etched and more uniformly orange with a hard reflective waterline, while the target has softer distant forms, a cooler pale sky, and low mist that merges gradually into the lake.",
+        "fix": "Reduce far-wall microcontrast and the orange cast, keep the shadowed right-hand rock cooler, and feather the low haze through the shoreline and into its reflection."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the deep right-hand water below the ledge",
+        "what": "A bright isolated turquoise smear replaces the target's very faint, separated rising forms and gentle blue-to-black depth transition.",
+        "fix": "Remove the isolated bright patch and use a subdued depth gradient with only a few barely visible shapes under the surface."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the two foreground animals in the lower corners",
+        "what": "The left neck intrudes higher and has a strongly projecting bent head, while the right animal has a similarly conspicuous profile and a broad peach-lit back. The target's two foreground figures have more restrained head silhouettes and duskier, mottled skin under grazing light.",
+        "fix": "Temper the projecting head profiles and the left figure's prominence, retain irregular gray-brown mottling, and narrow the warm light into softer grazing highlights rather than broad peach planes."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the far cliff, cave mouth, and right talus slope",
+        "what": "The cliff is busier and more yellow overall, with a coarsely stippled slope that loses the target's larger ledges, cooler shadow planes, and dark growth patches along the right slope.",
+        "fix": "Give the cliff and talus broader readable strata and slope planes, restore patchy dark ground cover, and confine the stronger gold to the cliff faces struck by the low light."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the small protrusions scattered across the surface",
+        "what": "Several protrusions look like similarly thin illuminated hooks on top of the water, with less visible local wake or contact than the target's mixed low tips and a more prominent lit tip.",
+        "fix": "Vary how much each tip breaks the surface, subdue most of their highlights, and anchor the clearer ones with small intersecting wakes and reflected glints."
+      }
+    ]
+  }
+}

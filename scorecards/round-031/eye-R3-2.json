@@ -1,0 +1,77 @@
+{
+  "round": 31,
+  "unit": "eye",
+  "pack": "R3-2",
+  "family": "claude",
+  "answered": "2026-11-29 05:21 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 3,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the right half of the lake, the drop-off and dark water",
+        "what": "the water is cut by a curved wall of streaked, combed texture that stands up out of the lake like a sheet, and the deep water behind it is a flat, near-black blue that shows no depth, no bed and no sky",
+        "fix": "rebuild the shelf edge as a submerged drop-off seen through a flat surface, with refraction, a gradual darkening with depth and sky reflection on top"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the cliff reflection across the upper lake",
+        "what": "the reflection is a stepped, blocky smear that breaks into rectangles and wavy bands, and on the right the cliff is mirrored as a hard black shape over a lighter grey band that matches nothing above it",
+        "fix": "use a proper planar or ray-traced reflection with ripple distortion, matched to the cliffs and sky above"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the two animals in the foreground",
+        "what": "smooth, plastic, toy-like bodies with soft rounded blob heads, painted-on spots, no pores, wrinkles, wet or salt on them, and stiff matching poses; the right one's head is a clean rounded lump that reads as a model",
+        "fix": "add skin detail, displacement and folds, wet and mineral grime from the place, and break the pose symmetry"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the skeleton on the shelf",
+        "what": "the bones are smooth, uniform cream tubes with blob ends, the ribs are evenly spaced clones, and the root-like strands around them look like the same rubbery material; nothing of salt, stain or weathering on them",
+        "fix": "give the bones porous, cracked, stained surfaces, vary rib shape and spacing, and bed them into the crust with mineral build-up"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the shallow shelf across the lower left (x 0 to 17%, y 58 to 75%)",
+        "what": "the bed reads as a soft, smeared marbled texture with no grain, stones or crust at close range; the water over it has no surface, no wet edge and no reflection of the sky",
+        "fix": "add close-range detail to the bed and a visible water surface with sky reflection and a wet margin"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the water across the lower frame (x 42 to 100%, y 58 to 75%)",
+        "what": "the ripples are perfectly horizontal, evenly spaced straight bands like a procedural stripe, and the sun glints are short flat dashes in rows; it reads as banding, not water",
+        "fix": "use concentric and cross ripples with varied spacing and perspective, and glints that break and scatter"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the fog along the far shore",
+        "what": "a flat, even tint band that sits on a hard horizontal line at the waterline, with no structure, wisps or light in it",
+        "fix": "give the mist volume, thinning and drift, with the low sun lighting it from the left"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the spikes in the water and the dome in the centre",
+        "what": "small identical pale hooks stick up out of the water at regular spacing with no wake, ripple or reflection of their own, and the dome of rising water has no foam, spray or wet sheen",
+        "fix": "vary the spikes, give each a ring and reflection, and add break-up, spray and highlights where the water lifts"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-01.png",
+        "where": "the far cliff line",
+        "what": "the haze line at the cliff foot is a straight band where the cliffs meet the water",
+        "fix": "break the haze line with uneven thickness and shoreline detail"
+      }
+    ]
+  }
+}

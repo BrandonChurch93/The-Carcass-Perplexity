@@ -1,0 +1,112 @@
+{
+  "round": 31,
+  "unit": "spine",
+  "pack": "R3-1",
+  "family": "claude",
+  "answered": "2026-11-29 05:21 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 3,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-07.png",
+        "where": "the streamers trailing from the creatures on the cliff across the sky",
+        "what": "the membranes read as glossy plastic film with a rainbow sheen, no thickness or tissue, and their shading takes nothing from the storm light",
+        "fix": "give the membranes tissue, veins and translucency, scattering the sky light through them, and drop the iridescent sheen"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-07.png",
+        "where": "the creatures clinging to the cliff face",
+        "what": "small lumpy clay blobs with no anatomy or grip, pasted onto the rock with no contact shadow or snow on them",
+        "fix": "model real limbs gripping the rock, add contact shadows and snow and wet on the bodies"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01.png",
+        "where": "the white wisps in the sky at upper left and centre",
+        "what": "flat opaque ribbon cards with hard edges and no volume or light, laid over the clouds",
+        "fix": "replace with volumetric spindrift that thins at the edges and picks up the light from the sky"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "the fur of the carcass",
+        "what": "the fur is built from flat, straw-like strand cards in clumps with a repeated direction, reading as plastic grass, not hair matted by frost",
+        "fix": "use fine strand fur that is matted and iced, with snow caught in it and clumped by wind"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the lightning bolt and the far sea stacks",
+        "what": "the bolt lights neither cloud nor ground and ends in a hard white dot on the stack; the sky flash puts no light on the scene",
+        "fix": "light up the clouds and nearby rock when it strikes, and drop the end-point sprite"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "the rock face and snow in the mid-ground (x 42-58%, y 58-75%)",
+        "what": "the rock texture is stretched and smeared along the slope, and the snow has a clay-like faceted surface with soft repeated ripples",
+        "fix": "use triplanar mapping with sharp fracture detail at close range, and wind-sculpted snow"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "the sea of fog and the far spires (x 83-100%, y 58-75%)",
+        "what": "the fog sea is a soft, painted-looking surface, and the spires are smooth snow-capped stumps with stretched texture",
+        "fix": "give the fog volume and the spires crisp rock detail that fades into the haze"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "the ribs and rocks at lower left (x 0-17%, y 58-75%)",
+        "what": "the ribs are smooth tubes with snow stamped on like decals, and the rocks behind them are faceted low-poly shapes with plastic shading",
+        "fix": "use bone with cracks and pitting and snow that sits in drifts, and denser rock with real detail"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-06.png",
+        "where": "the fur flank close up (x 42-58% and x 83-100%, y 58-75%)",
+        "what": "individual hair cards show as flat bands with blurry texture, the under-fur is a blurred noise texture, and the fur edge goes hard against the ground with no contact",
+        "fix": "use more and finer strands, with real under-fur depth and snow and frost settling in it"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the wound and the ground below the carcass",
+        "what": "the red wound is a flat dark patch with no wet sheen, and the dark ground in the foreground is a smeared, low-res texture",
+        "fix": "add wet, frozen tissue detail and give the ground sharp close-range ice and rock texture"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "the cliff face close up (x 0-17%, y 25-42% and y 58-75%)",
+        "what": "a low-res blotchy rock texture with snow flecks scattered like stamped decals in a repeating pattern, and a translucent band ghosting across it",
+        "fix": "use high-res rock with real relief, and snow that collects on ledges"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-09.png",
+        "where": "the creature body and tether (x 42-58%, y 58-75%)",
+        "what": "the tether is a smooth lumpy tube and the body is faceted low-poly rock, with no skin detail",
+        "fix": "give it sculpted anatomy and skin texture with frost on it"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "the distant stacks and horizon (x 83-100%, y 25-42%)",
+        "what": "the spires are flat grey cut-out silhouettes and the haze is a uniform tint with no depth falloff",
+        "fix": "build up the haze in layers so the silhouettes keep some edge detail"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-02.png",
+        "where": "the sky at lower left (x 0-17%, y 58-75%)",
+        "what": "a smooth, nearly featureless gradient band in the cloud deck",
+        "fix": "add cloud structure or rain streaks"
+      }
+    ]
+  }
+}

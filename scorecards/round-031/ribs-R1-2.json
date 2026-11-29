@@ -1,0 +1,105 @@
+{
+  "round": 31,
+  "unit": "ribs",
+  "pack": "R1-2",
+  "family": "claude",
+  "answered": "2026-11-29 05:16 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 3,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the whole cliff face and the guano streaks",
+        "what": "the rock reads as procedural CG: repeating stamped strata, smeared stretched textures, flat broad tiers and guano drawn as regular white comb-like drips; -a has wet, fractured, lichen-crusted rock with organic guano runs and glistening wet sheen",
+        "fix": "rebuild the cliff with irregular fractured slabs, real-scale lichen patches, wet specular sheen and irregular guano runs following the rock"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the left background sea stack",
+        "what": "the far stack is a huge, sharp, near-camera slab with stretched striated texture and no aerial haze, filling the upper left; in -a it is a distant curved arch softened by haze and crowned with nesting birds",
+        "fix": "push the stack far back, shrink it, curve it into an arch, lay heavy grey haze over it and dot its top with distant birds"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the light and sky",
+        "what": "-b is flat even overcast with a bright cream sky and low contrast; -a has a dark stormy blue-grey sky with directional soft light raking the cliff and a moody, cold-wet look",
+        "fix": "darken and cool the sky to stormy slate, add directional light from upper left and deeper contrast on the cliff"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the roosting colony",
+        "what": "creatures are small, uniform, wing-tented duplicates stuck flat on the rock, many intersecting it, lit evenly with no contact shadows; -a has fewer, larger, varied poses with fine translucent wings and grounded shadows",
+        "fix": "vary poses and scale, seat each animal on ledges with contact shadow and translucency in wings, remove intersections"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the base of the cliff",
+        "what": "the kelp/weed band is a flat dark repeating texture with blue vertical seams; -a has hanging wet kelp fronds in tangled clumps catching highlights",
+        "fix": "replace with modelled hanging kelp clumps, wet and lit, and remove the blue seam lines"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the left edge behind the cliff",
+        "what": "stray pale blue flat shapes (cutout-like geometry) sit in the sky at left with no haze or form",
+        "fix": "remove them or replace with hazed distant stacks matching -a"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "birds in the sky",
+        "what": "the flock is sparse brown flat cards; -a has a dense distant flock of pale birds fading into haze",
+        "fix": "add many small pale distant birds receding into the haze"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the left and right foreground cliffs",
+        "what": "the cliffs are smooth blobby rounded masses with smeared texture and a flat black lower half; -a has jagged wet rock draped with hanging olive-gold kelp lit by the backlight",
+        "fix": "model fractured vertical rock with hanging kelp curtains, wet highlights and spray rim light"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the light and sky",
+        "what": "-a is backlit storm light with a sun break at upper right, silver rim light on spray and a bright silver sheen on the wet flats; -b has flat diffuse light, a pale cream cloud bank and no sun break or rim light",
+        "fix": "add the sun break upper right, backlight the spray and creatures, and put a bright silver reflection across the water"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the distant arches/stacks",
+        "what": "stacks are large, close, sharp and similar in tone to the foreground; -a has them far off, thin, and veiled in spray haze",
+        "fix": "push them back, thin them, and veil them heavily in spray and mist"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the foreground tidal flat",
+        "what": "the ground is flat milky blue-grey with few smooth pebbles and no reflections; -a has glistening wet sand with streaks of weed, puddles and mirror reflections",
+        "fix": "add wet reflective sheen, weed-strewn rivulets and scattered seaweed clumps across the flat"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the flying creatures",
+        "what": "creatures are grey flat-winged stand-ins, some planted standing in the water with stiff legs, and lack the backlit translucent wings and skimming flight line of -a",
+        "fix": "put them in a low skimming flight line ahead of the wave with backlit translucent wings and rim light"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-03-b.png",
+        "where": "the water near the right standing creature",
+        "what": "a hard edge where the water plane meets the rock with no foam or wetting",
+        "fix": "add foam, wash and wet darkening at the rock contact"
+      }
+    ]
+  }
+}

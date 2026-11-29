@@ -1,0 +1,91 @@
+{
+  "round": 31,
+  "unit": "marsh",
+  "pack": "R1-2",
+  "family": "gemini",
+  "answered": "2026-11-29 05:21 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the mud and water surface surrounding the foreground animal and extending to the right",
+        "what": "the slurry breaks into razor-edged, paper-thin brown cutout flakes floating over a flat, mirror-like pale-pinkish sheet instead of cohesive glistening wet mud with natural ripples",
+        "fix": "replace the flat intersecting mud patches with a continuous wet mud-and-water surface featuring soft specular highlights, organic ripples, and smooth shoreline transitions"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the midground and background across the full frame",
+        "what": "depth of field is far too deep, leaving distant animals, stalks, and the horizon crisp and flat instead of falling softly out of focus into overcast mist as in -a",
+        "fix": "match -a's shallow camera depth of field and add stronger atmospheric haze so distant stalks, animals, and the horizon soften naturally"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the foreground mudbank and water around the submerged animal and right side",
+        "what": "the mud forms a steep, angular sunken trench around the foreground animal while the water looks matte and murky in the foreground with harsh repeating ripple ridges on the right, lacking -a's glassy deep-red reflections",
+        "fix": "soften the trench edges into gently sloped wet mudbanks and give the brine pools rich, reflective dark-red water with fine natural ripples"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the hides, lower legs, and backs of the foreground animals",
+        "what": "wet mud staining reads as dry, painted-on crimson streaks and overly dark charred-looking crevices, while the salt along the backs looks like flat white paint rather than crusty deposits",
+        "fix": "blend the lower-body mud into a continuous glossy wet rust-red sheen with fine translucent drips and replace the flat white back patches with granular, textured salt crust"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the tall stalks on the left and scattered across the background",
+        "what": "the stems are smooth, bleached-white cylindrical poles with sparse spiky red tufts only at the tips, instead of weathered brownish fibrous stalks with side shoots and fuller dark-red crowns",
+        "fix": "darken and roughen the stalk bark to match -a's weathered tan-brown texture, add small side fronds along the stems, and make the top crowns denser and more organically curved"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the salt-crusted formations in the left midground and behind the main animal on the right",
+        "what": "the left formation looks like a blocky, low-detail grey stump with harsh jagged black shadows, and the right mound looks like fluffy white snow over orange patches rather than hard crystalline salt crust",
+        "fix": "rebuild the left formation with organic salt-encrusted ribbed detail and give the right mound a compact, granular off-white and rust-stained salt crust"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the background flats, distant animals, and stalks",
+        "what": "the background is too sharp and pale with stark white poles and an abrupt red band, losing the soft lens blur, misty depth, and warm muddy-red atmosphere of -a",
+        "fix": "increase background lens blur and low-lying mist, darken the stalk stems, and warm the overall palette toward -a's earthy browns and deep crimson brine"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the lower-right crop around the smaller animal's shoulder, belly, and water",
+        "what": "a large blurry dark-brown blotch sits on the animal's side, stiff opaque beige drips hang under the belly, and the water beneath is an opaque flat pale-pink plane with sharp-edged brown smudges",
+        "fix": "remove the blurry dark projection smudge, make belly drips finer and translucent, and replace the flat pink water with dark reflective brine"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the foreground animal's facial tendrils and submerged flank where they meet the mud",
+        "what": "the tendrils look like smooth, dry, uniform pale-tan blades without mud coating or water contact ripples, and the lower flank fades into a milky grey blurred seam instead of wet clinging mud",
+        "fix": "add wet mud texture, organic variation, and contact menisci where the tendrils enter the slurry, and replace the milky flank seam with dark wet mud clinging to the hide"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the bottom-left foreground mound and overall color grade",
+        "what": "the foreground mound is a soft, lumpy pale-grey mesh lacking fine salt-crystal granularity, and the whole frame skews cooler and more desaturated pinkish-grey than -a",
+        "fix": "add fine crystalline salt crust and warm muddy crevices to the foreground mound with natural foreground defocus, and shift the color grade toward -a's richer warm browns and deep reds"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-03-b.png",
+        "where": "the air above the foreground animal and midground water",
+        "what": "the small hovering insects visible in -a are absent",
+        "fix": "add subtle out-of-focus and in-focus midges hovering in the air above the mudflat"
+      }
+    ]
+  }
+}

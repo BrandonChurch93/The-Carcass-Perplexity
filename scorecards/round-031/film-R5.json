@@ -1,0 +1,84 @@
+{
+  "round": 31,
+  "unit": "film",
+  "pack": "R5",
+  "family": "claude",
+  "answered": "2026-11-29 05:24 UTC",
+  "answer": {
+    "critic": "R5",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-09.png",
+        "where": "the last wide view, frame 10027, against the six place openings above it",
+        "what": "only the bone coast (ribs and skull) and maybe the red marsh (the red mark near the chest) can be found in the body-continent. The lava field, the steaming terraces, the ice ridge and the crater lake have no place you can point to, so the reveal does not pay back the journey",
+        "fix": "put the earlier places on the body where a viewer can see them: a lava glow on one limb, a pale terrace patch, a white ice ridge along the spine, the round crater lake as the eye socket, each matching the colour it had on the ground"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "the opening frames 0 and 120, the sea arches",
+        "what": "the arches already read outright as giant tusks and ribs coming out of the sea, and the cover loop adds a skeleton on the cliff. The bone idea is given away in the first seconds instead of being saved for the last move",
+        "fix": "weather the arches into rock (layered strata, breaks, lichen) so they read as sea stacks first and as bone only in hindsight. Keep the hanging skeleton out of the opening"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-07.png",
+        "where": "frame 10027, the body-continent on the globe",
+        "what": "the skeleton looks like a flat painted decal on the planet: the ribs are even white strokes with no relief, terrain scale or cloud shadow, and it is less finished than the ground landscapes",
+        "fix": "give the bones relief and scale: mountain shading, cast shadows, clouds crossing over them, and coastline erosion where land meets sea"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-07.png",
+        "where": "frame 11743, the night side",
+        "what": "the skeleton glows as a grey overlay on the dark planet with no city or terrain logic, and the ember at the chest floats over it like a sticker",
+        "fix": "light the night side only by the ember and faint moonlight on the relief, and let the glow spread into the land around the chest"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-06.png",
+        "where": "frame 9541, the aerial over the crater",
+        "what": "the crater is a flat dark-blue blob with ragged cut-out edges under pasted cloud puffs, with no rim, cliffs or depth. It does not match frame 9589, where the rim shows",
+        "fix": "render the crater rim and cliffs seen from above with depth haze, and keep the aerial the same from 9541 to 9589"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-06.png",
+        "where": "frame 8305, lower-left foreground rock",
+        "what": "a dark slab with white scribble marks looks like a texture error on the near rock",
+        "fix": "replace it with the same cracked limestone as the rocks around it"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "frames 7066 to 7823, the ice ridge",
+        "what": "the cloud streaks and fog are painterly smears with no volume, and the black spire in 7823 has little detail. This place looks less finished than the coast or the crater lake",
+        "fix": "give the storm clouds volumetric form and add snow and rime detail to the spire"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-04.png",
+        "where": "frame 9084, the animals at the crater lake",
+        "what": "the grazers read as ordinary deer or llamas, which breaks the alien wildlife shown in every other place",
+        "fix": "give them the same strange anatomy as the spindly walkers and frond-necked grazers"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-09.png",
+        "where": "the steaming terraces (frame 4409) and the crater lake (frame 8412)",
+        "what": "both are tan cliffs over still water in warm haze, so they could be confused for a moment",
+        "fix": "push the terraces to sulphur yellow and steam, and the crater to cold morning blue with the orange mats"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-04.png",
+        "where": "frames 11355 to 11860",
+        "what": "the film ends on a slow fade from the dim ember heart to black. The ember gives it a small final beat, so it ends rather than only stops, but the heartbeat lands weakly",
+        "fix": "let the ember pulse once, clearly, before the cut to black"
+      }
+    ]
+  }
+}

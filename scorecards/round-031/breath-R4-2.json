@@ -1,0 +1,49 @@
+{
+  "round": 31,
+  "unit": "breath",
+  "pack": "R4-2",
+  "family": "claude",
+  "answered": "2026-11-29 05:19 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 5,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-02.png",
+        "where": "the teal pool in the foreground, across the 6 s hold",
+        "what": "the water stays a flat, unchanging sheet. It has no ripple, no stir and no change in reflection, while steam rises off the terraces next to it, so the pool reads as a painted surface",
+        "fix": "add slow surface motion and small wind ripples, and let the reflections and caustics on the rim change over time"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-02.png",
+        "where": "the steam over the terraces, from 4.91 s to 6.00 s",
+        "what": "the vapour builds from thin wisps into a near-uniform veil over the middle of the frame. It grows as one even fade rather than rolling in, so it reads as a global fog layer being dialled up",
+        "fix": "drive the steam from the vents as separate plumes that roll, pool low over the warm water and thin out in the wind, with some gaps between them"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the white animal and the red growths on the terrace",
+        "what": "over 6 s the animal barely changes pose and shows no weight shift, head turn or step. The red growths are fully rigid, so the life in the shot reads as models",
+        "fix": "give the animal at least one pause, head turn or weight shift during the hold, and let the growths sway a little in the air moving with the steam"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the whole frame, frames 4650 to 4661",
+        "what": "the camera and the scene are almost frozen across 12 frames. Only the left steam plume shifts slightly, and the crater floor, the terraces and the distant sea stay still, so the shot reads as a still picture",
+        "fix": "bring in a slow, eased crane travel that makes the near branches pass the crater rim, and keep the water and the haze moving in the background"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-02.png",
+        "where": "the sun glitter on the water at upper left",
+        "what": "the bright highlights change in clumps between samples, which may shimmer at normal speed",
+        "fix": "filter the specular glints over time so they sparkle without flickering"
+      }
+    ]
+  }
+}

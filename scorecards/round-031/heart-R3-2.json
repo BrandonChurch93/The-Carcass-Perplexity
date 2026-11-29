@@ -1,0 +1,56 @@
+{
+  "round": 31,
+  "unit": "heart",
+  "pack": "R3-2",
+  "family": "gpt",
+  "answered": "2026-11-29 05:16 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the main lava cascade below the cave, especially the middle drop and flared base",
+        "what": "The brightest feature breaks into thin, sharply outlined ribbons and scalloped cutouts. Large sections read as a glowing surface effect rather than a continuous mass pouring over rock.",
+        "fix": "Give the flow a continuous molten core with visible thickness at the drops, darker cooling rafts, and irregular crust where it spreads over the bench."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-06.png",
+        "where": "left crop, the overhanging lip and middle of the lava drop",
+        "what": "Orange outlines extend past the main flow into angular loops and hair-thin spikes over the dark face. The drip edges look like cutout geometry rather than thick liquid or cooling crust.",
+        "fix": "Join the rim and drips to the volume of the flow, round the falling strands, and break up the hard emissive outlines with darker crust and localized bloom."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "upper-right crop, where the foreground animal's limb joins its torso",
+        "what": "The skin grain pulls into a tight fan at the joint, and the adjoining surfaces share the same bark-like finish. It looks like stretched texture on a model instead of skin folding under load.",
+        "fix": "Correct the grain around the deformation and introduce compression folds and distinct surface detail at the joint."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "left crop, the two sharply focused lower joints",
+        "what": "The fine rough grain gives way abruptly to broad, smooth bands wrapped over both bends. The matching bands give the joints a molded appearance.",
+        "fix": "Carry finer detail across the bends and vary the folds and surface wear between the two joints."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-05.png",
+        "where": "upper-left crop, the rock at the right-hand edge",
+        "what": "Several large, dark triangular planes meet at straight edges and interrupt the smaller surrounding rock texture, exposing the underlying facets.",
+        "fix": "Break up the planar silhouette and carry fractured rock detail across those faces at a consistent scale."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "thin foreground fissures across the bottom-right quarter",
+        "what": "Several fissures are clean, bright lines with very little transition into the adjoining crust. They read like glowing tracery painted onto the ground.",
+        "fix": "Recess the hottest lines between uneven raised crust edges and add a subtle orange falloff onto the rock immediately beside them."
+      }
+    ]
+  }
+}

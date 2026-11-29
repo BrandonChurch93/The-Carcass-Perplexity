@@ -1,0 +1,49 @@
+{
+  "round": 31,
+  "unit": "film",
+  "pack": "R6",
+  "family": "gemini",
+  "answered": "2026-11-29 05:24 UTC",
+  "answer": {
+    "critic": "R6",
+    "score": 7,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the central winged creature and overall pacing across set-A-01.png through set-A-06.png",
+        "what": "the opening relies on a slow push-in while the hero creature holds nearly the same gliding position for six frames, leaving no strong visual beat or reveal to reward staying with sound off",
+        "fix": "introduce a faster, unmistakable visual change in the opening frames, such as a creature banking close past the lens or a dramatic wave or lighting shift"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the overall frame contrast across the ribs, sky, and ocean",
+        "what": "the muted, low-contrast gray-beige palette lacks punch at phone size and weakens its scroll-stopping impact in a fast feed",
+        "fix": "push the tonal separation with deeper storm shadows and brighter rim light on the ribs, crashing spray, and foreground creature"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the dark water under the cliff overhang at bottom right",
+        "what": "four blurry white diagonal smears appear in the shadow on the first frame and vanish by set-A-02.png",
+        "fix": "clean up the stray streaks on the opening frame so it does not flicker at the start"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-09.png",
+        "where": "the waterline between the background ribs and the lower-right wave spray",
+        "what": "hard-edged pale gray fog silhouettes and a flat horizontal band of mist sit on the ocean like cutout cards",
+        "fix": "soften and layer the sea spray and mist so they blend naturally into the water surface"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-01.png",
+        "where": "the upper-center sky between the two tallest ribs",
+        "what": "the dense cluster of tiny pale dots reads like static noise or compression speckles at phone size",
+        "fix": "either give the distant creatures clearer silhouettes or reduce the fine speckling"
+      }
+    ]
+  }
+}

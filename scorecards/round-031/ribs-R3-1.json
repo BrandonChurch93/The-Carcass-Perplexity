@@ -1,0 +1,63 @@
+{
+  "round": 31,
+  "unit": "ribs",
+  "pack": "R3-1",
+  "family": "gemini",
+  "answered": "2026-11-29 05:19 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-07.png",
+        "where": "the splash around the foreground creature's feeding tentacles and the left creature's feet (also at full size in set-A-09.png left panel)",
+        "what": "the water splash reads as flat, translucent white streaks and painted concentric grey rings rather than liquid sheets and droplets, with a faint aliased edge along the tentacles",
+        "fix": "replace the streak cards with physically simulated liquid spray, fine droplets, and refractive ripples that catch the sky light"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "bottom-right crop (x 0 to 17%, y 58 to 75%), foreground mud and water between the rocks (also visible bottom-left of set-A-07.png)",
+        "what": "straight, parallel horizontal stripes and flat stepped bands cut across the wet surface like stretched UV or geometry artifacts",
+        "fix": "break up the foreground surface geometry and shading with organic tidal silt ripples and natural variation"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-07.png",
+        "where": "the lower legs and feeding tentacles of the foreground creature where they enter the water (also set-A-09.png left panel)",
+        "what": "the limbs and tentacles poke into the water as dry, pale matte surfaces with a hard intersection and no wet darkening, sheen, or meniscus",
+        "fix": "darken and add wet specular sheen up the submerged and splashed portions of the legs and tentacles, with subtle meniscus and foam at the waterline"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "left and right crops of the shallow water and rocks (and set-A-09.png right panel)",
+        "what": "rocks meet the water on hard polygonal seams without wet edges or menisci, the bottom-center rock in the left crop looks faceted and glossy like plastic, and the foam in the right crop reads as a flat repeating noise pattern",
+        "fix": "add wet-band darkening and fine water menisci around every rock base, soften the plastic specular on the dark rocks, and give the foam real bubble clustering and thickness"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "top-left crop (x 0 to 17%, y 25 to 42%), the kelp-covered cliff face and water trickle",
+        "what": "the hanging seaweed reads as smooth, uniform dark-brown ribbons, the water trickle looks like shiny metallic cellophane, and the tiny white creatures near the skeleton look like bright flat flecks with no grounding shadows",
+        "fix": "add fine organic surface variation, wet clumping, and specular breakup to the kelp, give the trickle refractive water shading, and ground the small creatures with contact shadows"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-06.png",
+        "where": "left crop (x 42 to 58%, y 58 to 75%) and set-A-05.png top-right crop (x 42 to 58%, y 25 to 42%), close-up of the hanging skeleton and kelp",
+        "what": "at native size the bone and tendon surfaces look soft and clay-like with small polygonal stair-stepping along the upper neck ridge, and the surrounding kelp blades read as smooth translucent cards",
+        "fix": "increase high-frequency micro-detail and crispness on the desiccated bone and tissue, smooth the ridge silhouette, and add finer surface texture and wet variation to the close kelp fronds"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "top-right crop (x 42 to 58%, y 25 to 42%) and bottom-left crop (x 83 to 100%, y 25 to 42%), distant mist particles and right sea stack",
+        "what": "floating birds or debris in the mist read as flat grey polygonal dots, and the giant rock stack face shows soft, stretched procedural texture lacking crisp geological fracture detail at native size",
+        "fix": "give distant airborne silhouettes natural avian form with subtle motion blur and sharpen the sea stack rock strata with higher-resolution fracture detail"
+      }
+    ]
+  }
+}

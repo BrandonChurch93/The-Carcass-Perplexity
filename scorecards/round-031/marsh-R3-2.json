@@ -1,0 +1,56 @@
+{
+  "round": 31,
+  "unit": "marsh",
+  "pack": "R3-2",
+  "family": "gpt",
+  "answered": "2026-11-29 05:21 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the pool around the central animal, especially to its right",
+        "what": "the broad gray surface reads as a flat opaque sheet, with no convincing reflection of the animal or displacement where its body enters the pool",
+        "fix": "Add broken reflections, a depth-dependent color change, and ripples and a wet line that follow the submerged body."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the foreground animal along the red waterline",
+        "what": "the rippled surface becomes a smooth brown smear against the body, making the animal look composited into the pool",
+        "fix": "Carry small waves and reflected highlights up to the skin, with an irregular meniscus and darker wet skin just above it."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-06.png",
+        "where": "the mud ridges in the right crop",
+        "what": "thin, angular strips with stretched grooves look like torn sheets of clay rather than wet sediment",
+        "fix": "Break up the long grooves and give the fragments crumbly edges, granular detail, and wet transitions into the pool."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the smaller animal's feet in the right crop",
+        "what": "the feet meet the smooth puddle without a convincing contact shadow or local disturbance, so they appear to clip through the surface",
+        "fix": "Seat each foot with a soft contact shadow, a small meniscus or muddy displacement, and a film of wet sediment around the base."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-05.png",
+        "where": "the pale rock outcrop in the lower-left crop",
+        "what": "long smeared striations cross the close rock faces under an even granular crust, making the outcrop look molded",
+        "fix": "Break up the stretched texture with smaller fractures and vary the crust thickness by face and crevice."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the spray below the rear animal's mouth in the lower-left crop",
+        "what": "the droplets read as isolated pale flecks with little connection to the mouth or water surface",
+        "fix": "Vary particle size and brightness, tie the spray to the mouth, and give landing droplets small surface disturbances."
+      }
+    ]
+  }
+}

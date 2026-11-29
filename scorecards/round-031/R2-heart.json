@@ -1,0 +1,255 @@
+{
+  "round": 31,
+  "unit": "heart",
+  "question": "kit/07-QUALITY-BAR.md, R2, word for word",
+  "panel": [
+    {
+      "juror": "a",
+      "model": "gpt_6_2_sol"
+    },
+    {
+      "juror": "b",
+      "model": "claude_opus_5_5"
+    },
+    {
+      "juror": "c",
+      "model": "gemini_neon"
+    },
+    {
+      "juror": "d",
+      "model": "gpt_6_2_astra"
+    },
+    {
+      "juror": "e",
+      "model": "claude_sonnet_5_5"
+    }
+  ],
+  "note": "Each vote is one fresh agent that received one picture and the question of R2 and nothing else. The pictures carry neutral names; which judged frame each is stands in the key file, added when every answer is in. Each juror sent its one line to a clerk agent that saved it unchanged; the lines are read from those files by a script.",
+  "votes": [
+    {
+      "image": "R2-1",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "b",
+      "confidence": 76,
+      "why": "the way lava-lit haze layers the creatures and cliffs into a convincing sense of depth.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "b",
+      "confidence": 70,
+      "why": "cinematic-quality creature-filled lava plain with detailed atmospheric smoke and lighting, but slightly flat, tiled-looking ground texture keeps confidence moderate",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 75,
+      "why": "the flat lava-cracked ground and weak lighting integration between the glowing lava and the spindly 3D creatures",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 84,
+      "why": "the lava cracks look like thin orange lines drawn across a flat surface rather than glowing breaks in a thick crust.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 70,
+      "why": "a high-fidelity volcanic landscape with convincing rock detail, atmospheric haze and lava glow, populated by fantastical long-legged creatures, which reads as polished big-budget game or film concept work rather than a photo or a low-budget scene.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 78,
+      "why": "the same tight swirl pattern repeats across the foreground lava crust.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 65,
+      "why": "repetitive procedural swirl texture on the lava crust and simple stilt-legged creatures look like a polished hobbyist/stock 3D render rather than film-grade work",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 70,
+      "why": "the procedural-looking ground textures and crude mesh intersections along the foreground lava channel lack top-budget polish while still showing standard 3D render lighting and depth of field",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 82,
+      "why": "The cooled lava repeats the same wood-grain swirls across separate rock plates, making it look like a procedural texture.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 70,
+      "why": "the pahoehoe lava crust with convincing ropey detail, glowing cracks, atmospheric haze and depth of field reads as high-end cinematic CG, and the stilt-legged creatures are fictional.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 77,
+      "why": "The foreground lava crust has a uniformly embossed texture that reads like a procedural material.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 65,
+      "why": "the lava-rock ground has repeating swirly procedural noise textures and the creatures look generic and lack fine detail, which reads as a competent hobbyist or stock render rather than film-grade VFX.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "b",
+      "confidence": 68,
+      "why": "the cinematic widescreen composition with atmospheric haze, shallow depth of field, and cohesive alien-world storytelling",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 77,
+      "why": "the same fingerprint-like ridges repeat across separate slabs of cooled lava in the foreground.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 70,
+      "why": "the atmospheric depth haze, detailed lava-rock surface and carefully composed creature silhouettes read as high-end cinematic CG, though the swirly repeated rock texture leaves some chance of (c).",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "b",
+      "confidence": 77,
+      "why": "the lava’s glow picks out individual tendrils on the foreground creature.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 65,
+      "why": "the creature design and lava ground look like a polished artist's render (Blender-style lighting and fog), not quite film-level: the creature detail and how it sits in the scene fall short of blockbuster integration.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 78,
+      "why": "the flat procedural-looking lava flow and ground cracks that fall short of top-budget film VFX despite decent 3D lighting and depth of field",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 82,
+      "why": "The lava cascade at left looks like a flat glowing cutout rather than flowing molten rock.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 62,
+      "why": "the creature design, atmospheric haze, lava lighting and depth-of-field read as high-end cinematic CG, though slightly soft and smooth creature textures leave some chance it's (c) or a strong independent render.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 76,
+      "why": "The lava looks like bright filaments painted onto a rigid mesh rather than a flowing liquid.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 70,
+      "why": "the lava flow has a smooth procedural look and the cliff rock textures look stretched and repeated, which reads as an ordinary Unreal/Blender-style environment render rather than a photo or top-tier cinematic",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 72,
+      "why": "the rough matte-grey rock ledges and visible mesh seams around the cave mouth and lava flow contrast with the polished lighting and depth of field in a way typical of an ordinary 3D render.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 81,
+      "why": "the lava breaks into sharply outlined orange ribbons that look painted onto the stepped terrain.",
+      "answered": "05:25 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 40,
+      "why": "convincing volumetric haze and lava glow with detailed rock texture, though the flat foreground and odd small spindly creature shapes at the lava edge keep it from reading as a top-budget production.",
+      "answered": "05:25 UTC"
+    }
+  ]
+}

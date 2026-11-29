@@ -1,0 +1,112 @@
+{
+  "round": 31,
+  "unit": "breath",
+  "pack": "R1-1",
+  "family": "gemini",
+  "answered": "2026-11-29 05:19 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "the sinkhole and arched rib ledges on the right",
+        "what": "the pit is nearly empty of mist and the fossilized ribs read as bright, pale-orange striped rock arches instead of dark, weathered bones shrouded in thick vapour",
+        "fix": "fill the pit with dense swirling low-lying mist, darken and weather the rib surfaces, and recess them into deep shadow"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "the three foreground creatures",
+        "what": "their skin looks dry, grey-beige, and synthetic with repetitive rib ridges, their leg joints are overly sharp and awkwardly kinked, and their head tendrils look like stiff, sparse brown twigs rather than soft, wet, algae-matted pink filaments",
+        "fix": "give the skin wet pinkish translucency and organic mottling, soften the leg anatomy and natural wading posture, and replace the stiff head tendrils with dense, wet, drooping fleshy filaments coated in dark algae"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "the water surface around the creatures' legs and below the dripping head",
+        "what": "the water is overly smooth and oily with almost no splash, concentric impact rings, or sunlit spray droplets where the legs enter and drips hit",
+        "fix": "add active splash crowns, crisp concentric ripples around each submerged leg, and bright backlit water droplets hitting the surface"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the dead creature in the foreground",
+        "what": "the carcass looks like a stiff sculpted model resting on top of flat rock, with a thick corded neck, rigid hooves, and dark wire-like head tendrils instead of a sunken, papery-skinned body embedded in soft gravel with fine pale splayed filaments",
+        "fix": "sink the carcass naturally into textured sand and gravel, soften the skin folds and papery texture, and replace the stiff twiggy tendrils with a dense mat of fine pale filaments"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the standing creature on the left-center",
+        "what": "the body is bulky with harsh rib ridges and the neck projects straight and rigidly toward the pit like a stiff rod rather than curving organically downward",
+        "fix": "refine the torso and rib softness and give the neck a natural, relaxed downward curve with soft pink head tendrils"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the pit, giant ribs, and distant cliff on the right",
+        "what": "the pit lacks thick billowing mist, the ribs read as bright pale sandstone bridges instead of shadowed weathered bone, and the large dark cave mouth in the distant cliff is missing",
+        "fix": "restore the dark cave mouth on the upper-right cliff, darken and weather the pit ribs, and fill the pit with dense swirling vapour"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the stream and rocky shoreline on the left",
+        "what": "the narrow winding stream and layered rough travertine shelves are replaced by a wide, smooth bay with blobby rock edges and uniform synthetic water ripples",
+        "fix": "narrow the channel with more extensive layered, crusty mineral rock terraces and break up the uniform water ripple pattern"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "the left-hand wading herd and shoreline rock crops",
+        "what": "the shoreline rock looks smooth and plastic with soft specular sheen, the water ripples are uniformly noisy, and the wading creatures are larger, sparser, and starkly reflected against blown-out glare",
+        "fix": "add crusty mineral micro-texture to the wet rock shelves, soften the water glare and reflections, and pull the wading herd smaller and softer into the mist"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the red bushes along the pit rim and bottom right",
+        "what": "the bushes are overly bright, saturated, and fern-like with sharp edges, including an isolated bright red shrub on the bottom right that sits unintegrated on the rock",
+        "fix": "darken and desaturate the crimson scrub, make the branches denser and more bristly, veil them in rising pit mist, and remove the isolated bright bush on the bottom right"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the background cliff, steam plume, and midground water",
+        "what": "the dark cave mouth in the upper-right cliff is missing, the left steam plume looks like a flat diagonal streak, low mist over the midground water is absent, and the red scrub bushes on the right bank are nearly gone",
+        "fix": "bring back the shadowed cave opening in the cliff, make the distant steam plume volumetric and billowing, add low mist drifting across the midground water, and restore the dark red scrub along the right rocky bank"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the water impact zones at full resolution",
+        "what": "the water surface lacks fine splash droplets, crisp ripple rings, and gritty wet leg texture seen in the target",
+        "fix": "add fine splashing droplets and sharper ripples around the legs and drip impact zone, and add muddy, rough wet texture to the lower legs"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the red vegetation behind the standing creature and the distant left shore",
+        "what": "the red bushes are much taller, brighter red, and feathery/fern-like, and the distant wading herd on the sunlit left shore is missing",
+        "fix": "keep the crimson scrub lower, darker, and more bristly, veil its base in mist, and restore the small silhouetted herd wading along the bright left shore"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-06.png",
+        "where": "the ground rock around the carcass and the wet left bank",
+        "what": "the ground is made of overly smooth, glossy rock plates with sharp flat puddles instead of rough, porous mineral crust and fine gravel, and open water replaces textured wet rock on the left",
+        "fix": "replace the smooth puddled slabs with gritty, porous travertine crust and scattered fine gravel and pebbles"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "overall atmosphere and colour grade",
+        "what": "the scene has a flatter warm sepia cast and lacks the cool slate-grey shadows, midground haze, and cool-versus-warm sunrise contrast of the target",
+        "fix": "cool the shadows and distant mist toward slate-grey while keeping the warm golden light confined to the sunrise glare and rim highlights"
+      }
+    ]
+  }
+}

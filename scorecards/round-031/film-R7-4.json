@@ -1,0 +1,35 @@
+{
+  "round": 31,
+  "unit": "film",
+  "pack": "R7-4",
+  "family": "claude",
+  "answered": "2026-11-29 05:24 UTC",
+  "answer": {
+    "critic": "R7",
+    "score": 8,
+    "pass": true,
+    "issues": [
+      {
+        "severity": "minor",
+        "file": "set-D-06.png",
+        "where": "the cyclone's spiral arms and the eye, lower right",
+        "what": "the separate cloud streaks in the arms smear into soft bands and the eye wall is less crisp; it still reads as a cyclone",
+        "fix": "give more bitrate to the cyclone region or use a lower CRF/slower preset so the moving arm detail is kept"
+      },
+      {
+        "severity": "minor",
+        "file": "set-D-03.png",
+        "where": "small cumulus puffs over the dark ocean, left half of the frame",
+        "what": "the small cloud puffs lose their sharp edges and some merge into soft blobs; the dark water between them is smoothed but has no blocks",
+        "fix": "use adaptive quantisation (aq-mode 3) so the dark flat water and the small bright clouds keep their detail"
+      },
+      {
+        "severity": "minor",
+        "file": "set-D-04.png",
+        "where": "fine river and lake lines in the brown lowlands and the haze above the bright sun area",
+        "what": "thin river lines go soft and the wispy cloud field fades into a flatter haze; no stepping is visible in the sun glow",
+        "fix": "raise the bitrate a little or apply grain/dither before encoding so the soft gradients stay free of steps"
+      }
+    ]
+  }
+}

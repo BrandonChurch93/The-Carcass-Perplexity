@@ -1,0 +1,77 @@
+{
+  "round": 31,
+  "unit": "reveal",
+  "pack": "R3-1",
+  "family": "gemini",
+  "answered": "2026-11-29 05:24 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-07.png",
+        "where": "the broad mountain range on the right half and the overall orbital view",
+        "what": "the parallel mountain ridges are overly regular, soft, and clay-like like a procedural heightmap, and the entire continental view has no atmospheric haze or scattering in the distance",
+        "fix": "break up the repetitive ridge geometry with natural geological erosion and crisp high-frequency detail, and add altitude-appropriate atmospheric scattering across the land and ocean"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "top-right crop (x 42 to 58%, y 25 to 42%), across the reddish-brown plateau in the upper half",
+        "what": "a rectilinear tiling grid of tiny dark squares is visible across the terrain surface",
+        "fix": "remove the grid artifact in the terrain texture or heightfield and replace it with non-repeating natural surface variation"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-06.png",
+        "where": "both crops (x 42 to 58%, y 58 to 75% and x 83 to 100%, y 58 to 75%), across the mountain ridges and the dark lake at lower right",
+        "what": "the ridges and valleys are soft, blurry, and smooth like clay at native size, and the dark lake is a flat solid-blue cutout with no depth, reflection, or shoreline transition",
+        "fix": "add crisp high-resolution rock and drainage detail to the terrain and give the lake water depth gradients, subtle surface texture, and a natural wet shoreline"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-09.png",
+        "where": "right crop (x 83 to 100%, y 58 to 75%), along the parallel ridges, teal river, and left cloud bank",
+        "what": "the mountain slopes are heavily blurred and stretched like a low-resolution heightmap, the river reads as a flat painted ribbon with no depth or wet bank, and the clouds break into noisy stippled white dots over a flat grey smudge",
+        "fix": "increase native terrain texture and displacement resolution, add realistic riverbanks and specular water response, and replace the dotted cloud noise with volumetric sunlit cloud layers"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "top-right crop (x 42 to 58%, y 25 to 42%) and bottom-right crop (x 0 to 17%, y 58 to 75%)",
+        "what": "the terrain ridges are soft and airbrushed like clay with a painted-on dark river line, and a hard rectangular seam is visible in the dark ocean water near the lower-left corner of the bottom-right crop",
+        "fix": "sharpen terrain micro-detail and blend the ocean tiles seamlessly to eliminate the rectangular edge"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "bottom-left crop (x 83 to 100%, y 25 to 42%) and bottom-right crop (x 0 to 17%, y 58 to 75%), on the illuminated mountain slopes",
+        "what": "the close-up rock texture breaks down into flat, angular Voronoi-like color blotches rather than natural strata or scree",
+        "fix": "replace the cellular mottled shader with layered, erosion-aligned rock and scree detail that holds up at native 4K"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "left crop (x 42 to 58%, y 58 to 75%), across the central crater lake",
+        "what": "the water is a flat, featureless dark-blue surface with no wave texture, depth variation, or sky reflection",
+        "fix": "add subtle wind-driven surface variation, depth color transitions, and realistic sky reflection to the lake"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "top-left crop (x 0 to 17%, y 25 to 42%) and bottom-right crop (x 0 to 17%, y 58 to 75%), over the ocean",
+        "what": "the clouds read as a mix of flat grey smears and scattered tiny white dots without realistic volume, internal lighting, or consistent shadow offsets on the water",
+        "fix": "render clouds as cohesive volumetric formations with sunlit tops, shadowed bases, and matching cast shadows on the ocean"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-07.png",
+        "where": "upper-right mountain ridge (around x 80%, y 30%)",
+        "what": "isolated bright orange glowing dots sit on the ridge with circular bloom halos that do not naturally illuminate the surrounding terrain",
+        "fix": "either remove the stray glowing specks or ground them with realistic local light spill and smoke if intentional"
+      }
+    ]
+  }
+}
