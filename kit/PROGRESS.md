@@ -24,26 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 305, 2026-11-29 22:43 UTC:
+Status 306, 2026-11-29 22:56 UTC:
 
-- `01-the-carcass-still-559.jpg`: Eight consecutive stock 4K source frames, full composition
-- `02-the-carcass-still-560.jpg`: Same eight frames, fixed native aperture detail
-- `03-the-carcass-still-561-held.jpg`: Separate later seam, held 540p optical blend only
+- `01-the-carcass-still-562.jpg`: Released 540p chronology, clouds through lake and coast to the titan wide
+- `02-the-carcass-still-563.jpg`: Released 540p chronology, daytime storm and land, through night and intentional black
+- `03-the-carcass-still-564-first.jpg`: Eight fresh consecutive final-tier 4K full compositions shown reduced
+- `04-the-carcass-still-565.jpg`: Same guarded 4K sequence, fixed 1:1
 
+Status 305, 2026-11-29 22:43 UTC, showed: Eight consecutive stock 4K source frames, full composition; Same eight frames, fixed native aperture detail; Separate later seam, held 540p...
 Status 304, 2026-11-29 22:33 UTC, showed: Still 556: Eight native Breath crops, apparent contact first at f5253; Still 557: Locate the contact in the full Breath frame; Still 558...
 Status 303, 2026-11-29 22:15 UTC, showed: Still 552: The Breath hoof stays lifted across eight native samples; Still 553: The same samples in the full Breath shot; Still 554: The...
-Status 302, 2026-11-29 22:05 UTC, showed: Still 548: Eight native cave samples across the old snap; Still 549: The cave walker in full-shot context; Still 550: The straight Heart...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T22:43:24Z
-phase 6: 8.47 h used of 24.00 h
-build: 8.47 h used of 24.00 h
+2026-11-29T22:56:07Z
+phase 6: 8.68 h used of 24.00 h
+build: 8.68 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 10
+minutes since the last status: 13
 ```
 
 ## Phases
@@ -1125,6 +1126,7 @@ Result, written 2026-11-26 at 10:25 UTC: the Ribs, 5 votes of 5. Every juror ans
 
 One line each: the date, the decision and the reason.
 
+- 2026-11-29 3:56 PM MT. Status 306: Stills 562 (`8e844fd4-94f1-4233-bd7d-b7afe3d5c10b`), 563 (`5f4ec714-523a-4fa9-b430-64df78d2f897`), 564 (`40b5ee8f-20b8-4d4a-a73e-559d6dc62caf`), 565 (`4356863c-361d-4f98-8e5c-ef730b911b29`) and Clip 25 (`7e6d8ee1-2e41-4c18-885d-7bc746632ae5`). Exact P11 chronology: geography before body, ribs and skull connect before the camera reaches orbit, and last 540p lit picture still reads as a body. Native f10024–10031 has no visible isolated camera jump/flash in this slice; this sample cannot locate the narrative dawn of the body or clear the length of the hold. Preserve hurricane, stars and other land; long right-edge glint competes with external land, no patch. Rechecked Heart route and held near ridge; Marsh heel unresolved by intentional overlap; Spine's stock exterior line goes to a separate native check. Exact mux tool R2 only integrated at `5849f06e`, 6 synthetic mux plus 74 baseline tests and TypeScript; D5 still unregistered. One isolate measured with ~13.8 GB available for this short witness, not certified to assemble the master. No picture freeze, master, page/visibility change or audio calls. 5,037/17,000 spent, 3,000 held.
 - 2026-11-29 3:44 PM MT. Status 305: Stills 559 (`ebbc6522-885a-4505-890f-b3b7e3ddee07`), 560 (`6cfbf7d5-0a9b-4667-9dad-4105a2b241e0`), 561 (`cc66f5cc-e3b2-4ceb-9c0f-ff5ec821af1b`) and Clip 24 (`44ce384a-97fa-4257-884c-64ac67044dbe`). Stock f9500–9507 native aperture spreads quickly through successive shapes, not a one-frame brightness switch at f9504; this is before the separate f9540→9541 cut. Narrow cloud-blend pair stays held because it strengthens the shoulder and does not clear off-footprint/downstream guards. No more opening quadrature or Marsh reference-toeing draws ordered. GitHub sync recovered and includes Status 304 plus inert-tested card-gate tooling at `4b7e7230`, not an approved freeze or real card. Exact caption-to-mux checker contract remains a scratch fixture step, not production or registration. No runtime change, master, page swap or audio calls. 5,037/17,000 used, 3,000 held.
 - 2026-11-29 3:33 PM MT. Status 304: Stills 556 (`f492248e-fd62-40c9-a98d-e2ed0fbbc661`), 557 (`42540b3a-d916-439e-9a6b-21dcf1c40d61`), 558 (`409f04a9-698e-4ff9-bc44-5110e09ffe32`) and Clip 23 (`be39453d-05e1-45b4-9d1e-afbc89afcfec`). Guarded native stock Breath f5250–5257 catches the first apparent toe/water join on odd f5253 with no obvious skate through f5257; no load-bearing or submerged contact claim. Full 12-picture opening A/B corroborates inconsistent softening at f87–89 and a late small-lead residual. Hold the timing trial out of P11. Stock native early Eye aperture has a fresh isolated replacement; separate Eye-to-Reveal deck threshold has one no-commit localized optical trial in draft only. D6 checker wiring audit pending, no production pass. No picture lock, master, hosted swap or audio calls; 5,037/17,000 spent, 3,000 held.
 - 2026-11-29 3:16 PM MT. Status 303: Stills 552 (`8e996ae4-f42d-4b8d-92fb-84ecd11294a5`), 553 (`8fee761b-1755-443a-a197-0b3913205815`), 554 (`9dc05ffe-7792-4a61-8c33-8c51302f7b08`), 555 (`22eec10c-ecff-4825-b60d-78cacaa00dac`) and Clip 22 (`74328ad8-7a7f-4a05-86de-428b3a43f42c`). Breath f5240–5247 shows the lift, not a plant; the actual 540p even samples narrow the plausible water meeting to f5252–5254. Continued the local Breath test f5250–5257 and the held opening hero exposure test in two isolated halves f80–85/f86–91. Doubled-zero native controls confirm the two tested stills' smaller wing steps do not come from doubling additions. The Eye-side cloud fixed-five diagnostic identifies a substantial source contribution but is held for wide collateral change; the separate legacy cyan omission remains held. The hurricane shows relative movement in reduced-size stock daytime evidence and stays unchanged. Card checker R2 accepts inert endpoints only after audit, no registration or real D6. No freeze, master, hosted swap or audio calls. 5,037/17,000 spent, 3,000 held.
@@ -2647,6 +2649,8 @@ The 2026-11-29 22:15–22:28 UTC P11 preflight sequence remains unfrozen. `p11_e
 At 22:33 UTC: both opening halves and true-cadence viewing comparison returned, Breath f5250–5257 returned; no edit chosen. `eye_aperture_native_renderer` is the isolated replacement started at about 22:28 UTC (23 min; stock f9500–9507 only after original agent found insufficient shared disk). `p10_reveal_handoff_scout` is executing one bounded optical blend variant in the two f9540/f9541 draft frames (20 min, no native follow-on pending guard). `p11_eye_draft_exit_prover` returned separate scratch D6 proof-input wiring, now independently assigned to `p10_record_readiness_auditor` (10 min). `p11_eye_native_exit_prover` evaluates timing support read-only (8 min) after the held sequence, no more opening draws ordered.
 
 At 22:43 UTC: `eye_aperture_native_renderer` delivered all eight exact guarded frames; the optical blend and opening follow-through returned/held, and `p10_marsh_contact_scout` found no visible heel window (CPU-only result). Exact R3 D6 integrated after independent audit and Builder test (no real pass). `p11_eye_draft_exit_prover` started a 20-minute scratch-only D5 stage-3 exact packet/presentation witness and receives existing inert receipts from `p10_record_readiness_auditor`; no real sound or media, freeze, registration or integration.
+
+At 22:56 UTC: Reveal f10024–10031 native and independent exact Preview 11 chronology and full-view-motion reviews returned. `eye_aperture_native_renderer` now has a 20–23 minute bounded stock Spine exit f7870–7877 to separate the exterior line from the shot cut. Opening geometry scout has no run for the depth/owner sidecar; Heart ground route and speculative open-water glint held. `p11_eye_draft_exit_prover` has an inert-only Stage 2 bake rehearsal (20 min). Exact standalone Stage 3 R2 independently accepted and pushed after the R1 counterexample; no runner wiring or D5 pass. Strict palette metrics patch returned inert-tested and awaits a separate ~10-minute check from `p11_eye_native_exit_prover`. No production, approved palette, new audio or picture freeze.
 
 The 2026-11-29 21:42 UTC bounded native preflight uses the current, unfrozen P11 picture `f3acbf98`, not the held Eye patch. `opening_native_verifier` captures only f80–91 (30 min limit); `p10_cave_native_crop_prover` captures only f8158–8165 and checks existing f8166–8177 custody (24 min); `p10_reveal_handoff_scout` captures only f9535–9546 (30 min). All are isolated GPT-6.2 Sol workers with a ten-minute heartbeat, official UHD/final/four-sample/60fps source, and no sound or full render. `reveal_sequence_art_critic` verifies existing ending custody without rendering (10 min).
 
