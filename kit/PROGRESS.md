@@ -24,27 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 269, 2026-11-29 16:34 UTC:
+Status 270, 2026-11-29 16:52 UTC:
 
-- `01-carcass-p08-opening.jpg`: Preview 08, opening: the lead flyers across the first 0.7 seconds.
-- `02-carcass-p08-spine-cave.jpg`: Preview 08, snow cave: eight successive 30 fps frames around the repaired step.
-- `03-carcass-p08-eye-exact.jpg`: Preview 08, the lake: the near and distant animals do not lift together.
-- `04-carcass-seven-places-p07.jpg`: Earlier Preview 07: all seven places and the last wide view, for comparison.
+- `01-p08-status-whole.jpg`: All seven places and the last wide view, from the attached Preview 08.
+- `02-p08-status-opening.jpg`: Opening birds from the full cut, sampled every 0.10 seconds.
+- `03-p08-status-cave-full.jpg`: Eight consecutive cave walker frames around the repaired backward snap.
+- `04-p08-status-marsh-full.jpg`: The smaller Marsh animal stirs before the adult shifts its weight.
 
+Status 269, 2026-11-29 16:34 UTC, showed: Preview 08, opening: the lead flyers across the first 0.7 seconds; Preview 08, snow cave: eight successive 30 fps frames around the...
 Status 268, 2026-11-29 16:08 UTC, showed: The cave key at 2:14.833, before and after the merged seam fix, each drawn at 3840x2160 final tier.
 Status 267, 2026-11-29 15:48 UTC, showed: Preview 07, 0:00-0:02.7, one frame every 0.30 seconds.
-Status 266, 2026-11-29 15:36 UTC, showed: The Heart at 1:06 (frame 4006), a crop at full 4K size, 1152x1080, from x 640 to 1792 and y 130 to 1210 of the 3840x2160 frame: the frame...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T16:34:21Z
-phase 6: 2.32 h used of 24.00 h
-build: 2.32 h used of 24.00 h
+2026-11-29T16:52:44Z
+phase 6: 2.63 h used of 24.00 h
+build: 2.63 h used of 24.00 h
 extra rounds: yes
-minutes since the last status: 26
+minutes since the last status: 18
 ```
 
 ## Phases
@@ -2111,6 +2111,7 @@ Decided, note 25 (words on screen): the caption layer is a pass laid over finish
 - 2026-11-29. 16:14 UTC. The builder volume has 191 MB free; remove only the ignored, regenerable out/work/gate/dist staging copy after this log is pushed. Keep the sibling gate JSON and logs, archived measurements, current dist and public source. This does not affect the remote agents or the render hashes.
 - 2026-11-29. Compaction reread 220: the six required reads ran in parallel, 2026-11-29 16:20:47–48 UTC. They were late, after the Eye merge and initial helper dispatch. Preserve the targeted Eye confirmation separately from a full phase gate, retain public repo through BUILD COMPLETE, and keep held cloud and weathering variants out of the motion review preview.
 - 2026-11-29. Compaction reread 221: the six required reads ran in parallel at 2026-11-29 16:30:57 UTC. Keep Preview 08 a motion-review cut, not the frozen-build preview or master; run the official join and verify the complete cut before attachment. Keep the repo public through BUILD COMPLETE under the later owner note.
+- 2026-11-29. Preview 08 delivered in the thread, exact 540p captioned cut of picture 6bc7e8fa: 112 exact pairs, 5931 frames at 30 fps, 197.700 s, verified full picture/audio decode and sound identical to Preview 07. Sample audit covers all 33 planned shots; only the intended black tail has equality. This is not a freeze or quality pass. Hold Heart debris, Breath hoop, cave lower-coat and Reveal lid trials; cave wall still in isolated proof. G9 remains red for pre-existing tracked audio on the public repo, case already reproduced on basis. Do not change repo visibility yet.
 
 ## Notes from Brandon
 

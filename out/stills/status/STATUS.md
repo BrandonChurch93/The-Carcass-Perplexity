@@ -1,8 +1,8 @@
-# Status 269
+# Status 270
 
-2026-11-29 16:34 UTC. Phase 6, polish and deliver.
+2026-11-29 16:52 UTC. Phase 6, polish and deliver.
 
-- `01-carcass-p08-opening.jpg`: Preview 08, opening: the lead flyers across the first 0.7 seconds.
-- `02-carcass-p08-spine-cave.jpg`: Preview 08, snow cave: eight successive 30 fps frames around the repaired step.
-- `03-carcass-p08-eye-exact.jpg`: Preview 08, the lake: the near and distant animals do not lift together.
-- `04-carcass-seven-places-p07.jpg`: Earlier Preview 07: all seven places and the last wide view, for comparison.
+- `01-p08-status-whole.jpg`: All seven places and the last wide view, from the attached Preview 08.
+- `02-p08-status-opening.jpg`: Opening birds from the full cut, sampled every 0.10 seconds.
+- `03-p08-status-cave-full.jpg`: Eight consecutive cave walker frames around the repaired backward snap.
+- `04-p08-status-marsh-full.jpg`: The smaller Marsh animal stirs before the adult shifts its weight.
