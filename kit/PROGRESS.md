@@ -24,27 +24,25 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 289, 2026-11-29 20:24 UTC:
+Status 290, 2026-11-29 20:33 UTC:
 
-- `01-the-carcass-still-510-snow.jpg`: Snow cave at 2:16.2, exact 4K source shown smaller
-- `02-the-carcass-still-511-snow.jpg`: Four unscaled 4K crops of the weight shift and left hind lift
-- `03-the-carcass-still-512-lake.jpg`: Seven native lake samples keep the dark curve above the shelf
-- `04-the-carcass-still-513-left.jpg`: Unscaled close detail of the left submerged bend across seven frames
+- `01-the-carcass-still-514-lake.jpg`: Lake lead-in: raw frames match and the 12× difference view shows codec variation
+- `02-the-carcass-still-515-lake.jpg`: Silent 540p join at 2:26: new curved shapes in the right dark pocket
 
+Status 289, 2026-11-29 20:24 UTC, showed: Snow cave at 2:16.2, exact 4K source shown smaller; Four unscaled 4K crops of the weight shift and left hind lift; Seven native lake...
 Status 288, 2026-11-29 20:13 UTC, showed: Opening near two seconds, true 4K frame shown small; Unscaled 4K crops of crossing wings and separate spray; 4K stock and curved-depth...
 Status 287, 2026-11-29 20:02 UTC, showed: Approved Eye, current stock and held finite-form trial at ordinary size; Preview-pixel crops: the held shapes still have straight bright...
-Status 286, 2026-11-29 19:52 UTC, showed: Current 4K Eye at 2:26 beside approved Eye, shown at the same small size; Unscaled 4K crop showing that the hard lake reflection edge is in...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T20:24:18Z
-phase 6: 6.15 h used of 24.00 h
-build: 6.15 h used of 24.00 h
+2026-11-29T20:33:47Z
+phase 6: 6.31 h used of 24.00 h
+build: 6.31 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 11
+minutes since the last status: 9
 ```
 
 ## Phases
@@ -1126,6 +1124,7 @@ Result, written 2026-11-26 at 10:25 UTC: the Ribs, 5 votes of 5. Every juror ans
 
 One line each: the date, the decision and the reason.
 
+- 2026-11-29 1:33 PM MT. P11 strict silent joins all 112 pairs, but an unexpected adjacent decoded difference paused the release. Full pre-cut chunk 82 is raw-exact; a same-input timed feed reproduces the encoder tail divergence, independent raw approach and cut witnesses are exact, and the new shader actually runs only during the intended shot. Continue internal caption/mux and blind complete shot playback; no new full film delivered yet. See `scorecards/round-032/INTAKE.md` for exact evidence, open encoded-tail and mastering caveats, and custody.
 - 2026-11-29 1:20 PM MT. Keep the existing P10 snow-cave motion; seven more Eye UHD samples support integrating only the curved submerged forms for the pending P11 verification (`f3acbf98`), not approval of the whole Eye, the hard waterline, or any freeze. Exact native cave and Eye limits, independent G9 distinction and candidate receipts are in `scorecards/round-032/INTAKE.md`. P11 requires official fresh Eye pairs 79–91 plus 99 preserved originals, an 80-sample actual-cut comparison across 83→84 with both adjacent cuts, and unchanged captions/audio. Typecheck and 60 local focused tests pass; inherited public G9 remains open. No new credits or public action.
 - 2026-11-24. The start of the clock was set to 20:30 UTC, the minute the task began, with `--start --at`, so the reading done before the clock existed is counted.
 - 2026-11-24. Voice: `Carcass Narrator` chosen by the Builder because the kickoff line was a placeholder. See "Voice".
