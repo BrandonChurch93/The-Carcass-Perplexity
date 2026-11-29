@@ -202,13 +202,21 @@ const float PLATE_ACROSS = ${G(PLATE_WIDE / (2 * (PLATE_HALF[0] as number)))};
 // The rough shape of the ground under the picture, in heights of the camera at the cut: the lake lies flat in a bowl, its rim stands
 // highest, and the country falls away from the rim.
 const float PLATE_RIM = 0.022;
-// The shared clock measures frames from the cut. All shutter samples of f9500 are still on the Eye's ground; f9510 is fully on the bowl.
+// The shared clock measures frames from the cut. All shutter samples of f9500 retain the Eye's ground; the plate can reach full weight at f9510.
 const float PLATE_IN = -40.75;
 const float PLATE_FULL = -31.25;
 
 float plateHigh(vec2 p) {
   float r = length((p - PLATE_LAKE) / vec2(1.17, 1.1));
   return PLATE_RIM * smoothstep(0.98, 1.3, r) * (1.0 - 0.65 * smoothstep(1.3, 2.4, r));
+}
+
+// Follow the approved west bank in the bowl's world coordinates. This window selects ground only, not a gap in the weather.
+float westShore(vec2 p) {
+  float along = p.y - 0.34;
+  float bank = -0.99 + 0.82 * along * along;
+  float r = length(vec2((p.x - bank) / 0.24, (p.y - 0.18) / 0.88));
+  return 1.0 - smoothstep(0.47, 1.0, r);
 }
 
 // After the cut the lens leaves the banks under it faster than the land grows: every height of the lid is this much of what it was at the cut.
@@ -352,9 +360,14 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
   // How much of the shared ground under the banks is drawn: all of it on the frames about the cut.
   float about = smoothstep(0.8, 0.99, camA) * (1.0 - smoothstep(0.03, 0.7, uLid.z));
   float plateTake = 0.0;
+  float plateLight = 0.0;
   // The shade of the banks lies on the water and the shore under them, thrown away from the sun and farther the higher the bank.
   float shadeIn = uLidShadow * smoothstep(LID_FOOT, LID_FOOT + 0.05, camA) * (1.0 - smoothstep(0.94, 1.0, uLid.z));
   vec2 g = from + lean * (floorA - camA);
+  vec2 bowl = from - lean * camA;
+  vec2 gp = bowl;
+  vec3 seen = vec3(0.0);
+  float wet = 0.0;
   float lightLeft = 1.0;
   // What comes through the banks before their shade is laid on the ground: the mist stands over the ground and takes little of that shade.
   float clear = tr;
@@ -381,19 +394,18 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
     float torn = 0.6 * vnoise(gm * 9.0 + 6.1) + 0.4 * vnoise(gm * 21.0 + 0.9);
     float liftFrame = tm * ${G(FPS)};
     float transfer = clamp((liftFrame - PLATE_IN) / (PLATE_FULL - PLATE_IN), 0.0, 1.0);
-    float fogTake = smoothstep(0.33, 0.99, transfer);
+    float aperture = transfer > 0.0 ? westShore(bowl) : 0.0;
+    if (aperture > 0.0) {
+      // The same relief and wet shore are under the lens on both sides of the cut, regardless of scene depth.
+      gp = bowl + lean * plateHigh(bowl);
+      gp = bowl + lean * plateHigh(gp);
+      float lodP = log2(max(reach * camA * PLATE_ACROSS, 1.0));
+      seen = textureLod(uLidPlate, gp / (2.0 * PLATE_HALF) + 0.5, lodP).rgb;
+      wet = smoothstep(0.02, 0.07, seen.b - seen.r) * (1.0 - smoothstep(0.15, 0.24, seen.g));
+    }
     float lake = length(g / (LID_LAKE * uLidWater.w));
-    float stands = 0.0;
-    if (fogTake < 1.0) {
-      float grown = 1.0 + (0.5 + 1.2 * max(tm, 0.0)) * tm;
-      stands = clamp((lake / grown * (1.0 + 0.3 * tongues + 0.08 * (torn - 0.5)) - 0.8) / 0.13, 0.0, 1.0);
-    }
-    if (fogTake > 0.0) {
-      vec2 edge = (PLATE_HALF - abs(g)) / 0.25;
-      float plateBank = clamp(1.0 - min(edge.x, edge.y), 0.0, 1.0);
-      plateBank = max(plateBank, clamp((0.5 * tongues + 0.5 * vnoise(gm * 0.9 + 5.7) - 0.52 - 0.2 * tm) / 0.2, 0.0, 1.0));
-      stands = mix(stands, plateBank, fogTake);
-    }
+    float grown = 1.0 + (0.5 + 1.2 * max(tm, 0.0)) * tm;
+    float stands = clamp((lake / grown * (1.0 + 0.3 * tongues + 0.08 * (torn - 0.5)) - 0.8) / 0.13, 0.0, 1.0);
     // Banks of it lie on the water as well, so the water is seen in several places of unlike shape and not as one dark round: they shrink as the gaps widen.
     stands = max(stands, clamp((0.55 * vnoise(gm * 2.9 + 11.3) + 0.3 * vnoise(gm * 6.7 + 4.9) + 0.15 * torn - 0.6 - 0.2 * tm) / 0.2, 0.0, 1.0));
     // After the cut new gaps open over the land and grow until none of it is left.
@@ -413,14 +425,20 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
       float late = smoothstep(0.31, 0.99, transfer);
       plateTake = mix(early, late, (1.0 - hidden) * smoothstep(0.48, 1.05, lake));
     }
+    plateTake *= aperture;
+    // The photographed slope already has cloud shadow in its surface colour. Keep the overlying clouds, not a second cast shadow.
+    plateLight = clear * (1.0 - mist);
     vec3 fog = mix(uLidShade * (0.42 + 0.3 * patches), uLidSunlit * 0.8, 0.35 * heads) * (0.8 + 0.4 * rag);
     sum += clear * mist * fog * mix(1.0, lightLeft, 0.4);
     tr *= 1.0 - mist;
   }
   if (about > 0.0 && tr > 0.02 && floorA < 0.02) {
-    float water = about * (1.0 - smoothstep(0.93, 1.02, length(g / (LID_LAKE * uLidWater.w)))) * (1.0 - plateTake);
-    vec2 edge = (PLATE_HALF - abs(g)) / 0.25;
-    float ground = about * clamp(min(edge.x, edge.y), 0.0, 1.0) * plateTake;
+    // The plate replaces part of the old shared water layer; it does not draw a second layer or change the total opacity.
+    float waterMask = about * (1.0 - smoothstep(0.93, 1.02, length(g / (LID_LAKE * uLidWater.w))));
+    vec2 edge = (PLATE_HALF - abs(bowl)) / 0.25;
+    float blend = clamp(min(edge.x, edge.y), 0.0, 1.0) * plateTake;
+    float water = waterMask * (1.0 - blend);
+    float ground = waterMask * blend;
     vec2 wind = normalize(uLidDrift);
     if (water > 0.0) {
       vec2 along = vec2(wind.x * g.x + wind.y * g.y, -wind.y * g.x + wind.x * g.y) * vec2(0.3, 1.0);
@@ -428,19 +446,13 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
       sum += tr * water * uLidWater.rgb * (0.78 + 0.44 * windOn);
     }
     if (ground > 0.0) {
-      // Two steps of the ray against the relief of the bowl; the same ground under the banks on both sides of the cut.
-      vec2 gp = g + lean * plateHigh(g);
-      gp = g + lean * plateHigh(gp);
-      float lodP = log2(max(reach * camA * PLATE_ACROSS, 1.0));
-      vec3 seen = textureLod(uLidPlate, gp / (2.0 * PLATE_HALF) + 0.5, lodP).rgb;
       vec3 lin = seen * seen * (0.25 + 0.75 * seen);
-      float wet = smoothstep(0.02, 0.07, seen.b - seen.r) * (1.0 - smoothstep(0.15, 0.24, seen.g));
       vec2 along = vec2(wind.x * gp.x + wind.y * gp.y, -wind.y * gp.x + wind.x * gp.y) * vec2(0.3, 1.0);
       float windOn = 0.5 * vnoise(along * 7.0 + uLid.y * vec2(0.5, 0.0) + 4.4) + 0.3 * vnoise(along * 19.0 - uLid.y * vec2(1.1, 0.0) + 1.3) + 0.2 * vnoise(along * 47.0 + 7.7);
       vec3 colour = mix(lin * uLidPlateLand, mix(lin * uLidPlateDeep * 3.0, uLidWater.rgb, 0.7) * (0.78 + 0.44 * windOn), wet);
-      sum += tr * ground * colour;
+      sum += mix(plateLight, tr, wet) * ground * colour;
     }
-    tr *= 1.0 - (water + ground);
+    tr *= 1.0 - waterMask;
   }
   return vec4(sum, tr);
 }`;
