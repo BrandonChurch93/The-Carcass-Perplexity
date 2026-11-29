@@ -24,25 +24,25 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 307, 2026-11-29 23:04 UTC:
+Status 308, 2026-11-29 23:08 UTC:
 
-- `01-the-carcass-still-566.jpg`: One matched water-only test at f10600; the surrounding land does not read more clearly
-- `02-the-carcass-still-567-the.jpg`: Stock f10600, unscaled; keep the hurricane, stars, shoreline and body as drawn
+- `01-the-carcass-still-568.jpg`: The timed lightning pulse at f7874 immediately precedes the hard cut to the cave
+- `02-the-carcass-still-569-faint.jpg`: Native crop: a spatial line across five outgoing frames, not an alternating flash or failed draw
 
+Status 307, 2026-11-29 23:04 UTC, showed: One matched water-only test at f10600; the surrounding land does not read more clearly; Stock f10600, unscaled; keep the hurricane, stars...
 Status 306, 2026-11-29 22:56 UTC, showed: Released 540p chronology, clouds through lake and coast to the titan wide; Released 540p chronology, daytime storm and land, through night...
 Status 305, 2026-11-29 22:43 UTC, showed: Eight consecutive stock 4K source frames, full composition; Same eight frames, fixed native aperture detail; Separate later seam, held 540p...
-Status 304, 2026-11-29 22:33 UTC, showed: Still 556: Eight native Breath crops, apparent contact first at f5253; Still 557: Locate the contact in the full Breath frame; Still 558...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T23:04:51Z
-phase 6: 8.83 h used of 24.00 h
-build: 8.83 h used of 24.00 h
+2026-11-29T23:08:39Z
+phase 6: 8.89 h used of 24.00 h
+build: 8.89 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 9
+minutes since the last status: 4
 ```
 
 ## Phases
@@ -1124,6 +1124,7 @@ Result, written 2026-11-26 at 10:25 UTC: the Ribs, 5 votes of 5. Every juror ans
 
 One line each: the date, the decision and the reason.
 
+- 2026-11-29 4:08 PM MT. Status 308: Stills 568 (`5a38e54c-e903-430e-a2ac-fc83ac24d338`), 569 (`7d7072ee-5c22-41a6-8c78-f4f207efd914`) and Clip 26 (`71373aae-0722-418e-bf3b-d316b0723599`). Guarded native f7870–7877 separates the faint spatial cloud seam from the timed f7874 lightning and actual f7875 hard cut. The seam is apparent in a native crop but subordinate at shot scale. The independent reader confirms composition brightens together before an intact cave; keep timing and hold a source edit. The current SwiftShader timings are not an 8-hour Cloud qualification, and no Mac rate is measured. Retained-source stock encodes (no redraw) measure Eye 1,752,814 B and Reveal 2,340,794 B at eight frames each, no whole-film cap. Eye's stock `stream.duration_ts=2043` differs from decoded endpoint 2048; Reveal matches 2048. Stage1 scout checks a tiny stock-args witness rather than correcting the discrepancy in place. Palette R3 is passed only by its author in 17 inert cases; independent audit pending. No picture freeze, master, hosted change or audio calls. 5,037/17,000 spent, 3,000 held.
 - 2026-11-29 4:04 PM MT. Status 307: Still 566 (`f0ec090f-e15a-4a40-95e2-b1540d16f853`), Still 567 (`b9a51a68-6627-4815-8d70-8087997660e9`). The f10600 water-only test is held: the reflection is barely narrower and neither surrounding land mass reads better at 400 or 960 px. Keep exact P11 including the hurricane, stars and coast; no new video from this still-only test. Native Spine f7870–7877 is running on stock. The assembler probe found distinct writable filesystem IDs, so do not add worker and assembler free space; real stage peak sizes are still being worked out. Standalone Stage2 R2 handoff (`7337c5edcd203c8d47a50267c2fc6c0c75f9e3dd7a79790cb716d81c66c58614`) passes the author's 13 inert cases and rejects the three old independent false greens; independent R2 rerun pending. Palette R2 passes 16 inert cases but is held because independent synthetic track width overrides and a 2:1 pixel aspect ratio still pass as square display geometry. No production, palette integration, picture freeze, hosted change or audio calls. 5,037/17,000 spent, 3,000 held.
 - 2026-11-29 3:56 PM MT. Status 306: Stills 562 (`8e844fd4-94f1-4233-bd7d-b7afe3d5c10b`), 563 (`5f4ec714-523a-4fa9-b430-64df78d2f897`), 564 (`40b5ee8f-20b8-4d4a-a73e-559d6dc62caf`), 565 (`4356863c-361d-4f98-8e5c-ef730b911b29`) and Clip 25 (`7e6d8ee1-2e41-4c18-885d-7bc746632ae5`). Exact P11 chronology: geography before body, ribs and skull connect before the camera reaches orbit, and last 540p lit picture still reads as a body. Native f10024–10031 has no visible isolated camera jump/flash in this slice; this sample cannot locate the narrative dawn of the body or clear the length of the hold. Preserve hurricane, stars and other land; long right-edge glint competes with external land, no patch. Rechecked Heart route and held near ridge; Marsh heel unresolved by intentional overlap; Spine's stock exterior line goes to a separate native check. Exact mux tool R2 only integrated at `5849f06e`, 6 synthetic mux plus 74 baseline tests and TypeScript; D5 still unregistered. One isolate measured with ~13.8 GB available for this short witness, not certified to assemble the master. No picture freeze, master, page/visibility change or audio calls. 5,037/17,000 spent, 3,000 held.
 - 2026-11-29 3:44 PM MT. Status 305: Stills 559 (`ebbc6522-885a-4505-890f-b3b7e3ddee07`), 560 (`6cfbf7d5-0a9b-4667-9dad-4105a2b241e0`), 561 (`cc66f5cc-e3b2-4ceb-9c0f-ff5ec821af1b`) and Clip 24 (`44ce384a-97fa-4257-884c-64ac67044dbe`). Stock f9500–9507 native aperture spreads quickly through successive shapes, not a one-frame brightness switch at f9504; this is before the separate f9540→9541 cut. Narrow cloud-blend pair stays held because it strengthens the shoulder and does not clear off-footprint/downstream guards. No more opening quadrature or Marsh reference-toeing draws ordered. GitHub sync recovered and includes Status 304 plus inert-tested card-gate tooling at `4b7e7230`, not an approved freeze or real card. Exact caption-to-mux checker contract remains a scratch fixture step, not production or registration. No runtime change, master, page swap or audio calls. 5,037/17,000 used, 3,000 held.

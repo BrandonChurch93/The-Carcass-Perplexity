@@ -1,6 +1,6 @@
-# Status 307
+# Status 308
 
-2026-11-29 23:04 UTC. Phase 6, polish and deliver.
+2026-11-29 23:08 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-566.jpg`: One matched water-only test at f10600; the surrounding land does not read more clearly
-- `02-the-carcass-still-567-the.jpg`: Stock f10600, unscaled; keep the hurricane, stars, shoreline and body as drawn
+- `01-the-carcass-still-568.jpg`: The timed lightning pulse at f7874 immediately precedes the hard cut to the cave
+- `02-the-carcass-still-569-faint.jpg`: Native crop: a spatial line across five outgoing frames, not an alternating flash or failed draw
