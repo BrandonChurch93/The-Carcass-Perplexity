@@ -24,27 +24,26 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 281, 2026-11-29 18:58 UTC:
+Status 282, 2026-11-29 19:07 UTC:
 
-- `01-the-carcass-still-479-cave.jpg`: The Spine at 2:16.2. The new pelvis shift leans into the supporting hind leg; the fur still hides the exact paw plant.
-- `02-the-carcass-still-480-heart.jpg`: The Heart at 0:46.7. The trunk drops in the trial but does not read as a stronger step, so the cut keeps the original.
-- `03-the-carcass-still-484-marsh.jpg`: The Blood Marsh. Removing only the raised mud in the right comparison exposes a strip of flank, confirming that the stock geometry covers the belly.
-- `04-the-carcass-still-483.jpg`: The Reveal at 3:01. Less glare on dry land did not make the distant coast clearer at review size; the original stays.
+- `01-the-carcass-still-485.jpg`: The Breath. The later hoof landing is clearer in the crop than in the full shot; the original stays.
+- `02-the-carcass-still-481.jpg`: The Spine. An exterior-light comparison separate from the accepted weight shift; this light change is not in the cut.
+- `03-the-carcass-still-486-later.jpg`: The Ribs at 0:32.4. The raw frame matches; the amplified difference comes from video compression.
 
+Status 281, 2026-11-29 18:58 UTC, showed: The Spine at 2:16.2. The new pelvis shift leans into the supporting hind leg; the fur still hides the exact paw plant; The Heart at 0:46.7.
 Status 280, 2026-11-29 18:47 UTC, showed: The Ribs, 0:02.03. The revised wing clears the smaller lead in the 4K comparison; The same crossing at native pixel scale.
 Status 279, 2026-11-29 18:38 UTC, showed: Opening at 0.60 s, stock at left and the background-flock test in the middle, both drawn at 4K; 4K pixel detail: stock above, test below.
-Status 278, 2026-11-29 18:27 UTC, showed: All seven places in the exact 540p review cut, from Ribs to Reveal; First wingbeats: two leads cross the gap between the ribs on different...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T18:58:22Z
-phase 6: 4.72 h used of 24.00 h
-build: 4.72 h used of 24.00 h
+2026-11-29T19:07:27Z
+phase 6: 4.87 h used of 24.00 h
+build: 4.87 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 11
+minutes since the last status: 9
 ```
 
 ## Phases
@@ -2647,9 +2646,11 @@ Each reports by message to the Builder.
 | `reveal_sequence_art_critic` | shared read-only art critic, GPT-6.2 Sol | Review geography-first vs final body across Preview 09; identify a genuinely distinct cue or hold. | none | Ordered 2026-11-29 18:50 UTC | 12 minutes |
 | `p09_renderer_1` through `p09_renderer_4` (P10 Ribs) | isolated renderers, GPT-6.2 Sol | Pre-render only accepted Ribs on `37b31633`, indices 0–4, 5–10, 11–16 and 17–22; exact original preview chunk rules, pinned Chrome. Send to assembler, no P10 join yet. | none | Ordered 2026-11-29 after Status 280 | 35 minutes |
 | `reveal_orbital_scatter_proof` (dry land only) | isolated shader comparison, GPT-6.2 Sol | HOLD at matched f10880: the faint 960 crop change does not improve other-land read at 400 wide. | none | Returned 2026-11-29 after Status 280 | done |
-| `p09_renderer_7` (late Ribs raw attribution) | isolated proof, GPT-6.2 Sol | Independent pinned 540p raw `9ff9cd10` / `60572f7d` / `37b31633` at f1926, f1946 and adjacent controls, with out-of-order repeat. No substitution or join. | none | Ordered 2026-11-29 after Status 280 | 15 minutes |
-| `p09_renderer_8` (Breath) | isolated draft proof, GPT-6.2 Sol | Exact dry LH phase-only patch, f5238–5272 even samples, exact f5242 and f5268 first; inspect true matched cadence at 400 wide. | none | Ordered 2026-11-29 after Status 280 | 17 minutes |
+| `p09_renderer_7` (late Ribs raw attribution) | isolated proof, GPT-6.2 Sol | Returned: exact raw across all 60 sequential frames P09/B+; official re-encode of identical raw reproduces decoded variance. Clears only late Ribs picture hold. | none | Returned 2026-11-29 after Status 281 | done |
+| `p09_renderer_8` (Breath) | isolated draft proof, GPT-6.2 Sol | HOLD: later dry hoof is visible in crops but 400-wide full shot does not show a clear new separate beat. Six draft off guards exact. | none | Returned 2026-11-29 after Status 281 | done |
 | `p09_renderer_5` and `p09_renderer_6` (P10 Spine) | isolated renderers, GPT-6.2 Sol | Render only the accepted hip-load section, original chunk indices 66–71 and 72–78, current pin and Spine hash `25fe5a028dbb24e3`. No join until Ribs attribution. | none | Ordered at Status 281, 2026-11-29 | 35 minutes |
+| `p09_assembler` (P10) | isolated strict join and QA, GPT-6.2 Sol | Authorized at 12:07 PM MT to verify and join only exact `7f6b8364`: 36 replacement plus 76 reusable pairs, 22 unchanged cue timings, direct-copy P09 AAC and full decode. No publish or freeze. | none | Authorized 2026-11-29 after Status 281 | report on completion or discrepancy |
+| `heart_weight_next_rung` (far arch) | shared read-only visual attribution, GPT-6.2 Sol | HOLD. Stock west rock return is a narrow textured cue timed to the eruption; no isolated gain proven at review size. No candidate or render. | none | Returned 2026-11-29 at Status 282 | done |
 | `p09_renderer_1` through `p09_renderer_8` | isolated renderers, GPT-6.2 Sol | Exact `9ff9cd10`, pinned Chrome 147.0.7727.15; draft 960×540/30, original pairs 0–4, 5–10, 11–16, 17–22, 66–71, 72–78, 79–84, 85–91. Direct handoff to assembler. | none | Ordered 2026-11-29 17:56–57 UTC | 45 minutes per share from receipt |
 | `p09_assembler` | isolated strict join and QA, GPT-6.2 Sol | 49 replacements plus verified 63 reused pairs; original 22-cue render, unchanged AAC payload; no publish and no freeze. | none | Ordered 2026-11-29 17:57 UTC | 50 minutes from receipt |
 | `eye_gait_prover` | shared, read-only motion, GPT-6.2 Sol | Compare held-camera R4 claims to exact delivered cut and world-space planted feet. | none | Ordered 2026-11-29 17:54 UTC | 8 minutes from receipt |
