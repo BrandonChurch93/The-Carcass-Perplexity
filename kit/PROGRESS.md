@@ -2639,6 +2639,8 @@ Decided by Brandon on 2026-11-26 (note 17) and off this list: the script. It is 
 
 Each reports by message to the Builder.
 
+The 2026-11-29 21:42 UTC bounded native preflight uses the current, unfrozen P11 picture `f3acbf98`, not the held Eye patch. `opening_native_verifier` captures only f80–91 (30 min limit); `p10_cave_native_crop_prover` captures only f8158–8165 and checks existing f8166–8177 custody (24 min); `p10_reveal_handoff_scout` captures only f9535–9546 (30 min). All are isolated GPT-6.2 Sol workers with a ten-minute heartbeat, official UHD/final/four-sample/60fps source, and no sound or full render. `reveal_sequence_art_critic` verifies existing ending custody without rendering (10 min).
+
 | Agent | Kind | Job | Branch | Started | Limit |
 | --- | --- | --- | --- | --- | --- |
 | `opening_native_verifier` | isolated verifier, GPT-6.2 Sol | A/B background-only aperture proof at final UHD, exact primary Chrome and offline-frame guard. | none | Ordered after status 278, 2026-11-29 | 25 minutes |
