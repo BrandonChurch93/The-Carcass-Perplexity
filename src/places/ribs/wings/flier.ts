@@ -104,6 +104,10 @@ varying vec3 vNormal;
 varying vec2 vPx;
 varying vec3 vMix;
 varying float vUnder;
+#ifdef RIBS_OPENING_SWARM
+attribute float aSwarm;
+varying float vSwarm;
+#endif
 void main() {
   vec3 w = position;
   vUnder = 0.0;
@@ -119,6 +123,12 @@ void main() {
   vPx = aPx;
   vMix = aMix;
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+#ifdef RIBS_OPENING_SWARM
+  vec2 field = gl_Position.xy / max(gl_Position.w, 1.0);
+  float gap = (1.0 - smoothstep(0.19, 0.37, abs(field.x + 0.04)))
+            * (1.0 - smoothstep(0.22, 0.47, abs(field.y - 0.38)));
+  vSwarm = aSwarm * gap * smoothstep(126.0, 210.0, gl_Position.w);
+#endif
 }`;
 
 // vMix.x says what a place of the body is: 0 horn (bone, leg, beak), 1 hide, 2 the skin of a sail. vPx is its own measure there: on a
@@ -132,6 +142,9 @@ varying vec3 vNormal;
 varying vec2 vPx;
 varying vec3 vMix;
 varying float vUnder;
+#ifdef RIBS_OPENING_SWARM
+varying float vSwarm;
+#endif
 void main() {
   // Every screen slope is taken here, before anything that a pixel may or may not do.
   vec3 dpx = dFdx(vWorld);
@@ -213,6 +226,9 @@ void main() {
   col += albedo * uSunColour * (pow(clamp(dot(n, uSunDir) + 0.45, 0.0, 1.0), 2.0) * (0.12 + 0.5 * rim) * sun * vMix.y * (1.0 - sail)) / 3.14159;
   float far = smoothstep(30.0, 110.0, distance(cameraPosition, vWorld));
   col *= 1.0 - 0.4 * far;
+#ifdef RIBS_OPENING_SWARM
+  if (vSwarm > 0.0) col = mix(col, skyDome(-v), vSwarm);
+#endif
   gl_FragColor = vec4(rigOut(col), 1.0);
 #endif
 }`;
@@ -259,13 +275,15 @@ export class Flight {
   private readonly at: Float32Array;
   private readonly way: Float32Array;
   private readonly mix: Float32Array;
+  private readonly swarm: Float32Array | null;
   private readonly attributes: THREE.BufferAttribute[];
 
-  constructor(materials: BodyMaterials, readonly count: number, mirrored = false) {
+  constructor(materials: BodyMaterials, readonly count: number, mirrored = false, openingSwarm = false) {
     const total = count * VERTS;
     this.at = new Float32Array(total * 3);
     this.way = new Float32Array(total * 3);
     this.mix = new Float32Array(total * 3);
+    this.swarm = openingSwarm ? new Float32Array(total) : null;
     const px = new Float32Array(total * 2);
     const index: number[] = [];
     const set = (v: number, a: number, b: number, kind: number, occ: number): void => {
@@ -323,6 +341,7 @@ export class Flight {
       return a;
     };
     this.attributes = [attribute('position', this.at, 3, true), attribute('normal', this.way, 3, true), attribute('aMix', this.mix, 3, true)];
+    this.attributes.push(attribute('aSwarm', this.swarm ?? new Float32Array(total), 1, openingSwarm));
     attribute('aPx', px, 2, false);
     geometry.setIndex(index);
     this.mesh = new THREE.Mesh(geometry, materials.body);
@@ -346,12 +365,13 @@ export class Flight {
     for (let v = 0; v < VERTS; v++) this.at[from + v * 3 + 1] = -500;
   }
 
-  put(i: number, p: Flying): void {
+  put(i: number, p: Flying, swarm = 0): void {
     if (p.size <= 0) {
       this.hide(i);
       return;
     }
     const v0 = i * VERTS;
+    this.swarm?.fill(swarm, v0, v0 + VERTS);
     const at = this.at;
     const way = this.way;
     const sy = Math.sin(p.yaw);

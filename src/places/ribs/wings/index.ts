@@ -13,6 +13,7 @@ import type { Context, Piece } from '../shared/context';
 import { FLOCK, OPENING_END, inOpening } from '../shared/opening';
 import { gone, leaving, type Leaver } from './leaving';
 import { loopPhase } from '../shared/stage';
+import { variant } from '../shared/variant';
 import { partAtHeight, ribByName, surface } from '../layout';
 import { foamTexture } from '../sea/chop';
 import { Spray, rand } from '../sea/spray';
@@ -1372,7 +1373,7 @@ export function create(ctx: Context): Piece {
   const FIRST = 14;
   /** The side the wind of the storm sets them to: 1 or -1. */
   const CRAB = 1;
-  const flight = new Flight(airBodies, STREAM + SWIRL + LEAD);
+  const flight = new Flight(airBodies, STREAM + SWIRL + LEAD, false, true);
   const F = flying();
   const streamWay = { x: FLOCK.toward[0] - FLOCK.from[0], y: FLOCK.toward[1] - FLOCK.from[1], z: FLOCK.toward[2] - FLOCK.from[2], long: 1, hx: 0, hz: 0 };
   streamWay.long = Math.hypot(streamWay.x, streamWay.y, streamWay.z);
@@ -1712,6 +1713,8 @@ export function create(ctx: Context): Piece {
       // The stream and the swirl are the film's: the card loop begins after they have gone to the gap.
       // Hidden by drawing none of them, never by the mesh's own switch: the solo view owns that switch and a part that sets it again shows in every other part's solo.
       flight.draw(lp === null ? STREAM + SWIRL + LEAD : 0);
+      const swarm = inOpening() ? 0.56 * (1 - smooth(2.15, 2.90, seconds)) : 0;
+      variant(airBodies.body, { RIBS_OPENING_SWARM: swarm > 0 });
       if (lp === null) {
         for (let i = 0; i < STREAM; i++) {
           if (!streamPlace(i, seconds - 0.05, was) || !streamPlace(i, seconds, spot) || !streamPlace(i, seconds + 0.05, next)) {
@@ -1720,7 +1723,7 @@ export function create(ctx: Context): Piece {
           }
           const gone = seconds - 0.05 - (FLOCK.began + ((FLOCK.until - FLOCK.began) * (i + hash(i, 71))) / STREAM);
           borne((0.95 + 0.4 * hash(i, 81)) * smooth(0, 0.4, gone), hash(i, 82), seconds, 1 - smooth(2, 5, gone));
-          flight.put(i, F);
+          flight.put(i, F, swarm);
         }
         for (let i = 0; i < swirl.length; i++) {
           const f = swirl[i] as Flier;
@@ -1728,7 +1731,7 @@ export function create(ctx: Context): Piece {
           flierPlace(f, seconds + 0.05, next);
           flierPlace(f, seconds, spot);
           borne(f.size, f.seed, seconds, 0);
-          flight.put(STREAM + i, F);
+          flight.put(STREAM + i, F, swarm);
         }
         for (let k = 0; k < LEAD; k++) {
           if (seconds > OPENING_END + 2) {
@@ -1765,7 +1768,7 @@ export function create(ctx: Context): Piece {
           // wind of the storm, by its own amount, one sail low, so that a flank and the top of a sail are what the lens has of it.
           F.yaw += CRAB * (0.34 + 0.3 * hash(k, 98));
           F.roll += CRAB * (0.24 + 0.2 * hash(k, 99));
-          flight.put(STREAM + SWIRL + k, F);
+          flight.put(STREAM + SWIRL + k, F, swarm);
         }
         flight.commit();
       }
