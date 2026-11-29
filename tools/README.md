@@ -132,6 +132,8 @@ The check G12 is `tools/checks/g12.mjs` and the rise part of G15 is in `tools/ch
 
 A chunk is used again when its record matches the format, the tier, the rate, the frames, the engine hash, the hashes of the unit it shows and the browser version. The machine is not compared, so chunks made on other machines join. The engine hash reads `config/showcase.json`, `src/config.shape.json` and `cut/CUTLIST.json` without the keys no frame is drawn from (`NOT_PICTURE` in `tools/lib/hash.mjs`: the music, the narration, the sound list, the mix, the credit cap and the lines settled for the critics), so when only sound changes the kept chunks still join, with the new mix, and nothing is rendered again. `tests/hash.test.ts` fails if the page starts to read one of those keys. The checks G5, D2 and D7 are `tools/checks/g5.mjs`, `d2.mjs` and `d7.mjs`.
 
+For production, start on the guarded commit in a fresh worktree whose chunk directory is empty, on every renderer and on the assembly machine. The stock directories are `out/work/film/chunks/`, `out/work/loop/chunks/`, `out/work/local/chunks/` and `out/work/local/loop/chunks/`. Record the guarded source commit and original chunk-pair checksums in the run log. Resume or join only from pairs drawn in that guarded run; never import, relabel or promote a pre-guard pair or a film assembled from one. A matching old receipt records matching picture inputs, not that the raw frames passed the opacity check. Nonproduction previews and their receipts stay as they are.
+
 ## The parts register and the shots file
 
 | Command | What it does |

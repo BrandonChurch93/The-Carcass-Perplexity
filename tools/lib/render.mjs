@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import { chromium } from 'playwright-core';
 import { ROOT, rel, readJson, writeJson, config, utc } from './paths.mjs';
 import { state, filesHash } from './hash.mjs';
+import { assertRawFrame } from './raw-frame.mjs';
 import { addLook } from '../look.mjs';
 
 export const SITE = rel('out', 'work', 'site');
@@ -184,6 +185,7 @@ async function open() {
   const built = ensureSite();
   const s = await startServer();
   s.built = built;
+  s.formats = new Map(Object.values(config().formats).map((f) => [f.id, f]));
   s.browser = await chromium.launch({ executablePath: launch?.executablePath ?? browserPath(), headless: launch?.headless ?? true, args: launch?.args ?? FLAGS });
   s.version = s.browser.version();
   s.page = await openPage(s);
@@ -262,17 +264,17 @@ async function draw(page, at, tier, format, diag, part = null, lens = null, held
   return Number(process.hrtime.bigint() - started) / 1e9;
 }
 
-async function grabRaw(s, page) {
+async function grabRaw(s, page, { at, format, tier }) {
   const token = `${process.pid}-${++s.count}`;
   const body = new Promise((resolve) => s.waiting.set(token, resolve));
   const size = await page.evaluate((url) => window.__carcass.grab(url), `${s.origin}/frame/${token}`);
   const raw = await body;
-  if (raw.length !== size.width * size.height * 4) throw new Error(`The frame arrived with ${raw.length} bytes, not ${size.width * size.height * 4}.`);
+  assertRawFrame(raw, size, s.formats.get(format), { frame: at.frame, loop: at.loop, format, tier });
   return { raw, size };
 }
 
-async function grab(s, page, file) {
-  const { raw, size } = await grabRaw(s, page);
+async function grab(s, page, file, request) {
+  const { raw, size } = await grabRaw(s, page, request);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   await sharp(raw, { raw: { width: size.width, height: size.height, channels: 4 } }).flip().removeAlpha().png({ compressionLevel: 3 }).toFile(file);
   return size;
@@ -293,7 +295,7 @@ export async function renderRaw({ frame, key, id, loop, tier = 'draft', format =
   if (!hold) await takeLock();
   try {
     const seconds = await draw(s.page, at, tier, format, diag ?? null, part ?? null, lensOf(lens));
-    const { raw, size } = await grabRaw(s, s.page);
+    const { raw, size } = await grabRaw(s, s.page, { at, format, tier });
     return { data: raw, width: size.width, height: size.height, seconds, frame: at.frame, loop: at.loop };
   } finally {
     if (!hold) dropLock();
@@ -375,7 +377,7 @@ export async function renderStill({
       s.page = page = await openPage(s);
     }
     seconds = await draw(page, at, tier, format, diag ?? null, part ?? null, over, hold);
-    await grab(s, page, file);
+    await grab(s, page, file, { at, format, tier });
     if (portableOnly) await page.close();
   } finally {
     dropLock();
