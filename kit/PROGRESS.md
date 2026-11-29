@@ -16,7 +16,7 @@ The Builder's memory. Read it at the start of every task and after every compact
 - Extension step: none
 - Published address: https://www.perplexity.ai/computer/a/the-carcass-xp_kROepRIapoVuOG1cmNw (the workspace's app hosting, behind Brandon's sign-in, first published 2026-11-24 22:19 UTC)
 - Review page: the "Review page" link at the foot of the published address, which opens `review.html` beside it
-- Repo is private: treated as private from 2026-11-24 20:44 UTC on Brandon's word (note 3): he sets it to private later and the sound files go in now. The measurement at the start of the review round task, on 2026-11-25 at 17:27 UTC, read public. It is measured once at the start of each task and at the review stop for the record, and nothing waits on it
+- Repo is private: no. Measured PUBLIC on 2026-11-29 at 16:11 UTC, consistent with note 29. Leave public through BUILD COMPLETE and route the later change through Partner as instructed. Do not commit new sound or film files while public.
 - Sound files: committed to the repo. The music went in on 2026-11-24 at 20:47 UTC on Brandon's word (note 3). Kept narration clips, kept sounds and the newest mix are committed like any other built asset, each inside `repo.maxFileMb`. No archive of sounds is attached anywhere
 - Large files reach Brandon by: an attachment in the thread. MEASURED 2026-11-24: 20 MB, 100 MB and 400 MB test files were all accepted by the share call. The review page carries the same films while the site stays under the hosting limit
 
