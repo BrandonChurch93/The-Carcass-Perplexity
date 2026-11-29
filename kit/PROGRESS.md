@@ -24,28 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 309, 2026-11-29 23:21 UTC:
+Status 310, 2026-11-29 23:27 UTC:
 
-Pictures 570–572 were attached privately in the build thread, not added to this public repository. Partner has the corrected read-only desktop inventory request and the owner-only waits. Neither an accepted picture freeze nor a production go has arrived.
+Pictures 573–574 were attached privately in the build thread. The stock-safe diagnostic identifies the opening spray edge as sea-depth occlusion, not the card texture or the flyers. One bounded f84 variant is in progress away from the retained picture. No freeze or render launch.
 
-- `01-the-carcass-still-570.jpg`: Exact f84 reference preserves both lead birds and shows the spray boundary at lower right
-- `02-the-carcass-still-571-last.jpg`: Native f11743 crop: the forelimb and chest still read before black
-- `03-the-carcass-still-572-first.jpg`: f11744 is the first black frame; native RGB codes stay within 0 to 2
+- `01-the-carcass-still-573.jpg`: Stock opening spray at the water contact in adjacent UHD source frames f84 and f85
+- `02-the-carcass-still-574-what.jpg`: Across four shutters the sea sharply occludes the spray; the original spray texture does not step
 
+Status 309, 2026-11-29 23:21 UTC, showed: no picture.
 Status 308, 2026-11-29 23:08 UTC, showed: The timed lightning pulse at f7874 immediately precedes the hard cut to the cave; Native crop: a spatial line across five outgoing frames...
 Status 307, 2026-11-29 23:04 UTC, showed: One matched water-only test at f10600; the surrounding land does not read more clearly; Stock f10600, unscaled; keep the hurricane, stars...
-Status 306, 2026-11-29 22:56 UTC, showed: Released 540p chronology, clouds through lake and coast to the titan wide; Released 540p chronology, daytime storm and land, through night...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T23:21:18Z
-phase 6: 9.10 h used of 24.00 h
-build: 9.10 h used of 24.00 h
+2026-11-29T23:27:41Z
+phase 6: 9.21 h used of 24.00 h
+build: 9.21 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 13
+minutes since the last status: 6
 ```
 
 ## Phases
