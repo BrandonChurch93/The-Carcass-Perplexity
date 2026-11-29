@@ -24,24 +24,25 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 287, 2026-11-29 20:02 UTC:
+Status 288, 2026-11-29 20:13 UTC:
 
-- `01-the-carcass-still-504.jpg`: Approved Eye, current stock and held finite-form trial at ordinary size
-- `02-the-carcass-still-505.jpg`: Preview-pixel crops: the held shapes still have straight bright edges
-- `03-the-carcass-still-501.jpg`: Three matched frames of the held light-only trial
+- `01-the-carcass-still-506.jpg`: Opening near two seconds, true 4K frame shown small
+- `02-the-carcass-still-507.jpg`: Unscaled 4K crops of crossing wings and separate spray
+- `03-the-carcass-still-508-lake.jpg`: 4K stock and curved-depth draft compared with approved Eye at equal display size
+- `04-the-carcass-still-509.jpg`: Unscaled 4K pocket: plume removed by a still-provisional curved-shape trial
 
+Status 287, 2026-11-29 20:02 UTC, showed: Approved Eye, current stock and held finite-form trial at ordinary size; Preview-pixel crops: the held shapes still have straight bright...
 Status 286, 2026-11-29 19:52 UTC, showed: Current 4K Eye at 2:26 beside approved Eye, shown at the same small size; Unscaled 4K crop showing that the hard lake reflection edge is in...
 Status 285, 2026-11-29 19:45 UTC, showed: Approved Eye beside the exact Preview 10 shot at 2:26, with waterline detail; Eye-03 layer controls: existing reflected mist already helps...
-Status 284, 2026-11-29 19:36 UTC, showed: The Eye at 2:26.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T20:02:51Z
-phase 6: 5.80 h used of 24.00 h
-build: 5.80 h used of 24.00 h
+2026-11-29T20:13:07Z
+phase 6: 5.97 h used of 24.00 h
+build: 5.97 h used of 24.00 h
 extra rounds: no
 minutes since the last status: 10
 ```
@@ -2672,6 +2673,9 @@ Each reports by message to the Builder.
 | `p10_whole_cut_critic` (native gate prep) | read-only, GPT-6.2 Sol | Inventory exact-resolution moving details and lean repeatable test guide for later record gate. No film, freeze or file edits. | none | Ordered after Status 286, 2026-11-29 | 10 minutes |
 | `p10_eye03_native_stock_attribution` (Ribs native motion), `p10_cave_native_crop_prover` | separate exact-runtime native crop workers, GPT-6.2 Sol | Provisional inspection of wings f116–127 and cave f8166–8177 in true UHD/final/60 with four shutter samples. Fixed 1:1 silent crops, no extra frames, frozen gate, audio, final encode or publication. | none | Ordered 12:56–57 PM MT after Status 286 | 22 minutes; pulse at 8 |
 | `p10_fidelity_priority_critic` (remnant shape) | read-only source and art, GPT-6.2 Sol | Verify whether a finite distinct remnant geometry is a genuinely separate approach after attenuation HOLD. No patch or render. | none | Ordered after Status 286 | 8 minutes |
+| `p10_eye_edge_component_prover`, `p10_lake_bridge_beauty_critic`, `p10_motion_priority_critic` (curved Eye form) | exact detached proof and two independent blinded photo reads, GPT-6.2 Sol | Curved finite geometry stills f8720 tie/f8760 and f8800 preferred, independent shelf/waterline hold, exact sampled depths/state and adjacent negative guard. Patch and evidence in round 32 intake. | none | Returned 1:05 PM MT after Status 287 | still look only, no landing |
+| `p10_eye_aperture_layer_prover`, `p10_eye03_native_stock_attribution`, `p10_spine_optical_scout` (curved Eye gate) | isolated motion A/B, native f8761 and signature/test reconfirmation, GPT-6.2 Sol | 21-frame consecutive 30 fps proof returned. Exact current stock f8761 retained; curved official final UHD proof launched 1:08 PM MT. Tests/runtime signatures in separate isolate. Do not order full Eye unit before exact picture and guard assessment. | none | Ordered after Status 287 | local evidence only |
+| `p10_review_stage_planner`, `p09_assembler` (contingent P11) | read-only scoped plan and physically audited isolated media, GPT-6.2 Sol | All 112 original verified P10 pairs exist, 99 eligible if unchanged units prove; a future Eye hash invalidates all 13 original Eye sidecars, no restamp. Original exact AAC/caption receipts intact. | none | Returned after Status 287 | no assemble or deploy ordered |
 | `heart_weight_next_rung` (far arch) | shared read-only visual attribution, GPT-6.2 Sol | HOLD. Stock west rock return is a narrow textured cue timed to the eruption; no isolated gain proven at review size. No candidate or render. | none | Returned 2026-11-29 at Status 282 | done |
 | `p09_renderer_1` through `p09_renderer_8` | isolated renderers, GPT-6.2 Sol | Exact `9ff9cd10`, pinned Chrome 147.0.7727.15; draft 960×540/30, original pairs 0–4, 5–10, 11–16, 17–22, 66–71, 72–78, 79–84, 85–91. Direct handoff to assembler. | none | Ordered 2026-11-29 17:56–57 UTC | 45 minutes per share from receipt |
 | `p09_assembler` | isolated strict join and QA, GPT-6.2 Sol | 49 replacements plus verified 63 reused pairs; original 22-cue render, unchanged AAC payload; no publish and no freeze. | none | Ordered 2026-11-29 17:57 UTC | 50 minutes from receipt |
