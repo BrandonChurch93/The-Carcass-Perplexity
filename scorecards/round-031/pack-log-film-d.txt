@@ -1,0 +1,13 @@
+START-04:33:14
+
+> the-carcass@0.1.0 pack
+> node tools/pack.mjs --round 31 --unit film --critic R7
+
+pack: R7-1: 7 files in out/work/packs/round-31/film/R7-1
+pack: R7-2: 7 files in out/work/packs/round-31/film/R7-2
+pack: R7-3: 7 files in out/work/packs/round-31/film/R7-3
+pack: R7-4: 7 files in out/work/packs/round-31/film/R7-4
+pack: R7: rendered at the final tier in hd
+pack: out/work/packs/round-31/film/manifest.json
+ENDED-film 0
+END-04:33:22
