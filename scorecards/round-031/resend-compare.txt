@@ -1,0 +1,28 @@
+viewer_r31_7_1a | unproven | new 142B | old 141B | same-but-spaces | new-json=False old-json=False | same-head=139 chars
+viewer_r31_7_1b | false | new 221B | old 221B | exact | new-json=False old-json=False
+viewer_r31_7_1e | false | new 233B | old 233B | exact | new-json=False old-json=False
+reviewer_31_7_1 | unproven | new 2895B | old 2895B | exact | json-equal
+reviewer_31_8_2 | unproven | new 1371B | old 1370B | same-but-spaces | json-equal | same-head=1364 chars
+reviewer_31_6_5 | unproven | new 1409B | old 1409B | exact | json-equal
+viewer_r31_7_1d | false | new 154B | old 153B | same-but-spaces | new-json=False old-json=False | same-head=153 chars
+juror_r31_1_1b | false | new 156B | old 156B | exact | new-json=False old-json=False
+juror_r31_1_1a | false | new 62B | old 61B | same-but-spaces | new-json=False old-json=False | same-head=61 chars
+viewer_r31_7_1c | false | new 230B | old 230B | exact | new-json=False old-json=False
+juror_r31_1_1e | false | new 260B | old 260B | exact | new-json=False old-json=False
+juror_r31_1_1d | false | new 106B | old 105B | same-but-spaces | new-json=False old-json=False | same-head=105 chars
+reviewer_31_8_5 | unproven | new 1198B | old 1198B | exact | json-equal
+reviewer_31_6_2 | unproven | new 4949B | old 4949B | exact | json-equal
+reviewer_31_7_4 | unproven | new 2559B | old 2559B | exact | json-equal
+reviewer_31_7_5 | unproven | new 1391B | old 1391B | exact | json-equal
+reviewer_31_5_5 | false | new 2488B | old 2488B | exact | json-equal
+reviewer_31_8_4 | false | new 67B | old 67B | exact | json-equal
+reviewer_31_8_0 | false | new 2149B | old 2149B | exact | json-equal
+reviewer_31_6_1 | unproven | new 5820B | old 5820B | exact | json-equal
+reviewer_31_8_7 | false | new 1152B | old 1152B | exact | json-equal
+reviewer_31_6_0 | unproven | new 6219B | old 6218B | same-but-spaces | json-equal | same-head=6218 chars
+reviewer_31_6_4 | false | new 4641B | old 4641B | exact | json-equal
+reviewer_31_7_2 | false | new 4596B | old 4596B | exact | json-equal
+reviewer_31_5_4 | unproven | new 3169B | old 3169B | exact | json-equal
+reviewer_31_8_3 | false | new 3977B | old 3977B | exact | json-equal
+reviewer_31_7_3 | false | new 4809B | old 4809B | exact | json-equal
+reviewer_31_7_0 | unproven | new 5055B | old 5055B | exact | json-equal
