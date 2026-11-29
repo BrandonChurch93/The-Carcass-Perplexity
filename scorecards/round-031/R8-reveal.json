@@ -7,32 +7,45 @@
       "viewer": "a",
       "model": "gpt_6_2_sol",
       "answer": "A surreal view of Earth from space shows a colossal skeleton sprawled across the planet’s surface, with the Moon visible above the horizon.",
-      "answered": "05:23 UTC"
+      "answered": "05:23 UTC",
+      "counts": true
     },
     {
       "viewer": "b",
       "model": "claude_opus_5_5",
       "answer": "The image shows an orbital view of a planet whose continent is shaped like a giant skeletal creature, with mountain ridges forming ribs, spine and skull, surrounded by ocean, clouds, a hurricane, and a moon in the corner.",
-      "answered": "05:23 UTC"
+      "answered": "05:23 UTC",
+      "counts": true
     },
     {
       "viewer": "c",
       "model": "gemini_neon",
       "answer": "An orbital view of an Earth-like planet with a continent-sized landmass whose snow-capped mountain ridges form a sprawling human skeleton, surrounded by blue oceans, swirling storm clouds, and a small moon in the starry sky above.",
-      "answered": "05:24 UTC"
+      "answered": "05:24 UTC",
+      "counts": true
     },
     {
       "viewer": "d",
       "model": "gpt_6_2_astra",
       "answer": "Seen from space, a mountainous landmass resembles a giant human skeleton lying on its back, with its skull on the left and a swirling storm off its feet.",
-      "answered": "05:24 UTC"
+      "answered": "05:24 UTC",
+      "counts": true
     },
     {
       "viewer": "e",
       "model": "claude_sonnet_5_5",
       "answer": "The image shows a planet seen from orbit, with a large continent whose mountain ranges look like a giant skeleton or fossilized creature, surrounded by ocean and clouds, with a moon at the top left and a hurricane at the lower right.",
-      "answered": "05:24 UTC"
+      "answered": "05:24 UTC",
+      "counts": true
     }
   ],
-  "note": "Each answer is one fresh agent that received the titan frame at 400 px wide and the question of R8 and nothing else. Whether an answer counts is marked by the Builder by the rule of R8 (a body, a corpse, a skeleton or a giant figure counts; only a landscape, an island, a coast or a map does not) in the field `counts`, added after all answers are in."
+  "note": "Each answer is one fresh agent that received the titan frame at 400 px wide and the question of R8 and nothing else. Whether an answer counts is marked by the Builder by the rule of R8 (a body, a corpse, a skeleton or a giant figure counts; only a landscape, an island, a coast or a map does not) in the field `counts`, added after all answers are in.",
+  "counts": 5,
+  "share": 1.0,
+  "control": {
+    "file": "scorecards/controls/reveal-R8.json",
+    "share": 1.0
+  },
+  "passes": true,
+  "marked": "2026-11-29 05:55 UTC by the Builder, with every answer read whole: all five answers say the picture shows a skeleton (a: a colossal skeleton sprawled across the planet's surface; b: a continent shaped like a giant skeletal creature, with mountain ridges forming ribs, spine and skull; c: a continent-sized landmass whose snow-capped mountain ridges form a sprawling human skeleton; d: a mountainous landmass that resembles a giant human skeleton lying on its back; e: a large continent whose mountain ranges look like a giant skeleton or fossilized creature), so all five are marked as counting by the rule of R8 and R8 passes at 1.00 against the 0.80 needed (the control's share is 1.00). Four of the five (b, c, d and e) name land first, a continent, a landmass or mountain ranges, and then the skeleton it forms; in round 30 two did, and one took the figure for cloud. Two say human unasked (c and d); in round 30 three did. Unasked, four name the moon (a, b, c and e), four a storm or hurricane (b, c, d and e) and one a starry sky (c): the things added for Brandon's note 30. Rounds 19, 25, 29 and 30 had five of five, round 13 one of five."
 }
