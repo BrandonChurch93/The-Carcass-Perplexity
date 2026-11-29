@@ -24,27 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 277, 2026-11-29 18:14 UTC:
+Status 278, 2026-11-29 18:27 UTC:
 
-- `01-the-carcass-still-462.jpg`: Reveal at 2:47, stock left and held trial right. Clearer islets, but a streakier band over the water; native crops.
-- `02-the-carcass-still-463.jpg`: Breath: the hoof lifts a little higher in the right column but the gesture still lands on the same beat. Held.
-- `03-the-carcass-still-464-where.jpg`: Reveal onset: stock Preview 08 already reads as a body before the full-orbit view. The next test addresses that earlier moment.
-- `04-the-carcass-still-465.jpg`: Preview 09 render sample at 0:40: the attached dark crest is easier to follow under the spray.
+- `01-the-carcass-still-466-all.jpg`: All seven places in the exact 540p review cut, from Ribs to Reveal.
+- `02-the-carcass-still-467.jpg`: First wingbeats: two leads cross the gap between the ribs on different beats.
+- `03-the-carcass-still-468-snow.jpg`: Snow cave near 2:16: the walker keeps moving forward; overlapping legs still obscure some foot contact.
+- `04-the-carcass-still-469-lake.jpg`: The lone Eye drinker raises its muzzle before the cut at 2:24.700.
 
+Status 277, 2026-11-29 18:14 UTC, showed: Reveal at 2:47, stock left and held trial right.
 Status 276, 2026-11-29 18:02 UTC, showed: Ribs at 0:40: the lower-right update clears stray spray from the attached crest without retiming the wave; Late Ribs impact: the two...
 Status 275, 2026-11-29 17:52 UTC, showed: Cave: the flat-chord proof removes the straight ice edge by darkening beside it; it does not clarify paw contact; Eye at 2:34: both near...
-Status 274, 2026-11-29 17:42 UTC, showed: Opening: the two main flyers cross the pale ribs at different wing phases, sampled directly from Preview 08; Snow cave: the paw-reflection...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T18:14:31Z
-phase 6: 3.99 h used of 24.00 h
-build: 3.99 h used of 24.00 h
-extra rounds: yes
-minutes since the last status: 12
+2026-11-29T18:27:16Z
+phase 6: 4.20 h used of 24.00 h
+build: 4.20 h used of 24.00 h
+extra rounds: no
+minutes since the last status: 13
 ```
 
 ## Phases
@@ -3201,3 +3201,4 @@ What happens next is yours:
 - 2026-11-29 16:09 UTC. Status 268 stamped 16:08:48 UTC, 9:08 AM MT, 21 minutes since the previous stamp. Four stills from cave UHD key and seam, Ribs native review size, and Eye A/B. Cave seam merged; no new full preview yet. Scheduled continuation left in place.
 - 2026-11-29 17:53 UTC. Status 275, 10:53 AM Mountain Time: inline four pictures and attached Stills 454, 456, 455 and 458 plus 240-frame Clip 08 (asset ebdaa778-d7ff-48d7-aa36-dbd81410857b, exact Preview 08 span at 2:32–2:40, review re-encode). Cave floor and route trials held, Eye R4 both splits 4/10 and below bar; Ribs candidate final UHD key measures green, late native guard running. No picture merge in this status. Active next work: verify Ribs late guard, triage Eye held-shot complaints against exact cadence and prepare scope of refreshed preview. The overlapping 17:41 UTC scheduled wake added no work.
 - 2026-11-29 18:03 UTC. Status 276 delivered at ~11:03 AM Mountain Time, stamp 18:02:41 UTC, phase 6 3.79/24.00 h. Stills 459–461 attached and shown inline (assets 5a6780dc, c7cca2a4, 79a5eff5). Ribs alpha-only 9ff9cd10 pushed, exact final-tier f2440 guard and scoped f2401 M1–M3. Eye wide-herd ground-vs-camera review recommends HOLD on gait, legibility open. Strict Preview 09 running eight isolated GPT-6.2 Sol shares; 63 original pairs accepted by actual assembler preflight, 49 exact new pairs needed. Unchanged 22 lines and Preview 08 AAC direct copy. No new complete movie or clip to attach; delivered Preview 08 remains the current full review film. Scope-only Reveal daylight scatter proof continues separately, not P09. No freeze, still below bar. No new ElevenLabs calls: 5,037 of 17,000 used, 3,000 held.
+- 2026-11-29 18:29 UTC. Status 278 at the full-preview gate, 11:27 AM Mountain Time clock stamp, Phase 6 and build 4.20/24.00 h. Attached exact Preview 09, 960×540, 3:17.700, film asset `fb80f2ea-905e-467a-b135-58cd849985e7`, and unique Stills 466–469 with inline pictures. Full decode and cadence, direct-copied audio packets, and near-black tail verified; no change to words or audio. Three independent reviewers sampled across the film with dense exact frames on opening wingbeats, cave stride, Eye lift, and other animal beats. Remaining holds include background opening readability, concealed weight transfer in cave/Heart, similar Breath leg timing and Marsh mud contact. Below final picture bar, no freeze or full 4K record, no new paid audio: 5,037/17,000 spent, 3,000 reserved. Continue isolated opening legibility proof and further targeted picture work. Review-page and repo visibility unchanged.
