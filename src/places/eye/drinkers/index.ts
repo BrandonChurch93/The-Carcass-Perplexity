@@ -510,9 +510,9 @@ export function create(ctx: Context): Piece {
       // The two under the last camera stand with their legs under the frame's foot: the rings at them would be worked out over all the near
       // water and never seen.
       let unseen = false;
-      const ring = (x: number, z: number, strength: number): void => {
+      const ring = (x: number, z: number, strength: number, keepSlot = false): void => {
         const slot = ctx.laps[lap];
-        if (unseen || !slot || strength <= 0) return;
+        if (unseen || !slot || (strength <= 0 && !keepSlot)) return;
         slot.x = x;
         slot.z = z;
         slot.strength = strength;
@@ -553,7 +553,14 @@ export function create(ctx: Context): Piece {
         }
         // Rings where its mouth is in the water, and round a hoof that has just come down or is about to leave.
         const low = d.down(t);
-        if (wetAt(solved.muzzle[0], solved.muzzle[2])) ring(solved.muzzle[0], solved.muzzle[2], 1.3 * Math.min(1, Math.max(0, (low - 0.86) / 0.1)));
+        const beforeSip = d.shoreSip?.(t) ?? low;
+        const mouthWet = wetAt(solved.muzzle[0], solved.muzzle[2]);
+        const sipping = Math.min(1, Math.max(0, (low - 0.86) / 0.1));
+        // While the new sip clocks diverge, fade with the solved lip's clearance. A lifted lip keeps its previous slot silent,
+        // so the rings of the other mouths and hooves do not jump to a different phase when one animal swallows.
+        const ahead = beforeSip !== low;
+        const away = ahead ? Math.min(1, Math.max(0, (solved.muzzle[1] / size - 0.02) / 0.08)) : 0;
+        if (mouthWet) ring(solved.muzzle[0], solved.muzzle[2], 1.3 * sipping * (1 - away * away * (3 - 2 * away)), ahead && beforeSip > 0.86);
         // A hoof set down sends rings out for a second and a half after, each fainter than the last.
         const was = poseAt(d, t - 0.45, scratch).hooves.map((h) => h[1]);
         const earlier = poseAt(d, t - 0.95, scratch).hooves.map((h) => h[1]);
