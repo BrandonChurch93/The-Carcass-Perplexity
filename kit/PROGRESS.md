@@ -24,27 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 299, 2026-11-29 21:40 UTC:
+Status 300, 2026-11-29 21:45 UTC:
 
-- `01-the-carcass-still-540-first.jpg`: First lake frame: the trial clears the stripe at the right without changing the whole composition
-- `02-the-carcass-still-541-first.jpg`: The same area at native 4K: the strict check caught eight pixels on the stripe’s faint fringe
+- `01-the-carcass-still-542-last.jpg`: Last lit source frame: the skull, ribs and arm remain readable in an earlier final-tier proof
+- `02-the-carcass-still-543.jpg`: Preview 11 switches from the last sampled lit frame to the intentional black hold
 
+Status 300 delivery: 2:45 PM Mountain Time, phase 6 7.51/24.00 clock hours. Stills 542 (`9a707615-ad07-46b0-87ea-69f398fc3640`) and 543 (`7a1f8176-84dd-4294-a97d-f5c89e4ea461`) are attached and shown inline. The still of odd f11743 is unboosted, reduced from the earlier Reveal-equivalent final-tier R5 source, not a current raw UHD draw. P11 sampled f11742 as its last lit preview picture and decoded f11744 as exact zero RGB; later encoded black-hold samples are near-black. Current f11738–11749 native proof is in progress, along with opening, cave, handoff and several material windows. No new finished video; P11 remains the current in-thread full cut. No freeze, full render, audio generation or publication. Producer v2 local commit `ca53eeed`; its first two guarded push attempts failed at GitHub HTTPS auth with remote unchanged at `31c40c68`. Next: finish native moving picture checks, then frozen record, final mix/cues and 4K estimates before production render. No ElevenLabs call, 5,037/17,000 spent and 3,000 held.
+
+Status 299, 2026-11-29 21:40 UTC, showed: First lake frame: the trial clears the stripe at the right without changing the whole composition; The same area at native 4K: the strict...
 Status 298, 2026-11-29 21:30 UTC, showed: Eye entry: six consecutive native 4K crops, original above and trial below; The lake and reflected cliffs in the full 4K composition...
 Status 297, 2026-11-29 21:24 UTC, showed: Eye entry: the cyan stripe sits at the extreme right, separate from the main shelf; Later in the same comparison: the cyan stripe slips off...
-Status 296, 2026-11-29 21:14 UTC, showed: Native 1:1 deep-water detail: the right streak clears and the separate inner curve stays; Matched whole-frame render context, reduced from...
-
-Status 299 delivery: Stills 540–541, first Eye frame. The one-line patch is held after a miss on the predeclared disconnected-fringe check; no visible new defect, merge or freeze. Three native boundary controls are exact. Later key/curve measures are in hand and will complete. No new whole film, runtime or publication change.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T21:40:47Z
-phase 6: 7.43 h used of 24.00 h
-build: 7.43 h used of 24.00 h
+2026-11-29T21:45:33Z
+phase 6: 7.51 h used of 24.00 h
+build: 7.51 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 10
+minutes since the last status: 5
 ```
 
 ## Phases
