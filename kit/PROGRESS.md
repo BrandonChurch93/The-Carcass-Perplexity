@@ -24,27 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 270, 2026-11-29 16:52 UTC:
+Status 271, 2026-11-29 17:04 UTC:
 
-- `01-p08-status-whole.jpg`: All seven places and the last wide view, from the attached Preview 08.
-- `02-p08-status-opening.jpg`: Opening birds from the full cut, sampled every 0.10 seconds.
-- `03-p08-status-cave-full.jpg`: Eight consecutive cave walker frames around the repaired backward snap.
-- `04-p08-status-marsh-full.jpg`: The smaller Marsh animal stirs before the adult shifts its weight.
+- `01-the-carcass-still-435-snow.jpg`: Snow cave at 2:14.833: approved reference, Preview 08 and an unmerged wall trial
+- `02-the-carcass-still-436-snow.jpg`: Snow cave wall at native 4K: the current material on the left and the fractured rock test on the right
+- `03-the-carcass-still-437-lone.jpg`: Lone lake drinker near 2:24: paired frames from the earlier lift test, not in Preview 08
+- `04-the-carcass-still-438-orbit.jpg`: Orbit at 2:47: Preview 08 on the left and the first terrain treatment on the right; still too skeletal at first glance
 
+Status 270, 2026-11-29 16:52 UTC, showed: All seven places and the last wide view, from the attached Preview 08; Opening birds from the full cut, sampled every 0.10 seconds; Eight...
 Status 269, 2026-11-29 16:34 UTC, showed: Preview 08, opening: the lead flyers across the first 0.7 seconds; Preview 08, snow cave: eight successive 30 fps frames around the...
 Status 268, 2026-11-29 16:08 UTC, showed: The cave key at 2:14.833, before and after the merged seam fix, each drawn at 3840x2160 final tier.
-Status 267, 2026-11-29 15:48 UTC, showed: Preview 07, 0:00-0:02.7, one frame every 0.30 seconds.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T16:52:44Z
-phase 6: 2.63 h used of 24.00 h
-build: 2.63 h used of 24.00 h
+2026-11-29T17:04:55Z
+phase 6: 2.83 h used of 24.00 h
+build: 2.83 h used of 24.00 h
 extra rounds: yes
-minutes since the last status: 18
+minutes since the last status: 12
 ```
 
 ## Phases
