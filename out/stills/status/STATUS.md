@@ -1,7 +1,8 @@
-# Status 282
+# Status 283
 
-2026-11-29 19:07 UTC. Phase 6, polish and deliver.
+2026-11-29 19:26 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-485.jpg`: The Breath. The later hoof landing is clearer in the crop than in the full shot; the original stays.
-- `02-the-carcass-still-481.jpg`: The Spine. An exterior-light comparison separate from the accepted weight shift; this light change is not in the cut.
-- `03-the-carcass-still-486-later.jpg`: The Ribs at 0:32.4. The raw frame matches; the amplified difference comes from video compression.
+- `01-the-carcass-still-487.jpg`: The Ribs. In Preview 10 the smaller dark flyer stays separate through the near wing crossing at about 0:02.
+- `02-the-carcass-still-488-snow.jpg`: The Spine. Around 2:16.2 the walker settles into the supporting hind leg, though the fur still hides the exact plant.
+- `03-the-carcass-still-489-all.jpg`: All seven places, sampled from the attached 540p film.
+- `04-the-carcass-still-490.jpg`: The climb from lake to orbit and the last lit frame. The body, hurricane and stars are still present.

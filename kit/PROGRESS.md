@@ -24,26 +24,29 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 282, 2026-11-29 19:07 UTC:
+Status 283, 2026-11-29 19:26 UTC:
 
-- `01-the-carcass-still-485.jpg`: The Breath. The later hoof landing is clearer in the crop than in the full shot; the original stays.
-- `02-the-carcass-still-481.jpg`: The Spine. An exterior-light comparison separate from the accepted weight shift; this light change is not in the cut.
-- `03-the-carcass-still-486-later.jpg`: The Ribs at 0:32.4. The raw frame matches; the amplified difference comes from video compression.
+Verified full Preview 10 attached as `5a59f827-8475-49a8-99bd-2655ec0d5c5c`. Four stills attached: 487 (`695ebea2`), 488 (`3e9c1159`), 489 (`ea5f4d76`), 490 (`9c06a523`). Draft review only; still below the release bar.
 
+- `01-the-carcass-still-487.jpg`: The Ribs. In Preview 10 the smaller dark flyer stays separate through the near wing crossing at about 0:02.
+- `02-the-carcass-still-488-snow.jpg`: The Spine. Around 2:16.2 the walker settles into the supporting hind leg, though the fur still hides the exact plant.
+- `03-the-carcass-still-489-all.jpg`: All seven places, sampled from the attached 540p film.
+- `04-the-carcass-still-490.jpg`: The climb from lake to orbit and the last lit frame. The body, hurricane and stars are still present.
+
+Status 282, 2026-11-29 19:07 UTC, showed: no picture.
 Status 281, 2026-11-29 18:58 UTC, showed: The Spine at 2:16.2. The new pelvis shift leans into the supporting hind leg; the fur still hides the exact paw plant; The Heart at 0:46.7.
 Status 280, 2026-11-29 18:47 UTC, showed: The Ribs, 0:02.03. The revised wing clears the smaller lead in the 4K comparison; The same crossing at native pixel scale.
-Status 279, 2026-11-29 18:38 UTC, showed: Opening at 0.60 s, stock at left and the background-flock test in the middle, both drawn at 4K; 4K pixel detail: stock above, test below.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T19:07:27Z
-phase 6: 4.87 h used of 24.00 h
-build: 4.87 h used of 24.00 h
+2026-11-29T19:26:25Z
+phase 6: 5.19 h used of 24.00 h
+build: 5.19 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 9
+minutes since the last status: 19
 ```
 
 ## Phases
@@ -2650,6 +2653,10 @@ Each reports by message to the Builder.
 | `p09_renderer_8` (Breath) | isolated draft proof, GPT-6.2 Sol | HOLD: later dry hoof is visible in crops but 400-wide full shot does not show a clear new separate beat. Six draft off guards exact. | none | Returned 2026-11-29 after Status 281 | done |
 | `p09_renderer_5` and `p09_renderer_6` (P10 Spine) | isolated renderers, GPT-6.2 Sol | Render only the accepted hip-load section, original chunk indices 66–71 and 72–78, current pin and Spine hash `25fe5a028dbb24e3`. No join until Ribs attribution. | none | Ordered at Status 281, 2026-11-29 | 35 minutes |
 | `p09_assembler` (P10) | isolated strict join and QA, GPT-6.2 Sol | Authorized at 12:07 PM MT to verify and join only exact `7f6b8364`: 36 replacement plus 76 reusable pairs, 22 unchanged cue timings, direct-copy P09 AAC and full decode. No publish or freeze. | none | Authorized 2026-11-29 after Status 281 | report on completion or discrepancy |
+| `p10_review_stage_planner` | shared read-only, GPT-6.2 Sol | Stage findings returned. CLI `--help` unexpectedly regenerated ignored baseline; saved P09 checksum verified and restored to isolated stage. No remote write by agent. | none | Returned 2026-11-29 after Status 282 | done |
+| `p10_motion_critic`, `p10_whole_cut_critic` | shared independent motion and cut critics, GPT-6.2 Sol | P10 passed as review draft only. Every frame checked during opening and cave windows; 33 shots sampled visually, all 79 noncut chunk joins checked, whole Reveal matches P09. | none | Returned 2026-11-29 after Status 282 | done |
+| `p10_marsh_contact_scout` | isolated CPU-only attribution, GPT-6.2 Sol | HOLD. Body and first mud crest already start together; no modeled foot plant transition to drive a local onset. No edit or render. | none | Returned 2026-11-29 after Status 282 | done |
+| `p10_reveal_handoff_scout` | isolated CPU-only camera/volume attribution, GPT-6.2 Sol | Attribute the inherited fast pre-join cloud rush and identify only a distinct, constrained alternative that keeps protected keys and timing. | none | Ordered 2026-11-29 at Status 283 | 9 minutes |
 | `heart_weight_next_rung` (far arch) | shared read-only visual attribution, GPT-6.2 Sol | HOLD. Stock west rock return is a narrow textured cue timed to the eruption; no isolated gain proven at review size. No candidate or render. | none | Returned 2026-11-29 at Status 282 | done |
 | `p09_renderer_1` through `p09_renderer_8` | isolated renderers, GPT-6.2 Sol | Exact `9ff9cd10`, pinned Chrome 147.0.7727.15; draft 960×540/30, original pairs 0–4, 5–10, 11–16, 17–22, 66–71, 72–78, 79–84, 85–91. Direct handoff to assembler. | none | Ordered 2026-11-29 17:56–57 UTC | 45 minutes per share from receipt |
 | `p09_assembler` | isolated strict join and QA, GPT-6.2 Sol | 49 replacements plus verified 63 reused pairs; original 22-cue render, unchanged AAC payload; no publish and no freeze. | none | Ordered 2026-11-29 17:57 UTC | 50 minutes from receipt |

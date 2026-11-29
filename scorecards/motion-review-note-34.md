@@ -1,5 +1,14 @@
 # Animal motion review: Preview 07, Preview 08 and Preview 09
 
+## Preview 10
+
+- Exact picture pin `7f6b83645dda0976f207ad34480cf1ef04762134`. Full 960 × 540, 30 fps, 197.700 s, 5,931 frames, 132,641,194 bytes, SHA-256 `a89215ea01c65a526abd82add6389dee5b6253f3ed734a913100ec87bed00978`. Thread asset `5a59f827-8475-49a8-99bd-2655ec0d5c5c`. Provenance, transfer, decode and caption proofs `45d01c1845e14bbc8f88f589b9a956b3`.
+- 36 verified replacements (23 Ribs, 13 Spine), 76 original P09 pairs unchanged. All 22 cue text and timings identical, all 9,268 AAC packets copied unchanged, and final decoded sample matches P09. Full decode clean, 32 planned shot cuts and 79 noncut chunk joins checked. Independent pictures: four samples from each of 33 shots, every frame from the first three seconds and the 2:11–2:18 snow cave, and dense samples through the Eye to Reveal join.
+- Opening 0:00–0:03: separation of the smaller dark bird through the near wing crossing is clearest at 2.000–2.067 s. The near wing catches a little more light but clears continuously; the distant flock contrast gain is subtle.
+- Spine 2:11–2:18: cave walker weight settles slightly onto its supporting hind leg at 2:16.167–2:16.267. Coat silhouette is continuous, without a new snap, and the exact paw plant is still partially hidden. The visible lightning pulse is stock and present in P09.
+- Eye to Reveal: exact 110-frame handoff sample and all 1,160 decoded Reveal frames match P09. The existing steep cloud rush at about 2:38.4 is not a dropped frame; geography appears before the bones become recognizable, and the last lit frame still reads as a body. The timing and visual impact remain open art issues, not regressions or a reason to hold this review preview.
+- Passed as a review draft, not a release pass or freeze. Below the final picture bar.
+
 ## Preview 09
 
 - Picture pin `9ff9cd10982a237bf1866296e37f0df992d16e5b`. The exact review MP4 is `The Carcass - Full Film Review, Preview 09 - 960x540.mp4`, 132,552,331 bytes, SHA-256 `ec2bea7dd3a8b6fd8f7045367476ae0ee4830bda21ef0c278820142badd0e98f`. The strict official join consumed 112 pairs: 49 replacements (2,517 output frames), 50 original Preview 07 pairs (2,715 frames) and 13 original Preview 08 Marsh pairs (699 frames). Exact pinned Chrome and source checks passed. Final assembler release evidence `cffc72f5e03f4f18b618ad2997a7fcba`, targeted decoded-crop evidence `f50c79ad407e4d529efe114178d678a7`; local assembly verified all four fragment hashes and the whole file digest.
