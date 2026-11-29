@@ -17,7 +17,7 @@ const WALL_B = { foot: 0.185, crest: 0.8, aspect: 2048 / 768, profile: Array.fro
   }),
 };
 import { BORE_SPEED, boreArrives, boreFront } from './tide';
-import { shotSpan } from '../shared/anchors';
+import { BORE, shotSpan } from '../shared/anchors';
 import { loopPhase, stagedSeconds } from '../shared/stage';
 
 const rand = (a: number, b: number): number => hash2(a, b) / 4294967296;
@@ -862,6 +862,8 @@ export function createBore(
         }
       };
       const thrownNow = (): void => {
+        const eventLead = front - BORE;
+        const flare = smooth(-0.72, -0.42, eventLead) * (1 - smooth(0.08, 0.62, eventLead));
         // Mist: water too fine to fall. Most of it hangs over and behind the crest and is left there as the wall runs on, and the white of the
         // crest stands against it; one card in four rolls low over the flat ahead of the foot.
         for (let i = 0; i < MIST; i++) {
@@ -905,7 +907,8 @@ export function createBore(
           const old = a / life;
           const fade = Math.min(1, a / 0.1) * Math.pow(1 - old, 1.2);
           const size = (1.2 + 1.5 * a) * (0.6 + 0.8 * rand(i, n + 17)) * (0.7 + 0.7 * g) * (torn ? 1.7 : 1);
-          thrown(x, y, z, size, (torn ? 0.6 : 0.8) * fade, rand(i, n + 18), (rand(i, n + 19) - 0.5) * 0.7 + 0.25 * a, 1.3, 0.02 + 0.2 * rand(i, n + 20), 0.35 * old, old);
+          const crestOpacity = 1 - 0.62 * flare * (1 - smooth(35, 95, Math.abs(x - X)));
+          thrown(x, y, z, size, (torn ? 0.6 : 0.8) * fade * crestOpacity, rand(i, n + 18), (rand(i, n + 19) - 0.5) * 0.7 + 0.25 * a, 1.3, 0.02 + 0.2 * rand(i, n + 20), 0.35 * old, old);
         }
 
         // The lip: as it pitches, a ragged edge of water leaves it ahead of the face and falls down it, small and drawn out along its fall.
