@@ -2,6 +2,14 @@
 
 This is a production audit, not a scored round or a pass. The delivered file is the current 960×540, 30 fps, 197.7-second review cut. A full decode completed without errors; that checks the file, not the animation. Picture, config, public assets, and cut inputs were unchanged from the preview build. The existing soundtrack and words were left in place.
 
+## Preview 08, evidence before the film join
+
+- The delivered 275-frame excerpt uses unretouched, stream-copied video from the first accepted Ribs chunk and the four Spine cave chunks. It represents two distinct moments (opening first 2 seconds, then the cave's 7.167 seconds), not an excerpt of continuous film time or a finished film. No audio was included in the excerpt.
+- On frames f0–42 from the official opening chunk, the two prominent flyers move relative to the pale rib gap, with distinct wing silhouettes. Distant flyers remain secondary to spray and rock. The cave walker stays upright through the sampled lightning interval, and the later backward snap is fixed on the examined pre-join frames. Its shins still merge into coat and ground from behind; that is a visibility issue, not proof of a new step fault.
+- The three official Eye archives verified their checksums. A 162-frame stream copy of Eye chunks 85–87, starting at source f8842, confirmed a 5.400-second sequence. Matched viewing at f8872–9138 shows the foremost animal lower its head, stay down for the others' changes and rise separately; the far animal and the small animal are not moving in lockstep. This does not score ground contact.
+- A separate sheet reader agreed that the lead opens a readable wing silhouette in the rib gap (clearest around f30–36), but that storm texture and spray still compete for attention. It could see a screen-left foot detach from the cave fringe near f8170–72, not an unambiguous alternating pair of contacts. It could independently resolve the closest and far-left lake animals' different beats, but not the exact action of the overlapped middle group. These are sampled visual observations, not playback or cadence evidence.
+- Keep the new wall-material, lower-coat, Heart debris, Breath hoop and Reveal lid experiments outside this exact preview snapshot. Full-film picture, sound, caption and continuity verification are still pending.
+
 ## What the picture shows
 
 | Place | Evidence from the existing cut | Next check |

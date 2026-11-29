@@ -24,27 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 268, 2026-11-29 16:08 UTC:
+Status 269, 2026-11-29 16:34 UTC:
 
-- `01-spine34-key-native.jpg`: The cave key at 2:14.833, before and after the merged seam fix, each drawn at 3840x2160 final tier. No pixels changed.
-- `02-spine34-seam-comparison.jpg`: Six consecutive source frames near 2:16, before and after. The old creature jumps nearer while the cave stays continuous; the merged version advances smoothly through these same frames.
-- `03-alternative-first-stroke.jpg`: The opening flight candidate at preview size. The two lead birds cross in opposite directions against clear sky through the first wingbeat; not merged yet.
-- `04-eye-note34-group-comparison.jpg`: The lake group candidate at 2:28 to 2:31. The watcher turns and the calf lifts separately while the near animal keeps drinking; not merged yet.
+- `01-carcass-p08-opening.jpg`: Preview 08, opening: the lead flyers across the first 0.7 seconds.
+- `02-carcass-p08-spine-cave.jpg`: Preview 08, snow cave: eight successive 30 fps frames around the repaired step.
+- `03-carcass-p08-eye-exact.jpg`: Preview 08, the lake: the near and distant animals do not lift together.
+- `04-carcass-seven-places-p07.jpg`: Earlier Preview 07: all seven places and the last wide view, for comparison.
 
+Status 268, 2026-11-29 16:08 UTC, showed: The cave key at 2:14.833, before and after the merged seam fix, each drawn at 3840x2160 final tier.
 Status 267, 2026-11-29 15:48 UTC, showed: Preview 07, 0:00-0:02.7, one frame every 0.30 seconds.
 Status 266, 2026-11-29 15:36 UTC, showed: The Heart at 1:06 (frame 4006), a crop at full 4K size, 1152x1080, from x 640 to 1792 and y 130 to 1210 of the 3840x2160 frame: the frame...
-Status 265, 2026-11-29 09:44 UTC, showed: The Eye at 2:26 (frame 8761), a crop at full 4K size, 1152x1080, from x 1900 to 3052 and y 760 to 1840 of the 3840x2160 frame: the frame...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T16:08:48Z
-phase 6: 1.90 h used of 24.00 h
-build: 1.90 h used of 24.00 h
+2026-11-29T16:34:21Z
+phase 6: 2.32 h used of 24.00 h
+build: 2.32 h used of 24.00 h
 extra rounds: yes
-minutes since the last status: 21
+minutes since the last status: 26
 ```
 
 ## Phases
@@ -2912,6 +2912,7 @@ Ended with nothing kept: `narration_cut_builder`, started 2026-11-26 22:51:53 UT
 | `wake_clock_6` | helper, alone on a fresh machine of its own | `CLOCK`: wakes the Builder on request, as `wake_clock_5` did, whose limit fell at about 22:43 UTC on 28 November, during the pause. On the Builder's message `WAKE <minutes>` it waits that long and mails one line, `WOKEN …`, with high priority, which starts the Builder's next turn. It touches no repo, fetches nothing and starts no agents of its own. Brief `out/work/briefs/p11/wake_clock_6.txt` (2120 bytes), the first clock's brief word for word, its whole text in the spawn message. Its first order stands in the brief itself: `WAKE 3` Done: `CLOCK`, by the Builder's files of orders and ticks, read at 08:16 UTC on 2026-11-29: it answered the order in its brief and the ten sent after it, eleven wakes from `WOKEN 03:44:17` to `WOKEN 06:43:36` on 29 November; no order went to it after 06:42:32 UTC, the seventh clock taking over with its first wake at 06:48:27; its limit fell at about 07:26 UTC on 29 November; no `CLOCK ENDS` line of its is among the kept mails; it is listed idle at about 08:17 UTC on 29 November and is sent nothing more. Mark written at 08:17 UTC on 2026-11-29 | none | 2026-11-29: this row was written at 03:39 UTC, before the spawn call | 3 hours 45 minutes from its first message: at the limit, or at the first order it could not finish inside it, it sends `CLOCK ENDS <UTC time>` and stops |
 | `film_pack_renderer_r31_d` | render, alone on a fresh machine of its own | `PACK 31 film R7`: round 31's pack of the critic R7 of the unit `film`, the whole film: unpacks the four stress tars of round 31, which are attached to its message, into `out/work/stress`, checks the eight stills by their hashes, and runs `npm run pack -- --round 31 --unit film --critic R7` (the tool opens the browser once to read which build it is and cuts the stress stills; no frame of the film is drawn) on `210ecae4` with the pinned browser 147.0.7727.15, and sends one tar of the pack, the key with the manifest, and its log. Ordered on a helper because the tool's disk check asks for 3 GB free, the Builder's machine has 0.6 GB, and that check clears work folders by itself when short. Changes nothing, pushes nothing and starts no agents. Brief `out/work/briefs/p12/film_pack_renderer_r31_d.txt` (8610 bytes), its whole text in the spawn message Done: `PACK 31 film R7`, its mail kept at 04:36 UTC on 2026-11-29 with one tar of packs, a tar of its key file and manifest, and its log: 28 files in 4 packs, unpacked by the Builder at 04:43 UTC on 2026-11-29 and counted against the manifest; one run, 04:33:14 to 04:33:22 UTC, `ENDED-film 0`, on `210ecae4` by its word; the hash of its soft proof is `0cdd1a08`; stopped by its own word | none | 2026-11-29: this row was written at 04:30 UTC, before the spawn call | 70 minutes from its start |
 | `reviewer_31_<code>_<n>` (50), `juror_r31_<code>_<image><seat>` (200) and `viewer_r31_7_1<seat>` (5) | critics, fresh agents, each on its own machine | Round 31's critics, jury and viewers for the seven places and the film (codes: 1 `ribs`, 2 `heart`, 3 `breath`, 4 `marsh`, 5 `spine`, 6 `eye`, 7 `reveal`, 8 `film`). R1, R3 and R4 for each place and R4, R5, R6 and R7 for the film: 50 fresh critics on 50 packs, each with its pack as attachments, its brief word for word, the settled list of its pack where there is one and the closing words of every earlier round. R2: five judged frames a unit, five jurors each on the fixed panel, one picture and the one question. R8: five viewers of the titan frame, one picture and the one question. Each answers the clerk `jury_clerk` once, which is its whole task; the clerk saves the answer unchanged into `out/work/inbox/`. Families as the round's line says. Plans: `out/work/tmp/r31/u-<unit>/plan/`. Started from the Builder's machine in one queue as the platform's limit of 50 running agents allows, critics first, then the viewers, then the jurors; each start is written with its time to `out/work/tmp/r31/u-<unit>/spawned.txt`. They touch no repo and start no agents | none | 2026-11-29 from 05:10 UTC | 45 minutes a critic, 6 minutes a juror or a viewer, one replacement each |
+2026-11-29 16:32 UTC. `p08_eye_chunks_c` returned its Eye 87–91 archive, then started a separate 28-minute lower-coat readability scout on the isolated `agent/spine-cave-lower-coat-wave4` branch from `6bc7e8fa`. Coat only on the walking animal; no change to the fixed root/gait, cave wall, camera, shared shading or the preserved review snapshot. Return matched images or HOLD without merge.
 
 ## Rounds
 
