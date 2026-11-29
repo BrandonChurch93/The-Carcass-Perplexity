@@ -866,18 +866,28 @@ void main() {
   float under = (1.0 - 0.7 * level) * clamp(0.25 * grad.y, 0.0, 1.0);
   n = normalize(n - grad);
 
-  // Ivory, with the sheet's own rust, pits and beds as tone and hue; paler on the beds that stand out.
+  // Keep the sheet's pores and bed relief, but roll off the brightest deposits instead of lighting each crest like clean ivory.
   float grey = dot(tex, vec3(0.3333));
   vec3 hue = tex / max(grey, 0.05);
-  vec3 ivory = mix(vec3(0.68, 0.645, 0.575), vec3(0.88, 0.855, 0.79), clamp(0.45 + 1.4 * (a.r - 0.5) + 0.5 * (height - 0.5), 0.0, 1.0));
-  vec3 albedo = ivory * mix(vec3(1.0), hue, 0.24) * clamp(mix(1.0, grey, 0.3), 0.5, 1.3);
+  float crest = smoothstep(1.02, 1.38, grey) * smoothstep(0.44, 0.74, height);
+  vec3 ivory = mix(vec3(0.64, 0.62, 0.57), vec3(0.80, 0.78, 0.73), clamp(0.45 + 1.4 * (a.r - 0.5) + 0.5 * (height - 0.5), 0.0, 1.0));
+  vec3 albedo = ivory * mix(vec3(1.0), hue, mix(0.24, 0.12, crest)) * clamp(mix(1.0, grey, mix(0.3, 0.16, crest)), 0.5, 1.3);
   // Rust beyond the sheet's own: broad marbled patches with dark hearts, and runs down the face from them.
   float patch0 = smoothstep(0.5, 0.66, b.a + 0.5 * (a.a - 0.5) + 0.14 * (1.0 - up) - 0.1 * (height - 0.5) + 0.12 * (c.a - 0.5));
   float heart = smoothstep(0.66, 0.8, b.a + 0.5 * (a.a - 0.5));
   float runs = smoothstep(0.5, 0.7, c.r + 0.25 * patch0) * smoothstep(0.75, 0.2, n.y) * smoothstep(-0.95, -0.3, n.y);
-  vec3 rust = mix(vec3(0.52, 0.29, 0.11), vec3(0.24, 0.11, 0.04), heart);
+  vec3 rust = mix(vec3(0.40, 0.26, 0.155), vec3(0.21, 0.115, 0.065), heart);
   albedo = mix(albedo, rust * clamp(grey, 0.5, 1.4), 0.72 * patch0);
-  albedo = mix(albedo, vec3(0.42, 0.21, 0.08) * clamp(grey, 0.5, 1.4), 0.62 * runs * (1.0 - 0.6 * patch0));
+  albedo = mix(albedo, vec3(0.32, 0.18, 0.105) * clamp(grey, 0.5, 1.4), 0.62 * runs * (1.0 - 0.6 * patch0));
+  // Damp mineral cuts across the beds in patches and runs. Reuse the rock fields laid in metres along the hoop, including c by world height.
+  // Low beds and sheltered stone stay damp longer; the stained mineral still takes the sheet's grain and relief.
+  float shelter = 1.0 - smoothstep(0.50, 0.92, vOcc + 0.15 * (height - 0.5));
+  float seep = smoothstep(0.385, 0.595, b.r + 0.80 * (a.a - 0.5) + 0.4 * (c.a - 0.5) + 0.12 * shelter);
+  float runoff = smoothstep(0.52, 0.65, c.r + 0.35 * (a.r - 0.5) + 0.15 * (b.a - 0.5));
+  float patina = 0.84 * seep + 0.22 * runoff * (1.0 - up) * (1.0 - seep);
+  float mineralGrain = clamp(0.94 + 0.28 * (grey - 1.0) + 0.16 * (height - 0.5), 0.72, 1.19);
+  vec3 mineral = mix(vec3(0.23, 0.228, 0.207), vec3(0.15, 0.156, 0.141), shelter);
+  albedo = mix(albedo, mineral * mineralGrain, patina);
   // Green and dark with damp where it meets the wall and under its belly, and in the recesses between the beds there.
   float damp = smoothstep(0.8, 0.45, vOcc + 0.25 * (c.a - 0.5) + 0.2 * (height - 0.5));
   albedo = mix(albedo, vec3(0.13, 0.15, 0.075) * (0.5 + 0.6 * grey), 0.75 * damp);
@@ -886,6 +896,7 @@ void main() {
   albedo = mix(albedo, vec3(0.5, 0.47, 0.42) * clamp(grey, 0.6, 1.3), 0.5 * dust);
   float rough = mix(mix(0.46, 0.24, level), 0.85, dust);
   rough = mix(rough, 0.26, 0.6 * damp);
+  rough = mix(rough, max(rough, 0.42), 0.5 * patina + 0.28 * crest);
   float occ = vOcc * mix(0.74, 1.04, smoothstep(0.12, 0.62, height)) * (1.0 - 0.4 * under);
 
   vec4 land = landAt(p.xz);
