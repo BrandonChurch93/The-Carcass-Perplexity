@@ -155,6 +155,49 @@ ${BED_GLSL}
 ${WAVES_GLSL}
 ${DOME_GLSL}
 
+#if EYE_EDGE
+// A lens through one rounded lobe of a fracture. The segment marks its two ends; the transverse axes give
+// the scale of its cross-section. Solving in unit-ellipsoid space gives a chord that goes to zero at all contours.
+vec2 fractureInterval(vec3 p, vec3 rd, float wallT, vec3 tip, vec3 toe, vec2 radii) {
+  vec3 axis = toe - tip;
+  float halfSpan = 0.5 * length(axis);
+  axis /= 2.0 * halfSpan;
+  vec3 across = normalize(cross(axis, vec3(0.0, 0.0, 1.0)));
+  vec3 face = cross(axis, across);
+  vec3 o = p - 0.5 * (tip + toe);
+  vec3 scale = 1.0 / vec3(radii, halfSpan);
+  vec3 u = vec3(dot(o, across), dot(o, face), dot(o, axis)) * scale;
+  vec3 d = vec3(dot(rd, across), dot(rd, face), dot(rd, axis)) * scale;
+  float a = dot(d, d);
+  float t = -dot(u, d) / a;
+  vec3 nearest = u + d * t;
+  float spare = 1.0 - dot(nearest, nearest);
+  if (spare <= 0.0) return vec2(1e6, -1e6);
+  float dt = sqrt(spare / a);
+  vec2 hit = vec2(max(0.0, t - dt), min(wallT, t + dt));
+  return hit.y > hit.x ? hit : vec2(1e6, -1e6);
+}
+vec3 fractureReturn(vec2 chord, float fall, float stockChord, float cell) {
+  if (chord.y <= chord.x) return vec3(0.0);
+  float t = 0.5 * (chord.x + chord.y);
+  float sunk = t * fall;
+  return ((chord.y - chord.x) / stockChord) * (0.4 + 0.9 * vnoise(vec2(sunk / 2.2, cell))) * exp(-uAbsorb * 0.5 * (sunk + t));
+}
+// An irregular bent remnant is the union of its three lobes. Merge ray intervals before integrating, so the
+// joints cannot double the optical path or become additive bright bands.
+vec3 fractureUnion(vec2 a, vec2 b, vec2 c, float fall, float stockChord, float cell) {
+  if (b.x < a.x) { vec2 t = a; a = b; b = t; }
+  if (c.x < b.x) { vec2 t = b; b = c; c = t; }
+  if (b.x < a.x) { vec2 t = a; a = b; b = t; }
+  vec3 lit = vec3(0.0);
+  if (b.x <= a.y) a.y = max(a.y, b.y);
+  else { lit += fractureReturn(a, fall, stockChord, cell); a = b; }
+  if (c.x <= a.y) a.y = max(a.y, c.y);
+  else { lit += fractureReturn(a, fall, stockChord, cell); a = c; }
+  return lit + fractureReturn(a, fall, stockChord, cell);
+}
+#endif
+
 // Metres in from the shore. Where the built land has given way to the picture of the far world the water runs on, shallow, to the picture's own shore.
 float shoreOf(vec4 land, vec2 xz) {
   float s = -land.b;
@@ -606,6 +649,27 @@ void main() {
       for (int i = -1; i <= 1; i++) {
         float cell = cellAt + float(i);
         vec2 rnd = hash22(vec2(cell, 7.3));
+        if (cell == -18.0) {
+          float wallT = down / fall;
+          float stockChord = 2.0 * (0.22 + 0.4 * rnd.x) / max(length(rf.xz), 1e-4);
+          vec3 a = vec3(-135.28, -5.50, 441.63);
+          vec3 b = vec3(-132.27, -8.50, 440.32);
+          vec3 c = vec3(-129.31, -12.00, 438.42);
+          vec3 first = fractureUnion(
+            fractureInterval(p, rf, wallT, a, a + vec3(-0.13, -0.64, 0.06), vec2(0.041, 0.052)),
+            fractureInterval(p, rf, wallT, a + vec3(-0.08, -0.32, 0.04), a + vec3(-0.09, -1.28, -0.075), vec2(0.060, 0.061)),
+            fractureInterval(p, rf, wallT, a + vec3(-0.10, -0.93, -0.03), a + vec3(0.09, -2.0, -0.17), vec2(0.046, 0.058)), fall, stockChord, cell);
+          vec3 second = fractureUnion(
+            fractureInterval(p, rf, wallT, b, b + vec3(0.235, -0.83, -0.05), vec2(0.056, 0.075)),
+            fractureInterval(p, rf, wallT, b + vec3(0.17, -0.39, -0.025), b + vec3(0.08, -1.74, -0.11), vec2(0.093, 0.080)),
+            fractureInterval(p, rf, wallT, b + vec3(0.18, -1.03, -0.09), b + vec3(-0.26, -2.9, -0.25), vec2(0.084, 0.071)), fall, stockChord, cell);
+          vec3 third = fractureUnion(
+            fractureInterval(p, rf, wallT, c, c + vec3(-0.255, -0.95, 0.105), vec2(0.060, 0.055)),
+            fractureInterval(p, rf, wallT, c + vec3(-0.14, -0.51, 0.06), c + vec3(-0.27, -1.91, -0.02), vec2(0.091, 0.077)),
+            fractureInterval(p, rf, wallT, c + vec3(-0.27, -1.40, 0.02), c + vec3(0.08, -3.02, -0.47), vec2(0.074, 0.071)), fall, stockChord, cell);
+          deep += vec3(0.5, 0.54, 0.5) * e * (0.45 / 3.14159) * (first + second + third);
+          continue;
+        }
         float turnAt = (cell + 0.2 + 0.6 * rnd.x) * 8.0 / 480.0;
         vec2 dirAt = vec2(sin(turnAt), cos(turnAt));
         vec2 o = p.xz - dirAt * (lipRadius(dirAt * 480.0) - 14.0 - 30.0 * rnd.y);
