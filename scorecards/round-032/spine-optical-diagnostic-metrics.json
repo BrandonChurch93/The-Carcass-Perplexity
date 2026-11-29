@@ -1,0 +1,364 @@
+{
+  "f8090": {
+    "rawExact": true,
+    "pngExact": true
+  },
+  "cameraRecordsExact": true,
+  "result": [
+    {
+      "f": 7234,
+      "draft": {
+        "max": 3,
+        "count1": 2179,
+        "count4": 0,
+        "count8": 0,
+        "brighter": 276,
+        "darker": 187,
+        "signedMeanLumaOnChanged": 0.17532436897659465,
+        "meanAbsLumaOnChanged": 0.9327554841670532,
+        "bbox4": null
+      },
+      "width400": {
+        "max": 3,
+        "count1": 677,
+        "count4": 0,
+        "count8": 0,
+        "brighter": 37,
+        "darker": 22,
+        "signedMeanLumaOnChanged": 0.08489807976366319,
+        "meanAbsLumaOnChanged": 0.6143864106351555,
+        "bbox4": null
+      }
+    },
+    {
+      "f": 7418,
+      "draft": {
+        "max": 4,
+        "count1": 25926,
+        "count4": 46,
+        "count8": 0,
+        "brighter": 2790,
+        "darker": 2679,
+        "signedMeanLumaOnChanged": -0.00006210753683544691,
+        "meanAbsLumaOnChanged": 0.8090680783768986,
+        "bbox4": [
+          595,
+          13,
+          930,
+          356
+        ]
+      },
+      "width400": {
+        "max": 4,
+        "count1": 5346,
+        "count4": 5,
+        "count8": 0,
+        "brighter": 500,
+        "darker": 449,
+        "signedMeanLumaOnChanged": -0.0007078189300410544,
+        "meanAbsLumaOnChanged": 0.7297669285447232,
+        "bbox4": [
+          246,
+          7,
+          389,
+          146
+        ]
+      }
+    },
+    {
+      "f": 7668,
+      "draft": {
+        "max": 1,
+        "count1": 2279,
+        "count4": 0,
+        "count8": 0,
+        "brighter": 0,
+        "darker": 0,
+        "signedMeanLumaOnChanged": -0.07105949978060556,
+        "meanAbsLumaOnChanged": 0.5123576129881487,
+        "bbox4": null
+      },
+      "width400": {
+        "max": 2,
+        "count1": 541,
+        "count4": 0,
+        "count8": 0,
+        "brighter": 2,
+        "darker": 0,
+        "signedMeanLumaOnChanged": -0.09098077634011095,
+        "meanAbsLumaOnChanged": 0.4693445471349375,
+        "bbox4": null
+      }
+    },
+    {
+      "f": 8090,
+      "draft": {
+        "max": 0,
+        "count1": 0,
+        "count4": 0,
+        "count8": 0,
+        "brighter": 0,
+        "darker": 0,
+        "signedMeanLumaOnChanged": 0,
+        "meanAbsLumaOnChanged": 0,
+        "bbox4": null
+      },
+      "width400": {
+        "max": 0,
+        "count1": 0,
+        "count4": 0,
+        "count8": 0,
+        "brighter": 0,
+        "darker": 0,
+        "signedMeanLumaOnChanged": 0,
+        "meanAbsLumaOnChanged": 0,
+        "bbox4": null
+      }
+    },
+    {
+      "f": 7412,
+      "draft": {
+        "max": 4,
+        "count1": 24442,
+        "count4": 38,
+        "count8": 0,
+        "brighter": 2621,
+        "darker": 2828,
+        "signedMeanLumaOnChanged": -0.026721643073398426,
+        "meanAbsLumaOnChanged": 0.8193495622289295,
+        "bbox4": [
+          610,
+          15,
+          919,
+          350
+        ]
+      },
+      "width400": {
+        "max": 4,
+        "count1": 5149,
+        "count4": 6,
+        "count8": 0,
+        "brighter": 472,
+        "darker": 504,
+        "signedMeanLumaOnChanged": -0.023715478733734866,
+        "meanAbsLumaOnChanged": 0.7389707904447633,
+        "bbox4": [
+          255,
+          6,
+          385,
+          72
+        ]
+      }
+    },
+    {
+      "f": 7414,
+      "draft": {
+        "max": 4,
+        "count1": 24997,
+        "count4": 21,
+        "count8": 0,
+        "brighter": 2662,
+        "darker": 2670,
+        "signedMeanLumaOnChanged": -0.015925343041164917,
+        "meanAbsLumaOnChanged": 0.8106508701044014,
+        "bbox4": [
+          611,
+          14,
+          928,
+          352
+        ]
+      },
+      "width400": {
+        "max": 4,
+        "count1": 5166,
+        "count4": 9,
+        "count8": 0,
+        "brighter": 508,
+        "darker": 494,
+        "signedMeanLumaOnChanged": -0.013547580332946212,
+        "meanAbsLumaOnChanged": 0.7434795199380744,
+        "bbox4": [
+          252,
+          6,
+          390,
+          72
+        ]
+      }
+    },
+    {
+      "f": 7416,
+      "draft": {
+        "max": 4,
+        "count1": 25367,
+        "count4": 26,
+        "count8": 0,
+        "brighter": 2743,
+        "darker": 2584,
+        "signedMeanLumaOnChanged": -0.008474600859384354,
+        "meanAbsLumaOnChanged": 0.803077841289846,
+        "bbox4": [
+          598,
+          13,
+          916,
+          351
+        ]
+      },
+      "width400": {
+        "max": 4,
+        "count1": 5297,
+        "count4": 7,
+        "count8": 0,
+        "brighter": 499,
+        "darker": 469,
+        "signedMeanLumaOnChanged": -0.015270530488955958,
+        "meanAbsLumaOnChanged": 0.7248939399660347,
+        "bbox4": [
+          250,
+          6,
+          392,
+          72
+        ]
+      }
+    },
+    {
+      "f": 7420,
+      "draft": {
+        "max": 4,
+        "count1": 26366,
+        "count4": 52,
+        "count8": 0,
+        "brighter": 2924,
+        "darker": 2861,
+        "signedMeanLumaOnChanged": 0.0010772054919214451,
+        "meanAbsLumaOnChanged": 0.8235300007585241,
+        "bbox4": [
+          585,
+          11,
+          910,
+          355
+        ]
+      },
+      "width400": {
+        "max": 4,
+        "count1": 5468,
+        "count4": 5,
+        "count8": 0,
+        "brighter": 527,
+        "darker": 525,
+        "signedMeanLumaOnChanged": -0.0012206291148500563,
+        "meanAbsLumaOnChanged": 0.7430816386247416,
+        "bbox4": [
+          244,
+          15,
+          360,
+          144
+        ]
+      }
+    },
+    {
+      "f": 7422,
+      "draft": {
+        "max": 4,
+        "count1": 26845,
+        "count4": 106,
+        "count8": 0,
+        "brighter": 3028,
+        "darker": 3065,
+        "signedMeanLumaOnChanged": 0.007102641087725842,
+        "meanAbsLumaOnChanged": 0.8319041907245031,
+        "bbox4": [
+          579,
+          11,
+          928,
+          361
+        ]
+      },
+      "width400": {
+        "max": 4,
+        "count1": 5513,
+        "count4": 16,
+        "count8": 0,
+        "brighter": 540,
+        "darker": 538,
+        "signedMeanLumaOnChanged": 0.006587701795755476,
+        "meanAbsLumaOnChanged": 0.7475976056593644,
+        "bbox4": [
+          242,
+          5,
+          384,
+          144
+        ]
+      }
+    },
+    {
+      "f": 7424,
+      "draft": {
+        "max": 4,
+        "count1": 27535,
+        "count4": 100,
+        "count8": 0,
+        "brighter": 3168,
+        "darker": 3195,
+        "signedMeanLumaOnChanged": 0.005770880697294248,
+        "meanAbsLumaOnChanged": 0.8404724023969155,
+        "bbox4": [
+          576,
+          16,
+          932,
+          363
+        ]
+      },
+      "width400": {
+        "max": 4,
+        "count1": 5677,
+        "count4": 16,
+        "count8": 0,
+        "brighter": 571,
+        "darker": 547,
+        "signedMeanLumaOnChanged": -0.0022512946979038498,
+        "meanAbsLumaOnChanged": 0.76405443015678,
+        "bbox4": [
+          240,
+          6,
+          388,
+          145
+        ]
+      }
+    },
+    {
+      "f": 7426,
+      "draft": {
+        "max": 4,
+        "count1": 28175,
+        "count4": 121,
+        "count8": 0,
+        "brighter": 3233,
+        "darker": 3264,
+        "signedMeanLumaOnChanged": 0.005896638864241289,
+        "meanAbsLumaOnChanged": 0.8457334161490327,
+        "bbox4": [
+          567,
+          8,
+          931,
+          366
+        ]
+      },
+      "width400": {
+        "max": 4,
+        "count1": 5791,
+        "count4": 14,
+        "count8": 0,
+        "brighter": 589,
+        "darker": 613,
+        "signedMeanLumaOnChanged": 0.010877775859091797,
+        "meanAbsLumaOnChanged": 0.7624219651182939,
+        "bbox4": [
+          236,
+          3,
+          387,
+          146
+        ]
+      }
+    }
+  ]
+}

@@ -1,8 +1,7 @@
-# Status 283
+# Status 284
 
-2026-11-29 19:26 UTC. Phase 6, polish and deliver.
+2026-11-29 19:36 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-487.jpg`: The Ribs. In Preview 10 the smaller dark flyer stays separate through the near wing crossing at about 0:02.
-- `02-the-carcass-still-488-snow.jpg`: The Spine. Around 2:16.2 the walker settles into the supporting hind leg, though the fur still hides the exact plant.
-- `03-the-carcass-still-489-all.jpg`: All seven places, sampled from the attached 540p film.
-- `04-the-carcass-still-490.jpg`: The climb from lake to orbit and the last lit frame. The body, hurricane and stars are still present.
+- `01-the-carcass-still-491.jpg`: The Eye at 2:26. The approved distance haze on the left; the harder reflection edge in Preview 10 on the right.
+- `02-the-carcass-still-492.jpg`: The lake climb in Preview 10. The largest brightness change is near 2:38.4, before the handoff to the Reveal.
+- `03-the-carcass-still-493-spine.jpg`: The Spine. The current material on the left and the trial on the right; the sails still read flat and the cave control is unchanged.

@@ -24,31 +24,26 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 283, 2026-11-29 19:26 UTC:
+Status 284, 2026-11-29 19:36 UTC:
 
-Verified full Preview 10 attached as `5a59f827-8475-49a8-99bd-2655ec0d5c5c`. Four stills attached: 487 (`695ebea2`), 488 (`3e9c1159`), 489 (`ea5f4d76`), 490 (`9c06a523`). Draft review only; still below the release bar.
+- `01-the-carcass-still-491.jpg`: The Eye at 2:26. The approved distance haze on the left; the harder reflection edge in Preview 10 on the right.
+- `02-the-carcass-still-492.jpg`: The lake climb in Preview 10. The largest brightness change is near 2:38.4, before the handoff to the Reveal.
+- `03-the-carcass-still-493-spine.jpg`: The Spine. The current material on the left and the trial on the right; the sails still read flat and the cave control is unchanged.
 
-Private-page upload did not complete. Verified local playback and seeks at 2.03 and 136.2 seconds, all 40 media byte-range checks, and unchanged renderer assets before a same-app upload. Hosting killed the upload twice with exit 137, including the 787 MB fallback preserving the remaining pages and clips. No public publish or access change. The exact P10 is in the thread; do not claim it is hosted. Keep the local stage for later recovery and move picture work on separately.
-
-- `01-the-carcass-still-487.jpg`: The Ribs. In Preview 10 the smaller dark flyer stays separate through the near wing crossing at about 0:02.
-- `02-the-carcass-still-488-snow.jpg`: The Spine. Around 2:16.2 the walker settles into the supporting hind leg, though the fur still hides the exact plant.
-- `03-the-carcass-still-489-all.jpg`: All seven places, sampled from the attached 540p film.
-- `04-the-carcass-still-490.jpg`: The climb from lake to orbit and the last lit frame. The body, hurricane and stars are still present.
-
+Status 283, 2026-11-29 19:26 UTC, showed: opening birds, snow cave walker, seven places, and the Reveal's last lit frame. The exact full Preview 10 MP4 was delivered in the thread; it was not installed on the private review page.
 Status 282, 2026-11-29 19:07 UTC, showed: no picture.
 Status 281, 2026-11-29 18:58 UTC, showed: The Spine at 2:16.2. The new pelvis shift leans into the supporting hind leg; the fur still hides the exact paw plant; The Heart at 0:46.7.
-Status 280, 2026-11-29 18:47 UTC, showed: The Ribs, 0:02.03. The revised wing clears the smaller lead in the 4K comparison; The same crossing at native pixel scale.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T19:26:25Z
-phase 6: 5.19 h used of 24.00 h
-build: 5.19 h used of 24.00 h
+2026-11-29T19:36:51Z
+phase 6: 5.36 h used of 24.00 h
+build: 5.36 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 19
+minutes since the last status: 10
 ```
 
 ## Phases
@@ -2658,7 +2653,14 @@ Each reports by message to the Builder.
 | `p10_review_stage_planner` | shared read-only, GPT-6.2 Sol | Stage findings returned. CLI `--help` unexpectedly regenerated ignored baseline; saved P09 checksum verified and restored to isolated stage. No remote write by agent. | none | Returned 2026-11-29 after Status 282 | done |
 | `p10_motion_critic`, `p10_whole_cut_critic` | shared independent motion and cut critics, GPT-6.2 Sol | P10 passed as review draft only. Every frame checked during opening and cave windows; 33 shots sampled visually, all 79 noncut chunk joins checked, whole Reveal matches P09. | none | Returned 2026-11-29 after Status 282 | done |
 | `p10_marsh_contact_scout` | isolated CPU-only attribution, GPT-6.2 Sol | HOLD. Body and first mud crest already start together; no modeled foot plant transition to drive a local onset. No edit or render. | none | Returned 2026-11-29 after Status 282 | done |
-| `p10_reveal_handoff_scout` | isolated CPU-only camera/volume attribution, GPT-6.2 Sol | Attribute the inherited fast pre-join cloud rush and identify only a distinct, constrained alternative that keeps protected keys and timing. | none | Ordered 2026-11-29 at Status 283 | 9 minutes |
+| `p10_reveal_handoff_scout` | isolated CPU-only camera/volume attribution, GPT-6.2 Sol | HOLD the inherited f9504 rush. It is inside Eye, while the camera brakes; earlier lid gate and receiver ramp do not step there. No source proposal or render. | none | Returned 2026-11-29 after Status 283 | done |
+| `p10_motion_priority_critic` | shared read-only exact-cut triage, GPT-6.2 Sol | HOLD on new animal edits. Feeder #10 has independent wading/torso motion, no traceable early splash visible at review size; no worthwhile new timing lever. | none | Returned 2026-11-29 after Status 283 | done |
+| `p10_fidelity_priority_critic` | shared read-only reference and exact-cut comparison, GPT-6.2 Sol | Rank actionable fidelity issues outside actor timing and the held Eye climb. | none | Ordered 2026-11-29 after Status 283 | 8 minutes |
+| `p10_spine_optical_scout` | isolated material A/B and render, GPT-6.2 Sol | HOLD. Official key and eight cadence A/B pairs show no tangible depth at review size; f8090 cave raw guard exact. No merge or full render. | none | Returned 2026-11-29 before Status 284 | done |
+| `p10_eye_edge_component_prover` | isolated layer diagnostic, GPT-6.2 Sol | Exact Eye-03 f8760 dark far-water band. Attempt a component-only diagnostic with no camera/horizon/depth change, no merge, and no connection to the late climb. | none | Ordered 2026-11-29 after Status 283 | 17 minutes with heartbeat |
+| `p10_eye_aperture_layer_prover` | isolated layer diagnostic, GPT-6.2 Sol | Exact f9503/9504 stock versus single-layer bypasses inside Eye. Identify the source of the large aperture contrast step or hold; no production smoothing, retime, or Reveal change. | none | Ordered 2026-11-29 after Status 283 | 16 minutes with heartbeat |
+| `p10_record_readiness_auditor` | shared read-only, GPT-6.2 Sol | List exact record, native QA, palette and local-proof prerequisites for the eventual freeze; no render or freeze now. | none | Ordered 2026-11-29 after Status 283 | 14 minutes |
+| `p10_review_host_recovery_planner` | shared read-only, GPT-6.2 Sol | HOLD. Verified 483 unchanged payload members and no supported incremental deploy; compression only cuts about 1.2%. Exact Preview 10 is an owned video asset, not an embeddable or byte-range endpoint. No live changes. | none | Returned 2026-11-29 before Status 284 | done |
 | `heart_weight_next_rung` (far arch) | shared read-only visual attribution, GPT-6.2 Sol | HOLD. Stock west rock return is a narrow textured cue timed to the eruption; no isolated gain proven at review size. No candidate or render. | none | Returned 2026-11-29 at Status 282 | done |
 | `p09_renderer_1` through `p09_renderer_8` | isolated renderers, GPT-6.2 Sol | Exact `9ff9cd10`, pinned Chrome 147.0.7727.15; draft 960×540/30, original pairs 0–4, 5–10, 11–16, 17–22, 66–71, 72–78, 79–84, 85–91. Direct handoff to assembler. | none | Ordered 2026-11-29 17:56–57 UTC | 45 minutes per share from receipt |
 | `p09_assembler` | isolated strict join and QA, GPT-6.2 Sol | 49 replacements plus verified 63 reused pairs; original 22-cue render, unchanged AAC payload; no publish and no freeze. | none | Ordered 2026-11-29 17:57 UTC | 50 minutes from receipt |
