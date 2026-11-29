@@ -47,8 +47,7 @@ export function pictureBytes(name, bytes) {
 
 function digest(files) {
   const h = crypto.createHash('sha256');
-  for (const f of [...files].sort()) {
-    const name = slash(f);
+  for (const [name, f] of files.map((f) => [slash(f), f]).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) {
     h.update(name);
     h.update('\0');
     h.update(pictureBytes(name, fs.readFileSync(f)));

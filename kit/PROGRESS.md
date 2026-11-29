@@ -24,25 +24,28 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 308, 2026-11-29 23:08 UTC:
+Status 309, 2026-11-29 23:21 UTC:
 
-- `01-the-carcass-still-568.jpg`: The timed lightning pulse at f7874 immediately precedes the hard cut to the cave
-- `02-the-carcass-still-569-faint.jpg`: Native crop: a spatial line across five outgoing frames, not an alternating flash or failed draw
+Pictures 570–572 were attached privately in the build thread, not added to this public repository. Partner has the corrected read-only desktop inventory request and the owner-only waits. Neither an accepted picture freeze nor a production go has arrived.
 
+- `01-the-carcass-still-570.jpg`: Exact f84 reference preserves both lead birds and shows the spray boundary at lower right
+- `02-the-carcass-still-571-last.jpg`: Native f11743 crop: the forelimb and chest still read before black
+- `03-the-carcass-still-572-first.jpg`: f11744 is the first black frame; native RGB codes stay within 0 to 2
+
+Status 308, 2026-11-29 23:08 UTC, showed: The timed lightning pulse at f7874 immediately precedes the hard cut to the cave; Native crop: a spatial line across five outgoing frames...
 Status 307, 2026-11-29 23:04 UTC, showed: One matched water-only test at f10600; the surrounding land does not read more clearly; Stock f10600, unscaled; keep the hurricane, stars...
 Status 306, 2026-11-29 22:56 UTC, showed: Released 540p chronology, clouds through lake and coast to the titan wide; Released 540p chronology, daytime storm and land, through night...
-Status 305, 2026-11-29 22:43 UTC, showed: Eight consecutive stock 4K source frames, full composition; Same eight frames, fixed native aperture detail; Separate later seam, held 540p...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T23:08:39Z
-phase 6: 8.89 h used of 24.00 h
-build: 8.89 h used of 24.00 h
+2026-11-29T23:21:18Z
+phase 6: 9.10 h used of 24.00 h
+build: 9.10 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 4
+minutes since the last status: 13
 ```
 
 ## Phases

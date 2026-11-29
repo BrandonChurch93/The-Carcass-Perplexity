@@ -3,6 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import sharp from 'sharp';
 import { chromium } from 'playwright-core';
 import { ROOT, rel, readJson, writeJson, config, utc } from './paths.mjs';
@@ -31,6 +32,7 @@ const TYPES = {
   '.wav': 'audio/wav',
   '.mp4': 'video/mp4',
 };
+const require = createRequire(import.meta.url);
 
 export function browserPath() {
   if (process.env.CARCASS_BROWSER) return process.env.CARCASS_BROWSER;
@@ -48,9 +50,10 @@ export function freeGb(dir = ROOT) {
   return (Number(s.bavail) * Number(s.bsize)) / 1e9;
 }
 
-export function ensureDisk(cfg = config()) {
+export function ensureDisk(cfg = config(), { noPrune = false } = {}) {
   const need = cfg.sandbox.minFreeDiskGb;
   if (freeGb() >= need) return;
+  if (noPrune) throw new Error(`Only ${freeGb().toFixed(1)} GB is free; the render needs ${need} GB. Nothing was removed.`);
   for (const dir of ['frames', 'bigfile', 'imgtest', 'gate', 'agents']) fs.rmSync(rel('out', 'work', dir), { recursive: true, force: true });
   const day = Date.now() - 24 * 3600 * 1000;
   if (fs.existsSync(STILLS)) {
@@ -64,14 +67,17 @@ export function ensureDisk(cfg = config()) {
 
 // The page carries parts/PARTS.json for info().standIns, and no hash of the engine or of a unit
 // covers it, so the site is also built again when the register has changed.
-export function ensureSite() {
+export function ensureSite(site = SITE) {
   const now = state();
-  const file = path.join(SITE, 'build.json');
-  const mark = path.join(SITE, 'register.json');
+  const file = path.join(site, 'build.json');
+  const mark = path.join(site, 'register.json');
   const register = filesHash(['parts/PARTS.json']);
   const same = (f, v) => fs.existsSync(f) && JSON.stringify(readJson(f)) === JSON.stringify(v);
   if (same(file, now) && same(mark, { register })) return now;
-  const r = spawnSync('npx', ['vite', 'build', '--logLevel', 'error'], { cwd: ROOT, env: { ...process.env, CARCASS_OUT_DIR: SITE }, encoding: 'utf8' });
+  const viteCli = path.join(path.dirname(require.resolve('vite/package.json')), 'bin', 'vite.js');
+  const r = spawnSync(process.execPath, [viteCli, 'build', '--logLevel', 'error'], { cwd: ROOT, env: { ...process.env, CARCASS_OUT_DIR: site }, encoding: 'utf8',
+    ...(site === SITE ? {} : { timeout: 180000 }) });
+  if (r.error) throw new Error(`The site builder could not start: ${r.error.message}`);
   if (r.status !== 0) throw new Error(`The site did not build:\n${(r.stdout + r.stderr).trim().split('\n').slice(-20).join('\n')}`);
   writeJson(mark, { register });
   return now;
@@ -111,7 +117,7 @@ export function configureRenderer(options = null) {
   launch = options;
 }
 
-async function startServer() {
+async function startServer(site = SITE) {
   const waiting = new Map();
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
@@ -132,8 +138,8 @@ async function startServer() {
       return;
     }
     const name = decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname);
-    const file = path.join(SITE, name);
-    if (!file.startsWith(SITE) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
+    const file = path.join(site, name);
+    if (!file.startsWith(site + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
       res.writeHead(404).end();
       return;
     }
@@ -181,18 +187,25 @@ async function openPage(s, { portableOnly = false } = {}) {
 
 async function open() {
   if (shared) return shared;
-  ensureDisk();
-  const built = ensureSite();
-  const s = await startServer();
+  ensureDisk(config(), { noPrune: launch?.noPrune === true });
+  const site = launch?.siteDir ?? SITE;
+  const built = ensureSite(site);
+  const s = await startServer(site);
   s.built = built;
   s.formats = new Map(Object.values(config().formats).map((f) => [f.id, f]));
-  s.browser = await chromium.launch({ executablePath: launch?.executablePath ?? browserPath(), headless: launch?.headless ?? true, args: launch?.args ?? FLAGS });
-  s.version = s.browser.version();
-  s.page = await openPage(s);
-  s.film = await s.page.evaluate(() => window.__carcass.film());
-  s.count = 0;
-  shared = s;
-  return s;
+  try {
+    s.browser = await chromium.launch({ executablePath: launch?.executablePath ?? browserPath(), headless: launch?.headless ?? true, args: launch?.args ?? FLAGS });
+    s.version = s.browser.version();
+    s.page = await openPage(s);
+    s.film = await s.page.evaluate(() => window.__carcass.film());
+    s.count = 0;
+    shared = s;
+    return s;
+  } catch (error) {
+    if (s.browser) await s.browser.close().catch(() => {});
+    await new Promise((r) => s.server.close(r));
+    throw error;
+  }
 }
 
 export async function closeRenderer() {
@@ -316,6 +329,31 @@ export async function unitParts(unit) {
 export async function rendererState() {
   const s = await open();
   return { built: s.built, browser: s.version, machine: os.hostname() };
+}
+
+export async function rendererGraphics() {
+  const s = await open();
+  const cdp = await s.browser.newBrowserCDPSession();
+  try {
+    const { gpu } = await cdp.send('SystemInfo.getInfo');
+    const live = await s.page.evaluate(() => {
+      // The installed capture engine owns the first canvas. Requerying its
+      // established context does not create a second canvas or draw a picture.
+      const canvas = document.querySelector('canvas');
+      const gl = canvas?.getContext('webgl2');
+      return Boolean(gl && gl instanceof WebGL2RenderingContext && !gl.isContextLost());
+    });
+    return {
+      renderer: String(gpu?.auxAttributes?.glRenderer ?? ''),
+      vendor: String(gpu?.auxAttributes?.glVendor ?? ''),
+      webgl: String(gpu?.featureStatus?.webgl ?? ''),
+      captureWebgl2: live,
+      devices: (gpu?.devices ?? []).map(({ vendorId, deviceId, deviceString, driverVersion }) =>
+        ({ vendorId, deviceId, deviceString, driverVersion })),
+    };
+  } finally {
+    await cdp.detach();
+  }
 }
 
 // A lens override as the page takes it, or null when neither number is given.
