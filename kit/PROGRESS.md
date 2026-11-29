@@ -24,27 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 274, 2026-11-29 17:42 UTC:
+Status 275, 2026-11-29 17:52 UTC:
 
-- `01-the-carcass-still-452.jpg`: Opening: the two main flyers cross the pale ribs at different wing phases, sampled directly from Preview 08
-- `02-the-carcass-still-450-cave.jpg`: Snow cave: the paw-reflection trial did not clarify contact; the remaining straight dark lip is on the ice in both versions
-- `03-the-carcass-still-451-ribs.jpg`: Ribs: the spray trial reveals the crest earlier, then returns to the same late impact; final-tier key check pending
-- `04-the-carcass-still-453-heart.jpg`: Heart: the foreground stalker straightens progressively without a visible snap in this sampled window
+- `01-the-carcass-still-454-ice.jpg`: Cave: the flat-chord proof removes the straight ice edge by darkening beside it; it does not clarify paw contact
+- `02-the-carcass-still-456.jpg`: Eye at 2:34: both near animals leave through the picture edges in consecutive Preview 08 samples
+- `03-the-carcass-still-455-lake.jpg`: Rise at 2:38: the camera keeps climbing, but the lake reads as a dark opening as cloud fills the frame
+- `04-the-carcass-still-458-wave.jpg`: Ribs: matched native 4K crop shows the crest with less detached spray; the key passes, late guard pending
 
+Status 274, 2026-11-29 17:42 UTC, showed: Opening: the two main flyers cross the pale ribs at different wing phases, sampled directly from Preview 08; Snow cave: the paw-reflection...
 Status 273, 2026-11-29 17:36 UTC, showed: Opening, first half-second: accepted silhouette at left, brighter wing trial at right, held because it softens the outline; Snow cave at...
 Status 272, 2026-11-29 17:26 UTC, showed: Snow cave around 2:15: matched native renders with the rock update, now in the working picture; Lone drinker at 2:24: true 4K crop, before...
-Status 271, 2026-11-29 17:04 UTC, showed: Snow cave at 2:14.833: approved reference, Preview 08 and an unmerged wall trial; Snow cave wall at native 4K: the current material on the...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T17:42:42Z
-phase 6: 3.46 h used of 24.00 h
-build: 3.46 h used of 24.00 h
+2026-11-29T17:52:57Z
+phase 6: 3.63 h used of 24.00 h
+build: 3.63 h used of 24.00 h
 extra rounds: yes
-minutes since the last status: 6
+minutes since the last status: 10
 ```
 
 ## Phases
@@ -2930,6 +2930,7 @@ Ended with nothing kept: `narration_cut_builder`, started 2026-11-26 22:51:53 UT
 2026-11-29 16:56–59 UTC. New isolated 35-minute Heart grit contact scout by motion_heart_note34 on exact Preview 08 (forepad f2788, not f2800 from the held gait), and 38-minute Reveal handoff step 3, try 1 by reveal_join_step2_wave4 (local approved backdrop fragment with moving atmosphere only when plausible). No integration in the delivered review cut.
 - 2026-11-29 17:30 UTC: targeted Ribs R4 split readers critic_r32_ribs_a and critic_r32_ribs_b, 45-minute limit. No record-round role.
 - 2026-11-29 17:35 UTC: cave_reflection_capture (isolated exact-b3811375 30 fps preview proof, 25 min), Ribs wave/colony candidates (isolated frames/cadence, 18/25 min), Reveal penumbra (draft, 20 min), accepted Spine R3/Eye R4 packs ongoing; Ribs/Marsh split readers returned.
+- 2026-11-29 17:49 UTC: `motion_spine_note34` (five-minute bounded read-only cave silhouette check on b3811375; no reruns of ice/reflection/coat/head tests); `p08_eye_chunks_b` (five-minute read-only incremental preview inventory; no rendering or publishing). `p08_ribs_chunks_b` is still checking final native bore metrics and protected f2440. `reveal_join_step2_wave4` returned HOLD: no native direct/indirect buffer at the volume compositor, and early shadow repair would not by itself restore the late opening correspondence.
 
 ## Rounds
 
@@ -3187,3 +3188,4 @@ What happens next is yours:
 - 2026-11-29 16:08 UTC. Cave seam-only c440aad9 is merged on main. Pinned preview needs all 13 Spine chunks because the unit fingerprint changed; existing 112 chunk sidecars match the old engine/picture. Independent clean candidate npm test: 976 pass, one skipped, including 42 pack tests; Builder Node 20 run reported nine failures and reporter broke with Map.groupBy, clean candidate on the same Node version did not reproduce. Native cave key and 7579 control matched exactly; broader gait remains held.
 - 2026-11-29 16:08 UTC. Status 268 preparation: latest display set replaces the three tracked Status 267 JPEGs; originals and thread attachments are retained. No new full-film MP4 yet.
 - 2026-11-29 16:09 UTC. Status 268 stamped 16:08:48 UTC, 9:08 AM MT, 21 minutes since the previous stamp. Four stills from cave UHD key and seam, Ribs native review size, and Eye A/B. Cave seam merged; no new full preview yet. Scheduled continuation left in place.
+- 2026-11-29 17:53 UTC. Status 275, 10:53 AM Mountain Time: inline four pictures and attached Stills 454, 456, 455 and 458 plus 240-frame Clip 08 (asset ebdaa778-d7ff-48d7-aa36-dbd81410857b, exact Preview 08 span at 2:32–2:40, review re-encode). Cave floor and route trials held, Eye R4 both splits 4/10 and below bar; Ribs candidate final UHD key measures green, late native guard running. No picture merge in this status. Active next work: verify Ribs late guard, triage Eye held-shot complaints against exact cadence and prepare scope of refreshed preview. The overlapping 17:41 UTC scheduled wake added no work.
