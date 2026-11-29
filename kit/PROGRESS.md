@@ -24,26 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 276, 2026-11-29 18:02 UTC:
+Status 277, 2026-11-29 18:14 UTC:
 
-- `01-the-carcass-still-459-wave.jpg`: Ribs at 0:40: the lower-right update clears stray spray from the attached crest without retiming the wave
-- `02-the-carcass-still-460-late.jpg`: Late Ribs impact: the two original 3840 × 2160 files compare byte for byte; this is a reduced display copy
-- `03-the-carcass-still-461-lake.jpg`: Eye: six samples from the actual moving-camera shot; dots identify body roots rather than hooves
+- `01-the-carcass-still-462.jpg`: Reveal at 2:47, stock left and held trial right. Clearer islets, but a streakier band over the water; native crops.
+- `02-the-carcass-still-463.jpg`: Breath: the hoof lifts a little higher in the right column but the gesture still lands on the same beat. Held.
+- `03-the-carcass-still-464-where.jpg`: Reveal onset: stock Preview 08 already reads as a body before the full-orbit view. The next test addresses that earlier moment.
+- `04-the-carcass-still-465.jpg`: Preview 09 render sample at 0:40: the attached dark crest is easier to follow under the spray.
 
+Status 276, 2026-11-29 18:02 UTC, showed: Ribs at 0:40: the lower-right update clears stray spray from the attached crest without retiming the wave; Late Ribs impact: the two...
 Status 275, 2026-11-29 17:52 UTC, showed: Cave: the flat-chord proof removes the straight ice edge by darkening beside it; it does not clarify paw contact; Eye at 2:34: both near...
 Status 274, 2026-11-29 17:42 UTC, showed: Opening: the two main flyers cross the pale ribs at different wing phases, sampled directly from Preview 08; Snow cave: the paw-reflection...
-Status 273, 2026-11-29 17:36 UTC, showed: Opening, first half-second: accepted silhouette at left, brighter wing trial at right, held because it softens the outline; Snow cave at...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T18:02:41Z
-phase 6: 3.79 h used of 24.00 h
-build: 3.79 h used of 24.00 h
+2026-11-29T18:14:31Z
+phase 6: 3.99 h used of 24.00 h
+build: 3.99 h used of 24.00 h
 extra rounds: yes
-minutes since the last status: 10
+minutes since the last status: 12
 ```
 
 ## Phases
@@ -2124,6 +2125,7 @@ Decided, note 25 (words on screen): the caption layer is a pass laid over finish
 - 2026-11-29. Completed a second chronological 395-frame scan of delivered Preview 08 (all seven units), plus four independent exact 30 fps window audits. No new proven hard pose discontinuity. Held colony preen and late Marsh albedo; Ribs bore scout goes to native scoped QA. Registered cave lip to a folded ice strip, not the gait; started isolated raster order diagnostic, not a permanent floor or camera change. Running Eye R4 blind critics, Spine kite optical scout and read-only Heart weight check. Status 274 covers the completed motion review, not picture signoff.
 - 2026-11-29. Standing kit reread 225 after context transition: Progress, repository/music addendum, quality bar and Phase 6 order. Ice chord remains diagnostic, current gait unchanged; read actual Eye exit and climb evidence before deciding any picture change.
 - 2026-11-29. Reread 226: standing six ranges after compaction; all 52 reference SHA-256 hashes passed. Integrate the verified Ribs alpha-only crest scout: native f2401 green on M1–M3; independent f2440 PNG comparison is byte-identical; 268 late final shutter values inactive. Do not freeze or treat this as a whole-unit pass. Preserve 22 lines, mix and protected motion. Prepare Preview 09 using strict sidecars.
+- 2026-11-29. Reread 227: standing six ranges after compaction. Ran reference manifest from its own directory; 52 hashes passed. HOLD the two isolated Breath dry hoof and Reveal orbital scatter scouts after independent picture review: added hoof height does not separate the two actions; clearer far islands are offset by the more visible streaked glare band, and discovery still occurs earlier. Neither proof is on main or in Preview 09. Keep new investigations local and do not repeat the prior hind-shin trim. See round-032 INTAKE.
 
 ## Notes from Brandon
 
@@ -2636,6 +2638,9 @@ Each reports by message to the Builder.
 | `eye_gait_prover` | shared, read-only motion, GPT-6.2 Sol | Compare held-camera R4 claims to exact delivered cut and world-space planted feet. | none | Ordered 2026-11-29 17:54 UTC | 8 minutes from receipt |
 | `p09_manifest_planner`, `phase6_high_value_triage` | shared, read-only, GPT-6.2 Sol | Strict P09 compatibility and transport; identify a distinct Reveal material proof. | none | Ordered 2026-11-29 17:55 UTC | 5–7 minutes from receipt |
 | `reveal_orbital_scatter_proof` | isolated shader comparison, GPT-6.2 Sol | One angular/altitude-gated atmospheric scatter proof against `9ff9cd10`, out of Preview 09. Keep actual cloud, terrain and authored ending. | none | Ordered 2026-11-29 17:58 UTC | 20 minutes from receipt |
+| `breath_dry_hoof_proof` | isolated swing-only scout, GPT-6.2 Sol | HOLD returned: extra clearance remains on the same beat. Evidence bundled, no integration. | none | Closed 2026-11-29 18:11 UTC | done |
+| `opening_clutter_proof`, `cave_coat_visibility_proof` | isolated visual diagnostics, GPT-6.2 Sol | Early flight background competition and cave leg occlusion, respectively. Keep accepted staging/path, no reprise of failed membrane light or hind-shin trim. Outside Preview 09. | none | Ordered 2026-11-29 18:11 UTC | 20 minutes from receipt |
+| `reveal_watershed_registration` | shared read-only diagnostic, GPT-6.2 Sol | Verify real DEM catchment at the earlier rise, not a new painted sheen or orbit weather change. | none | Ordered 2026-11-29 18:11 UTC | 12 minutes from receipt |
 | `breath_motion_read`, `master_finish_preflight` | shared, read-only, GPT-6.2 Sol | Exact shipped-cut Breath motion audit; recorder, disk, cadence and final-caption contract. | none | Ordered 2026-11-29 17:58–59 UTC | 8 minutes from receipt |
 | `motion_ribs_note34` | motion builder, own machine | Read the opening flyer sequence and diagnose or trial a change that makes wingbeats and a visible flight path clear; brief `out/work/briefs/p11/motion-ribs-note34.txt`. | `agent/ribs-motion34` | Ordered after this row, 2026-11-29 | 35 minutes from receipt |
 | `motion_spine_note34` | motion builder, own machine | Read the Spine canal sequence and diagnose or trial one clearly visible planted walk; brief `out/work/briefs/p11/motion-spine-note34.txt`. | `agent/spine-motion34` | Ordered after this row, 2026-11-29 | 35 minutes from receipt |
