@@ -4,10 +4,11 @@ import { isMain, one, relPath } from './lib/img.mjs';
 import { REGISTRY } from './checks/index.mjs';
 import { exec } from './checks/commands.mjs';
 import { unitList } from './lib/standins-core.mjs';
+import { planD6Report } from './checks/d6-gate.mjs';
 
 export { REGISTRY };
 
-export const USAGE = 'usage: npm run gate -- --phase N [--only G3,G9] [--unit ID ...] [--json]';
+export const USAGE = 'usage: npm run gate -- --phase N [--only G3,G9] [--unit ID ...] [--json] [--freeze-proof PATH --freeze-proof-sha256 HEX for D6]';
 
 export function inPhase(check, phase) {
   return check.phases ? check.phases.includes(phase) : check.phase <= phase;
@@ -45,9 +46,29 @@ async function runOne(check, ctx) {
 
 export const counts = (r) => r.status === 'not built' || (r.status === 'fail' && !r.advisory);
 
-export async function runGate({ phase, only = null, units = [], renderer = null, registry = REGISTRY, root = ROOT, dir = null, run = exec, cfg = config(), onResult = null }) {
+function snapshotProof(input) {
+  const { file, digest } = input ?? {};
+  // An array is invalid as proof input, but retain its path strings for report
+  // protection. Never pass a caller-owned object through to the D6 check.
+  return Object.freeze({
+    file: typeof file === 'string' ? file :
+      Array.isArray(file) ? Object.freeze(file.filter((p) => typeof p === 'string')) : null,
+    digest: typeof digest === 'string' ? digest : null,
+  });
+}
+
+export async function runGate({ phase, only = null, units = [], renderer = null, registry = REGISTRY, root = ROOT, dir = null, run = exec, cfg = config(), onResult = null, freezeProof = null }) {
   if (!Number.isInteger(phase) || phase < 0) throw new Error(USAGE);
   const picked = selectChecks(registry, phase, only);
+  const withD6 = picked.some(({ id }) => id === 'D6');
+  const proofInput = withD6 ? snapshotProof(freezeProof) : null;
+  let file = path.join(dir ?? rel('out', 'work', 'gate'), only ? `phase-${phase}-only.json` : `phase-${phase}.json`);
+  let publishD6, blocked;
+  const suppressed = (e) => `D6 gate report suppressed: ${String(e.message).split('\n')[0]}`;
+  if (withD6) {
+    try { publishD6 = planD6Report(root, file, proofInput); }
+    catch (e) { blocked = suppressed(e); }
+  }
   let loaded = renderer;
   let opened = false;
   const ctx = {
@@ -67,17 +88,31 @@ export async function runGate({ phase, only = null, units = [], renderer = null,
   const results = [];
   try {
     for (const check of picked) {
-      const r = await runOne(check, ctx);
+      const checked = check.id === 'D6' && blocked ? { ...check, run: () => ({ ok: false, lines: [blocked] }) } : check;
+      const r = await runOne(checked, check.id === 'D6' ? { ...ctx, freezeProof: proofInput } : ctx);
       results.push(r);
-      if (onResult) onResult(r);
+      if (onResult && !withD6) onResult(r);
     }
   } finally {
     if (opened) await loaded.closeRenderer().catch(() => {});
   }
-  const failed = results.filter(counts).map((r) => r.id);
-  const out = { phase, at: utc(), only, ok: failed.length === 0, failed, results };
-  const file = path.join(dir ?? rel('out', 'work', 'gate'), only ? `phase-${phase}-only.json` : `phase-${phase}.json`);
-  writeJson(file, out);
+  const at = utc();
+  const output = () => {
+    const failed = results.filter(counts).map((r) => r.id);
+    return { phase, at, only, ok: failed.length === 0, failed, results };
+  };
+  if (!withD6) writeJson(file, output());
+  else if (blocked) file = null;
+  else {
+    try { publishD6(output()); }
+    catch (e) {
+      const result = results.find((r) => r.id === 'D6');
+      Object.assign(result, { status: 'fail', ok: false, advisory: false, lines: [suppressed(e), ...(result.ok ? [] : result.lines)], skipped: [] });
+      file = null;
+    }
+  }
+  const out = output();
+  if (onResult && withD6) results.forEach((r) => onResult({ ...r, lines: [...r.lines], skipped: [...r.skipped] }));
   return { ...out, file };
 }
 
@@ -116,6 +151,7 @@ export async function gateCommand(a, deps = {}) {
       phase,
       only: parseOnly(a.only),
       units: unitList(a.unit),
+      freezeProof: { file: a['freeze-proof'], digest: a['freeze-proof-sha256'] },
       onResult: json ? null : (r) => resultLines(r).forEach(print)
     });
   } catch (e) {
@@ -125,7 +161,7 @@ export async function gateCommand(a, deps = {}) {
   if (json) print(JSON.stringify(result, null, 2));
   else {
     print(summaryLine(result));
-    print(`gate: ${relPath(result.file)}`);
+    print(result.file ? `gate: ${relPath(result.file)}` : 'gate: report not written');
   }
   return { code: result.ok ? 0 : 1, result };
 }
