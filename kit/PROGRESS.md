@@ -24,26 +24,25 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 292, 2026-11-29 20:52 UTC:
+Status 293, 2026-11-29 20:57 UTC:
 
-- `01-the-carcass-still-520-heart.jpg`: Heart f4218: approved left, stock center, dimmer straight-band trial right
-- `02-the-carcass-still-521-heart.jpg`: Heart f4220: approved left, stock center, straight-band trial right
-- `03-the-carcass-still-522-heart.jpg`: Magnified foreground from both samples: long lines survive the attenuation
+- `01-the-carcass-still-523-heart.jpg`: The held Heart trial in context; the box marks the seam crop
+- `02-the-carcass-still-524-what.jpg`: Matched crop: rendered seam, direct far-plate melt and much weaker edge lighting
 
+Status 292, 2026-11-29 20:52 UTC, showed: Heart f4218: approved left, stock center, dimmer straight-band trial right; Heart f4220: approved left, stock center, straight-band trial...
 Status 291, 2026-11-29 20:44 UTC, showed: Twenty consecutive captioned frames: older lake left, the subtler Preview 11 lake right; The drinker before the cut: both decoded frames...
 Status 290, 2026-11-29 20:33 UTC, showed: Lake lead-in: raw frames match and the 12× difference view shows codec variation; Silent 540p join at 2:26: new curved shapes in the right...
-Status 289, 2026-11-29 20:24 UTC, showed: Snow cave at 2:16.2, exact 4K source shown smaller; Four unscaled 4K crops of the weight shift and left hind lift; Seven native lake...
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T20:52:07Z
-phase 6: 6.62 h used of 24.00 h
-build: 6.62 h used of 24.00 h
+2026-11-29T20:57:44Z
+phase 6: 6.71 h used of 24.00 h
+build: 6.71 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 7
+minutes since the last status: 6
 ```
 
 ## Phases
@@ -1126,6 +1125,7 @@ Result, written 2026-11-26 at 10:25 UTC: the Ribs, 5 votes of 5. Every juror ans
 One line each: the date, the decision and the reason.
 
 - 2026-11-29 1:52 PM MT. Hold the Heart-05 direct-melt trial. Both pinned draft pairs dim the foreground stripes yet keep the unwanted straight rails; no conditional guard renders or runtime changes. Status 292 shows all three pictures; keep P11 as the active review cut. Prepare a linked material attribution for what still draws the rails instead of adding more dimming. `scorecards/round-032/FINAL-PICTURE-PREFLIGHT.md` tracks the pending frozen native and technical gates, not a pass.
+- 2026-11-29 1:57 PM MT. Status 293 closes the one-frame Heart attribution, not the shot, and shows Stills 523 (`48712a0f-20cd-4646-b825-78673e43a2c6`) and 524 (`45f613b7-adcf-4cd8-8b88-7f00167d3ed7`). Phase 6: 6.71/24.00 hours; 5,037/17,000 ElevenLabs credits used, 3,000 reserved, no new calls. Exact probe-off parity; one approximately aligned pre-resolve band shows the direct far-plate melt already draws the rail. One next-rung physical crust-bridge sketch started on stock in a disposable isolate for initial f4218/f4220 only; it is not a scored round, accepted change, freeze or new movie. P11 remains the review film in the thread, P09 on the private page, and Marsh remains held without pixel attribution. See `scorecards/round-032/INTAKE.md`.
 - 2026-11-29 1:44 PM MT. Keep the small Eye-03 improvement for the 540p review cut. Two independent reviewers each pick the revision in silent and captioned orders; the shared outer cyan mark and hard reflection edge remain open. Original MP4 checked, attached as Preview 11 (`43ab0771-6d51-411a-8489-50263f2ea07b`); no build freeze, 4K, hosted swap, private-repo change or new audio. Next: isolated Heart-05 optical attribution without touching the animal motion.
 - 2026-11-29 1:33 PM MT. P11 strict silent joins all 112 pairs, but an unexpected adjacent decoded difference paused the release. Full pre-cut chunk 82 is raw-exact; a same-input timed feed reproduces the encoder tail divergence, independent raw approach and cut witnesses are exact, and the new shader actually runs only during the intended shot. Continue internal caption/mux and blind complete shot playback; no new full film delivered yet. See `scorecards/round-032/INTAKE.md` for exact evidence, open encoded-tail and mastering caveats, and custody.
 - 2026-11-29 1:20 PM MT. Keep the existing P10 snow-cave motion; seven more Eye UHD samples support integrating only the curved submerged forms for the pending P11 verification (`f3acbf98`), not approval of the whole Eye, the hard waterline, or any freeze. Exact native cave and Eye limits, independent G9 distinction and candidate receipts are in `scorecards/round-032/INTAKE.md`. P11 requires official fresh Eye pairs 79–91 plus 99 preserved originals, an 80-sample actual-cut comparison across 83→84 with both adjacent cuts, and unchanged captions/audio. Typecheck and 60 local focused tests pass; inherited public G9 remains open. No new credits or public action.

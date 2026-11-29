@@ -1,7 +1,6 @@
-# Status 292
+# Status 293
 
-2026-11-29 20:52 UTC. Phase 6, polish and deliver.
+2026-11-29 20:57 UTC. Phase 6, polish and deliver. Unit heart.
 
-- `01-the-carcass-still-520-heart.jpg`: Heart f4218: approved left, stock center, dimmer straight-band trial right
-- `02-the-carcass-still-521-heart.jpg`: Heart f4220: approved left, stock center, straight-band trial right
-- `03-the-carcass-still-522-heart.jpg`: Magnified foreground from both samples: long lines survive the attenuation
+- `01-the-carcass-still-523-heart.jpg`: The held Heart trial in context; the box marks the seam crop
+- `02-the-carcass-still-524-what.jpg`: Matched crop: rendered seam, direct far-plate melt and much weaker edge lighting
