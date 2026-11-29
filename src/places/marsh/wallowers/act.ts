@@ -78,6 +78,15 @@ export function great(plan: Plan, b: Build, seconds: number, t: number, near: nu
   out.headYaw = near * (0.85 - 0.12 * ease(-2.3, -0.3, t) + 0.3 * swing - 0.3 * ease(2.2, 3.6, t)) - 2.2 * w.yaw + rooting * (0.24 * Math.sin(seconds * 1.9 + b.seed * 11) + 0.08 * Math.sin(seconds * 4.3 + b.seed * 3)) + 0.05 * up * Math.sin(seconds * 0.9 + b.seed * 4);
   // The head hangs from the shoulders and is late: it nods as they come down on a foot. It comes a little out of the mud as it swings and goes back in where it stops.
   out.headPitch = plan.hang - 0.5 * up + 0.07 * shove * (1 - back) - 0.13 * pulse(0.1, 2.2, t) - 0.9 * w.fore + 0.09 * rooting * Math.sin(seconds * 3.8 + b.seed * 5);
+  // The shoulder takes the load before the neck follows; the mud keeps the same four pads.
+  const load = pulse(-1.25, 1.3, t);
+  const follow = pulse(-1.09, 1.46, t);
+  out.shift -= near * k * 0.075 * load;
+  out.roll -= near * 0.028 * load;
+  out.bob -= k * 0.033 * load;
+  out.pitch += 0.018 * load;
+  out.headPitch -= 0.055 * follow;
+  out.headYaw += near * 0.075 * follow;
   out.splay = 0.55 + 0.25 * shove * (1 - up);
   rake(out, b, seconds, 0.5 + 0.25 * shove * (1 - back) - 0.1 * up);
   return out;
@@ -94,10 +103,12 @@ export function young(plan: Plan, b: Build, seconds: number, t: number, toward: 
   const far = (v: number): number => (pace.length / cycle) * (spell(v, -0.6 - 0.5 - 1.25 * cycle, -0.6, 0.5) - 1.25 * cycle + runUp(v, 1.5, 0.5));
   const up = 1 - ease(-1.0, -0.25, t) + ease(0.95, 1.55, t) - ease(3.4, 4.3, t);
   const turn = ease(1.0, 1.8, t) * (1 - 0.6 * ease(2.0, 2.7, t)) * (1 - ease(3.2, 4.0, t));
+  const brace = pulse(-2.1, -0.45, t);
+  const follow = pulse(-1.88, -0.52, t);
   const dig = (v: number): number => pulse(-0.45, 0.75, v) + pulse(0.6, 1.5, v) + pulse(4.0, 5.4, v);
   const shove = dig(t) * (1 - up);
   const stand = far(0);
-  const w = walk(out, plan, b, stand, stand, k * 0.1 * dig(t), pace);
+  const w = walk(out, plan, b, stand, stand, k * (0.1 * dig(t) + 0.025 * brace), pace);
   trod[1].s = stand;
   trod[1].pace = pace;
   out.breath = 2.3 * Math.sin(seconds * 3.4 + b.seed * 9);
@@ -111,6 +122,14 @@ export function young(plan: Plan, b: Build, seconds: number, t: number, toward: 
   const about = (1 - ease(-1.6, -0.6, t)) * Math.sin(seconds * 1.3 + b.seed * 4);
   out.headYaw = (1 - up) * (0.42 * Math.sin(seconds * 3.1 + b.seed * 11) + 0.12 * Math.sin(seconds * 6.3 + b.seed * 3)) + toward * 0.6 * turn - 2.2 * w.yaw + 0.06 * up * Math.sin(seconds * 2.2 + b.seed * 4) - toward * 0.35 * about;
   out.headPitch = plan.hang - 0.45 * up - 0.2 * turn + 0.07 * shove - 1.1 * w.fore * up + 0.035 * Math.sin(seconds * 3.2 + b.seed * 5);
+  // Brace away from the elder, then lift and turn the neck before nosing down on the original beat.
+  out.shift += toward * k * 0.09 * brace;
+  out.roll += toward * 0.02 * brace;
+  out.pitch += 0.026 * brace;
+  out.bob += k * 0.016 * brace;
+  out.sway += toward * k * 0.08 * (follow - brace);
+  out.headPitch -= 0.22 * follow;
+  out.headYaw -= toward * 0.28 * follow;
   out.splay = 0.55 + 0.25 * shove;
   rake(out, b, seconds, 0.5 + 0.25 * shove - 0.1 * up);
   return out;
