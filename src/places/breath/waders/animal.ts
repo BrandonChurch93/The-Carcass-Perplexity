@@ -76,6 +76,8 @@ export interface Plan {
   /** How far before its feet it feeds, as a part of its neck: 0.3 at its toes, 0.62 at full stretch. */
   feedAt?: number;
   feeding?: FeedingRole;
+  /** The key second of the rim close view, where this animal feels along the rock. Unset in the other views. */
+  rimFeedAt?: number;
   /** One that stands and is seen for a long time: it goes from one hind leg to the other, looks about and carries its neck higher and lower. Seconds from one hind leg to the same again, and where in that it is at time zero. */
   restless?: number;
   restlessAt?: number;
@@ -1050,8 +1052,13 @@ export class Wader {
     const work = 0.42 * wander(seconds * 0.85 + plan.phase * 7, b.seed + 2.1) + 0.2 * wander(seconds * 1.9 + plan.phase * 3, b.seed + 4.4);
     // Each feeds to its own side of its chest.
     const sided = (hash(b.seed * 2.7 + 5) - 0.5) * 1.1;
+    // On the rock one slow reach takes the place of raking from side to side. The feet and their weight shift below it are not retimed.
+    const rimAt = plan.rimFeedAt === undefined ? 0 : seconds - plan.rimFeedAt;
+    const rimBlend = plan.rimFeedAt === undefined ? 0 : smooth(0.02, 0.30, down);
+    const feel = rimBlend * smooth(-1.58, -0.39, rimAt) * (1 - smooth(0.30, 1.16, rimAt));
+    const taste = rimBlend * smooth(-1.19, -0.14, rimAt) * (1 - smooth(0.13, 0.86, rimAt));
     // A restless one looks round before it moves its weight.
-    const sweep = down * (work + sided) + (1 - down) * ((0.3 + 0.25 * still) * habit + 0.14 * habit2 - 0.55 * (0.75 + 0.35 * habit2) * restAt(seconds + 1.3)) + 1.6 * behind;
+    const sweep = down * (work * (1 - 0.76 * rimBlend) + sided) + (1 - down) * ((0.3 + 0.25 * still) * habit + 0.14 * habit2 - 0.55 * (0.75 + 0.35 * habit2) * restAt(seconds + 1.3)) + 1.6 * behind;
     // Starting off, the neck is left behind and leans back; stopping, it runs on and nods.
     const nod = Math.max(-1, Math.min(1, gained / (0.12 * k)));
     const dab = down * (0.035 * wander(seconds * 2.3, b.seed + 6.1) + (plan.reach < 1 ? 0.11 * k * wander(seconds * 0.5, b.seed + 8.2) : 0));
@@ -1082,9 +1089,11 @@ export class Wader {
         const um = u + 0.5 / (neck.rings - 1);
         const lifted = role === 'survey' ? curve(NECK_SURVEY, um) : curve(NECK_UP, um) * carry0 + curve(NECK_TALL, um) * carry1 + curve(NECK_LOW, um) * carry2;
         const upAt = lifted + own * Math.sin(um * 5 + b.seed);
-        const downAt = role === 'browse' ? curve(NECK_BROWSE, um) : (curve(NECK_DOWN, um) * (1 - sickle) + curve(NECK_SICKLE, um) * sickle) * (1 - slant) + curve(NECK_REACH, um) * slant;
-        const th = Math.max(role === 'browse' ? -84 : -104, upAt + (downAt - upAt) * amount) * (Math.PI / 180) + trunkPitch * (1 - um) + 0.22 * nod * (1 - 0.6 * down) * Math.sin(Math.PI * um) * (upAt > 0 ? 1 : -1) + followReach * um;
-        const ps = (sweep + followTurn) * um ** 1.4;
+        const usualDown = role === 'browse' ? curve(NECK_BROWSE, um) : (curve(NECK_DOWN, um) * (1 - sickle) + curve(NECK_SICKLE, um) * sickle) * (1 - slant) + curve(NECK_REACH, um) * slant;
+        // To reach the rock it extends above the shoulder before folding the end nearly straight down. The arc is the same length as before.
+        const downAt = rimBlend > 0 ? usualDown + rimBlend * (16 - (105 + 4 * taste) * smooth(0.09, 0.86, um) - usualDown) : usualDown;
+        const th = Math.max(role === 'browse' ? -84 : rimBlend > 0 ? -95 : -104, upAt + (downAt - upAt) * amount) * (Math.PI / 180) + trunkPitch * (1 - um) + 0.22 * nod * (1 - 0.6 * down) * Math.sin(Math.PI * um) * (upAt > 0 ? 1 : -1) + followReach * um;
+        const ps = (sweep + followTurn) * um ** 1.4 + (0.14 * rimBlend + 0.20 * feel) * smooth(0.07, 0.67, um);
         const c = Math.cos(th);
         x += seg * c * (fhx * Math.cos(ps) + cyw * Math.sin(ps));
         y += seg * Math.sin(th);
@@ -1100,7 +1109,7 @@ export class Wader {
       const bed = env.ground(ahead[0], ahead[1]);
       const floor = Math.max(bed, env.sea);
       // Over rock the mop is not laid down: it hangs, and only its longest strands brush the stone.
-      const want = floor + (plan.reach >= 1 ? (bed > env.sea ? 0.44 * k : 0.15 * k) : 0.6 * k) + dab;
+      const want = floor + (plan.reach >= 1 ? (bed > env.sea ? 0.44 * k : 0.15 * k) : 0.6 * k) + dab - 0.053 * k * taste;
       let lo = 0.3;
       let hi = 1.3;
       for (let i = 0; i < 9; i++) {
@@ -1307,9 +1316,11 @@ export class Wader {
           dz += follow * (fhz + 0.22 * sy * sa);
           // The suspended outer locks peel away near the ends, each with the curvature of its own root group.
           const peel = (isRoot ? 0.26 : 0.16) * (1 - 0.55 * down) * (1 - under) * smooth(0.27, 0.94, u) * st.flare;
+          const unbound = inChannel && st.type !== 2 ? (1 - under) * (1 - 0.90 * down) * smooth(0.42, 0.92, u) : 0;
           const angle = st.lock - 3.4 * u;
-          dx += peel * (0.44 * ox + Math.cos(angle));
-          dz += peel * (0.44 * oz + Math.sin(angle));
+          const loose = st.lock - 5.1 * u + 0.35 * Math.sin(st.phase);
+          dx += peel * (0.44 * ox + Math.cos(angle)) + 0.24 * unbound * Math.cos(loose);
+          dz += peel * (0.44 * oz + Math.sin(angle)) + 0.24 * unbound * Math.sin(loose);
         }
         // On the water, the bed or the rock it lies along it, fanned. It comes to lie on the water by degrees as it nears it, and wavers there.
         const lying = afloat ? smooth(lieY + 0.07, lieY + 0.015, y) : y < lieY + 0.025 ? 1 : 0;
@@ -1367,7 +1378,8 @@ export class Wader {
         qy = ny;
         qz = nz;
         const ribbon = locks && st.type !== 2 ? 1 - 0.32 * smooth(0.12, 0.72, u) : 1;
-        skin.ring(tube, i, x, y, z, nx * ribbon, ny * ribbon, nz * ribbon, bx, by, bz, this.tendrilLocal, 0, st.thick * taper(st.type, u));
+        const narrowed = locks && inChannel && st.type !== 2 ? 1 - (0.15 + 0.12 * st.flare) * smooth(0.47, 0.93, u) : 1;
+        skin.ring(tube, i, x, y, z, nx * ribbon, ny * ribbon, nz * ribbon, bx, by, bz, this.tendrilLocal, 0, st.thick * taper(st.type, u) * narrowed);
         // How wet: what has been in the water is dark and shines.
         skin.setHeat(tube, i, locks ? Math.max(draining * (0.58 + 0.42 * u), wet ? smooth(env.sea + 0.32, env.sea - 0.04, y) : 0)
           : wet ? 0.5 + 0.5 * smooth(env.sea + 0.35, env.sea, y) : 0);
