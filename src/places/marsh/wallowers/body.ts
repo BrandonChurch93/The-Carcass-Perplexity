@@ -26,7 +26,7 @@ export function hideOf(young: number, seed: number, cell: number, closeBind = fa
   const info = new Float32Array(s.count * 4);
   const open = new Float32Array(s.count);
   const out = { a: 0, b: 0, w: 1, leg: 0, horn: 0, lift: 0, fold: 1 };
-  const close = closeBind ? {
+  const close = closeBind || stuckStrands ? {
     scratch: { bones: new Float32Array(6), weights: new Float32Array(6) },
     idsA: new Float32Array(s.count * 3), idsB: new Float32Array(s.count * 4),
     wA: new Float32Array(s.count * 3), wB: new Float32Array(s.count * 3),
@@ -40,8 +40,11 @@ export function hideOf(young: number, seed: number, cell: number, closeBind = fa
     const y = s.position[v * 3 + 1] as number;
     const z = s.position[v * 3 + 2] as number;
     open[v] = body.open(x, y, z, s.normal[v * 3] as number, s.normal[v * 3 + 1] as number, s.normal[v * 3 + 2] as number);
-    // The underarm and the adjoining low belly only, never the pad, jaw or back.
-    const bind = close ? ease(0.27, 0.46, y) * (1 - ease(0.92, 1.25, y)) * ease(-0.06, 0.24, x) * (1 - ease(1.24, 1.56, x)) : 0;
+    // In the close herd shot only the underarm needs wide support. On the rising one it is the
+    // upper shoulder: belly, chest and neck hand the load over gradually, without pulling the pads.
+    const bind = !close ? 0 : stuckStrands
+      ? ease(1.16, 1.55, y) * ease(-0.14, 0.42, x) * (1 - ease(1.15, 1.50, x))
+      : ease(0.27, 0.46, y) * (1 - ease(0.92, 1.25, y)) * ease(-0.06, 0.24, x) * (1 - ease(1.24, 1.56, x));
     body.weigh(x, y, z, out, bind > 0 ? close?.scratch : undefined);
     if (bind > 0 && close) {
       const { bones, weights } = close.scratch;
@@ -51,7 +54,7 @@ export function hideOf(young: number, seed: number, cell: number, closeBind = fa
         close.wA[v * 3 + i] = weights[i] as number;
         close.wB[v * 3 + i] = weights[i + 3] as number;
       }
-      close.idsB[v * 4 + 3] = bind * (1 - out.horn);
+      close.idsB[v * 4 + 3] = bind * (1 - out.horn) * (stuckStrands ? 1 - ease(0.04, 0.38, out.leg) : 1);
     }
     // The folds lift the smooth skin along its normal: the surface is taken without them and they are pressed into it here.
     s.position[v * 3] = x + (s.normal[v * 3] as number) * out.lift;
@@ -836,7 +839,7 @@ export class Beast {
         uShade: { value: new THREE.Vector3(...(look.shade ?? [1, 1, 1])) },
         uPic: { value: new THREE.Vector4(2.5 * lx, -2.14 * lx, 0.76 * lx, -1.24 * lx) },
         uBones: { value: this.bones },
-        ...(look.closeBind ? { uCloseBind: { value: 0 } } : {}),
+        ...(look.closeBind || stuckStrands ? { uCloseBind: { value: 0 } } : {}),
         uK: { value: b.k },
         uBreath: { value: 0 },
         uDisp: { value: look.relief ?? 0 },
@@ -871,7 +874,7 @@ export class Beast {
             }
           : {}),
       },
-      defines: { ...(look.crust ? { CRUSTED: 1, RIME_SCALE: '1.3' } : look.relief ? { FINE: 1 } : {}), ...(look.closeBind ? { CLOSE_BIND: 1 } : {}), ...(stuckStrands ? { STUCK_FRONT: 1 } : {}) },
+      defines: { ...(look.crust ? { CRUSTED: 1, RIME_SCALE: '1.3' } : look.relief ? { FINE: 1 } : {}), ...(look.closeBind || stuckStrands ? { CLOSE_BIND: 1 } : {}), ...(stuckStrands ? { STUCK_FRONT: 1 } : {}) },
       vertexShader: VERTEX,
       fragmentShader: look.coat ? SLICK_FRAGMENT : FRAGMENT,
     });
@@ -1022,7 +1025,7 @@ export class Beast {
     }
     this.head.multiplyMatrices(this.world, M[HEAD] as THREE.Matrix4);
     const u = this.material.uniforms;
-    if (u.uCloseBind) u.uCloseBind.value = d.acted > 0 ? 1 : 0;
+    if (u.uCloseBind) u.uCloseBind.value = this.rise > 0 || d.acted > 0 ? 1 : 0;
     (u.uBreath as THREE.IUniform<number>).value = 0.022 * d.breath;
     const lifts = d.feet as [number, number, number][];
     (u.uRaise as THREE.IUniform<THREE.Vector4>).value.set(d.acted * (lifts[0] as number[])[1]!, d.acted * (lifts[1] as number[])[1]!, d.acted * (lifts[2] as number[])[1]!, d.acted * (lifts[3] as number[])[1]!);
