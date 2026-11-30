@@ -32,6 +32,8 @@ export function create(ctx: Context): Piece {
   // Staged by shot: the wide view from above (breath-01) sees the channel as green water over pale silt from its first frame to its last.
   const high = { value: 0 };
   const wide = shotSpan('breath-01');
+  const contactClose = { value: 0 };
+  const feeding = shotSpan('breath-04');
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
@@ -44,6 +46,7 @@ export function create(ctx: Context): Piece {
       uSea: { value: SEA_LEVEL },
       uWind: { value: new THREE.Vector2(WIND[0], WIND[1]).normalize() },
       uHigh: high,
+      uContactClose: contactClose,
       tMirror: MIRROR.texture,
       tRings: RIPPLES.texture,
       uFrame: { value: frame },
@@ -123,6 +126,7 @@ export function create(ctx: Context): Piece {
     setTime: () => {
       const at = stagedSeconds();
       high.value = at >= wide[0] && at <= wide[1] ? 1 : 0;
+      contactClose.value = at >= feeding[0] && at <= feeding[1] ? 1 : 0;
     },
     resize: (w, h) => {
       frame.set(w, h);
