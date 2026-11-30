@@ -49,7 +49,7 @@ async function main(argv) {
     const fetched = git(['fetch', '--quiet', 'origin', 'main']);
     if (fetched.status !== 0) lastFault = one(fetched.stderr || fetched.error?.message || `git fetch ended with ${fetched.status}`);
     else lastFault = '';
-    const log = git(['log', '--reverse', '--format=%H%x09%s', 'HEAD..origin/main']);
+    const log = git(['log', '--first-parent', '--reverse', '--format=%H%x09%s', 'HEAD..origin/main']);
     if (log.status !== 0) throw new Error(`git log failed: ${one(log.stderr || log.error?.message)}`);
     const commits = parseLog(log.stdout);
     ahead = commits.length;

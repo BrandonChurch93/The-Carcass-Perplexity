@@ -27,6 +27,8 @@ Make the film's clone in a new folder on the internal SSD, not on a network driv
 
 If the line Brandon gave you has made this clone already, do not clone a second time: go into it and run the lines from `git config core.autocrlf false` on. Whether its files are right is decided by the identity check of S4, not by a setting.
 
+If a folder `The-Carcass-Perplexity` is already there that this session did not make, do not use it and do not delete it. Take a new folder beside it, `The-Carcass-4K-b` (then `-c`, and so on), and use that name wherever this file says `The-Carcass-4K`. Say so in the setup report.
+
 ```
 mkdir -p /c/Users/Brandon/Desktop/The-Carcass-4K
 cd /c/Users/Brandon/Desktop/The-Carcass-4K
@@ -81,9 +83,10 @@ It must print `IDENTITY: OK engine=4c711b8d6f06f3f4`. If it prints `IDENTITY: WR
 
 ## S5. Keep the PC awake
 
-Note the two old values first, then turn sleep and the display timer off. They stay off until the last order of this run says to set them back.
+Note the power scheme and the two old values (the line "Current AC Power Setting Index" of each query) first, then turn sleep and the display timer off. They stay off until the last order of this run says to set them back.
 
 ```
+powershell -NoProfile -Command "powercfg /getactivescheme"
 powershell -NoProfile -Command "powercfg /query SCHEME_CURRENT SUB_SLEEP STANDBYIDLE"
 powershell -NoProfile -Command "powercfg /query SCHEME_CURRENT SUB_VIDEO VIDEOIDLE"
 powershell -NoProfile -Command "powercfg /change standby-timeout-ac 0"
@@ -112,12 +115,14 @@ git config core.autocrlf false
 Write `handoff/reports/windows-rtx5080/setup.md` in that clone with: the time (Mountain Time), the commit of the film's clone, the versions of S2, the graphics card and driver, the path and version of the pinned browser (or that it is missing), the line of S4, the two old power values, the free disk, and anything of S6. Then:
 
 ```
-git add -A
+git add handoff/reports/windows-rtx5080
 git commit -m "Setup report of the Windows PC"
 git push origin local-render-report
 ```
 
-Every later report is pushed the same way. If a push is refused because the branch moved, run `git pull --rebase origin local-render-report` and push again. If Git asks who you are, set `git config user.name "local"` and `git config user.email "local@render.invalid"` in the report clone only.
+Add only that folder, never `git add -A`.
+
+Every later report is pushed the same way. If a push is refused because the branch moved, run `git pull --rebase origin local-render-report` and push again. If Git asks who you are, set `git config user.name "local"` and `git config user.email "local@render.invalid"` in the report clone only. If a push still fails (no network, a sign-in window, refused again after the rebase), keep the report in the clone, sign in nowhere, do not ask Brandon, go on with the work, and push again together with the next report.
 
 ## S8. Wait for the order
 
@@ -128,7 +133,7 @@ node tools/desktop-wait.mjs
 ```
 
 - One call looks at `main` once a minute for at most 9 minutes and then ends with a line that starts with `WAIT:`. That is not a fault and not a reason to stop: start it again at once. The first order is expected between 9:30 and 10:30 PM Mountain Time on 2026-11-29; if it is later, go on waiting, all night if need be.
-- `WAIT: FAULT ...` means Git itself failed, for instance because the network was away for a moment. Wait a minute and run it again. After ten such lines in a row, put the line into a report (S7) and go on trying.
+- `WAIT: FAULT ...` means Git itself failed, for instance because the network was away for a moment. Wait a minute and run it again. A `WAIT:` line that says the last fetch failed means the same. After ten such lines in a row, put the line into a report (S7) and go on trying.
 - `ORDER: <40 characters> <message>` names one commit. It is the newest order; if older ones were waiting, it replaces them. The tool keeps printing it on every call until you have brought exactly that commit in, so an order cannot get lost. Bring it in with nothing running in the film's clone, with the 40 characters in place of `ORDER_COMMIT`:
 
 ```
@@ -142,7 +147,7 @@ node tools/desktop-identity.mjs
 
 - `git status --short` must print nothing before the checkout. If it lists files, something changed files of this clone by accident. Overwrite nothing: save the list and `git diff` into a report (S7) and push it. Then make a fresh clone with the lines of S1 in a new empty folder beside this one, run S3 and S4 there, bring the order in there, and go on in the fresh clone. Leave the old clone as it is.
 - Check out the named commit, not `origin/main`: commits after the order may hold work that is not ready.
-- `git log -1` must then show the order's 40 characters and its message.
+- `git log -1` must then show the order's 40 characters and its message. Git may add that the branch is behind and suggest `git pull`: do not pull. Run the six lines in one shell call, so that `$old` is still set at the fifth.
 - If the `git diff` line prints `package-lock.json`, run `npm ci` once more.
 - The identity line must again start with `IDENTITY: OK`. The Builder may change the picture with a `CURE`; then the order's file names the new engine value, and the line of the tool must show that value.
 - Then read this file again from the top. After the `READY` order it holds the sections for the test and for the capture, and you go on there without waiting for anybody.
