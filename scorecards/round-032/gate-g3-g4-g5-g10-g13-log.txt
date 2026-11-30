@@ -1,0 +1,25 @@
+START-21:44:42
+
+> the-carcass@0.1.0 gate
+> node tools/gate.mjs --phase 6 --only G3,G4,G5,G10,G13
+
+G3 pass  npm run determinism passes
+G4 pass  Stills are the size of their format, and the film and the loop have the right frame counts
+G5 pass  No interface in a frame, and every frame is read from the canvas
+G10 pass  Only WebGL2 core and portable extensions, with a half float path
+G13 FAIL  No covered part is a stand-in
+    spine/tether-kites fails test 4: its picture could not be compared with the reference: Raw RGBA rejected for film frame 7495 (preview, draft tier): alpha 0 at pixel 0 (x=0, y=0, zero-based from bottom-left), expected 255.
+    1 of 100 covered parts fail: 1 test 4.
+    G13 covers every part there is, 100 of them, because film is a unit of Phase 5, and the gate of Phase 6 named no unit.
+    parts/PARTS.json was written from other files of heart than today's. Run npm run parts -- --unit heart --write.
+    parts/PARTS.json was written from other files of ribs than today's. Run npm run parts -- --unit ribs --write.
+    parts/PARTS.json was written from other files of breath than today's. Run npm run parts -- --unit breath --write.
+    parts/PARTS.json was written from other files of marsh than today's. Run npm run parts -- --unit marsh --write.
+    parts/PARTS.json was written from other files of spine than today's. Run npm run parts -- --unit spine --write.
+    parts/PARTS.json was written from other files of eye than today's. Run npm run parts -- --unit eye --write.
+    parts/PARTS.json was written from other files of reveal than today's. Run npm run parts -- --unit reveal --write.
+    not checked: test 4 for eye/stream: it was never seen in the film as a stand-in, so it has no reference picture
+gate phase 6 (only G3, G4, G5, G10, G13): FAIL. 4 of 5 passed, 1 failed, 0 not built.
+gate: out/work/gate/phase-6-only.json
+ENDED 1
+END-22:33:55

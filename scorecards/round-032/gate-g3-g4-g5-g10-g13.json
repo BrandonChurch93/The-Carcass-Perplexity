@@ -1,0 +1,105 @@
+{
+  "phase": 6,
+  "at": "2026-11-30T22:33:55Z",
+  "only": [
+    "G3",
+    "G4",
+    "G5",
+    "G10",
+    "G13"
+  ],
+  "ok": false,
+  "failed": [
+    "G13"
+  ],
+  "results": [
+    {
+      "id": "G3",
+      "title": "npm run determinism passes",
+      "kind": "machine",
+      "phase": 0,
+      "advisory": false,
+      "status": "pass",
+      "ok": true,
+      "lines": [
+        "npm run determinism exited with code 0."
+      ],
+      "skipped": [],
+      "seconds": 185.3
+    },
+    {
+      "id": "G4",
+      "title": "Stills are the size of their format, and the film and the loop have the right frame counts",
+      "kind": "machine",
+      "phase": 0,
+      "advisory": false,
+      "status": "pass",
+      "ok": true,
+      "lines": [
+        "The uhd still is 3840 x 2160, the size of its format.",
+        "The hd still is 1920 x 1080, the size of its format.",
+        "The preview still is 960 x 540, the size of its format.",
+        "The film has 11861 frames and cut/CUTLIST.json has 11861.",
+        "The loop has 480 frames and deliver.cardLoop.seconds times film.fps is 480."
+      ],
+      "skipped": [],
+      "seconds": 57.9
+    },
+    {
+      "id": "G5",
+      "title": "No interface in a frame, and every frame is read from the canvas",
+      "kind": "machine",
+      "phase": 2,
+      "advisory": false,
+      "status": "pass",
+      "ok": true,
+      "lines": [
+        "In capture mode the page holds one canvas, no other element with a box and no text.",
+        "tools/film.mjs, tools/loop.mjs, tools/render-local.mjs, tools/still.mjs and the 14 files they load hold no screenshot call, and their frames come from tools/lib/render.mjs through grab."
+      ],
+      "skipped": [],
+      "seconds": 1.4
+    },
+    {
+      "id": "G10",
+      "title": "Only WebGL2 core and portable extensions, with a half float path",
+      "kind": "machine",
+      "phase": 0,
+      "advisory": false,
+      "status": "pass",
+      "ok": true,
+      "lines": [
+        "The page enabled 4 extensions, all marked portable in config/webgl-caps.json.",
+        "Frame 5930 with portable extensions only is pixel-identical to the same frame with all of them.",
+        "No file under src uses FloatType."
+      ],
+      "skipped": [],
+      "seconds": 70.3
+    },
+    {
+      "id": "G13",
+      "title": "No covered part is a stand-in",
+      "kind": "machine",
+      "phase": 3,
+      "advisory": false,
+      "status": "fail",
+      "ok": false,
+      "lines": [
+        "spine/tether-kites fails test 4: its picture could not be compared with the reference: Raw RGBA rejected for film frame 7495 (preview, draft tier): alpha 0 at pixel 0 (x=0, y=0, zero-based from bottom-left), expected 255.",
+        "1 of 100 covered parts fail: 1 test 4.",
+        "G13 covers every part there is, 100 of them, because film is a unit of Phase 5, and the gate of Phase 6 named no unit.",
+        "parts/PARTS.json was written from other files of heart than today's. Run npm run parts -- --unit heart --write.",
+        "parts/PARTS.json was written from other files of ribs than today's. Run npm run parts -- --unit ribs --write.",
+        "parts/PARTS.json was written from other files of breath than today's. Run npm run parts -- --unit breath --write.",
+        "parts/PARTS.json was written from other files of marsh than today's. Run npm run parts -- --unit marsh --write.",
+        "parts/PARTS.json was written from other files of spine than today's. Run npm run parts -- --unit spine --write.",
+        "parts/PARTS.json was written from other files of eye than today's. Run npm run parts -- --unit eye --write.",
+        "parts/PARTS.json was written from other files of reveal than today's. Run npm run parts -- --unit reveal --write."
+      ],
+      "skipped": [
+        "test 4 for eye/stream: it was never seen in the film as a stand-in, so it has no reference picture"
+      ],
+      "seconds": 2637.4
+    }
+  ]
+}

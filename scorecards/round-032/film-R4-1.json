@@ -1,0 +1,63 @@
+{
+  "round": 32,
+  "unit": "film",
+  "pack": "R4-1",
+  "family": "claude",
+  "answered": "2026-11-30 22:31 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-10.png",
+        "where": "the whole frame during the climb above the crater, frames 9535 to 9546",
+        "what": "the ground and cloud deck read as a soft, low-resolution smear with no ridges, rim or terrain detail. Detail inside and around the dark pool boils from frame to frame (for example the pale puff below centre changes shape between 9540 and 9541), and small dark specks pop in to the right of the pool at 9545 and 9546. It does not look like a real view from that height. Frame 9589 on set-A-04 is sharp with a clear rim and canyons, so the detail appears to snap in somewhere between 9546 and 9589",
+        "fix": "render this stretch of the climb with real terrain at the right scale and stable, temporally filtered cloud, and blend detail in smoothly so the climb never shows a blur then a sharp pop"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the orbit hold, frames 10094 to 10851 (about 13 s)",
+        "what": "the planet, cloud bands, the hurricane at lower right and the light barely change across four samples. The place reads as a still picture rather than a living world, and the climb's pull stalls into a hold. The moon at top left shows in 10094, 10598 and 10851 but cannot be seen in 10346, which may be a pop",
+        "fix": "keep a slow, eased drift outward or along the orbit, turn the cloud and the storm visibly, start the move of the terminator earlier, and check that the moon stays continuous"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "the lightning over the far spires, frames 7015 to 7018",
+        "what": "the strike peaks on the very first frame after the cut, so the flash merges with the cut and does not land as its own event. It lights only the small far spike: the foreground ridge, the cloud and the fog stay at the same exposure. By 7017 the bolt has decayed into a soft purple smudge that lingers like a fading texture",
+        "fix": "put the strike several seconds into the shot, and let the flash light the whole ridge, the cloud underside and the fog for one or two frames. Then cut the bolt off sharply with a short flicker or a restrike instead of a slow blurred fade"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the herd on the terraced slope, frame 1514",
+        "what": "dozens of pale creatures share near-identical crouched poses and sizes across the terraces. On a paused frame they read as one cloned model, and the herd risks moving in step",
+        "fix": "vary scale, pose, heading and cycle phase per animal, and have some heads up, some turning and some pausing"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "the large hairy creatures in the red shallows, frames 6309 and 6561",
+        "what": "over about 4 s the main creature and its neighbours hold the same pose and position, and the framing barely changes. The shot risks reading as a still with a model in it",
+        "fix": "give the animals breathing, shifts of weight and a head turn or a step, and let the water and steam around them keep moving"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-04.png",
+        "where": "the transition from the water close-up to the first aerial view, frames 9337 to 9589",
+        "what": "the camera goes from a few metres above the ripples to a high view of the whole crater in about 4 s, and then climbs at a different rate to the continent and orbit. Measured against the target, the speed of the climb looks uneven",
+        "fix": "retime the climb on one continuous eased curve, for example exponential in altitude, so the rate of the pull never visibly changes"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-02.png",
+        "where": "the lava cascade from the cave, frames 4037 to 4220 (also set-A-06)",
+        "what": "the framing and the glow pattern of the cascade look almost the same across about 3 s, and in the sampled frames I cannot see the thick, folding crust moving",
+        "fix": "make sure the skin of the flow visibly creeps, folds and crusts over at lava speed, and let the fume above it drift"
+      }
+    ]
+  }
+}

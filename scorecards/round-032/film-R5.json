@@ -1,0 +1,49 @@
+{
+  "round": 32,
+  "unit": "film",
+  "pack": "R5",
+  "family": "gemini",
+  "answered": "2026-11-30 22:29 UTC",
+  "answer": {
+    "critic": "R5",
+    "score": 7,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-06.png",
+        "where": "the snowy mountain peak sequence (frame 7015, also frames 7066, 7318, and 7823 in set-A-03.png and frame 7234 in set-A-09.png)",
+        "what": "this place looks noticeably less finished and more stylized than the other five places, with painted-looking wavy white ribbon streaks in the violet sky, a flat composited lightning bolt that lights neither the clouds nor the snow, and a matte-painting twilight silhouette in frame 7823 that breaks the photographic look of the film",
+        "fix": "rebuild the alpine sky, storm clouds, lightning illumination, and dusk peak lighting to match the grounded atmospheric photography of the coastal, lava, sinkhole, salt-flat, and crater-lake chapters"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-07.png",
+        "where": "the daylight orbital wide view of the skeleton continent (frame 10027, also in set-A-09.png)",
+        "what": "not all of the earlier places can be found in the final wide frame: the sunlit travertine shelf with its turquoise waterway and deep circular sinkhole (frames 4221 to 5551) has no visible landmark on the continent, the snowy storm peaks (frames 7015 to 8075) do not read as a distinct alpine snow range separate from bare bone ridges and the white salt flats, and the coastal ribs sit mostly inland on dry brown terrain rather than rising from open ocean surf as shown in frames 0 to 2271",
+        "fix": "add a recognizable pale travertine shelf with a turquoise channel and circular pit, give the spine a distinct snow-covered alpine ridge under storm cloud cover, and let coastal ocean water reach the outer ribcage arches so every earlier place maps back cleanly to the wide view"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the day-to-night orbital transition between frame 11103 and frames 11355 and 11608 (and frame 11743 in set-A-07.png)",
+        "what": "the sunlight direction flips across the transition: warm sunset glare rakes from the upper right in frame 11103, but four seconds later in frames 11355 to 11743 the upper right is in deep night while bright daylight atmosphere and a left-lit crescent moon sit on the far-left limb",
+        "fix": "keep the sun and terminator moving consistently in one direction from sunset into nightfall so the bright atmospheric limb and moon phase match the raking sunset light"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-07.png",
+        "where": "the skull, ribcage, and bent leg of the continent in frame 10027 (also frames 10094 to 10851 in set-A-04.png)",
+        "what": "while the concept is clear at once, the continent reads slightly like an intact anatomical skeleton overlaid on terrain rather than fully weathered continental geology, especially in the crisp dark eye-and-nose openings and neatly articulated leg and foot bones",
+        "fix": "break up the cleanest anatomical edges with more erosion, sedimentation, river valleys, and cloud cover while keeping the skull, ribs, glowing heart, and red delta immediately legible"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-06.png",
+        "where": "the overhead cloud-break shot of the crater lake in frame 9541 compared to frame 9589 in set-A-04.png",
+        "what": "the lake appears as a nearly flat black cutout with harsh cloud edges and no ochre shoreline before jumping half a second later to detailed sapphire water with a vivid orange-ochre rim",
+        "fix": "soften the cloud edges and retain subtle sapphire water color and ochre shallows through the cloud opening so the vertical pull-out matches frame 9589 smoothly"
+      }
+    ]
+  }
+}

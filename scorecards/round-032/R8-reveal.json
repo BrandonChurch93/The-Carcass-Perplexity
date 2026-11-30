@@ -1,0 +1,51 @@
+{
+  "round": 32,
+  "unit": "reveal",
+  "question": "kit/07-QUALITY-BAR.md, R8, word for word",
+  "viewers": [
+    {
+      "viewer": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "The image shows an Earth-like planet from orbit, with a colossal skeleton sprawled across a continent amid oceans and swirling clouds.",
+      "answered": "22:08 UTC",
+      "counts": true
+    },
+    {
+      "viewer": "b",
+      "model": "claude_opus_5_5",
+      "answer": "The image is an orbital view of a fantasy planet with a large brown continent whose snowy mountain ranges form the shape of a giant skeleton (skull with eye-socket lakes at left, ribcage and limbs stretching right), surrounded by blue ocean, swirling clouds, a hurricane at lower right, a small red marker near the center-right, and a moon in the dark sky at upper left.",
+      "answered": "22:08 UTC",
+      "counts": true
+    },
+    {
+      "viewer": "c",
+      "model": "gemini_neon",
+      "answer": "An orbital view from space shows an Earth-like planet with a massive continent shaped like a giant humanoid skeleton formed by snow-capped mountain ranges—complete with a skull, ribcage, outstretched limbs, and crimson rivers in the pelvis—surrounded by blue oceans, swirling clouds, a spiral storm, and a moon above the curved horizon.",
+      "answered": "22:08 UTC",
+      "counts": true
+    },
+    {
+      "viewer": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "Seen from space, a vast mountainous landmass resembles a giant animal skeleton, with a skull on the left and curved ribs stretching across the center.",
+      "answered": "22:08 UTC",
+      "counts": true
+    },
+    {
+      "viewer": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "The image shows a fantasy-style view of a planet from space, with a large landmass whose mountain ridges form a skeleton-like or creature-shaped pattern, surrounded by blue oceans, swirling clouds, a hurricane at lower right, and a small moon at upper left.",
+      "answered": "22:08 UTC",
+      "counts": true
+    }
+  ],
+  "note": "Each answer is one fresh agent that received the titan frame at 400 px wide and the question of R8 and nothing else. Whether an answer counts is marked by the Builder by the rule of R8 (a body, a corpse, a skeleton or a giant figure counts; only a landscape, an island, a coast or a map does not) in the field `counts`, added after all answers are in.",
+  "counts": 5,
+  "share": 1.0,
+  "control": {
+    "file": "scorecards/controls/reveal-R8.json",
+    "share": 1.0
+  },
+  "passes": true,
+  "marked": "2026-11-30 22:44 UTC by the Builder, with every answer read whole: all five answers say the picture shows a skeleton (a: a colossal skeleton sprawled across a continent; b: a large brown continent whose snowy mountain ranges form the shape of a giant skeleton, with a skull, a ribcage and limbs; c: a massive continent shaped like a giant humanoid skeleton formed by snow-capped mountain ranges; d: a vast mountainous landmass that resembles a giant animal skeleton, with a skull and curved ribs; e: a large landmass whose mountain ridges form a skeleton-like or creature-shaped pattern), so all five are marked as counting by the rule of R8 and R8 passes at 1.00 against the 0.80 needed (the control's share is 1.00). The answer of e is the least sure of the five (skeleton-like or creature-shaped); were it not counted, the share would be 0.80 and R8 would still pass. Four of the five (b, c, d and e) name land first, a continent or a landmass, and then the skeleton it forms, as in round 31. One says humanoid unasked (c) and one says animal (d); in round 31 two said human. Unasked, three name the moon (b, c and e) and three a storm or hurricane (b, c and e); in round 31 four and four. One names a small red marker near the centre right (b) and one crimson rivers in the pelvis (c). Rounds 19, 25, 29, 30 and 31 had five of five, round 13 one of five."
+}

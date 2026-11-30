@@ -1,0 +1,255 @@
+{
+  "round": 32,
+  "unit": "ribs",
+  "question": "kit/07-QUALITY-BAR.md, R2, word for word",
+  "panel": [
+    {
+      "juror": "a",
+      "model": "gpt_6_2_sol"
+    },
+    {
+      "juror": "b",
+      "model": "claude_opus_5_5"
+    },
+    {
+      "juror": "c",
+      "model": "gemini_neon"
+    },
+    {
+      "juror": "d",
+      "model": "gpt_6_2_astra"
+    },
+    {
+      "juror": "e",
+      "model": "claude_sonnet_5_5"
+    }
+  ],
+  "note": "Each vote is one fresh agent that received one picture and the question of R2 and nothing else. The pictures carry neutral names; which judged frame each is stands in the key file, added when every answer is in. Each juror sent its one line to a clerk agent that saved it unchanged; the lines are read from those files by a script.",
+  "votes": [
+    {
+      "image": "R2-1",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 86,
+      "why": "the conspicuously repeated silhouettes of the wading creatures look like reused 3D assets.",
+      "answered": "22:08 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 65,
+      "why": "procedural-looking terrain and rock arches with simple, repeated copy-paste creature models, typical of a hobbyist or stock landscape render rather than film-grade asset work.",
+      "answered": "22:08 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 78,
+      "why": "the stiffly posed, repeated alien creatures with minimal water interaction and contact integration look like standard CG assets in an ordinary 3D render rather than a blockbuster cinematic or a low-budget real-time demo.",
+      "answered": "22:09 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 80,
+      "why": "The wading creatures repeat almost exactly the same bent-neck pose, like a single game asset placed across the shore.",
+      "answered": "22:08 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 50,
+      "why": "The thing that most influenced me was the cinematic alien scene: the huge bone-like arches in atmospheric haze, wet-sand reflections and a detailed cliff look top-budget. The slightly smeared rock textures and simple creature models keep it from being a sure call.",
+      "answered": "22:09 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 82,
+      "why": "the stretched, overly glossy texture on the foreground rock face.",
+      "answered": "22:09 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 60,
+      "why": "The carcass and seaweed have detailed textures, but the background arches and creatures look generic and have plain, flat lighting. It reads as a polished individual CG artwork, not a top-budget film frame.",
+      "answered": "22:09 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 70,
+      "why": "The unpolished background cliff geometry and hard, foamless water-rock intersections beneath an otherwise detailed 3D-rendered foreground.",
+      "answered": "22:10 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 82,
+      "why": "The creature looks pasted onto the bark because its body casts almost no contact shadow.",
+      "answered": "22:09 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 70,
+      "why": "the surreal creature and arching rock formations are rendered with rich detail, convincing atmospheric depth and cinematic lighting and composition, which looks like high-end film or cinematic work rather than a photo or low-budget render.",
+      "answered": "22:09 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 83,
+      "why": "the creatures’ deeply textured skin has a uniformly dry, sculpted look even where it meets the water.",
+      "answered": "22:09 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "highly polished alien-creature CG but the foreground rocks and pebble scatter look procedural and repeated, more like a skilled standalone render than film-plate integration",
+      "answered": "22:09 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "b",
+      "confidence": 80,
+      "why": "the feature-film-level organic skin detail and translucent subsurface scattering in the alien creatures' veined wing membranes",
+      "answered": "22:09 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 86,
+      "why": "The creatures’ uniformly chalky skin makes them look like digital sculpts rather than living animals.",
+      "answered": "22:09 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 70,
+      "why": "the photoreal wet-sand and water surfaces, atmospheric haze and detailed creature anatomy read as high-end film/cinematic quality rather than stock or web-demo CG.",
+      "answered": "22:09 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 76,
+      "why": "The same folded-wing creature pose repeats conspicuously across the cliff ledges.",
+      "answered": "22:09 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "the same few bird-creature models copied over and over across stretched procedural rock texture under flat lighting with almost no contact shadows",
+      "answered": "22:09 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 72,
+      "why": "flat ambient lighting and weak contact shadows where the repeated creatures sit on the terraced rock ledges",
+      "answered": "22:10 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 89,
+      "why": "the same folded-wing creature pose repeats conspicuously across the cliff ledges.",
+      "answered": "22:10 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 50,
+      "why": "— The rock terraces and atmospheric haze look high-quality and cinematic, but the strange, slightly malformed bird-creatures with smeared, feathery geometry look like procedural or generated assets rather than hand-finished film work, so it falls between a big-budget production and an ordinary render.",
+      "answered": "22:10 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 82,
+      "why": "The pterosaur-like creatures’ stiff, angular wings look like basic 3D meshes.",
+      "answered": "22:10 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 75,
+      "why": "the pterosaurs look simple and low-detail, with flat, untextured wings, and the rock textures look stretched, which reads as a hobbyist or stock 3D render rather than film-quality work.",
+      "answered": "22:10 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "d",
+      "confidence": 65,
+      "why": "the crude low-poly winged creatures with stiff stick-like legs and flat faceted wings",
+      "answered": "22:11 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 94,
+      "why": "the winged creatures have flat, sharply folded wings that look like simple polygon meshes.",
+      "answered": "22:10 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 50,
+      "why": "the winged creatures are simple, flat-shaded models with stiff wings and the rock textures look stretched. That reads as a capable but ordinary 3D render, not film-grade work. The waves and atmosphere are strong enough that (b) is the runner-up.",
+      "answered": "22:10 UTC"
+    }
+  ]
+}

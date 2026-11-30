@@ -1,0 +1,255 @@
+{
+  "round": 32,
+  "unit": "breath",
+  "question": "kit/07-QUALITY-BAR.md, R2, word for word",
+  "panel": [
+    {
+      "juror": "a",
+      "model": "gpt_6_2_sol"
+    },
+    {
+      "juror": "b",
+      "model": "claude_opus_5_5"
+    },
+    {
+      "juror": "c",
+      "model": "gemini_neon"
+    },
+    {
+      "juror": "d",
+      "model": "gpt_6_2_astra"
+    },
+    {
+      "juror": "e",
+      "model": "claude_sonnet_5_5"
+    }
+  ],
+  "note": "Each vote is one fresh agent that received one picture and the question of R2 and nothing else. The pictures carry neutral names; which judged frame each is stands in the key file, added when every answer is in. Each juror sent its one line to a clerk agent that saved it unchanged; the lines are read from those files by a script.",
+  "votes": [
+    {
+      "image": "R2-1",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 82,
+      "why": "the same tuft-shaped red plant appears repeatedly across the foreground.",
+      "answered": "22:12 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "detailed cinematic landscape but the alien creatures and red plants are simple, low-detail assets with plain shading, more like a skilled standalone render than a top-budget film frame.",
+      "answered": "22:12 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "b",
+      "confidence": 75,
+      "why": "the cinematic golden-hour lighting and volumetric atmosphere across the detailed alien landscape",
+      "answered": "22:12 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 89,
+      "why": "the red shrubs repeat the same distinctive silhouette as if one model had been placed several times.",
+      "answered": "22:12 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 60,
+      "why": "the atmospheric haze and sun glare, detailed water and rock, and the alien long-necked creatures look like a high-end film or cinematic frame, though the slightly soft rock textures and repeated plant models keep it from being certain.",
+      "answered": "22:12 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "b",
+      "confidence": 76,
+      "why": "the creatures’ reflections break convincingly across the sunlit water ripples.",
+      "answered": "22:12 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "the polished but simple, uniform foreground rocks and water look like a skilled artist's standalone engine render (cinematic fog and backlight) rather than a frame from a top-budget film.",
+      "answered": "22:12 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "b",
+      "confidence": 75,
+      "why": "the cinematic low-angle lighting and atmospheric integration of the detailed alien creatures into the misty landscape",
+      "answered": "22:13 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 82,
+      "why": "The creatures’ boxy torsos have nearly identical diagonal folds, as if the same sculpt were reused.",
+      "answered": "22:12 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 72,
+      "why": "the convincing atmospheric haze, water reflections and depth of field with cinematic lighting on fantastical creatures that couldn't be photographed.",
+      "answered": "22:12 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 76,
+      "why": "the foreground creature’s skin reads as a carved, uniformly textured surface rather than organic tissue.",
+      "answered": "22:12 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "simple blobby rock shapes and flat tiled ground texture under good fog lighting suggest an ordinary real-time 3D render rather than film-grade work",
+      "answered": "22:12 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 65,
+      "why": "the blocky, artificial-looking rock ledges protruding from the smooth right-hand cliff wall despite otherwise solid atmospheric lighting and foreground sculpting",
+      "answered": "22:13 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 83,
+      "why": "The same red fern silhouette repeats across the canyon like a duplicated 3D asset.",
+      "answered": "22:13 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 70,
+      "why": "the volumetric haze and sun glow with detailed, well-lit terrain and creature materials read as a high-end game or film cinematic, though a slightly game-engine look on the rocks and creature models keeps it from being certain.",
+      "answered": "22:13 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "b",
+      "confidence": 72,
+      "why": "The low sunlight and layered haze give the canyon convincing cinematic depth.",
+      "answered": "22:13 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "b",
+      "confidence": 55,
+      "why": "the cinematic layered fog and depth of field across a designed alien world, with fine wind-blown red fronds and creatures in the distance, look like high-end cinematic work rather than a stock render, though the soft rock detail keeps confidence moderate.",
+      "answered": "22:13 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 70,
+      "why": "the soft blobby sculpted rock formations along the chasm wall lack the fine surface realism of a top-budget film or AAA cinematic",
+      "answered": "22:13 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 86,
+      "why": "The foreground plant’s smooth stalks sprout repeated blade-like fronds that look procedurally modeled.",
+      "answered": "22:13 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 72,
+      "why": "the dense, finely detailed alien red fronds and the atmospheric haze with sun glow look like a high-end cinematic render. The rock detail and depth of field support that.",
+      "answered": "22:13 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "d",
+      "confidence": 78,
+      "why": "The same chunky rock ledges repeat at regular intervals down the shaft, like modular game platforms.",
+      "answered": "22:13 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "the same rock ledge meshes repeat across a pit wall whose texture looks stretched and smeared, which reads as an ordinary 3D render rather than a photo or top-budget work.",
+      "answered": "22:13 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "d",
+      "confidence": 72,
+      "why": "the repeated blocky rock slabs awkwardly stuck in rows onto the dark pit wall",
+      "answered": "22:14 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 83,
+      "why": "The pale rock ledges repeat in evenly spaced rows down the cliff like reused game assets.",
+      "answered": "22:13 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 40,
+      "why": "— The pit wall is a stretched, smeared texture with rock slabs that look pasted on, and that rules out a photo or a top-budget cinematic, even though the volumetric fog and warm light are fairly good.",
+      "answered": "22:13 UTC"
+    }
+  ]
+}

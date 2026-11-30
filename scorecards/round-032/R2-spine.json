@@ -1,0 +1,255 @@
+{
+  "round": 32,
+  "unit": "spine",
+  "question": "kit/07-QUALITY-BAR.md, R2, word for word",
+  "panel": [
+    {
+      "juror": "a",
+      "model": "gpt_6_2_sol"
+    },
+    {
+      "juror": "b",
+      "model": "claude_opus_5_5"
+    },
+    {
+      "juror": "c",
+      "model": "gemini_neon"
+    },
+    {
+      "juror": "d",
+      "model": "gpt_6_2_astra"
+    },
+    {
+      "juror": "e",
+      "model": "claude_sonnet_5_5"
+    }
+  ],
+  "note": "Each vote is one fresh agent that received one picture and the question of R2 and nothing else. The pictures carry neutral names; which judged frame each is stands in the key file, added when every answer is in. Each juror sent its one line to a clerk agent that saved it unchanged; the lines are read from those files by a script.",
+  "votes": [
+    {
+      "image": "R2-1",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 86,
+      "why": "— the wind streaks look like flat, translucent ribbons pasted over the scene.",
+      "answered": "22:15 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "d",
+      "confidence": 70,
+      "why": "the smeared, low-detail snow and rock textures and flat ribbon-like wind streaks look like real-time web/indie engine output, not film-grade rendering.",
+      "answered": "22:15 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "d",
+      "confidence": 80,
+      "why": "the flat, sharp-edged polygonal ribbon strips floating in the sky to represent wind gusts",
+      "answered": "22:15 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 94,
+      "why": "the wind streaks across the sky look like flat, hard-edged ribbons rather than blowing snow.",
+      "answered": "22:15 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 40,
+      "why": "(b is the runner-up): the rock and snow textures are smeared and stretched, and the floating white ribbon wisps look like flat, generic effects. The overall mood and cloud work are strong, though.",
+      "answered": "22:15 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 82,
+      "why": "The foreground creature’s fur reads as stiff, uniformly sharp CG strands rather than a naturally lit coat.",
+      "answered": "22:15 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 60,
+      "why": "the lightning bolt is simple and pasted-on, and the terrain is flat and smeared next to a carefully simulated fur creature, which looks like a capable hobbyist or stock CG render, not a film-grade frame.",
+      "answered": "22:15 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "d",
+      "confidence": 75,
+      "why": "flat unintegrated lighting and crude asset quality—especially the stiff ribbon-like tendrils, matte claws, and purple lightning bolt that casts no light on the surrounding snow or clouds.",
+      "answered": "22:16 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 94,
+      "why": "The creature’s fur breaks into flat, ribbon-like strips along its silhouette.",
+      "answered": "22:16 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 50,
+      "why": "the fur-strand rendering and blobby creature anatomy with a pasted-on lightning bolt read as a decent but ordinary CG render, not film-grade polish or a photo.",
+      "answered": "22:16 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 86,
+      "why": "the near-identical anchor-and-ribbon shapes repeated at regular intervals down the cliff.",
+      "answered": "22:16 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 65,
+      "why": "the cliff's smeared, stretched rock texture and the odd, unpolished ribbon-trailing objects look like a hobbyist or stock CG render, not a film-grade shot.",
+      "answered": "22:16 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "d",
+      "confidence": 80,
+      "why": "the crude smooth-shaded 3D tube meshes used for the trailing smoke ribbons",
+      "answered": "22:16 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 94,
+      "why": "The wind trails look like stretched transparent polygons, with jagged cutouts that expose their geometry.",
+      "answered": "22:16 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 45,
+      "why": "— The rock texture is smeared and the repeated tendril-and-blob shapes look procedurally generated. The cloud and atmosphere detail is rich, but it doesn't read as a film frame or a photograph.",
+      "answered": "22:16 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 77,
+      "why": "the windblown ribbons have an unnaturally smooth, uniformly stretched shape.",
+      "answered": "22:16 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 70,
+      "why": "the rock looks procedurally sculpted with a generic texture and the cloth ribbons are flat and plain, so it reads as a hobbyist or stock 3D render rather than a polished film frame",
+      "answered": "22:16 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 65,
+      "why": "the flat-shaded, simplistically waving tattered cloth ribbons that lack realistic translucency or lighting interaction with the lightning strike",
+      "answered": "22:17 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 94,
+      "why": "The purple streamers trailing from the peak look like flat strips of mesh rather than windblown snow or mist.",
+      "answered": "22:16 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 50,
+      "why": "— the rock's procedurally smeared, stretched texture and the flat, ribbon-like wind streamers read as an ordinary CG render, though the moody lighting and cloud work push it toward high-end.",
+      "answered": "22:16 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "d",
+      "confidence": 74,
+      "why": "the cave opening’s visibly faceted rock geometry.",
+      "answered": "22:16 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 80,
+      "why": "hobbyist-style fur-shaded blob creatures and stretched rock textures over a photo-backdrop sky look like an ordinary 3D render.",
+      "answered": "22:16 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "d",
+      "confidence": 78,
+      "why": "the crude low-poly faceted geometry and stretched textures on the cave walls, primitive cone icicles, and distant mountains",
+      "answered": "22:17 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 98,
+      "why": "the icicles are visibly faceted spikes with blunt polygonal bases.",
+      "answered": "22:25 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "the fur-shell creature and the smeared, stretched rock and ice textures look like a polished but ordinary CG render, not a film-grade frame.",
+      "answered": "22:25 UTC"
+    }
+  ]
+}

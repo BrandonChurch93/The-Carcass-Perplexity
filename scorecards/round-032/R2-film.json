@@ -1,0 +1,660 @@
+{
+  "round": 32,
+  "unit": "film",
+  "question": "kit/07-QUALITY-BAR.md, R2, word for word",
+  "panel": [
+    {
+      "juror": "a",
+      "model": "gpt_6_2_sol"
+    },
+    {
+      "juror": "b",
+      "model": "claude_opus_5_5"
+    },
+    {
+      "juror": "c",
+      "model": "gemini_neon"
+    },
+    {
+      "juror": "d",
+      "model": "gpt_6_2_astra"
+    },
+    {
+      "juror": "e",
+      "model": "claude_sonnet_5_5"
+    }
+  ],
+  "note": "Each vote is one fresh agent that received one picture and the question of R2 and nothing else. The pictures carry neutral names; which judged frame each is stands in the key file, added when every answer is in. Each juror sent its one line to a clerk agent that saved it unchanged; the lines are read from those files by a script.",
+  "votes": [
+    {
+      "image": "R2-1",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "d",
+      "confidence": 76,
+      "why": "the breaking surf looks like flat, repeated particle sprites.",
+      "answered": "22:30 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 75,
+      "why": "the plain procedural-looking rock textures and smooth, waxy ocean surface typical of a hobbyist/stock landscape render (Vue/Bryce style) rather than film-grade water and detail.",
+      "answered": "22:30 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "d",
+      "confidence": 72,
+      "why": "the smooth non-reflective ocean mesh and flat sprite-like water splashes against the dark cliff base",
+      "answered": "22:31 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 94,
+      "why": "The surf striking the right cliff looks like a flat spray effect rather than water breaking against rock.",
+      "answered": "22:30 UTC"
+    },
+    {
+      "image": "R2-1",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "the ordinary CGI look of the scene: smooth, repeating rock textures, the flat sea surface and splash, and the birds as uniform sprites, which read as a single-artist render rather than film-level polish. (b is the next most likely.)",
+      "answered": "22:30 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 83,
+      "why": "the breaking spray looks like a translucent sheet rather than a cloud of droplets.",
+      "answered": "22:30 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 80,
+      "why": "flat tiled rock texture on simple horn shapes with uniform fog and copy-pasted pterosaurs: looks like a typical stock CG fantasy render (Vue/Bryce style), not film-grade.",
+      "answered": "22:30 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "d",
+      "confidence": 80,
+      "why": "the crude layered translucent mist and spray cutouts along the waterline on the right",
+      "answered": "22:31 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 94,
+      "why": "The foreground spray on the right looks like a flat translucent sheet laid over the waves.",
+      "answered": "22:30 UTC"
+    },
+    {
+      "image": "R2-2",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 60,
+      "why": "the flat, repetitive rock texture and the copy-pasted pterosaur models look like a stock or hobbyist 3D render, though the atmosphere is good enough that (b) or (d) is still possible.",
+      "answered": "22:30 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 76,
+      "why": "the near-identical creatures scattered across the lava look like instanced 3D assets.",
+      "answered": "22:30 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "uniform thin procedural-looking lava crack lines and generic stick-like creatures on photogrammetry-style rock suggest an Unreal/Quixel-style environment render rather than a film-grade composite",
+      "answered": "22:31 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 72,
+      "why": "the flat procedural glowing-crack lava plane that reads as a standard 3D shader rather than big-budget VFX or real terrain",
+      "answered": "22:31 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 78,
+      "why": "the lava lake looks like a flat sheet with glowing lines drawn across it rather than a surface with depth.",
+      "answered": "22:31 UTC"
+    },
+    {
+      "image": "R2-3",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 55,
+      "why": "the cohesive atmospheric haze, detailed lava-rock textures and stylized spindly creatures read as a high-end game or film cinematic, though a slightly soft, repetitive look leaves some chance it is (c).",
+      "answered": "22:32 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 80,
+      "why": "the crater walls have conspicuously repetitive, asset-like rock ledges.",
+      "answered": "22:32 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "the repeating procedural-looking rock textures and the simple red plants and pale creatures look like a solid but ordinary CG landscape render, not film-grade detail.",
+      "answered": "22:37 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 72,
+      "why": "The hero sinkhole shows stretched vertical terrain textures patched with chunky placed rock ledges beside a flat, ripple-free water plane, which reads as an ordinary 3D environment render rather than top-budget film or AAA cinematic VFX.",
+      "answered": "22:33 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 84,
+      "why": "The foreground sinkhole wall repeats the same pale, knobby rock ledge at several heights.",
+      "answered": "22:33 UTC"
+    },
+    {
+      "image": "R2-4",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 60,
+      "why": "the high-quality atmospheric haze and lighting with detailed rock textures and alien fantasy creatures/flora read as a big-budget film/game cinematic, though the slightly repetitive, soft terrain detail leaves some chance of (c).",
+      "answered": "22:33 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 82,
+      "why": "the foreground shoreline has visibly smeared transitions where the water and terrain textures meet.",
+      "answered": "22:33 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 60,
+      "why": "the plants are repeated copies and the rocks look like stock assets placed on a flat, evenly lit ground, which looks like a well-made paleo-art 3D render rather than a photo or a film frame.",
+      "answered": "22:33 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 72,
+      "why": "the creatures and repetitive alien plants intersecting the flat water channels without convincing contact interaction or cinematic lighting despite decent PBR terrain textures",
+      "answered": "22:33 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 90,
+      "why": "The same clump of spindly reeds repeats across the plain like a stamped game asset.",
+      "answered": "22:33 UTC"
+    },
+    {
+      "image": "R2-5",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 55,
+      "why": "the alien salt-flat scene has convincing atmospheric haze, rain-fog depth, and coherent plant and water detail, which looks like a high-end cinematic, though the repeated plants and tiled ground textures keep it from being certain.",
+      "answered": "22:33 UTC"
+    },
+    {
+      "image": "R2-6",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "d",
+      "confidence": 78,
+      "why": "the flat, ribbon-like wind effects visibly look like strips laid over the sky.",
+      "answered": "22:33 UTC"
+    },
+    {
+      "image": "R2-6",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "d",
+      "confidence": 55,
+      "why": "stretched/smeared rock and snow textures plus flat ribbon-like wind streaks and a simple lightning sprite look like a low-budget real-time render",
+      "answered": "22:33 UTC"
+    },
+    {
+      "image": "R2-6",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "d",
+      "confidence": 82,
+      "why": "the flat sharp-edged translucent wind-ribbon strips floating in the sky",
+      "answered": "22:34 UTC"
+    },
+    {
+      "image": "R2-6",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 94,
+      "why": "The blowing snow is drawn as flat, sharply outlined ribbons against the clouds.",
+      "answered": "22:33 UTC"
+    },
+    {
+      "image": "R2-6",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 50,
+      "why": "— Polished, fantastical CG scene (impossible spires, smeared rock texture, odd ribbon-like wisps in the sky) that looks like a decent but not top-tier render, not a photo or a film-grade frame.",
+      "answered": "22:33 UTC"
+    },
+    {
+      "image": "R2-7",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 86,
+      "why": "— The foreground slopes have angular rocks scattered with a conspicuously procedural look.",
+      "answered": "22:34 UTC"
+    },
+    {
+      "image": "R2-7",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 80,
+      "why": "the foreground boulders look procedurally scattered and repeated, like a CG terrain render rather than a real place or a film-grade frame.",
+      "answered": "22:34 UTC"
+    },
+    {
+      "image": "R2-7",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "d",
+      "confidence": 85,
+      "why": "The foreground mounds have floating low-poly blocky rocks and a flat ribbon-like stream with a visible horizontal seam and crude white foam streaks.",
+      "answered": "22:34 UTC"
+    },
+    {
+      "image": "R2-7",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 94,
+      "why": "The foreground boulders look like copies of the same beveled block scattered over the slopes.",
+      "answered": "22:34 UTC"
+    },
+    {
+      "image": "R2-7",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "the foreground rocks are scattered copies of the same few blocks on smooth, repetitive gray terrain, which looks like a procedural 3D render. The cliffs and the reflection are good, but they don't reach big-budget film level.",
+      "answered": "22:34 UTC"
+    },
+    {
+      "image": "R2-8",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "d",
+      "confidence": 78,
+      "why": "the straight diagonal cutoff in the cloud layer at the upper-right edge.",
+      "answered": "22:34 UTC"
+    },
+    {
+      "image": "R2-8",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 72,
+      "why": "noisy procedural volumetric clouds with a hard-edged, noise-masked hole showing flat dark blue look like a hobbyist Blender-style render, not a photo or polished film frame",
+      "answered": "22:34 UTC"
+    },
+    {
+      "image": "R2-8",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "d",
+      "confidence": 85,
+      "why": "the flat procedural-noise cloud layers with harsh alpha-cutout edges around a uniform dark blue hole and a visible straight plane edge in the upper-right corner.",
+      "answered": "22:34 UTC"
+    },
+    {
+      "image": "R2-8",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 90,
+      "why": "The straight diagonal seam in the upper-right cloud bank makes it look like the edge of a texture layer.",
+      "answered": "22:34 UTC"
+    },
+    {
+      "image": "R2-8",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 50,
+      "why": "the clouds are a grainy volumetric render with mushy, noisy edges and a flat dark-blue hole, which reads as an ordinary CG cloud render and not a photo or a polished cinematic.",
+      "answered": "22:34 UTC"
+    },
+    {
+      "image": "R2-9",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 84,
+      "why": "— The mountain ranges have a repeated, sharply etched relief pattern that looks like a procedural terrain map.",
+      "answered": "22:34 UTC"
+    },
+    {
+      "image": "R2-9",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 60,
+      "why": "the stylized procedural-looking ridge terrain and flat-pasted cloud layer on an invented planet read as a capable standalone 3D render rather than film-grade or real imagery.",
+      "answered": "22:34 UTC"
+    },
+    {
+      "image": "R2-9",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 70,
+      "why": "the moon in the upper left is lit from the upper-left while the planet's bright sun glare comes from the right and cloud shadows fall to the lower-left",
+      "answered": "22:36 UTC"
+    },
+    {
+      "image": "R2-9",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 86,
+      "why": "the evenly raised, white-edged mountain ridges look like a shaded relief map wrapped around a globe.",
+      "answered": "22:35 UTC"
+    },
+    {
+      "image": "R2-9",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 50,
+      "why": "the continent's repetitive, comb-like procedural ridge pattern and the soft cloud and ocean shading read as an ordinary procedural 3D planet render, not a film or game cinematic with hand-art-directed detail.",
+      "answered": "22:35 UTC"
+    },
+    {
+      "image": "R2-10",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 86,
+      "why": "— the mountains have exaggerated, uniformly embossed relief at orbital scale.",
+      "answered": "22:35 UTC"
+    },
+    {
+      "image": "R2-10",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "the exaggerated, uniformly shaded heightmap relief on a fictional planet with flat painted clouds looks like an ordinary procedural CG render, not film-grade or photographic.",
+      "answered": "22:35 UTC"
+    },
+    {
+      "image": "R2-10",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 70,
+      "why": "the flat planetary lighting and thin atmosphere rim that lack cinematic depth despite the detailed sculpted terrain",
+      "answered": "22:35 UTC"
+    },
+    {
+      "image": "R2-10",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "d",
+      "confidence": 87,
+      "why": "the mountain ranges look like ribbed grooves embossed into a flat globe texture.",
+      "answered": "22:35 UTC"
+    },
+    {
+      "image": "R2-10",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "the fantasy continent's mountains look like procedurally generated terrain with repetitive ridge patterns and a stamped-looking cyclone, which reads as a generic 3D planet render, not film-grade (b) or a low-budget demo (d).",
+      "answered": "22:35 UTC"
+    },
+    {
+      "image": "R2-11",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 82,
+      "why": "the near-identical shoreline creatures look like duplicated 3D assets.",
+      "answered": "22:35 UTC"
+    },
+    {
+      "image": "R2-11",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "stretched/repeated rock textures on the arches and simple, uniformly lit creature models point to an ordinary 3D render rather than top-budget film/cinematic quality",
+      "answered": "22:35 UTC"
+    },
+    {
+      "image": "R2-11",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 75,
+      "why": "the CG-smooth sculpted geometry and procedural rock texturing on the giant curved spires",
+      "answered": "22:36 UTC"
+    },
+    {
+      "image": "R2-11",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 87,
+      "why": "the giant curved rock spires all carry the same evenly scaled surface texture despite their different shapes.",
+      "answered": "22:35 UTC"
+    },
+    {
+      "image": "R2-11",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 80,
+      "why": "the rich, detailed alien shoreline with bone-like arches, wet-sand reflections and atmospheric haze looks like a high-end film or big-budget game cinematic.",
+      "answered": "22:35 UTC"
+    },
+    {
+      "image": "R2-12",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 82,
+      "why": "the wading creatures look like repeated copies of the same low-detail 3D model.",
+      "answered": "22:35 UTC"
+    },
+    {
+      "image": "R2-12",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 60,
+      "why": "the same wading creature model repeats across the scene and the water and rock surfaces look procedural, which points to a hobbyist or stock landscape render, not film-grade work.",
+      "answered": "22:35 UTC"
+    },
+    {
+      "image": "R2-12",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 75,
+      "why": "The flat, uniform CGI lighting on the alien creatures and shallow water looks like a standalone 3D render rather than top-budget film VFX or a low-detail web/mobile demo.",
+      "answered": "22:36 UTC"
+    },
+    {
+      "image": "R2-12",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 85,
+      "why": "The giant curved rock spires all carry the same evenly scaled stone texture, regardless of their shape.",
+      "answered": "22:36 UTC"
+    },
+    {
+      "image": "R2-12",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 62,
+      "why": "the fantastical scale and atmospheric depth with detailed wet shoreline and creature design reads as a high-budget film or game cinematic, though the slightly repetitive rock and pebble textures keep it from certain.",
+      "answered": "22:36 UTC"
+    },
+    {
+      "image": "R2-13",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 76,
+      "why": "the same striated rock texture repeats across several giant arches.",
+      "answered": "22:36 UTC"
+    },
+    {
+      "image": "R2-13",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 55,
+      "why": "polished fantasy CG landscape (alien arches, simple creature models, slightly flat water shading) that reads like a high-quality artist render, not real-world or blockbuster-film finish",
+      "answered": "22:36 UTC"
+    },
+    {
+      "image": "R2-13",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 75,
+      "why": "the flat CGI lighting and unblended contact edges where the cliff and wading birds' legs meet the water without realistic ripples or foam",
+      "answered": "22:36 UTC"
+    },
+    {
+      "image": "R2-13",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 86,
+      "why": "The same stone grain runs across the giant curved spires with little variation, making them look like textured 3D models.",
+      "answered": "22:36 UTC"
+    },
+    {
+      "image": "R2-13",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 60,
+      "why": "The alien creatures and huge arched rock formations look like a high-end film or game cinematic, with detailed wet-sand reflections, atmospheric haze and a coherent art direction, though the repeated pebbles and rough water edges keep it from being certain.",
+      "answered": "22:36 UTC"
+    },
+    {
+      "image": "R2-14",
+      "juror": "a",
+      "model": "gpt_6_2_sol",
+      "answer": "c",
+      "confidence": 82,
+      "why": "the conspicuously repeated rock texture across the giant arches.",
+      "answered": "22:36 UTC"
+    },
+    {
+      "image": "R2-14",
+      "juror": "b",
+      "model": "claude_opus_5_5",
+      "answer": "c",
+      "confidence": 60,
+      "why": "The alien landscape is a detailed render, but the creatures are repeated, simply shaded copies with stiff poses, which looks like a solo artist's render rather than film-grade work.",
+      "answered": "22:36 UTC"
+    },
+    {
+      "image": "R2-14",
+      "juror": "c",
+      "model": "gemini_neon",
+      "answer": "c",
+      "confidence": 75,
+      "why": "stiff repeated creature models with minimal contact shadows or water ripples against otherwise detailed PBR ground and water textures",
+      "answered": "22:37 UTC"
+    },
+    {
+      "image": "R2-14",
+      "juror": "d",
+      "model": "gpt_6_2_astra",
+      "answer": "c",
+      "confidence": 86,
+      "why": "the same horizontal rock texture runs across the curved spires without following their contours.",
+      "answered": "22:36 UTC"
+    },
+    {
+      "image": "R2-14",
+      "juror": "e",
+      "model": "claude_sonnet_5_5",
+      "answer": "b",
+      "confidence": 70,
+      "why": "the layered atmospheric depth, wet-sand reflections and detailed rock and creature design look like a high-budget film or game cinematic. Some repeated, slightly soft creature and rock detail keeps it from being certain.",
+      "answered": "22:36 UTC"
+    }
+  ]
+}

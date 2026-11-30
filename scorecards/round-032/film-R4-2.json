@@ -1,0 +1,77 @@
+{
+  "round": 32,
+  "unit": "film",
+  "pack": "R4-2",
+  "family": "claude",
+  "answered": "2026-11-30 22:30 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 5,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the bases of the tusks and arches where they meet the sea, frames 55 to 120",
+        "what": "the tusk bases slowly turn into pale, see-through vertical columns with hard straight sides. They read as flat fog cards or a dissolve sitting over the rock, not spray. By frame 87 every tusk seems to stand on a grey-blue block rather than in water",
+        "fix": "keep the tusk bases solid and wet down to the waterline. Let spray burst up and fall back in separate, short-lived plumes that thin out at the top, with no rectangular mist layers"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the white burst at the foot of the cliff, frames 0 to 33",
+        "what": "the splash keeps nearly the same silhouette for a third of a second and then just softens. It reads as a held sprite, not water that rises, breaks and falls under its own weight",
+        "fix": "simulate or swap in a splash that climbs, peaks, tears into droplets and drops back within about 0.5 s, then is followed by a different, smaller one"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the continent and clouds seen from orbit, all frames",
+        "what": "the land reads as a grey embossed relief map: flat, even shading with outlines that look stamped. The cloud patches look pasted on with no shadow on the ground or depth. It does not look like a real view from orbit",
+        "fix": "give the land real albedo variation (rock, sediment, vegetation, coast shallows), add cloud shadows and atmospheric scattering toward the limb, and soften the outline relief"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the orange glow in the ribs of the continent, frames 11623 to 11743",
+        "what": "the glow brightens and dims as one even patch in about 2 s, like a pulsing texture. It is also the only thing changing, because the clouds and the hurricane do not visibly turn or drift",
+        "fix": "break the glow into separate vents that flare at their own times, and give the hurricane a slow rotation and the cloud field a slight drift"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the final frame, 11743",
+        "what": "the film ends on a dark, low-contrast, nearly static frame where the subject is dim and murky. The closing picture is weak",
+        "fix": "end on a frame where the limb, the glow and the storm read clearly. Either hold on a lit composition or ease the move to a stop on a stronger picture"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the bone arches, the mist and the sky behind the beach, all 480 frames",
+        "what": "with the camera locked, the background never changes over 8 s. The mist does not drift, the clouds do not move and the light does not shift, so the back half of the frame reads as a still matte painting",
+        "fix": "add slow mist drift between the arches at its own height, cloud motion and a gentle change in light so the distance stays alive"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the white animal on the left cliff ledge and the wading birds at mid-distance",
+        "what": "the animal on the ledge holds the same pose through the whole loop. The waders barely shift and none of them clearly steps, turns or feeds, so they read as placed models",
+        "fix": "give each animal its own unsynced behaviour: a head turn or ear flick on the ledge animal, and waders that step, probe and pause on different timings"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-03.png",
+        "where": "the foam lines on the wet sand in the foreground, loop 218 to 305",
+        "what": "some foam streaks look doubled or ghosted, which suggests a crossfaded water texture rather than one surge running up and draining back",
+        "fix": "drive the swash as a single run-up and backwash with a clear leading foam edge, not blended texture states"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-04.png",
+        "where": "the foreground water and foam from loop 479 to loop 0",
+        "what": "no visible jump at the seam, but the water movement is so small across the join that its smoothness may come from very little happening rather than from a true cycle",
+        "fix": "check that the swash has a full run-up and backwash inside the loop and still closes cleanly on frame 0"
+      }
+    ]
+  }
+}
