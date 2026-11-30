@@ -1,42 +1,105 @@
-# F. Finish the verified desktop capture
+# F. Finish only the accepted desktop capture
 
-Use this reference only on the Builder's separate audited FINISH order, after the locked capture exits with `CAPTURE: COMPLETE chunks=112 frames=11861` and the Builder accepts its evidence. READY does not authorize these commands. The finish reads the completed capture and does not redraw, rename, modify or delete a capture chunk. It produces both sizes from one decoded, indexed 4K picture stream. The kit is an add-on to the approved desktop capture kit, not a substitute for that kit's capture commands or COMPLETE receipts.
+This is the audited template, not an order. READY does not authorize FINISH. Only after C4 reports exit 0 and the exact `CAPTURE: COMPLETE chunks=112 frames=11861 gate=PASS` line (or `gate=LOOK` with its exact approved digest), the Builder accepts the C4 receipts and indexed samples, and S8-in brings in the Builder's exact FINISH SHA while idle, proceed. C4 acceptance is separate from the tool: it includes the numbered READY gate and capture provenance, cut/sample review, and the known raw-frame evidence. Do not copy lab data, start a different capture, or read a status commit as an order.
 
-### Encode and verify locally
+## What the Builder publishes after C4 acceptance
 
-1. From the approved FINISH order checkout with the audited finish files already tracked, open Git Bash. Confirm `git status --short` is empty. Do not copy untracked archive source files into the locked checkout. Use the installed Node, FFmpeg and ffprobe from the approved desktop toolchain. The finish adds no packages, does not call a shell, and does not require Python.
-2. Put the verified private finish-input files in `out/work/desktop/finish/inputs/`. Alternatively leave that folder absent: with the owner's existing `gh` access, the tool verifies the repository identity and PRIVATE visibility before downloading only the expected names from its `finish-inputs-1` release. It verifies byte lengths and SHA-256 against `handoff/desktop/finish.json`. An existing folder with missing or wrong media fails rather than triggering a replacement download.
-3. Set `CAPTURE` to the directory that contains `capture-run.json`, `inventory.json`, `capture-report.json` and `chunks/`. The production reader requires the frozen engine `10ef2df13d6e1058`, exact unit hashes, and the complete v3 receipt set. Every chunk's authorizing commit and manifest digest, and both capture-run gate receipts, must match the pinned main READY commit and full capture manifest. If an intervening order changes that provenance, do not bypass the pin; obtain a separately audited FINISH instruction. Quote all paths that contain spaces. Run the default command first:
+Make a one-parent first-parent commit on main with the subject `FINISH: ...`, and put these two fixed lines and the exact four-line capture block in its commit message. These are the only two values to fill. `ACCEPTED_CAPTURE_DIR` must be literally `$W/capture-d3d11` or `$W/capture-vulkan`, not a drive path, override or quoted shell expansion. `ACCEPTED_GATE_REPORT_SHA256` is the exact lowercase 64-hex digest of the final PASS gate if none of the accepted pieces is provisional. If any piece is provisional, it is the one explicitly accepted LOOK digest that must match all provisional pieces, even if a later PASS authorized completion. C4 must identify both hashes in that latter case. FINISH also checks the actual preserved numbered READY gate files for the exact final and accepted LOOK hashes; it will not substitute another report.
 
-   ```bash
-   CAPTURE='D:/Carcass Render/capture'
-   node tools/desktop-finish.mjs --capture "$CAPTURE"
-   ```
+```text
+FINISH-MANIFEST-SHA256: b50d2516a013aedbc30cfc569e91e435efac21c4debc2febcf94ab976caccc9c
+FINISH-TOOLS-SHA256: c67934d364ae57bf5ae30f83133f56c42fa9cb339944193848c78adf4110ab67
 
-   To read an existing inputs folder at a different path, add `--assets 'D:/Carcass Render/verified finish inputs'`. That directory is read-only to the tool; an explicit missing path fails without downloading. If the Builder explicitly accepts a provisional LOOK, add `--accept-provisional-gate "$ACCEPTED_LOOK_SHA256"`. That SHA-256 must match every provisional chunk, even when the capture finished later under a PASS. For a different production take use `--take 2` (then `3`, etc.); select an unused number. A repeated command for the same inputs and same proved take re-verifies the local outputs and prints `reused=yes`. It does not re-encode. The take number applies to all names and to the optional private release.
-
-STATED: All local tool writes go under `out/work/desktop/finish/`. The disk preflight requires at least the greater of 20 GB and four times the measured capture bytes plus 4 GB, on the finish output drive. It allows for the uncapped local films, partials, review images and conditional byte parts. It does not predict either film's size. The progress line gives a rolling frame count and approximate composition completion time every 25 seconds; media verification follows.
-
-### Read the result
-
-- **`FINISH: PASS`**: The only success line and the last stdout line on exit code 0. The preceding line names the worst measured outside-band PSNR and source frame at both sizes. The default command has not uploaded any output. Check `git status --short` again; finish writes are ignored by the existing `.gitignore`.
-- **`FINISH: FAIL …`**: Stop and retain the exact console line, the take number, and any new failure JSON in the finish tree. `FINISH: FAIL inputs: …` means a missing, mismatched or invalid prerequisite. A quality or position failure is not fixed by choosing a lower CRF or accepting an unproved file. Wait for the next order. Do not rename partials into the release folder. A forced termination may leave partials and no final line. The operating system releases the real lock at exit; the `.lock` receipt is informational and does not require manual removal before an authorized retry.
-- **Release folder**: The default take writes `The Carcass - Final Film 4K 60 fps - 3840x2160.mp4` and `The Carcass - Final Film 60 fps from the 4K picture - 1920x1080.mp4` under `out/work/desktop/finish/release/`. It also writes `finish-report.json`, `FINISH-REPORT.md` and 24 full 3840×2160 JPEGs at quality 92 under `review/`. A proved publication journal is stored outside `release/` but still inside the managed finish tree.
-- **Splits**: At 1,900,000,000 bytes or larger, a film stays locally intact and is also split into ordered byte parts at most 1,800,000,000 bytes each. `PARTS.txt` records exact lengths, hashes and commands. Reassemble into a separate empty folder; the example redirections are for absent output filenames. Verify the full SHA-256 afterwards. No re-encode is done for size.
-
-### Optional private transfer
-
-Do this only when separately ordered, after the local command above passes. Use the same capture, assets and take:
-
-```bash
-node tools/desktop-finish.mjs --capture "$CAPTURE" --upload
+BEGIN CARCASS FINISH CAPTURE V1
+ACCEPTED_CAPTURE_DIR: <ACCEPTED_CAPTURE_DIR>
+ACCEPTED_GATE_REPORT_SHA256: <ACCEPTED_GATE_REPORT_SHA256>
+END CARCASS FINISH CAPTURE V1
 ```
 
-For another take, add the same `--take N` used locally. This mode refuses to encode a new finish. It checks the repository is private, verifies local sizes and SHA-256 again and uses only `final-4k60-N` in `BrandonChurch93/The-Carcass-Private`. It verifies a draft’s uploaded asset sizes and digests before publishing. If byte parts exist, it transfers those in place of the corresponding full film. Portable non-space asset aliases are listed in `PARTS.txt`; exact local filenames do not change. This command does not push a branch, commit or private media into the public repository.
+In the accepted audit checkout, feed only the filled four-line block to `node tools/desktop-finish.mjs --check-order-block -` (stdin), or pass its file instead of `-`. Require `FINISH ORDER BLOCK: OK`, the intended backend and the exact accepted gate hash. Extra, malformed, missing or unfilled slots are refused both here and on the PC. Publish the exact order SHA through the same authenticated channel used for READY. Do not ask the PC to discover authority from a file, newest timestamp, output filename or local manifest.
 
-### What the proof covers
+## Prepare the PC and launch once
 
-- **MEASURED on a passing run**: 11,861 ordered pictures, frames 0 through 11860, 60/1 fps, 197.683333 seconds; strict decode, faststart, BT.709 TV-range H.264 `yuv420p`. Both movies carry the exact same prepared AAC-LC audio packets, including order, priming and end edit. The tool also compares the SHA-256 of the exact 9,488,800 decoded stereo sample pairs within the playback span, excluding normal coded padding beyond the edit. The report contains full-file SHA-256, lengths, and one decoded integrated loudness and true-peak measurement shared by both films' verified identical playback audio.
-- **MEASURED on a passing run**: Each audited source index uses independently decoded colour and opacity samples at that same index. The packed blend matches exactly, and every pre-encode sample above the caption band matches the capture. For each finished witness, the report gives outside-band PSNR and SSIM and its measured score margin to either available immediate neighbour; byte-identical captured neighbours alone are exempt. In-band PSNR and SSIM are reported against the silent and composited references. The HD comparison excludes four rows next to the band for the Lanczos support.
-- **STATED**: Stock x264 medium quality CRF 15 for 4K and CRF 16 for the one-pass Lanczos 1080p branch. The absolute outside-band floor is a gross-fault check calibrated at both real output sizes, at least 4 dB below the smaller measured PSNR and never above 38 dB. It does not replace the strict relative frame-position test.
-- **UNKNOWN until the Windows run**: Windows/RTX 5080 throughput, final file sizes and actual driver/player presentation. The Cloud SwiftShader rehearsals exercise the media path but do not certify a desktop graphics backend.
+Use the fixed film clone F and its existing W on the PC's internal fixed NTFS drive. Put only the exact three already verified production assets into the local `F/out/work/desktop/finish/inputs` folder before launch. The command gives that path explicitly and neither downloads nor uploads. Do not sign in, fetch media, use rehearsal, change take, retime content, alter the picture, change power or retry automatically. The kit's separate read-only input retrieval is not part of this block. Resolve any missing input with the Builder first.
+
+Use the last fresh authenticated S8 round and verify its newest named order SHA agrees with the Builder's separately stated FINISH SHA. Then S8-in that exact SHA while idle. The literal bootstrap below is copied from that authenticated order, not run from an unknown checkout. It checks the fixed origin, the immutable first-parent order and both audited SHA-256 pins before executing any checkout code, and compares each tracked tool and dependency-source file to its exact committed bytes. The local run requires Node 22 or newer and the same exact FFmpeg and ffprobe build strings from both accepted capture receipts. It records the absolute executables, executable byte hashes, complete build-string hashes and QA-file identity, and refuses stale proofs. Leave the normal S2 tools installed; do not install or substitute a new build at this step.
+
+Run this exact native Git Bash block in one **background** task. Record the task ID independently in the session and retain the printed log location. The existing PowerShell self-test mode in W must already exist and the P-state must be clear. A failure before a task log is created is still a failed launch; retain its task output and exit and send R1.
+
+```bash
+# FINISH (background, no checkout or remote write)
+set -e -o pipefail
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+unset NODE_OPTIONS NODE_PATH FFREPORT
+export GIT_OPTIONAL_LOCKS=0 GIT_NO_REPLACE_OBJECTS=1 GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
+export PATH="/c/Users/Brandon/AppData/Local/Microsoft/WinGet/Links:/c/Program Files/nodejs:$PATH"
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity
+test "$(git config --local --get-all remote.origin.url)" = 'https://github.com/BrandonChurch93/The-Carcass-Perplexity.git'
+ORDER="$(git log --first-parent --format='%H %s' refs/remotes/origin/main |
+  awk '/^[0-9a-f]+ (READY|CURE|HALT|FINISH)( |:|$)/ {if (seen == 0) print; seen++}')"
+case "${ORDER#* }" in 'FINISH: '*) ;; *) exit 64 ;; esac
+ORDER="${ORDER%% *}"
+[[ "$ORDER" =~ ^[0-9a-f]{40}$ ]]
+test "$(git rev-parse HEAD)" = "$ORDER"
+test -z "$(git status --porcelain=v1 --untracked-files=all)"
+BODY="$(git cat-file commit "$ORDER" | sed '1,/^$/d')"
+MF='b50d2516a013aedbc30cfc569e91e435efac21c4debc2febcf94ab976caccc9c'
+TOOLS='c67934d364ae57bf5ae30f83133f56c42fa9cb339944193848c78adf4110ab67'
+test "$(printf '%s\n' "$BODY" | sed -n '/^FINISH-MANIFEST-SHA256:/p')" = "FINISH-MANIFEST-SHA256: $MF"
+test "$(printf '%s\n' "$BODY" | sed -n '/^FINISH-TOOLS-SHA256:/p')" = "FINISH-TOOLS-SHA256: $TOOLS"
+MF_ACTUAL="$(sha256sum -- handoff/desktop/finish.json)"
+test "${MF_ACTUAL%% *}" = "$MF"
+LIST_SHA="$(git ls-tree -r -z "$ORDER" -- tools package.json package-lock.json config cut assets-src/subs | sha256sum)"
+test "${LIST_SHA%% *}" = "$TOOLS"
+while IFS= read -r -d '' row; do
+  META="${row%%$'\t'*}"
+  NAME="${row#*$'\t'}"
+  case "$META" in '100644 blob '*|'100755 blob '*) ;; *) exit 65 ;; esac
+  test -f "$NAME"
+  git cat-file blob "${META##* }" | cmp -s -- "$NAME" -
+done < <(git ls-tree -r -z "$ORDER" -- tools package.json package-lock.json config cut assets-src/subs)
+BLOCK="$(printf '%s\n' "$BODY" | sed -n '/^BEGIN CARCASS FINISH CAPTURE V1$/,/^END CARCASS FINISH CAPTURE V1$/p')"
+printf '%s\n' "$BLOCK" | node tools/desktop-finish.mjs --check-order-block -
+case "$(printf '%s\n' "$BLOCK" | sed -n '2p')" in
+  'ACCEPTED_CAPTURE_DIR: $W/capture-d3d11') DIR='capture-d3d11' ;;
+  'ACCEPTED_CAPTURE_DIR: $W/capture-vulkan') DIR='capture-vulkan' ;;
+  *) exit 64 ;;
+esac
+. tools/desktop-pc.sh
+CAPTURE="$W/$DIR"
+test -d "$W/logs"
+node tools/desktop-finish.mjs --check-launch "$CAPTURE" "$ORDER"
+test -f "$W/powershell-way.txt"
+CARCASS_PS_WAY="$(tr -d '\r\n' < "$W/powershell-way.txt")"
+case "$CARCASS_PS_WAY" in encoded|plain) ;; *) exit 65 ;; esac
+if [ -e "$CARCASS_HALT" ] || [ -e "$W/npm-ci-needed.txt" ]; then exit 75; fi
+_carcass_start_lock
+PHASE='before child'
+trap 'case "$PHASE" in "before child"|"child ended") _carcass_start_unlock ;; esac' EXIT
+test "$(carcass_clear | tr -d '\r')" = 'TOOL CLEAR'
+RUN="$(mktemp -d "$W/logs/finish-${ORDER:0:12}-XXXXXXXX")"
+LOG="$RUN/finish.log"
+printf 'FINISH TASK log=%s shellPid=%s order=%s capture=%s\n' "$LOG" "$$" "$ORDER" "$DIR"
+set -C
+PHASE='child may be live'
+set +e
+node tools/desktop-finish.mjs --capture "$CAPTURE" --order-commit "$ORDER" --assets "$F/out/work/desktop/finish/inputs" >"$LOG" 2>&1
+RC=$?
+PHASE='child ended'
+printf '%s\n' "$RC" > "$LOG.exit" || exit 74
+tail -n 2 -- "$LOG"
+exit "$RC"
+```
+
+## Monitor, recover and report
+
+- **While live:** Check the same task and numbered log, with no second launch, checkout or competing capture. The FINISH worker prints its phase, indexed progress, elapsed time and estimate every 25 seconds; readiness, packet flush and hash phases can have an estimate of pending. Linux held-native calibration measured 27.31 seconds for 162 frames of whole-picture QA and 19.67 seconds for the mandatory exact replay, about 57.3 minutes combined if linearly extrapolated to 11,861. This is not a forecast or timeout: the PC runtime is UNKNOWN. A long active run or a projected hour has no authority to kill it or clear its lease.
+- **On failure, interruption, a newer named order or missing/inconsistent verdict:** Preserve capture, the exact task output, log, exit, stage and journal. Do not clear the lease due to age or a missing task ID, remove a marker, salvage a filename, edit parameters or restart. Account for the exact shell, Node and FFmpeg children independently under P. If stopped after an interrupt, use the P1 conditions for a stranded empty start lock. Note the safe result via R1 and await the Builder at S8. A newer HALT or CURE blocks acceptance even if local verification later ends; do not bring it in while this task could still own the PC. No automatic retry.
+- **On local exit 0:** The last log line must match `FINISH: PASS frames=11861 film4k=... film1080=...` and the separate `.exit` must be 0. A stray file or old PASS is not approval. Compare both final file lengths and SHA-256 independently with `finish-report.json`, verify both coverage counts and both exact replay ledgers, and confirm the delivered pair contains the pinned AAC packets and playback PCM. Keep files local while the Builder obtains local playback and review acceptance, including end-to-end caption, audio/picture sync and both intended players. Output names are `The Carcass - Final Film 4K 60 fps - 3840x2160.mp4` and `The Carcass - Final Film 60 fps from the 4K picture - 1920x1080.mp4`, in `F/out/work/desktop/finish/release` with the report, 24 native JPEGs, and conditional byte parts. Reassemble parts only into an empty separate folder, then verify the exact full file hash.
+- **Safe R1 note:** In the separate approved R1 note-only channel send order SHA, relative capture directory/backend and accepted gate hash, first-parent capture provenance, take, task exit/final verdict, both byte counts and SHA-256s, measured QA minima and their indices, AAC ledger/PCM proof, and any failure or player-review status. Do not send the media, sound, full path-bearing reports, screenshots or the task command. FINISH itself never sends a report or writes to GitHub. Keep power unchanged unless separately ordered.
+
+## What a PASS proves
+
+Both the strict decoded 4K and one-pass Lanczos HD pictures are compared against an independently rebuilt caption composite at all 11,861 indexed frames, including f0 through f3 and both ends of all 112 pieces. Every Y, U and V sample belongs to an evaluated local tile, including the HD boundary rows. Minimum full-frame PSNR is 37 dB and minimum per-plane tile PSNR is 27 dB. The sampled outside-band floor remains 37.489 dB, with the original strict distinct-neighbour and hard-cut checks unchanged. There are also 54 gated decoded caption witnesses at each size: band floor 36 dB, glyph-support signal floor 8 dB and a strictly positive margin against the tested small spatial translations. Decode metrics are complemented by mandatory independently regenerated, exact indexed H.264 packet ledgers at both sizes; neither a raw timing tie nor a more similar opposing raw hypothesis can bypass that replay.
+
+Both output containers are fast-start, exact-duration 60 fps H.264 with full BT.709 TV-range tags. Each has the identical AAC-LC packet order and exact verified 9,488,800 playable stereo sample pairs after priming/end edits. The proof cannot certify the approved input's originally authored audio sync, source frames that were already wrong before FINISH, or local players. The fixed capture is held read-only against the stock writer. Managed stage identities are rechecked around writes; publication is create-only and the release bytes are rehashed before the PASS receipt. This assumes one authorized PC operator and does not defend against an administrator or a hostile concurrent process with the same filesystem privileges.

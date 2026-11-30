@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import net from 'node:net';
 import path from 'node:path';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
 
 const listen = (address) => new Promise((resolve, reject) => {
   const server = net.createServer((socket) => socket.destroy());
@@ -17,14 +17,20 @@ const probe = (address) => new Promise((resolve) => {
   client.setTimeout(3000, () => finish('timeout'));
 });
 
-// Use the ready writer's exact OS lock namespace. Only this finish companion
-// adds a no-write reader; the gate and capture continue to use their stock module.
+export function finishLockReceiptSafe(dir) {
+  const file=path.join(dir,'finish.lock');
+  const stat=fs.lstatSync(file,{throwIfNoEntry:false});
+  if (stat && (stat.isSymbolicLink() || !stat.isFile() || stat.nlink!==1))
+    throw new Error(`Unsafe finish.lock directory entry (symlink, junction or hard link), left untouched: ${file}`);
+}
+
+// Use the READY writer's exact OS lock namespace. Neither this capture reader
+// nor the finish writer creates, truncates or removes an informational receipt.
 export async function claimDesktopFolder(dir, kind, { readOnly = false } = {}) {
   const folder = fs.realpathSync(path.resolve(dir));
   const windows = process.platform === 'win32';
   const token = createHash('sha256').update(windows ? folder.toLowerCase() : folder).digest('hex').slice(0, 16);
   const name = `carcass-${kind}-${token}`;
-  const receipt = path.join(folder, `${kind}.lock`);
   const socketName = `.${kind}.sock`;
   const socketFile = path.join(folder, socketName);
   let server, guard, fd;
@@ -36,6 +42,7 @@ export async function claimDesktopFolder(dir, kind, { readOnly = false } = {}) {
     }
   };
   try {
+    if (!readOnly) finishLockReceiptSafe(folder);
     if (windows) {
       server = await listen(`\\\\.\\pipe\\${name}`);
     } else {
@@ -57,16 +64,11 @@ export async function claimDesktopFolder(dir, kind, { readOnly = false } = {}) {
         if (after && (!after.isSocket() || before.dev !== after.dev || before.ino !== after.ino)) {
           throw Object.assign(new Error('Socket owner changed while probing.'), { code: 'EADDRINUSE' });
         }
-        if (after && !readOnly) fs.unlinkSync(socketFile);
       }
-      // Read-only consumers hold the shared abstract guard without creating,
-      // replacing or removing any capture-directory entry. The writer must
-      // acquire that guard before it can claim (or repair) its Unix socket.
-      if (!readOnly) server = await listen(address);
+      // The abstract guard is sufficient and does not change directory entries.
+      // The stock writer must claim this same guard before touching its socket.
     }
-    // The receipt is never consulted to decide lock ownership: a reclaimed
-    // Windows PID (or a stale receipt with malformed JSON) cannot block resume.
-    if (!readOnly) await fs.promises.writeFile(receipt, `${JSON.stringify({ pid: process.pid, token: randomUUID(), openedAt: new Date().toISOString() })}\n`).catch(() => {});
+    if (!readOnly) finishLockReceiptSafe(folder);
   } catch (e) {
     await clean();
     if (e.code === 'EADDRINUSE') throw new Error(`${kind[0].toUpperCase()}${kind.slice(1)} folder is already in use: ${dir}`, { cause: e });
@@ -76,7 +78,6 @@ export async function claimDesktopFolder(dir, kind, { readOnly = false } = {}) {
   return async () => {
     if (released) return;
     released = true;
-    try { if (!readOnly) await fs.promises.rm(receipt, { force: true }).catch(() => {}); }
-    finally { await clean(); }
+    await clean();
   };
 }

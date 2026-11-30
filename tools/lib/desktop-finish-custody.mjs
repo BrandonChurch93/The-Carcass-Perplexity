@@ -6,23 +6,35 @@ import { filesHash, state } from './hash.mjs';
 import { chunkArgs, chunkPlan, sameBuild } from './film-core.mjs';
 import { INVENTORY, PRODUCTION, REPORT, RUN, assertRecord, need, regularFile, safeDir,
   sha256File, singleLine, validateSpan, verifyChunkRecord } from './desktop-proof.mjs';
-import { claimDesktopFolder } from './desktop-finish-lock.mjs';
-import { encoderArguments, run } from './desktop-finish-media.mjs';
+import { claimDesktopFolder, finishLockReceiptSafe } from './desktop-finish-lock.mjs';
+import { encoderArguments, exactCaptureToolVersions, mediaEnvironment, run } from './desktop-finish-media.mjs';
 
 export const PRIVATE_REPO = 'BrandonChurch93/The-Carcass-Private';
 export const INPUT_TAG = 'finish-inputs-1';
 export const FINISH_SCHEMA = 'the-carcass/desktop-finish-inputs/v1';
 export const FROZEN_ENGINE = '10ef2df13d6e1058';
+export const FROZEN_READY_COMMIT = '79a62f6ffce4922fc880ca0f30668e6e8b6b436a';
 export const CAPTURE_MANIFEST_SHA256 = '232581864468c59f99d25cc80ed26c78cf6a25d576d83c7f56dc09934e401dc3';
+const FROZEN_FINISH_MANIFEST_SHA256 = 'b50d2516a013aedbc30cfc569e91e435efac21c4debc2febcf94ab976caccc9c';
+const FROZEN_INPUTS = {
+  colour: {name:'Carcass-Final-Caption-Strip-Colour.mp4',bytes:79719653,sha256:'9d85e2ba6d7dfd95e00a3fe088633e3ca93b2257460275c9ccc059342f8989ed'},
+  alpha: {name:'Carcass-Final-Caption-Strip-Alpha.mp4',bytes:178939511,sha256:'572ab6e3bc34f852011ec6a63ad1231c5fc2f03a7a4b851966a52e284587b297'},
+  aac: {name:'Carcass-Final-R2-AAC-320.m4a',bytes:7698146,sha256:'407db22639b838df8b2ce704ad8e8a2b347fc245498ac1a8df2092300ac404ee'},
+};
+const BUILDER = 'Brandon Church <200545962+BrandonChurch93@users.noreply.github.com>';
+const FILM_ORIGIN = 'https://github.com/BrandonChurch93/The-Carcass-Perplexity.git';
+const PRIVATE_HOST='github.com';
+const PRIVATE_QUALIFIED_REPO=`${PRIVATE_HOST}/${PRIVATE_REPO}`;
 export const RELEASE_LIMIT = 1_900_000_000;
 export const PART_LIMIT = 1_800_000_000;
 const SHA = /^[\da-f]{64}$/;
 const COMMIT = /^[\da-f]{40}$/;
+const WINDOWS_DEVICE=/^(?:con|prn|aux|nul|conin\$|conout\$|com[1-9¹²³]|lpt[1-9¹²³])(?: *\.|$)/i;
+const TOOL_PATHS=['tools','package.json','package-lock.json','config','cut','assets-src/subs'];
 export const digest = (x) => createHash('sha256').update(typeof x === 'string' ? x : JSON.stringify(x)).digest('hex');
 export const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export const safeName = (s) => typeof s === 'string' && /^[A-Za-z0-9][A-Za-z0-9 ._-]*$/.test(s) && !/[. ]$/.test(s) &&
-  !/^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(s);
-export const uploadName = (s) => s.replace(/ +/g,'-');
+  !WINDOWS_DEVICE.test(s);
 
 export function json(file) {
   regularFile(file);
@@ -34,9 +46,94 @@ export function createDir(dir) {
   return safeDir(dir);
 }
 
+export function directoryIdentity(dir) {
+  const found=finishPathChain(path.resolve(dir),false);
+  return {path:found.actual,id:found.targetId};
+}
+
+export function assertDirectory(dir, expected) {
+  const a=directoryIdentity(dir);
+  need(a.path===expected.path&&a.id===expected.id,`FINISH directory changed identity: ${dir}`);
+}
+
+export function exclusiveStage(dir) {
+  fs.mkdirSync(dir,{mode:0o700});
+  const identity=directoryIdentity(dir);
+  return {identity,assert:()=>assertDirectory(dir,identity)};
+}
+
+export async function assertFixedNtfsVolume(managed, signal) {
+  if(process.platform!=='win32')return;
+  const {root}=path.parse(managed);
+  need(/^[A-Z]:\\$/i.test(root),'FINISH needs a local fixed NTFS drive.');
+  const ps=path.join(process.env.SystemRoot??'C:\\Windows','System32','WindowsPowerShell','v1.0','powershell.exe');
+  const command=Buffer.from(`$d=[System.IO.DriveInfo]::new('${root}'); "$($d.DriveType):$($d.DriveFormat)"`,'utf16le').toString('base64');
+  const raw=(await run(ps,['-NoProfile','-NonInteractive','-EncodedCommand',command],{signal,ms:15000})).stdout.toString().trim();
+  need(raw==='Fixed:NTFS','FINISH needs a local fixed NTFS drive.');
+}
+
 export function isWithin(dir, candidate) {
   const relative = path.relative(dir, candidate);
   return relative === '' || (!relative.startsWith('..' + path.sep) && relative !== '..' && !path.isAbsolute(relative));
+}
+
+const directoryId = (s) => `${s.dev}:${s.ino}`;
+
+function finishPathChain(candidate, missingOk) {
+  const parsed=path.parse(candidate), pieces=candidate.slice(parsed.root.length).split(path.sep).filter(Boolean);
+  if (process.platform==='win32') {
+    need(/^[a-z]:\\$/i.test(parsed.root),'Only ordinary local drive paths may be used for FINISH.');
+    need(candidate.length<=248,'Extended-length FINISH directories are not supported by the fixed Windows order.');
+    need(pieces.every(s=>!/[<>:"|?*\u0000-\u001f]|[. ]$/.test(s) && !WINDOWS_DEVICE.test(s)),
+      'Windows alternate streams, trailing dots/spaces and device paths are not valid FINISH paths.');
+  }
+  const seen=new Set();
+  let actual, targetId=null, current=parsed.root;
+  for (let i=0;i<=pieces.length;i++) {
+    const stat=fs.lstatSync(current,{throwIfNoEntry:false,bigint:true});
+    if (!stat) {
+      need(missingOk && actual,'Missing capture directory or managed root ancestor.');
+      return {actual:path.join(actual,...pieces.slice(i-1)),targetId,ancestors:seen,exists:false};
+    }
+    need(stat.isDirectory() && !stat.isSymbolicLink(),`Not a regular directory, or a symlink or junction: ${current}`);
+    actual=fs.realpathSync.native(current);
+    const id=directoryId(stat);
+    seen.add(id);
+    if (i===pieces.length) targetId=id;
+    else current=path.join(current,pieces[i]);
+  }
+  return {actual,targetId,ancestors:seen,exists:true};
+}
+
+// Perform a read-only fence before the first managed directory or lock.
+// Compare canonical names and actual directory identities, not user spellings.
+export function validateFinishPaths(capturePath, managedPath) {
+  if (process.platform==='win32') need(path.parse(capturePath).root.toLowerCase()===path.parse(managedPath).root.toLowerCase(),
+    'Capture and FINISH must use the same ordinary local drive letter, with no mapped or substituted drive.');
+  const capture=finishPathChain(capturePath,false), managed=finishPathChain(managedPath,true);
+  const separated=!isWithin(capture.actual,managed.actual) && !isWithin(managed.actual,capture.actual) &&
+    !managed.ancestors.has(capture.targetId) && !(managed.targetId && capture.ancestors.has(managed.targetId));
+  need(separated,'Capture must be separate from the managed finish tree.');
+  if (managed.exists) {
+    finishLockReceiptSafe(managed.actual);
+    const visited=new Set([managed.targetId]);
+    const walk=(dir)=>{
+      for (const entry of fs.readdirSync(dir)) {
+        const f=path.join(dir,entry), stat=fs.lstatSync(f,{bigint:true});
+        need(!stat.isSymbolicLink(),`Managed FINISH symlink or junction left untouched: ${f}`);
+        if (stat.isDirectory()) {
+          const id=directoryId(stat), actual=fs.realpathSync.native(f);
+          need(!visited.has(id) && !capture.ancestors.has(id) &&
+            !isWithin(capture.actual,actual) && !isWithin(actual,capture.actual),
+          `Managed FINISH directory aliases the capture or another managed directory: ${f}`);
+          visited.add(id);
+          walk(f);
+        }
+      }
+    };
+    walk(managed.actual);
+  }
+  return {capture:capture.actual,managed:managed.actual};
 }
 
 export function sameIdentityOnDisk(expected) {
@@ -69,13 +166,113 @@ export function calibratedFloor(m) {
   return computed;
 }
 
-export async function manifestAt(root, cfg, cut, manifestFile, { rehearsal = false } = {}) {
-  const mf = json(manifestFile);
+export async function finishOrderDigest(root, expectedOrder, signal, git = run) {
+  need(typeof expectedOrder==='string' && COMMIT.test(expectedOrder), 'inputs: supply the exact SHA from the independently authenticated first-parent FINISH order.');
+  const env = {...process.env,GIT_OPTIONAL_LOCKS:'0',GIT_NO_REPLACE_OBJECTS:'1',GIT_TERMINAL_PROMPT:'0',GCM_INTERACTIVE:'never'};
+  const read = async (...argv) => (await git('git',['--no-replace-objects','-C',root,...argv],{env,signal,ms:45000})).stdout.toString();
+  need((await read('config','--local','--get-all','remote.origin.url')).trim()===FILM_ORIGIN,
+    'inputs: the checkout origin is not the fixed film repository.');
+  const newest = (await read('log','--first-parent','--format=%H%x09%s','refs/remotes/origin/main')).split(/\r?\n/)
+    .map(line=>line.split('\t',2)).find(([,subject])=>/^(READY|CURE|HALT|FINISH)(?:[ :]|$)/.test(subject??''));
+  need(newest?.[0]===expectedOrder && newest[1].startsWith('FINISH: ') && (await read('rev-parse','HEAD')).trim()===expectedOrder,
+    'inputs: HEAD is not the authenticated newest first-parent FINISH order. Refresh the trusted order check before retrying.');
+  const obj = await read('cat-file','commit',expectedOrder);
+  const separator = obj.indexOf('\n\n');
+  need(separator>0,'inputs: invalid FINISH commit object.');
+  const headers=obj.slice(0,separator).split('\n'), body=obj.slice(separator+2).split(/\r?\n/);
+  need(headers.filter(s=>s.startsWith('parent ')).length===1 &&
+    headers.some(s=>s.startsWith(`author ${BUILDER} `)) && body[0]===newest[1],
+    'inputs: FINISH must be the Builder\'s own one-parent order.');
+  const pin=(name)=>{
+    const pins=body.filter(s=>s.trimStart().startsWith(name));
+    const match=pins.length===1&&new RegExp(`^${name}: ([a-f0-9]{64})$`).exec(pins[0]);
+    need(match,`inputs: the authorized FINISH order must name exactly one ${name}.`);
+    return match[1];
+  };
+  const sha256=pin('FINISH-MANIFEST-SHA256'), toolsSha256=pin('FINISH-TOOLS-SHA256');
+  need(sha256===FROZEN_FINISH_MANIFEST_SHA256,'inputs: the order must carry the independently audited FINISH manifest SHA-256.');
+  const listing=await read('ls-tree','-r','-z',expectedOrder,'--',...TOOL_PATHS);
+  need(listing.length>0&&digest(listing)===toolsSha256,
+    'inputs: the order checkout does not contain the exact independently audited tracked tools and inputs.');
+  need((await read('status','--porcelain=v1','--untracked-files=all')).trim()==='','inputs: the authorized FINISH checkout is not clean.');
+  return {sha256,toolsSha256,commit:expectedOrder,...parseFinishOrderBlock(body.join('\n'),{embedded:true})};
+}
+
+export async function finishToolProvenance(root, signal) {
+  const files=[
+    'tools/desktop-finish.mjs','tools/lib/desktop-finish-custody.mjs','tools/lib/desktop-finish-lock.mjs',
+    'tools/lib/desktop-finish-media.mjs','tools/lib/desktop-finish-qa.mjs','tools/desktop-join-check.mjs','package-lock.json',
+  ];
+  signal?.throwIfAborted();
+  return Object.fromEntries(await Promise.all(files.map(async f=>[f,await sha256File(path.join(root,f))])));
+}
+
+export const FINISH_BLOCK_START='BEGIN CARCASS FINISH CAPTURE V1';
+export const FINISH_BLOCK_END='END CARCASS FINISH CAPTURE V1';
+export function parseFinishOrderBlock(text,{embedded=false}={}) {
+  const lines=text.replace(/\r\n/g,'\n').replace(/\n$/,'').split('\n');
+  const match=lines.flatMap((s,i)=>/CARCASS FINISH CAPTURE|ACCEPTED_[A-Z0-9_]+/.test(s)?[i]:[]);
+  const start=match[0], location=lines[start+1], gate=lines[start+2];
+  const dir=/^ACCEPTED_CAPTURE_DIR: \$W\/(capture-(d3d11|vulkan))$/.exec(location??'');
+  const hash=/^ACCEPTED_GATE_REPORT_SHA256: ([a-f0-9]{64})$/.exec(gate??'');
+  need(match.length===4&&match.every((idx,i)=>idx===start+i)&&lines[start]===FINISH_BLOCK_START&&
+    lines[start+3]===FINISH_BLOCK_END&&dir&&hash&&(embedded||(start===0&&lines.length===4)),
+  'inputs: FINISH capture block must contain exactly the filled ACCEPTED_CAPTURE_DIR and ACCEPTED_GATE_REPORT_SHA256 slots, in order.');
+  return {directory:dir[1],backend:dir[2],gateReportSha256:hash[1]};
+}
+
+export function acceptedOrderGate(order,receipt,inv,report,chunks) {
+  need(order && order.backend===receipt.backend && order.backend===inv.backend && order.backend===report.backend,
+    'FINISH order capture directory and completed capture backend disagree.');
+  need(equal(receipt.currentGate,inv.gate)&&equal(receipt.currentGate,report.gate)&&
+    SHA.test(receipt.currentGate?.reportSha256)&&['PASS','LOOK'].includes(receipt.currentGate?.gateVerdict),
+  'The three capture receipts disagree about the final authorizing gate.');
+  const looks=chunks.filter(c=>c.provisional||c.gateVerdict==='LOOK');
+  if(looks.length) {
+    need(looks.every(c=>c.gateReportSha256===order.gateReportSha256),
+      'FINISH order does not name the exact gate report SHA-256 for all provisional LOOK chunks.');
+    return order.gateReportSha256;
+  }
+  need(receipt.currentGate.gateVerdict==='PASS'&&receipt.currentGate.reportSha256===order.gateReportSha256,
+    'FINISH order does not name the exact completed PASS gate report SHA-256.');
+  return null;
+}
+
+export function verifyAcceptedGateFiles(work,order,currentGate,acceptedLook) {
+  const expected=new Map([[currentGate.reportSha256,currentGate.gateVerdict]]);
+  if(acceptedLook)expected.set(acceptedLook,'LOOK');
+  const found=new Map(), prefix=new RegExp(`^gate-${order.backend}-[1-9]\\d*$`);
+  for(const entry of fs.readdirSync(work,{withFileTypes:true}).filter(e=>prefix.test(e.name))) {
+    if(!entry.isDirectory()||entry.isSymbolicLink())continue;
+    const dir=path.join(work,entry.name), file=path.join(dir,'report.json');
+    const stat=fs.lstatSync(file,{throwIfNoEntry:false});
+    if(!stat?.isFile()||stat.isSymbolicLink()||stat.size>32*1024*1024)continue;
+    directoryIdentity(dir);
+    const bytes=fs.readFileSync(file), h=createHash('sha256').update(bytes).digest('hex');
+    if(!expected.has(h))continue;
+    const g=JSON.parse(bytes.toString('utf8').replace(/^\uFEFF/,''));
+    need(!found.has(h)&&g.schema==='the-carcass/desktop-gate/v1'&&g.backend===order.backend&&g.rehearsal===false&&
+      g.captureAllowed===true&&g.verdict===expected.get(h)&&g.identity?.commit===FROZEN_READY_COMMIT&&
+      g.identity?.engine===FROZEN_ENGINE&&g.manifestSha256===CAPTURE_MANIFEST_SHA256,
+    `Duplicate or unauthorized numbered gate report for accepted SHA-256 ${h}.`);
+    found.set(h,entry.name);
+  }
+  need([...expected.keys()].every(h=>found.has(h)),'The accepted final and provisional SHA-256s must match their preserved numbered READY gate reports.');
+  return Object.fromEntries(found);
+}
+
+export async function manifestAt(root, cfg, cut, manifestFile, { rehearsal = false, authorizedSha256 } = {}) {
+  regularFile(manifestFile);
+  const bytes=fs.readFileSync(manifestFile);
+  const manifestSha256=createHash('sha256').update(bytes).digest('hex');
+  if (!rehearsal) need(typeof authorizedSha256==='string' && SHA.test(authorizedSha256) && manifestSha256===authorizedSha256,
+    'inputs: bytes do not match the authorized FINISH manifest SHA-256.');
+  const mf = JSON.parse(bytes.toString('utf8'));
   need(mf.schema === FINISH_SCHEMA && mf.frameCount === PRODUCTION.frameCount && mf.fps === 60 &&
     mf.release?.repo === PRIVATE_REPO && mf.release?.tag === INPUT_TAG, 'inputs: invalid pinned finish manifest.');
   need(sameBuild(mf.identity, state()) && mf.identity.engine === FROZEN_ENGINE, 'inputs: manifest/checkout picture identity mismatch.');
   const captureManifest = path.join(root, 'handoff/desktop/manifest.json');
-  need(typeof mf.lockedCommit === 'string' && COMMIT.test(mf.lockedCommit) &&
+  need(mf.lockedCommit === FROZEN_READY_COMMIT &&
     mf.captureManifestSha256 === CAPTURE_MANIFEST_SHA256 &&
     await sha256File(captureManifest) === mf.captureManifestSha256 &&
     sameBuild(json(captureManifest).identity, mf.identity), 'inputs: frozen READY capture manifest/identity mismatch.');
@@ -97,6 +294,10 @@ export async function manifestAt(root, cfg, cut, manifestFile, { rehearsal = fal
       Number.isFinite(actual.psnrRgbDirect) && actual.psnrRgbDirect >= 50 && actual.outsideYuvExact === true;
   }), 'inputs: cloud strip proof missing, out of order, or below 50 dB.');
   const all = [...(mf.production ? [mf.production] : []), ...(mf.rehearsals ?? [])];
+  need(Object.keys(mf.production?.assets??{}).length===3 && Object.entries(FROZEN_INPUTS).every(([role,expected])=>{
+    const observed=mf.production.assets[role];
+    return observed?.name===expected.name && observed.bytes===expected.bytes && observed.sha256===expected.sha256;
+  }), 'inputs: production inputs do not match the exact frozen private release records.');
   need(rehearsal ? Array.isArray(mf.rehearsals) && mf.rehearsals.length > 0 : mf.production,
     'inputs: pinned media records for the selected mode are missing.');
   const names = all.flatMap((r) => ['colour', 'alpha', 'aac'].map((key) => r?.assets?.[key]?.name));
@@ -105,7 +306,7 @@ export async function manifestAt(root, cfg, cut, manifestFile, { rehearsal = fal
   need(Number.isSafeInteger(total) && total > 0 && total <= 400_000_000, 'inputs: private asset budget exceeded.');
   if (!rehearsal) need(mf.calibration?.engine === FROZEN_ENGINE && mf.calibration?.captureManifestSha256 === CAPTURE_MANIFEST_SHA256,
     'inputs: real-size calibration is not bound to the frozen picture.');
-  return { mf, witnesses, sha256: await sha256File(manifestFile), absoluteFloor:rehearsal?null:calibratedFloor(mf.calibration) };
+  return { mf, witnesses, sha256:manifestSha256, absoluteFloor:rehearsal?null:calibratedFloor(mf.calibration) };
 }
 
 export function clipFor(mf, spec) {
@@ -120,13 +321,14 @@ export function clipFor(mf, spec) {
 }
 
 async function gh(args, signal, { ms = 2 * 60 * 60 * 1000 } = {}) {
-  const env = { ...process.env, GH_PROMPT_DISABLED: '1', GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' };
+  const env = {...process.env,GH_HOST:PRIVATE_HOST,GH_PROMPT_DISABLED:'1',GIT_TERMINAL_PROMPT:'0',GCM_INTERACTIVE:'never'};
   return (await run('gh', args, { signal, ms, env })).stdout.toString();
 }
 
 export async function privateRepo(signal) {
-  const d = JSON.parse(await gh(['repo', 'view', PRIVATE_REPO, '--json', 'visibility,nameWithOwner'], signal, {ms:45000}));
+  const d = JSON.parse(await gh(['repo','view',PRIVATE_QUALIFIED_REPO,'--json','visibility,nameWithOwner,url'],signal,{ms:45000}));
   need(d.visibility === 'PRIVATE' && d.nameWithOwner?.toLowerCase() === PRIVATE_REPO.toLowerCase(), 'Private repository identity/visibility check failed.');
+  need(d.url===`https://${PRIVATE_QUALIFIED_REPO}`,'Private media repository URL differs from the fixed github.com identity.');
 }
 
 export async function inputFiles(input, managed, clip, signal, { allowDownload = false } = {}) {
@@ -136,15 +338,21 @@ export async function inputFiles(input, managed, clip, signal, { allowDownload =
       need(input === path.join(managed, 'inputs') && isWithin(managed, input),
         'optional downloads require the managed inputs folder.');
       await privateRepo(signal);
-      const temp = createDir(path.join(managed, `download.partial-${randomUUID()}`));
+      const temp=path.join(managed,`download.partial-${randomUUID()}`), owner=exclusiveStage(temp);
       try {
         const expected=Object.values(clip.assets).map((a)=>a.name);
         need(expected.length===3 && expected.every(safeName),'invalid pinned download patterns.');
-        await gh(['release','download',INPUT_TAG,'--repo',PRIVATE_REPO,'--dir',temp,...expected.flatMap((name)=>['--pattern',name])], signal);
+        owner.assert();
+        await gh(['release','download',INPUT_TAG,'--repo',PRIVATE_QUALIFIED_REPO,'--dir',temp,...expected.flatMap((name)=>['--pattern',name])],signal);
+        owner.assert();
         await verifyInputs(temp, clip);
         need(!fs.existsSync(input), 'Input destination appeared while downloading.');
         await fs.promises.rename(temp, input);
-      } finally { await fs.promises.rm(temp, { recursive:true,force:true,maxRetries:5 }); }
+      } catch(e) {
+        // Keep interrupted downloads for inspection and never traverse an
+        // unexpected replacement directory during cleanup.
+        throw new Error(`Pinned asset download failed; stage retained at ${temp}: ${singleLine(e)}`,{cause:e});
+      }
     }
     return await verifyInputs(input, clip);
   } catch (e) { throw new Error(`inputs: ${singleLine(e)}`, { cause:e }); }
@@ -208,7 +416,7 @@ export function acceptedCaptureGate({receipt,inv,report,chunks},requested) {
 }
 
 export function assertPinnedCaptureGates({ receipt, chunks }, pin) {
-  need(typeof pin?.lockedCommit === 'string' && COMMIT.test(pin.lockedCommit) &&
+  need(pin?.lockedCommit === FROZEN_READY_COMMIT &&
     pin.captureManifestSha256 === CAPTURE_MANIFEST_SHA256, 'No frozen READY capture pin was supplied.');
   const samePin = (manifestSha, commit) => manifestSha === pin.captureManifestSha256 && commit === pin.lockedCommit;
   need([receipt.initialGate, receipt.currentGate].every((g) => g && SHA.test(g.reportSha256) &&
@@ -217,12 +425,22 @@ export function assertPinnedCaptureGates({ receipt, chunks }, pin) {
     'A completed chunk was authorized under a different READY commit or capture manifest.');
 }
 
-export async function captureProof(dir, root, cfg, cut, rehearsal, signal, { nativeCalibration=false, acceptedGate=null, productionPin=null } = {}) {
+export async function captureProof(dir, root, cfg, cut, rehearsal, signal,
+  {nativeCalibration=false,acceptedGate=null,productionPin=null,order=null,toolchain=null}={}) {
   safeDir(dir);
   const receiptFiles = ['capture-run.json', 'inventory.json', 'capture-report.json'];
-  const [receipt, inv, report] = receiptFiles.map((f) => json(path.join(dir,f)));
+  const contents=receiptFiles.map(f=>{const file=path.join(dir,f);regularFile(file);return fs.readFileSync(file);});
+  const [receipt,inv,report]=contents.map(x=>JSON.parse(x.toString('utf8')));
+  const proofs=Object.fromEntries(receiptFiles.map((f,i)=>[f,createHash('sha256').update(contents[i]).digest('hex')]));
   need(receipt.schema === RUN && inv.schema === INVENTORY && report.schema === REPORT && report.verdict === 'COMPLETE', 'No COMPLETE capture proof.');
   const { spec, chunks } = inv;
+  need(Array.isArray(chunks),'No indexed capture chunks.');
+  if(toolchain)exactCaptureToolVersions(toolchain,receipt.versions,report.versions);
+  let gateEvidence;
+  if(!rehearsal) {
+    acceptedGate=acceptedOrderGate(order,receipt,inv,report,chunks);
+    gateEvidence=verifyAcceptedGateFiles(path.dirname(dir),order,receipt.currentGate,acceptedGate);
+  }
   const {v3,accepted}=acceptedCaptureGate({receipt,inv,report,chunks},acceptedGate);
   if (!rehearsal) {
     need(v3, 'Production FINISH requires the frozen READY v3 receipt and chunk provenance.');
@@ -269,8 +487,8 @@ export async function captureProof(dir, root, cfg, cut, rehearsal, signal, { nat
   let files=[];
   if (v3) {
     const checker=path.join(root,'tools/desktop-join-check.mjs');
-    const rc=await run(process.execPath,[checker,dir,...(rehearsal?['--rehearsal']:[]),...(accepted?['--accept-provisional']:[])],
-      {signal, ms:2*60*60*1000});
+    const rc=await run(toolchain?.node.file??process.execPath,[checker,dir,...(rehearsal?['--rehearsal']:[]),...(accepted?['--accept-provisional']:[])],
+      {signal, ms:2*60*60*1000,env:mediaEnvironment()});
     files=rc.stdout.toString().trimEnd().split(/\r?\n/);
   } else {
     safeDir(path.join(dir,'chunks'));
@@ -279,11 +497,12 @@ export async function captureProof(dir, root, cfg, cut, rehearsal, signal, { nat
   }
   need(files.length === chunks.length && files.every((f,i) => f === path.join(dir, ...chunks[i].file.split('/'))),
     'Join check did not print exactly the inventory paths in frame order.');
-  const proofs = Object.fromEntries(await Promise.all(receiptFiles.map(async f => [f,await sha256File(path.join(dir,f))])));
+  for(const [f,h] of Object.entries(proofs))need(await sha256File(path.join(dir,f))===h,`Capture receipt changed during preflight: ${f}.`);
   sameIdentityOnDisk(identity);
   const bytes = chunks.reduce((sum,c) => sum+c.bytes,0);
   need(bytes === report.bytes, 'Capture byte total differs from the completed report.');
-  return { dir,identity,backend:receipt.backend,spec,chunks,files,captureKey:inv.captureKey,bytes,proofs,acceptedProvisional:accepted };
+  return {dir,identity,backend:receipt.backend,spec,chunks,files,captureKey:inv.captureKey,bytes,proofs,acceptedProvisional:accepted,
+    currentGate:receipt.currentGate,gateEvidence};
 }
 
 export function diskFloor(capture, rehearsal) {
@@ -302,26 +521,70 @@ export async function retryIo(fn) {
   }
 }
 
+async function fileLedger(file) {
+  const before=fs.lstatSync(file,{bigint:true});
+  need(before.isFile()&&!before.isSymbolicLink(),`Not a regular FINISH file: ${file}`);
+  const f=await fs.promises.open(file,fs.constants.O_RDONLY|(fs.constants.O_NOFOLLOW??0));
+  const stable=(s)=>s.dev===before.dev&&s.ino===before.ino&&s.size===before.size&&s.mtimeNs===before.mtimeNs&&s.ctimeNs===before.ctimeNs;
+  try{
+    need(stable(await f.stat({bigint:true})),`FINISH file changed while opening: ${file}`);
+    const hash=createHash('sha256');
+    let bytes=0;
+    for await(const b of f.createReadStream({autoClose:false,highWaterMark:1024*1024})){hash.update(b);bytes+=b.length;}
+    need(BigInt(bytes)===before.size&&stable(await f.stat({bigint:true}))&&stable(fs.lstatSync(file,{bigint:true})),
+      `FINISH file changed while hashing: ${file}`);
+    return {bytes,sha256:hash.digest('hex'),id:directoryId(before),links:before.nlink};
+  }finally{await f.close();}
+}
+
 export async function hashRecord(file) {
-  return { bytes:regularFile(file).size, sha256:await sha256File(file) };
+  const {bytes,sha256}=await fileLedger(file);
+  return {bytes,sha256};
 }
 
 export async function validRecord(file, record) {
-  if (!fs.existsSync(file)) return false;
-  return regularFile(file).size === record.bytes && await sha256File(file) === record.sha256;
+  if(!fs.lstatSync(file,{throwIfNoEntry:false}))return false;
+  const actual=await fileLedger(file);
+  return actual.bytes===record.bytes&&actual.sha256===record.sha256;
 }
 
 // Both staging and public-facing names are on one NTFS volume. Create-only
 // hard-link is the atomic no-clobber equivalent of a rename on Windows;
 // ordinary POSIX rename may silently replace a different existing film.
-export async function publishRecord(staged, final, record) {
-  if (fs.existsSync(final)) {
-    need(await validRecord(final,record), `${final} exists with different bytes; choose another --take.`);
+export async function publishRecord(staged,final,record,{assertPaths=()=>{},link=fs.promises.link}={}) {
+  const match=a=>a.bytes===record.bytes&&a.sha256===record.sha256;
+  assertPaths();
+  let published;
+  if(fs.lstatSync(final,{throwIfNoEntry:false})) {
+    published=await fileLedger(final);
+    need(match(published),`${final} exists with different bytes; choose another --take.`);
   } else {
-    need(await validRecord(staged,record), `Proven staging bytes missing or altered: ${staged}.`);
-    await retryIo(() => fs.promises.link(staged, final));
+    need(fs.lstatSync(staged,{throwIfNoEntry:false}),`Proven staging bytes missing or altered: ${staged}.`);
+    const original=await fileLedger(staged);
+    need(match(original)&&original.links===1n,`Proven staging bytes altered or aliased: ${staged}.`);
+    await retryIo(async()=>{assertPaths();await link(staged,final);});
+    assertPaths();
+    published=await fileLedger(final);
+    need(original.id===published.id&&match(published),`Promoted file failed the identity/byte recheck: ${final}; evidence retained.`);
   }
-  if (fs.existsSync(staged)) await retryIo(() => fs.promises.rm(staged,{force:true}));
+  const stagedNow=fs.lstatSync(staged,{throwIfNoEntry:false,bigint:true});
+  if(stagedNow) {
+    assertPaths();
+    need(stagedNow.isFile()&&!stagedNow.isSymbolicLink()&&directoryId(stagedNow)===published.id,
+      `Staged name no longer belongs to the published file, left untouched: ${staged}.`);
+    await retryIo(()=>{assertPaths();need(directoryId(fs.lstatSync(staged,{bigint:true}))===published.id,
+      `Refusing cleanup of replaced staging entry: ${staged}.`);return fs.promises.unlink(staged);});
+  }
+}
+
+export async function writeNewJson(file,value,assertPaths=()=>{}) {
+  const stage=`${file}.part-${randomUUID()}`;
+  assertPaths();
+  const f=await fs.promises.open(stage,'wx',0o600);
+  try{await f.writeFile(JSON.stringify(value,null,2)+'\n');await f.sync();}
+  finally{await f.close();}
+  assertPaths();
+  await publishRecord(stage,file,await hashRecord(stage),{assertPaths});
 }
 
 export const claimFinish = (dir) => claimDesktopFolder(dir,'finish');
@@ -362,68 +625,8 @@ export async function splitFile(file, stem, stage, { threshold = RELEASE_LIMIT, 
 export function partsText(splits) {
   return splits.map(({name,bytes,sha256,parts}) => [
     `${name} | ${bytes} bytes | SHA-256 ${sha256}`,
-    ...parts.map((p) => `${p.name} | ${p.bytes} bytes | SHA-256 ${p.sha256} | private asset ${uploadName(p.name)}`),
+    ...parts.map((p) => `${p.name} | ${p.bytes} bytes | SHA-256 ${p.sha256}`),
     `Git Bash or Linux: cat -- ${parts.map((p)=>`"${p.name}"`).join(' ')} > "${name}"`,
     `Windows cmd.exe: copy /b ${parts.map((p)=>`"${p.name}"`).join('+')} "${name}"`,
-    `For downloaded private assets, Git Bash or Linux: cat -- ${parts.map((p)=>`"${uploadName(p.name)}"`).join(' ')} > "${name}"`,
-    `For downloaded private assets, Windows cmd.exe: copy /b ${parts.map((p)=>`"${uploadName(p.name)}"`).join('+')} "${name}"`,
   ].join('\n')).join('\n\n') + '\n';
-}
-
-async function getRelease(tag, signal) {
-  try {
-    return JSON.parse(await gh(['api', `repos/${PRIVATE_REPO}/releases/tags/${tag}`], signal, { ms:45000 }));
-  } catch (e) {
-    if (/HTTP 404/i.test(e.message)) {
-      const pages=JSON.parse(await gh(['api',`repos/${PRIVATE_REPO}/releases?per_page=100`,'--paginate','--slurp'],signal,{ms:45000}));
-      const matches=pages.flat().filter((r)=>r.tag_name===tag);
-      need(matches.length<=1,'More than one private release draft has this tag; choose another take.');
-      return matches[0]??null;
-    }
-    throw e;
-  }
-}
-
-export async function uploadPrivate({tag,records,release,reportSha,signal}) {
-  need(/^final-4k60-\d{1,4}$/.test(tag), 'Invalid private finish tag.');
-  await privateRepo(signal);
-  for (const row of records) need(safeName(row.name) && row.bytes < RELEASE_LIMIT && await validRecord(path.join(release,row.name),row),
-    `Refusing upload of unproved, changed or oversized artifact: ${row.name}.`);
-  const receipt=`Desktop finish report SHA-256: ${reportSha}`;
-  let remote=await getRelease(tag,signal);
-  if (!remote) {
-    await gh(['release','create',tag,'--repo',PRIVATE_REPO,'--draft','--title',`The Carcass private final ${tag}`,'--notes',receipt],signal);
-    remote=await getRelease(tag,signal);
-  }
-  need(remote && remote.tag_name===tag && remote.body?.trim()===receipt, 'Private release already exists with a different receipt. Choose another take.');
-  // GitHub can rewrite spaces in release asset filenames. Portable, explicit
-  // aliases preserve deterministic SHA checks and reassembly instructions.
-  const desired=new Map(records.map((r)=>[uploadName(r.name),r]));
-  need(desired.size===records.length && new Set([...desired.keys()].map((s)=>s.toLowerCase())).size===desired.size,
-    'Portable private release asset names collide.');
-  const verify = (asset) => {
-    const expect=desired.get(asset.name);
-    return expect && asset.size===expect.bytes && asset.digest===`sha256:${expect.sha256}`;
-  };
-  need(remote.assets.every(verify), 'Private release contains unverified or unexpected bytes; do not clobber.');
-  const uploaded=new Set(remote.assets.map((a)=>a.name));
-  const stage=createDir(path.join(release,`.upload.partial-${randomUUID()}`));
-  try {
-    for (const [name,row] of desired) if (!uploaded.has(name)) {
-      need(remote.draft, 'Existing published private release is incomplete; do not modify it.');
-      const local=path.join(stage,name);
-      await retryIo(()=>fs.promises.link(path.join(release,row.name),local));
-      await gh(['release','upload',tag,local,'--repo',PRIVATE_REPO],signal);
-    }
-  } finally { await fs.promises.rm(stage,{force:true,recursive:true,maxRetries:8,retryDelay:150}); }
-  remote=await getRelease(tag,signal);
-  need(remote?.assets?.length===records.length && remote.assets.every(verify), 'GitHub did not confirm all expected uploaded digests. Draft retained.');
-  if (remote.draft) {
-    await privateRepo(signal);
-    await gh(['release','edit',tag,'--repo',PRIVATE_REPO,'--draft=false'],signal);
-  }
-  remote=await getRelease(tag,signal);
-  need(remote?.draft===false && remote.body?.trim()===receipt && remote.assets?.length===records.length && remote.assets.every(verify),
-    'Private release does not prove a published, complete set of the expected bytes.');
-  return tag;
 }

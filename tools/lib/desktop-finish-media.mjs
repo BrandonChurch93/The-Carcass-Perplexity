@@ -2,18 +2,74 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { videoArgs } from './film-core.mjs';
-import { need, singleLine } from './desktop-proof.mjs';
+import { need, sha256File, singleLine } from './desktop-proof.mjs';
 
 export const RATE = 60;
 export const VTB = 60000;
 export const ATB = 48000;
 export const STRICT = ['-nostdin', '-hide_banner', '-loglevel', 'error', '-xerror', '-err_detect', 'explode'];
 const EMPTY = () => {};
+const MEDIA = new AsyncLocalStorage();
+const withoutReports=env=>Object.fromEntries(Object.entries(env).filter(([k])=>k.toUpperCase()!=='FFREPORT'));
+
+export async function inspectMediaTools(pathValue=process.env.PATH??'',signal) {
+  need(Number(process.versions.node.split('.')[0])>=22,'FINISH requires Node 22 or newer.');
+  const search=pathValue.split(path.delimiter).map(p=>p.replace(/^"(.*)"$/,'$1')).filter(p=>path.isAbsolute(p));
+  const programs={};
+  for(const name of ['ffmpeg','ffprobe']) {
+    const leaf=process.platform==='win32'?`${name}.exe`:name;
+    const input=search.map(p=>path.join(p,leaf)).find(p=>{
+      try {fs.accessSync(p,fs.constants.X_OK);return fs.statSync(p).isFile();} catch{return false;}
+    });
+    need(input,`Required ${leaf} was not found on absolute tool PATH entries.`);
+    const file=fs.realpathSync.native(input);
+    const sha256=await sha256File(file);
+    const version=(await run(file,['-version'],{signal,ms:15000,max:1024*1024,env:withoutReports(process.env)}))
+      .stdout.toString('utf8').replace(/\r\n/g,'\n');
+    const firstLine=version.split('\n')[0];
+    need(firstLine.startsWith(`${name} version `) && await sha256File(file)===sha256,`Unexpected or changing ${name} executable.`);
+    programs[name]={file,launchDirectory:path.dirname(input),sha256,firstLine,buildSha256:createHash('sha256').update(version).digest('hex')};
+  }
+  need(programs.ffmpeg.launchDirectory===programs.ffprobe.launchDirectory &&
+    programs.ffmpeg.firstLine.split(' ')[2]===programs.ffprobe.firstLine.split(' ')[2],
+  'FFmpeg and ffprobe must come from the same directory and version.');
+  const file=fs.realpathSync.native(process.execPath);
+  return {node:{file,version:process.version,sha256:await sha256File(file)},...programs};
+}
+
+export function exactCaptureToolVersions(tools,receipt,report) {
+  need(['ffmpeg','ffprobe'].every(n=>tools[n].firstLine===receipt?.[n]&&tools[n].firstLine===report?.[n]),
+    'Installed FFmpeg and ffprobe must match the exact build strings in both accepted capture receipts.');
+}
+
+export const withMediaTools=(tools,fn)=>MEDIA.run(tools,fn);
+
+export function mediaEnvironment() {
+  const tool=MEDIA.getStore()?.ffmpeg;
+  const env=withoutReports(process.env);
+  if(!tool)return env;
+  const clean=Object.fromEntries(Object.entries(env).filter(([name])=>name.toUpperCase()!=='PATH'));
+  return {...clean,PATH:tool.launchDirectory};
+}
+
+export async function recheckMediaTools(tools) {
+  for(const [name,v] of Object.entries(tools)) {
+    need(await sha256File(v.file)===v.sha256,`FINISH ${name} executable changed during the operation.`);
+    if(name!=='node') {
+      const leaf=process.platform==='win32'?`${name}.exe`:name;
+      need(fs.realpathSync.native(path.join(v.launchDirectory,leaf))===v.file,`FINISH ${name} tool path changed during the operation.`);
+    }
+  }
+}
 
 export function start(program, args, { input = false, signal, stderrText, env } = {}) {
   signal?.throwIfAborted();
-  const p = spawn(program, args, { shell: false, windowsHide: true, env, stdio: [input ? 'pipe' : 'ignore', 'pipe', 'pipe'] });
+  const media=/^ff(?:mpeg|probe)(?:\.exe)?$/i.test(path.basename(program));
+  program=MEDIA.getStore()?.[program]?.file??program;
+  const p = spawn(program, args, {shell:false,windowsHide:true,env:media?withoutReports(env??process.env):env,
+    stdio:[input?'pipe':'ignore','pipe','pipe']});
   let stderr = '', error, stdinError;
   p.once('error', (e) => { error = e; });
   p.stdin?.on('error', (e) => { stdinError = e; });
@@ -63,7 +119,7 @@ export const selectFrames = (indices) => `select=${indices.map((n) => `eq(n\\,${
 
 // Fixed-size frame assembler. No concatenation of large streams, no reuse of a
 // buffer passed to a consumer, and never count a partial frame as a picture.
-export async function readRawFrames(stream, bytes, expected, handle) {
+export async function* rawFrames(stream, bytes, expected) {
   let n = 0, filled = 0, frame;
   for await (const data of stream) {
     let at = 0;
@@ -73,19 +129,50 @@ export async function readRawFrames(stream, bytes, expected, handle) {
       const count = Math.min(bytes - filled, data.length - at);
       data.copy(frame, filled, at, at + count);
       filled += count; at += count;
-      if (filled === bytes) { await handle(frame, n++); frame = undefined; filled = 0; }
+      if (filled === bytes) { n++; yield frame; frame = undefined; filled = 0; }
     }
   }
   need(n === expected && filled === 0, `Truncated raw decode: ${n}/${expected} frames, ${filled} orphan bytes.`);
-  return n;
+}
+
+export async function readRawFrames(stream, bytes, expected, handle) {
+  let at=0;
+  for await (const frame of rawFrames(stream,bytes,expected)) await handle(frame,at++);
+  return at;
 }
 
 export async function decodeChunk(file, dims, frames, handle, signal) {
+  let at=0;
+  for await (const frame of decodedVideo(file,dims,frames,signal)) await handle(frame,at++);
+}
+
+export async function* decodedVideo(file, dims, frames, signal) {
   const p = start('ffmpeg', [...STRICT, '-threads', '4', '-i', file, '-map', '0:v:0', '-an', ...rawout], { signal });
   try {
-    await readRawFrames(p.p.stdout, rawSize(dims.width, dims.height), frames, handle);
+    yield* rawFrames(p.p.stdout, rawSize(dims.width,dims.height), frames);
     await p.finish(`Strict decode ${path.basename(file)}`);
   } finally { p.kill(); await p.closed; }
+}
+
+// One reference frame in flight. Scaling is intra-frame, with one filter and
+// one rawvideo encoder thread; no MP4 re-encode or disk-sized raw deck.
+export async function scaledReference(dims, hd, frames, signal) {
+  const p=start('ffmpeg',[...STRICT,...rawin(dims.width,dims.height),'-map','0:v:0','-filter_threads','1',
+    '-vf',`scale=${hd.width}:${hd.height}:flags=lanczos`,...rawout],{input:true,signal});
+  const reader=rawFrames(p.p.stdout,rawSize(hd.width,hd.height),frames);
+  return {
+    async next(frame) {
+      const [,r]=await Promise.all([writeFrame(p.p,frame,signal),reader.next()]);
+      need(!r.done,'Lanczos stream ended before the indexed frame.');
+      return r.value;
+    },
+    async finish() {
+      p.p.stdin.end();
+      need((await reader.next()).done,'Lanczos stream emitted an extra frame.');
+      await p.finish('Strict indexed Lanczos reference');
+    },
+    async close() {p.kill();await Promise.allSettled([reader.return(),p.closed]);},
+  };
 }
 
 export async function decodeSampleDeck(file, dims, indices, signal) {
@@ -96,6 +183,24 @@ export async function decodeSampleDeck(file, dims, indices, signal) {
     await p.finish('Strict sample deck decode');
     return frames;
   } finally { p.kill(); await p.closed; }
+}
+
+export async function decodeStripPairs(files,dims,indices,handle,signal) {
+  const children=files.map(file=>start('ffmpeg',[...STRICT,'-threads','4','-i',file,'-map','0:v:0','-an',
+    '-vf',selectFrames(indices),...rawout],{signal}));
+  const readers=children.map(p=>rawFrames(p.p.stdout,rawSize(dims.width,dims.height),indices.length));
+  try {
+    for (const index of indices) {
+      const pair=await Promise.all(readers.map(r=>r.next()));
+      need(pair.every(r=>!r.done),'A selected strip frame is missing.');
+      await handle(index,pair.map(r=>r.value));
+    }
+    need((await Promise.all(readers.map(r=>r.next()))).every(r=>r.done),'Unexpected additional strip sample.');
+    await Promise.all(children.map(p=>p.finish('Strict indexed strip sample decode')));
+  } finally {
+    for (const p of children) p.kill();
+    await Promise.allSettled([...readers.map(r=>r.return()),...children.map(p=>p.closed)]);
+  }
 }
 
 export function writeFrame(child, frame, signal, ms = 5 * 60 * 1000) {
@@ -133,15 +238,16 @@ export function bandGraph({ y, height, fullHeight, width }, hd, auditIndices) {
   // makes a few values one tick short, unsafe for maskedmerge frame sync.
   // Label existing samples, never convert matrices. Without equal metadata,
   // FFmpeg can insert a scaler and silently change colour or opacity codes.
-  const stamp = 'settb=expr=1/60000,setpts=N*1000,setparams=range=limited:colorspace=bt709';
+  const colourTag='setparams=range=limited:colorspace=bt709:color_primaries=bt709:color_trc=bt709';
+  const stamp = `settb=expr=1/60000,setpts=N*1000,${colourTag}`;
   const before = `[0:v]${stamp},split=2[topInput][bandInput]`;
   const split = ['[topInput]crop=iw:' + y + ':0:0:exact=1[untouched]',
     `[bandInput]crop=iw:${height}:0:${y}:exact=1[bottom]`];
   return [before, ...split,
     `[1:v]${stamp}[colour];[2:v]${stamp}[opacity]`,
     '[bottom][colour][opacity]maskedmerge[covered]',
-    '[untouched][covered]vstack=shortest=1[composited]',
-    ...(hd ? ['[composited]split=3[master][smaller][qa]', `[smaller]scale=${hd.width}:${hd.height}:flags=lanczos[hd]`,
+    `[untouched][covered]vstack=shortest=1,${colourTag}[composited]`,
+    ...(hd ? ['[composited]split=3[master][smaller][qa]', `[smaller]scale=${hd.width}:${hd.height}:flags=lanczos,${colourTag}[hd]`,
       `[qa]${selectFrames(auditIndices)}[audit]`] : ['[composited]null[master]'])].join(';');
 }
 
@@ -169,7 +275,6 @@ export function ptsGrid(pts, first, step, count, label) {
     `${label} has a dropped/duplicated frame, nonzero start or wrong timestamp grid.`);
 }
 
-const goodColour = (x) => x === undefined || x === 'unknown' || x === 'bt709';
 export async function videoAndPackets(file, dims, count, signal, { strip = false } = {}) {
   const m = await probe(file, ['-show_streams', '-show_format'], signal);
   const v = m.streams[0];
@@ -178,12 +283,35 @@ export async function videoAndPackets(file, dims, count, signal, { strip = false
   need(Number.isInteger(step) && step > 0 && v?.time_base === `1/${tb}` && m.streams.length === (strip ? 1 : 2) && v.codec_type === 'video' && v.codec_name === 'h264' &&
     v.width === dims.width && v.height === dims.height && v.pix_fmt === 'yuv420p' && v.avg_frame_rate === '60/1' && v.r_frame_rate === '60/1' &&
     v.start_pts === 0 && Number(v.duration_ts) === count * step && Number(v.nb_frames) === count, `Unexpected video facts: ${path.basename(file)}.`);
-  if (!strip) need(v.color_space === 'bt709' && v.color_range === 'tv' && goodColour(v.color_primaries) && goodColour(v.color_transfer),
+  if (!strip) need(v.color_space === 'bt709' && v.color_range === 'tv' && v.color_primaries === 'bt709' && v.color_transfer === 'bt709',
     `Wrong BT.709 TV-range tags: ${path.basename(file)}.`);
   const { packets } = await probe(file, ['-select_streams', 'v:0', '-show_packets', '-show_entries', 'packet=pts,duration'], signal);
   need(packets.every((p) => Number(p.duration) === step), `Unexpected video packet durations: ${path.basename(file)}.`);
   ptsGrid(packets.map(({ pts }) => Number(pts)).sort((a,b) => a-b), 0, step, count, path.basename(file));
   return m;
+}
+
+export async function videoPacketLedger(file, count, signal) {
+  const {packets,streams}=await probe(file,['-select_streams','v:0','-show_packets','-show_streams','-show_data_hash','sha256',
+    '-show_entries','packet=pts,dts,duration,data_hash:stream=extradata_hash'],signal);
+  need(packets.length===count&&packets.every(p=>Number.isSafeInteger(p.pts)&&Number.isSafeInteger(p.dts)&&
+    Number(p.duration)===VTB/RATE&&/^SHA256:[a-f0-9]{64}$/.test(p.data_hash)),`Invalid AVC packet ledger: ${path.basename(file)}.`);
+  const decoderConfig=streams?.[0]?.extradata_hash;
+  need(streams?.length===1&&/^SHA256:[a-f0-9]{64}$/.test(decoderConfig),`Missing exact AVC decoder configuration: ${path.basename(file)}.`);
+  const hash=createHash('sha256');
+  hash.update(`decoder:${decoderConfig}\n`);
+  for(const p of packets)hash.update(`${p.pts}:${p.dts}:${p.duration}:${p.data_hash}\n`);
+  return hash.digest('hex');
+}
+
+export function replayArguments(cfg, dims, hd, output, label) {
+  need(label==='master'||label==='hd','Invalid exact replay stream selection.');
+  // Both production branches receive BT.709 limited samples from vstack;
+  // here the independent compositor and scaler already produced those bytes.
+  return [...STRICT,'-n',...rawin(dims.width,dims.height),'-map','0:v:0','-an',
+    '-vf','settb=expr=1/60000,setpts=N*1000,setparams=range=limited:colorspace=bt709:color_primaries=bt709:color_trc=bt709',
+    ...encoderArguments(cfg)[label],'-fps_mode','passthrough','-map_metadata','-1','-map_chapters','-1',
+    '-fflags','+bitexact','-video_track_timescale',String(VTB),'-f','mp4',output];
 }
 
 export async function audioProof(file, count, signal) {
@@ -215,15 +343,10 @@ export async function audioProof(file, count, signal) {
     timelineSamples: at, playbackPcmSha256:decoded.digest('hex'), bitrate: Number(a.bit_rate), packets: packets.length, packetSha256, first, last };
 }
 
-export async function strictDecode(file, count, signal, { loudness = false } = {}) {
-  const args = [...STRICT];
-  if (loudness) args.splice(args.indexOf('error'), 1, 'info');
-  const r = await run('ffmpeg', [...args, '-threads', '6', '-progress', 'pipe:1', '-i', file, '-map', '0:v:0', '-map', '0:a:0',
-    ...(loudness ? ['-af', `atrim=end_sample=${count*800},ebur128=peak=true`] : []), '-fps_mode', 'passthrough', '-f', 'null', '-'], { signal, ms: 2 * 60 * 60 * 1000 });
-  const progress = r.stdout.toString();
-  need(progress.trim().endsWith('progress=end') && Number([...progress.matchAll(/^frame=(\d+)\s*$/gm)].at(-1)?.[1]) === count,
-    `Strict decode did not count ${count} frames: ${path.basename(file)}.`);
-  if (!loudness) return;
+export async function measureLoudness(file, count, signal) {
+  const args = STRICT.map(a=>a==='error'?'info':a);
+  const r = await run('ffmpeg',[...args,'-i',file,'-map','0:a:0','-vn',
+    '-af',`atrim=end_sample=${count*800},ebur128=peak=true`,'-f','null','-'],{signal,ms:2*60*60*1000});
   const result = r.stderr.match(/Summary:[\s\S]*?\bI:\s+(-?\d+(?:\.\d+)?) LUFS[\s\S]*?True peak:\s*Peak:\s+(-?\d+(?:\.\d+)?) dBFS/);
   // Tiny rehearsals may have no 400 ms integration window or zero peak.
   need(result || count < 24, 'EBU R128 summary is missing.');
