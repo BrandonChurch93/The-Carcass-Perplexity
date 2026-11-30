@@ -753,13 +753,52 @@ ${BODY_PAN}
     // Remove directional contrast from the colour before relighting, without flooding valley chroma into the crests.
     float bleach = clamp((0.060 + oldLight) / (0.060 + localLight), 0.54, 1.85);
     ground *= mix(1.0, 1.0 / bleach, 0.84 * flank * (1.0 - smoothstep(0.8, 8.0, -coastKm)));
-    slope = mix(slope, 2.15 * massSlope, 0.65 * flank);
+    vec2 landformSlope = massSlope;
+#ifdef NEAR
+    // The talus normal exaggerates every side cut on these slopes. Derive
+    // the load-bearing slope from the actual mapped elevation instead, and
+    // keep local talus only where it agrees with a wall or incised headwater.
+    float southeast = smoothstep(0.32, 0.76, fromLake.x) * smoothstep(0.19, 0.54, fromLake.y) *
+      smoothstep(1.06, 1.38, lakeFar) * smoothstep(3.2, 7.0, coastKm) *
+      (1.0 - smoothstep(148.0, 192.0, uViewKm));
+    if (southeast > 0.0) {
+      const float reach = 4.8;
+      vec4 levels = vec4(0.3);
+      if (inClose < 1.0) {
+        vec2 a = vec2(reach * uRectWide.z, 0.0);
+        vec2 b = vec2(0.0, reach * uRectWide.w);
+        levels = vec4(readWide(uReliefWide, clamp(uvWide - a, 0.0, 1.0), 3.0).b,
+                      readWide(uReliefWide, clamp(uvWide + a, 0.0, 1.0), 3.0).b,
+                      readWide(uReliefWide, clamp(uvWide - b, 0.0, 1.0), 3.0).b,
+                      readWide(uReliefWide, clamp(uvWide + b, 0.0, 1.0), 3.0).b);
+      }
+      if (inClose > 0.0) {
+        vec2 a = vec2(reach * uRectClose.z, 0.0);
+        vec2 b = vec2(0.0, reach * uRectClose.w);
+        vec4 nearLevels = vec4(readClose(uReliefClose, clamp(uvClose - a, 0.0, 1.0), 3.0).b,
+                              readClose(uReliefClose, clamp(uvClose + a, 0.0, 1.0), 3.0).b,
+                              readClose(uReliefClose, clamp(uvClose - b, 0.0, 1.0), 3.0).b,
+                              readClose(uReliefClose, clamp(uvClose + b, 0.0, 1.0), 3.0).b);
+        levels = mix(levels, nearLevels, inClose);
+      }
+      vec2 shoulder = (RELIEF_KM / (1.4 * reach)) * (levels.yw - levels.xz);
+      vec2 nativeSlope = relief.rg * 2.0 - 1.0;
+      float aspect = dot(nativeSlope, shoulder) / max(length(nativeSlope) * length(shoulder), 1e-4);
+      float wall = smoothstep(0.19, 0.43, length(shoulder)) * smoothstep(0.56, 0.93, aspect);
+      float concavity = max(dot(levels, vec4(0.25)) - relief.b, 0.0);
+      float tributary = smoothstep(0.105, 0.40, runoff) * smoothstep(0.004, 0.043, concavity);
+      float incision = max(wall, 0.68 * tributary);
+      vec2 drape = 1.15 * shoulder + mix(0.13, 0.32, wall) * nativeSlope;
+      landformSlope = mix(massSlope, drape, southeast * (0.88 - 0.67 * incision));
+    }
+#endif
+    slope = mix(slope, 2.15 * landformSlope, 0.65 * flank);
     float coal = smoothstep(534.0, 603.0, uViewKm) * smoothstep(1.0, 1.55, fromSkull.x) * (1.0 - 0.65 * pitDry);
     // Split the blue channel according to the actual map blend. Only the wide bakes carry
     // broad channels; the close bakes carry fine headwaters, under a separate shore mask.
     float channel = smoothstep(0.075, 0.43, talus.b - runoff) * flank;
     ground *= mix(vec3(1.0), vec3(0.59, 0.65, 0.70), 0.66 * channel);
-    weatheredRock(xz, pixelKm, height, broad, relief.rg * 2.0 - 1.0, massSlope, exposure, coal, slope, ground);
+    weatheredRock(xz, pixelKm, height, broad, relief.rg * 2.0 - 1.0, massSlope, landformSlope, exposure, coal, slope, ground);
     float cradle = smoothstep(1.0, 6.0, coastKm) * (1.0 - smoothstep(1.55, 2.18, length(fromSkull))) *
       (1.0 - smoothstep(390.0, 550.0, uViewKm)) * exposure * mix(uTalusCradle.x * inWide, uTalusCradle.y, inClose);
     if (cradle > 0.0) {
