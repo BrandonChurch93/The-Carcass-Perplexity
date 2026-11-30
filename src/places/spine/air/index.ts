@@ -105,7 +105,7 @@ export function create(ctx: Context): Piece {
   const volume = new THREE.ShaderMaterial({
     vertexShader: QUAD_VERTEX,
     fragmentShader: VOLUME_FRAGMENT,
-    defines: { PLATE: 0, RIDGE_GUSTS: 0 },
+    defines: { PLATE: 0, RIDGE_GUSTS: 0, CANAL_POWDER: 0 },
     uniforms: {
       ...ctx.rig.uniforms,
       ...volumeUniforms(),
@@ -154,9 +154,11 @@ export function create(ctx: Context): Piece {
       // pays for them on every pixel otherwise.
       const plateOn = inStrike ? 1 : 0;
       const ridgeGusts = inCarcass ? 1 : 0;
-      if (volume.defines.PLATE !== plateOn || volume.defines.RIDGE_GUSTS !== ridgeGusts) {
+      const canalPowder = stagedSeconds() >= INSIDE_FROM - 1e-4 ? 1 : 0;
+      if (volume.defines.PLATE !== plateOn || volume.defines.RIDGE_GUSTS !== ridgeGusts || volume.defines.CANAL_POWDER !== canalPowder) {
         volume.defines.PLATE = plateOn;
         volume.defines.RIDGE_GUSTS = ridgeGusts;
+        volume.defines.CANAL_POWDER = canalPowder;
         volume.needsUpdate = true;
       }
       stage.z = stagedSeconds() >= INSIDE_FROM - 1e-4 ? 0.5 : 1;
