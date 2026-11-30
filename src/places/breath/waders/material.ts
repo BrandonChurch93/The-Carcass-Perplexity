@@ -14,13 +14,13 @@ attribute float aLimb;
 attribute vec3 aBake;
 varying vec3 vBake;
 varying vec4 vPic;
-varying float vLimb;
+varying vec2 vLimb;
 varying vec3 vRest;
 varying vec3 vRestN;
 uniform float uPixel;
 uniform float uMirror;
 uniform float uSea;
-uniform vec3 uVeiled;
+uniform vec4 uVeiled;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vUv;
@@ -46,7 +46,7 @@ void main() {
   vRest = aRest;
   vRestN = aRestN;
   vPic = aPic;
-  vLimb = aLimb;
+  vLimb = vec2(aLimb, aWho);
   vBake = aBake;
   // The mirror image: the same animal upside down under the level of the water.
   if (uMirror > 0.5) p.y = 2.0 * uSea - p.y;
@@ -71,7 +71,9 @@ varying vec3 vRestN;
 uniform float uSea;
 uniform float uPixel;
 uniform float uDead;
-uniform vec3 uVeiled;
+uniform vec4 uVeiled;
+uniform vec2 uHideFinish;
+uniform float uRaisedTuft;
 uniform float uMirror;
 uniform sampler2D tHide;
 uniform sampler2D tHideNh;
@@ -80,7 +82,7 @@ uniform sampler2D tWaderA;
 uniform sampler2D tRelief;
 varying vec3 vBake;
 varying vec4 vPic;
-varying float vLimb;
+varying vec2 vLimb;
 ${NOISE_GLSL}
 ${RIG_GLSL}
 // A relief given as a height in metres turns the face: the slope is taken on the screen.
@@ -111,6 +113,7 @@ void main() {
   float kind = vLook.x;
   float u = vLook.y;
   float seed = vInfo.w;
+  float closeTrio = (1.0 - step(2.5, vLimb.y)) * (1.0 - uDead);
   float tendril = kind > 1.5 && kind < 2.5 ? 1.0 : 0.0;
   // How many metres a pixel covers here: detail finer than that is left out, not drawn as noise.
   float px = uPixel * far;
@@ -160,6 +163,9 @@ void main() {
   float height = 0.0;
   float occ = vInfo.y;
   float wet = 0.0;
+  float wetRough = 0.22;
+  float dampShank = 0.0;
+  float hideGraze = 0.0;
   float thin = 0.5;
   float soaked = 0.0;
   if (whole > 0.5) {
@@ -167,6 +173,23 @@ void main() {
     float legT = vInfo.x;
     float neckU = vLook.y;
     float cage = vUv.y;
+    float bridge = 0.0;
+    if (uHideFinish.x > 0.0 || uHideFinish.y > 0.0) {
+      float rimAnimal = 1.0 - step(0.5, abs(vLimb.y - uVeiled.w));
+      float upper = (uHideFinish.x * closeTrio + uHideFinish.y * rimAnimal) * (1.0 - smoothstep(0.045, 0.22, legT));
+      if (upper > 0.0) {
+        // Oblique bridges of fascia interrupt the grooves in rest space; they move with the hide, not with the light.
+        vec2 tissue = vec2(q.x + 0.43 * q.y, q.y - 0.35 * q.x);
+        float crossGrain = vnoise(tissue * vec2(8.6, 13.4) + 11.0);
+        float tissueMask = smoothstep(0.31, 0.69, 0.58 * crossGrain + 0.42 * mottle);
+        bridge = upper * smoothstep(0.09, 0.48, cage) * mix(0.22, 0.92, tissueMask);
+        float neckSkin = 1.0 + 0.2 * smoothstep(0.04, 0.22, neckU);
+        hideGraze = min(0.94, upper * neckSkin * mix(0.33, 0.91, smoothstep(0.32, 0.67, 0.72 * blotch + 0.28 * mottle)));
+      }
+    }
+    // On these three torsos the live ribs provide the spacing; the common side plate supplies flesh, not another set of ribs.
+    float fascia = closeTrio * (1.0 - smoothstep(0.05, 0.18, legT))
+      * (1.0 - smoothstep(0.015, 0.10, neckU)) * smoothstep(0.06, 0.45, cage) * mix(0.48, 0.76, blotch);
     float each = 0.45 + 0.55 * hash12(vec2(floor(vUv.x + 0.5) * 3.7, seed));
     float rib = pow(0.5 + 0.5 * cos(vUv.x * 6.2832), 1.6) * each;
     float between = cage * (each - rib);
@@ -178,15 +201,18 @@ void main() {
     float fold = 0.5 * (vnoise(vec2(dot(vRest.xy, vec2(0.89, 0.45)) * 46.0 + 3.0 * vnoise(q * 7.0), vRest.z * 9.0 + dot(vRest.xy, vec2(-0.45, 0.89)) * 7.0) + seed) - 0.5) * smoothstep(0.02, 0.12, neckU);
     // Its own relief, sculpted on its own shape and baked as seen from the side: every rib its own height, the folds where a leg leaves the
     // trunk, cords and plates down the shank, old scars. Read at the size a pixel covers here, so it asks nothing of the pixels beside it.
-    float flank = smoothstep(0.1, 0.42, abs(rn.z)) * vBake.z * (1.0 - uDead);
+    float flank = smoothstep(0.1, 0.42, abs(rn.z)) * vBake.z * (1.0 - uDead) * (1.0 - 0.91 * fascia);
     vec3 cut = textureLod(tRelief, vBake.xy, clamp(log2(px / 0.0023), 0.0, 7.0)).rgb;
-    float sculpt = (cut.r - 0.5) * 0.0132 * flank;
-    float open = mix(1.0, min(cut.g / 0.88, 1.15), flank * mid);
+    float tissueRelief = flank * (1.0 - bridge);
+    float sculpt = (cut.r - 0.5) * 0.0132 * tissueRelief;
+    float open = mix(1.0, min(cut.g / 0.88, 1.15), tissueRelief * mid);
     float scar = cut.b * flank * mid;
-    height = (0.002 * rib * cage * (1.0 - flank) + 0.0045 * (swell - 0.5) + 0.0012 * (grain - 0.5) + 0.012 * drape * (1.0 - 0.7 * cage) * (1.0 - 0.8 * shank) + 0.0035 * crease + 0.004 * fold) * mid + 1.3 * sculpt * mid;
+    // Fill part of the live rib trough in the shading normal, without moving the flesh or its silhouette.
+    float ribRelief = mix(0.002 * rib * cage * (1.0 - flank), -0.0042 * (rib - 0.26 * each) * cage, bridge);
+    height = (ribRelief + 0.0045 * (swell - 0.5) + 0.0012 * (grain - 0.5) + 0.012 * drape * (1.0 - 0.7 * cage) * (1.0 - 0.8 * shank) + 0.0035 * crease + 0.004 * fold) * mid + 1.3 * sculpt * mid;
     pale = mix(vec3(0.74, 0.63, 0.58), vec3(0.95, 0.89, 0.82), smoothstep(0.2, 0.65, blotch)) * (0.84 + 0.32 * mottle) * clamp(told, 0.0, 2.0);
     albedo = pale * (0.78 + 0.22 * crack) * (1.0 + (0.42 * drape + 0.34 * crease + 0.34 * fold) * mid);
-    occ *= (1.0 - 0.14 * between * mid * (1.0 - flank)) * open;
+    occ *= (1.0 - 0.14 * between * mid * (1.0 - flank) * (1.0 - 0.70 * bridge)) * open;
     albedo *= mix(vec3(1.0), vec3(0.8, 0.66, 0.62), clamp(1.6 * (1.0 - open), 0.0, 1.0));
     albedo = mix(albedo, vec3(0.6, 0.27, 0.25), 0.6 * scar);
     albedo = mix(albedo, vec3(0.4, 0.4, 0.52), 0.42 * vein * mid * (1.0 - shank));
@@ -204,10 +230,10 @@ void main() {
     rough = mix(rough, 0.45, horn);
     // The side view picture of a living one, laid on the skin where it is at rest: the trunk in its box, each leg down its own line,
     // the neck along its arc. It gives the skin its wrinkles, its ribs as soft shadows, its knees and its hooves.
-    float limb = smoothstep(0.2, 0.8, vLimb);
+    float limb = smoothstep(0.2, 0.8, vLimb.x);
     vec3 shot = mix(texture2D(tWader, vPic.xy).rgb, texture2D(tWader, vPic.zw).rgb, limb);
     float cover = mix(texture2D(tWaderA, vPic.xy).r, texture2D(tWaderA, vPic.zw).r, limb);
-    float shown = smoothstep(0.5, 0.95, cover) * smoothstep(0.02, 0.06, dot(shot, vec3(0.333))) * mid * (1.0 - uDead);
+    float shown = smoothstep(0.5, 0.95, cover) * smoothstep(0.02, 0.06, dot(shot, vec3(0.333))) * mid * (1.0 - uDead) * (1.0 - 0.84 * fascia) * (1.0 - 0.80 * bridge);
     // The picture is of a whole animal and gives out before the lens is close: the sheet of bare skin, pores, creases, veins and blotches, is laid over it.
     albedo = mix(albedo, mix(shot, dot(shot, vec3(0.333)) * vec3(1.04, 1.0, 0.93), 0.66) * 3.0 * (0.92 + 0.16 * mottle) * mix(vec3(1.0), clamp(told, 0.0, 2.0), 0.8), 0.88 * shown * (1.0 - 0.6 * vBake.z * (1.0 - limb)));
     // Bare skin with little blood in it: grey cream, the red left to the blotches and the creases.
@@ -239,10 +265,41 @@ void main() {
     float salt = smoothstep(0.66, 0.76, along) * smoothstep(1.3, 0.8, up) * smoothstep(0.42, 0.7, 0.6 * blotch + 0.4 * scaled + 0.3 * crack);
     albedo = mix(albedo, vec3(0.78, 0.76, 0.71), 0.6 * dry * salt);
     albedo *= 1.0 - 0.2 * wet;
+    // Silt in the pores leaves a rough, broad sheen on the damp shank instead of a sharp transmitted rim. The horn is outside this band.
+    dampShank = closeTrio * leg * smoothstep(0.49, 0.74, along) * (1.0 - smoothstep(0.74, 1.39, up));
+    float grit = smoothstep(0.39, 0.67, 0.61 * mottle + 0.39 * scaled);
+    albedo = mix(albedo, vec3(0.60, 0.53, 0.47) * (0.84 + 0.32 * scaled), 0.28 * dampShank * grit);
+    height += 0.00125 * (scaled - 0.5) * dampShank * fine;
+    rough = mix(rough, 0.50 + 0.24 * scaled, 0.72 * dampShank);
+    wetRough = mix(wetRough, 0.38 + 0.11 * scaled, dampShank);
+    // The surveyor's shank is skin over a bony plane, with fine creases and dabs of mud on the side that left the water.
+    // At the very end the mask dies before it reaches the horn; neither the foot nor its contact belongs to this material pass.
+    if (uHideFinish.x > 0.0 && abs(vLimb.y - 1.0) < 0.4) {
+      float aboveHorn = 1.0 - smoothstep(0.895, 0.951, legT);
+      float lower = smoothstep(0.46, 0.59, legT) * aboveHorn;
+      float knuckleSide = joint * smoothstep(0.29, 0.41, legT) * aboveHorn;
+      vec3 sideN = vec3(rn.x, rn.y, rn.z * sign(vRest.z));
+      float facet = dot(sideN, vec3(0.78, 0.23, 0.54));
+      float bone = smoothstep(-0.03, 0.41, facet);
+      float cord = smoothstep(0.17, 0.39, facet) * (1.0 - smoothstep(0.43, 0.62, facet));
+      float silted = vnoise(vec2(q.x * 34.0 + vRest.z * 6.9, q.y * 54.0) + 4.1);
+      float fleck = smoothstep(0.38, 0.70, 0.72 * silted + 0.28 * mottle);
+      float seep = lower * smoothstep(0.51, 0.78, along + 0.1 * (silted - 0.5))
+        * (0.48 + 0.52 * dampShank) * mix(0.25, 0.91, fleck) * (0.69 + 0.31 * (1.0 - bone));
+      albedo *= 1.0 + 0.16 * lower * (bone - 0.52) + 0.24 * knuckleSide * (bone - 0.56);
+      albedo = mix(albedo, vec3(0.19, 0.14, 0.10) * (0.80 + 0.39 * mottle), 1.18 * seep);
+      height += mid * (0.0025 * (cord - 0.25 * bone) * max(lower, knuckleSide) + 0.0019 * (fleck - 0.45) * seep);
+      rough = mix(rough, 0.48 + 0.14 * silted, seep);
+      wetRough = mix(wetRough, 0.30 + 0.13 * silted, seep);
+    }
     wet = max(wet, smoothstep(0.3, 0.42, legT) * horn * smoothstep(0.95, 0.6, up));
     thin = mix(0.5, 0.75, smoothstep(0.1, 0.5, neckU)) * (1.0 - 0.3 * shank);
+    float dampBelly = closeTrio * belly * (0.31 + 0.52 * mottle);
+    rough = mix(rough, 0.46 + 0.18 * grain, dampBelly);
+    albedo *= 1.0 - 0.10 * dampBelly;
     // The back is damp with the breath of the shaft: it takes a sheen from the low sun.
     rough = mix(rough, 0.36, 0.7 * smoothstep(0.1, 0.8, n.y) * (1.0 - step(0.01, legT)));
+    rough = mix(rough, max(rough, 0.74 + 0.16 * mottle), hideGraze);
   } else if (kind < 0.5) {
     // The trunk: the ribs show through the skin as fine ridges that curve down the flank, each a little unlike the next;
     // the points of the hips and the spine are rubbed raw, the belly is splashed grey with silt.
@@ -288,34 +345,44 @@ void main() {
     float type = floor(vInfo.x + 0.001);
     float tone = fract(vInfo.x);
     float own = hash12(vec2(seed, 9.0));
-    soaked = step(0.25, vWet);
+    soaked = mix(step(0.25, vWet), smoothstep(0.18, 0.82, vWet), closeTrio);
     float under = clamp(vWet * 2.0 - 1.0, 0.0, 1.0);
     float along = u + 0.16 * (vnoise(vec2(u * 6.0, seed * 13.0)) - 0.5);
     vec3 flesh = mix(vec3(0.82, 0.64, 0.62), vec3(0.74, 0.52, 0.52), own);
     vec3 rose = mix(vec3(0.66, 0.49, 0.5), vec3(0.8, 0.63, 0.62), tone);
     vec3 blood = mix(vec3(0.3, 0.17, 0.16), vec3(0.42, 0.27, 0.24), tone);
+    flesh = mix(flesh, mix(vec3(0.83, 0.66, 0.65), vec3(0.97, 0.83, 0.80), own), closeTrio);
+    rose = mix(rose, mix(vec3(0.75, 0.54, 0.53), vec3(0.94, 0.75, 0.73), tone), closeTrio);
+    blood = mix(blood, mix(vec3(0.46, 0.29, 0.29), vec3(0.64, 0.43, 0.41), tone), closeTrio);
     albedo = mix(flesh, rose, smoothstep(0.1, 0.55, along));
-    albedo = mix(albedo, blood, 0.7 * smoothstep(0.66, 1.0, along));
+    albedo = mix(albedo, blood, mix(0.7, 0.46, closeTrio) * smoothstep(0.66, 1.0, along));
     // Ringed and blotched like a worm, not one even colour down its length.
     albedo *= 0.86 + 0.28 * vnoise(vec2(vUv.x * 70.0, seed * 7.0));
     // No two strands are one colour: some are pale and some dark with blood.
-    albedo *= mix(vec3(0.72, 0.66, 0.62), vec3(1.1), hash12(vec2(seed * 3.7, 9.0)));
+    albedo *= mix(mix(vec3(0.72, 0.66, 0.62), vec3(0.86, 0.83, 0.81), closeTrio), vec3(1.1), hash12(vec2(seed * 3.7, 9.0)));
     // Soaked, a strand is darker and keeps its pink: the dark on a wet mop is the weed caught on it.
-    albedo = mix(albedo, vec3(0.4, 0.25, 0.24) * (0.7 + 0.6 * tone), (0.15 + 0.3 * smoothstep(0.35, 1.0, along)) * soaked);
+    vec3 darkDamp = mix(vec3(0.4, 0.25, 0.24), vec3(0.52, 0.37, 0.35), closeTrio);
+    albedo = mix(albedo, darkDamp * (0.7 + 0.6 * tone), (0.15 + 0.3 * smoothstep(0.35, 1.0, along)) * soaked);
     // The thick ones at the heart of the mop are not one cord each: each is a hank of fine ones stuck together, and reads as strands.
     float hank = smoothstep(0.008, 0.02, vInfo.z);
     float lines = vnoise(vec2(vUv.y * 900.0 + 2.0 * vnoise(vec2(vUv.x * 9.0, seed)), vUv.x * 4.0 + seed));
-    albedo *= mix(1.0, 0.55 + 0.9 * lines, hank);
-    occ *= mix(1.0, 0.6 + 0.4 * smoothstep(0.3, 0.6, lines), hank);
+    albedo *= mix(1.0, mix(0.55 + 0.9 * lines, 0.74 + 0.52 * lines, closeTrio), hank);
+    occ *= mix(1.0, mix(0.6, 0.74, closeTrio) + mix(0.4, 0.26, closeTrio) * smoothstep(0.3, 0.6, lines), hank);
     float isWeed = step(1.5, type);
     // What has been dragged through the water has weed caught on its lower half, in patches.
-    float caught = soaked * smoothstep(0.4, 0.6, vnoise(vec2(u * 5.0 + seed * 3.0, tone * 20.0))) * smoothstep(0.25, 0.5, u) * 0.88;
-    float weed = max(isWeed, caught);
+    float caught = soaked * smoothstep(0.4, 0.6, vnoise(vec2(u * 5.0 + seed * 3.0, tone * 20.0))) * smoothstep(0.25, 0.5, u) * mix(0.88, 0.39 * smoothstep(0.59, 0.94, u), closeTrio);
+    float middleTuft = (1.0 - step(0.4, abs(vLimb.y - 1.0))) * step(0.01, uHideFinish.x) * smoothstep(uSea + 0.6, uSea + 1.1, vWorld.y);
+    float raised = uRaisedTuft * middleTuft;
+    float tangle = middleTuft * smoothstep(0.68 - 0.26 * raised, 0.87 - 0.16 * raised, own)
+      * smoothstep(0.26 - 0.12 * raised, 0.49 - 0.14 * raised, along)
+      * mix(0.3 + 0.7 * smoothstep(0.31, 0.60, lines), 0.66 + 0.34 * smoothstep(0.30, 0.58, lines), raised);
+    float weed = max(isWeed, max(caught, (0.85 + 0.15 * raised) * tangle));
     albedo = mix(albedo, mix(vec3(0.05, 0.055, 0.02), vec3(0.12, 0.105, 0.04), tone), weed);
-    rough = mix(0.5, 0.88, weed);
+    albedo *= 1.0 - raised * (0.08 + 0.29 * own) * smoothstep(0.12, 0.63, along);
+    rough = mix(mix(0.5, 0.47 + 0.22 * tone, closeTrio), 0.88 - 0.32 * raised, weed);
     // Far off the mop is one mass: no strand of it is seen for itself.
     albedo = mix(mix(vec3(0.62, 0.42, 0.37), vec3(0.42, 0.25, 0.22), soaked), albedo, smoothstep(0.03, 0.008, px));
-    wet = soaked * (0.55 + 0.45 * under);
+    wet = max(soaked * (0.55 + 0.45 * under), raised * (0.39 + 0.24 * weed));
     occ *= 0.72 + 0.28 * u;
     thin = mix(mix(0.3, 0.55, smoothstep(0.15, 0.8, u)), 0.08, weed);
   } else {
@@ -373,7 +440,7 @@ void main() {
     thin *= 0.3;
   }
   albedo *= 1.0 - (0.62 - 0.44 * tendril - 0.3 * whole) * wet;
-  rough = mix(rough, mix(0.22, max(rough, 0.45), tendril), wet);
+  rough = mix(rough, mix(wetRough, max(rough, 0.45), tendril), wet);
   // The slope is taken for every pixel, not behind a test that differs from one pixel to the next.
   vec3 turned = relief(vWorld, n, height);
   if (mid > 0.01 && tendril < 0.5) n = turned;
@@ -401,13 +468,29 @@ void main() {
   float edge = pow(1.0 - nv, 2.0) + (0.3 + 1.1 * smoothstep(0.3, 0.7, vnoise(vWorld.xy * 3.1 + vWorld.z * 2.3))) * pow(1.0 - nv, 3.0) * (1.0 - tendril) * smoothstep(-0.1, 0.5, n.y + 0.6 * dot(n, flat_));
   // The rim is the sun's own colour come through skin and blood, and only on the side the sun is on: the relief of the hide breaks it.
   vec3 through = mix(vec3(1.0, 0.52, 0.36), vec3(1.0, 0.6, 0.58), tendril);
+  // Silt scatters light across the curved shank, not only at its outermost pixels. Keep this on skin, not on the horn.
+  edge = mix(edge, 0.58 * (1.0 - nv), dampShank);
+  through = mix(through, vec3(1.0, 0.74, 0.63), dampShank);
+  // Thicker patches of upper hide scatter the grazing light into the curve instead of outlining it.
+  edge = mix(edge, (0.50 + 0.22 * mottle) * (1.0 - nv), hideGraze);
+  through = mix(through, vec3(1.0, 0.70, 0.58), 0.65 * hideGraze);
   // A strand is thin all through, not only at its edge.
   edge = mix(edge, 0.24, tendril);
   colour += albedo * through * uSunColour * ((1.0 - 0.8 * uMirror) * thin * (2.3 + 0.8 * whole) * (0.3 + 0.7 * against * against) * edge * max(lit, 0.6) * (0.5 + 0.5 * occ) * mix(smoothstep(-0.2, 0.5, dot(n, uSunDir)), 0.3, tendril));
   // Staged: the sun breaks through on the one far off in the vapour, so it is paler than the vapour it stands in, and it keeps its body:
   // the back that faces the sun is brightest and the belly and the side in its own shade the least.
   float veil = uVeiled.z * smoothstep(8.0, 5.0, length(vWorld.xz - uVeiled.xy));
-  colour = mix(colour, max(colour * 8.0, (0.66 * albedo + vec3(0.2, 0.16, 0.14) * (1.0 - tendril)) * fogColour * mix(8.5, 25.0, clamp(0.45 + 0.4 * n.y + 0.3 * dot(n, flat_), 0.0, 1.0)) * (0.75 + 0.25 * occ)), veil);
+  if (veil > 0.0) {
+    float faceLight = clamp(0.45 + 0.4 * n.y + 0.3 * dot(n, flat_), 0.0, 1.0);
+    vec3 glow = max(colour * 8.0, (0.66 * albedo + vec3(0.2, 0.16, 0.14) * (1.0 - tendril)) * fogColour * mix(8.5, 25.0, faceLight) * (0.75 + 0.25 * occ));
+    // Keep the lit crest and airy neck, but take the veil off the interior of the flank and tassel.
+    float ownVeil = 1.0 - step(0.5, abs(vLimb.y - uVeiled.w));
+    float flank = (1.0 - smoothstep(0.23, 0.79, faceLight)) * (1.0 - 0.80 * smoothstep(0.17, 0.56, vInfo.x));
+    float inside = 0.18 + 0.82 * smoothstep(0.10, 0.65, nv);
+    float neck = 1.0 - 0.56 * whole * smoothstep(0.025, 0.16, u);
+    float shade = ownVeil * mix(0.58 * flank * inside * neck, 0.21 + 0.14 * smoothstep(0.25, 0.9, u), tendril);
+    colour = mix(colour, glow * (1.0 - shade), veil);
+  }
   if (uMirror > 0.5) {
     if (vWorld.y < uSea) discard;
     gl_FragColor = vec4(colour * (1.0 - uSolo), 1.0);

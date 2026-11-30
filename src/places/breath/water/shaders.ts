@@ -2,6 +2,9 @@
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
 import { FASTEST } from './flow';
 import { COLLAR_GLSL } from './collar';
+import { PACKETS_GLSL } from './packets';
+import { REFLECTION_GLSL } from './reflection';
+import { WATERLINE_GLSL } from './waterline';
 
 export const VERTEX = /* glsl */ `
 varying vec3 vWorld;
@@ -19,9 +22,18 @@ uniform vec4 uBedFar;
 uniform sampler2D tWave;
 uniform sampler2D tRipple;
 uniform float uSea;
+#ifdef WIDE_OPTICS
+const float uHigh = 1.0;
+const float uContactClose = 0.0;
+#else
 uniform float uHigh;
+uniform float uContactClose;
+#endif
 uniform vec2 uWind;
 uniform sampler2D tMirror;
+#ifndef WIDE_OPTICS
+uniform mat4 projectionMatrix;
+#endif
 uniform sampler2D tRings;
 uniform vec2 uFrame;
 uniform sampler2D tLines;
@@ -29,6 +41,11 @@ uniform sampler2D tCarried;
 uniform vec4 uFlowRect;
 ${NOISE_GLSL}
 ${RIG_GLSL}
+${PACKETS_GLSL}
+${WATERLINE_GLSL}
+#ifndef WIDE_OPTICS
+${REFLECTION_GLSL}
+#endif
 // Drawn twice: as the level sheet, and with COLLAR as the lifted discs round what stands in the water (collar.ts).
 #ifdef COLLAR
 varying vec2 vAway;
@@ -54,15 +71,16 @@ vec2 turned(vec2 d, float by) {
   return vec2(d.x * cos(by) - d.y * sin(by), d.x * sin(by) + d.y * cos(by));
 }
 // The water at a pixel that has water: everything after the test of the depth, kept apart so that a pixel of dry land costs only that test.
-vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot) {
+vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot, vec2 dx, vec2 dy) {
   // The water begins along a ragged line, and the line is not still: the swell lifts it a finger up the rock and lets it fall.
-  float ragged = depth < 0.2 ? vnoise(xz * 1.7) * 0.05 + vnoise(xz * 9.0) * 0.015 + 0.008 * sin(uTime * 1.7 + 9.0 * vnoise(xz * 0.9)) : 0.0;
-  float cover = smoothstep(0.0, 0.012, depth - 0.6 * ragged);
+  float lineDepth = waterlineDepth(xz, depth);
+  float cover = waterlineCover(lineDepth);
   if (cover <= 0.0) return vec4(-1.0);
 
   vec3 toEye = cameraPosition - vWorld;
   float far = length(toEye);
   vec3 v = toEye / far;
+  float contacts = uContactClose * (1.0 - smoothstep(26.0, 44.0, far));
   float above = uSea - land.r;
   float open = mix(land.g, 1.0, clamp(above / 30.0, 0.0, 1.0)) * (1.0 - (far < 60.0 ? contactDrawn(vWorld) * smoothstep(60.0, 45.0, far) : 0.0) * smoothstep(4.0, 0.0, above));
   float sunHere = sunSeen(land, uSea + 0.3) * sunCloud(xz);
@@ -103,6 +121,7 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot) {
     // What floats goes down with the stream: the pattern is read where the fleck was a moment ago. Two readings half a turn apart, each
     // faded out before it has been carried far enough to tear, and each turn a new place in the pattern, so nothing comes round again.
     vec2 vel = ln.gb;
+    stream += 0.49 * uHigh * inStream * vel;
     float level = log2(max(foot, 1e-5) * 256.0 / 1.7);
     float load = min(ca.g * 2.0, 1.0);
     // Lanes many metres long of smooth water between ruffled water lie along the lines of the stream and go down with it too.
@@ -191,6 +210,46 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot) {
     kBack = 1.0 - smoothstep(0.25 * crest, crest, foot);
     aBack = 0.2 * (1.0 - smoothstep(0.06, 0.2, around)) * smoothstep(0.05, 0.14, back) * smoothstep(0.01, 0.05, around) * (0.25 + 0.75 * facing) * groups * deep;
   }
+  // From the wide lens the long shape of the water is resolved. In the channel, replace the two metre-scale texture bands with
+  // groups whose crests cross. The bed turns the short groups at the shoal and damps the long ones before the waterline.
+  float wideWaves = uHigh * shelf * (1.0 - smoothstep(112.0, 210.0, far));
+  float curvature = 0.0;
+  float waveLift = 0.0;
+  vec2 packetSlope = vec2(0.0);
+  if (wideWaves > 0.0) {
+    float bank = shore * smoothstep(0.024, 0.125, back);
+    vec2 against = dot(off, uWind) >= 0.0 ? off : -off;
+    vec2 d0 = normalize(mix(turned(uWind, -0.23), against, 0.29 * bank));
+    vec2 d1 = normalize(mix(turned(uWind, 1.52), against, 0.21 * bank));
+    vec2 d2 = normalize(mix(turned(uWind, -0.91), against, 0.24 * bank));
+    vec2 here = xz - vec2(-51.0, 13.0) + (vec2(bend1, bend2) - 0.5) * vec2(0.37, 0.24);
+    float strength = deep * (0.63 + 0.40 * gust);
+    float shoaling = bank * (1.0 - 0.2 * bend1);
+    vec4 waves = windPacket(here, d0, stream, dx, dy, 2.12, strength * (0.039 + 0.077 * middle) * (1.0 - 0.76 * shore), 1.8, 0.6 * shoaling);
+    waves += windPacket(here, d1, stream, dx, dy, 1.13, strength * (0.057 + 0.038 * middle) * (0.64 + 0.36 * bend1), 10.3, 1.3 * shoaling);
+    waves += windPacket(here, d2, stream, dx, dy, 0.63, strength * (0.047 + 0.047 * shore) * (0.60 + 0.40 * bend2), 24.1, 2.6 * shoaling);
+    packetSlope = wideWaves * waves.xy;
+    slope += packetSlope;
+    curvature = wideWaves * waves.z;
+    waveLift = wideWaves * waves.w;
+    a1 *= 1.0 - 0.91 * wideWaves;
+    a04 *= 1.0 - 0.87 * wideWaves;
+    a016 *= 1.0 - 0.24 * wideWaves;
+    a008 *= 1.0 - 0.33 * wideWaves;
+  }
+  // In the shallows among the feeding waders the short cross-wave interrupts the long grazing-light runs.
+  // It is strongest where the current still goes through and dies on the smallest shelves.
+  float feedingWater = contacts * deep * (0.45 + 0.55 * inStream) * (1.0 - smoothstep(0.040, 0.095, foot));
+  if (feedingWater > 0.0) {
+    vec2 p = xz - vec2(-51.0, -27.0) + (vec2(bend1, bend2) - 0.5) * vec2(0.12, 0.18);
+    vec2 axis = turned(uWind, 1.18 + 0.23 * (bend1 - 0.5));
+    vec4 sideWave = windPacket(p, axis, stream, dx, dy, 0.46, feedingWater * (0.025 + 0.018 * gust), 16.7, 0.56 * shore);
+    slope += sideWave.xy;
+    a1 *= 1.0 - 0.16 * feedingWater;
+    a04 *= 1.0 - 0.24 * feedingWater;
+  }
+  // Well beyond the channel the long aligned crests fall below a pixel before they run together into bands.
+  a5 *= 1.0 - 0.68 * uHigh * smoothstep(62.0, 190.0, far);
   float k5 = 1.0 - smoothstep(1.3, 5.3, foot);
   float k1 = 1.0 - smoothstep(0.36, 1.42, foot);
   float k04 = 1.0 - smoothstep(0.1, 0.42, foot);
@@ -212,17 +271,28 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot) {
   float part = bend2;
   vec2 aside = vec2(0.0);
   if (nearBy > 0.0) aside = (vec2(vnoise(xz * 4.3 + 0.3 * gone), part) - 0.5) * nearBy;
-  vec4 rings = texture2D(tRings, gl_FragCoord.xy / uFrame + (slope * vec2(0.012, 0.03) + aside * vec2(0.02, 0.016)) * min(1.0, 8.0 / far));
+  vec2 screen = gl_FragCoord.xy / uFrame;
+  vec2 ringOffset = (slope * vec2(0.012, 0.03) + aside * vec2(0.02, 0.016)) * min(1.0, 8.0 / far);
+  vec4 rings = texture2D(tRings, screen + ringOffset * (1.0 - 0.54 * contacts));
   float held = clamp(rings.a, 0.0, 1.0);
+  float wetRoot = 0.0;
+  if (contacts > 0.0) {
+    // The phase can bend with the wind; the skin's wet root cannot. Read that coverage where the source put it.
+    vec4 roots = texture2D(tRings, screen);
+    wetRoot = clamp(roots.a, 0.0, 1.0);
+    held = mix(held, wetRoot, contacts);
+    rings.rg = mix(rings.rg, roots.rg, 0.83 * contacts * smoothstep(0.015, 0.43, held));
+    rings.b = max(rings.b, 0.85 * contacts * roots.b);
+  }
   float arcs = 1.0 - smoothstep(0.34, 0.56, part);
   // Where a ring is steep, and hard against a leg or a mop, the water is worked into small steep faces.
   float stirred = min(1.0, smoothstep(0.04, 0.2, rings.b) + smoothstep(0.0, 0.25, held));
   // From the high wide view a ring is a faint thing: whole circles metres wide round every animal read as a pressed record.
-  slope += rings.rg * (2.4 * (0.05 + 0.95 * arcs) * (1.0 - 0.55 * uHigh));
+  slope += rings.rg * mix(2.4 * (0.05 + 0.95 * arcs) * (1.0 - 0.55 * uHigh), 1.66 * (0.21 + 0.79 * arcs), contacts);
 #ifdef COLLAR
   // The lifted surface: its slope is taken from the same height the vertex stage lifted it by.
-  float h0 = collarHeight(vAway, vSrc, vDrift, uTime);
-  vec2 lifted = vec2(collarHeight(vAway + vec2(0.003, 0.0), vSrc, vDrift, uTime) - h0, collarHeight(vAway + vec2(0.0, 0.003), vSrc, vDrift, uTime) - h0) / 0.003;
+  float h0 = collarHeight(vAway, vSrc, vDrift, uTime, uContactClose);
+  vec2 lifted = vec2(collarHeight(vAway + vec2(0.003, 0.0), vSrc, vDrift, uTime, uContactClose) - h0, collarHeight(vAway + vec2(0.0, 0.003), vSrc, vDrift, uTime, uContactClose) - h0) / 0.003;
   slope += lifted;
   // Froth: a broken line where the water parts round the leg, thicker in its lee, and bits of it carried off down the stream.
   float cd = length(vAway);
@@ -234,7 +304,13 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot) {
   float cTail = smoothstep(0.45, 0.95, cLee) * exp(-cOut / 0.3);
   float cEvent = 4.0 * vSrc.y * (1.0 - vSrc.y);
   float cHug = cLeg * exp(-cOut / (0.045 + 0.05 * max(cLee, 0.0) + 0.1 * cEvent)) + (1.0 - cLeg) * (1.0 - smoothstep(0.6 * vSrc.x, 2.4 * vSrc.x, cd)) * 0.7;
-  flecks = max(flecks, vSrc.y * smoothstep(0.5, 0.72, cBits * (0.4 + 0.6 * max(cHug, 0.9 * cTail)) + 0.42 * cHug));
+  float cFlecks = vSrc.y * smoothstep(0.5, 0.72, cBits * (0.4 + 0.6 * max(cHug, 0.9 * cTail)) + 0.42 * cHug);
+  if (uContactClose > 0.5) {
+    float beadWidth = exp(-cOut / (0.013 + 0.022 * cEvent));
+    float stirredTuft = (1.0 - cLeg) * 0.74 * cFlecks;
+    cFlecks = stirredTuft + cLeg * vSrc.y * cEvent * beadWidth * 0.42 * smoothstep(0.53, 0.8, cBits);
+  }
+  flecks = max(flecks, cFlecks);
   stirred = max(stirred, vSrc.y * min(1.0, 3.0 * length(lifted)));
 #endif
   vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
@@ -247,6 +323,12 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot) {
   r.y = abs(r.y) + 0.01 + 1.6 * rough;
   r = normalize(r);
   vec3 mirror = skyRadiance(r) * open;
+#ifdef WIDE_OPTICS
+  // In the troughs the short faces interrupt one another's reflection. The packet height supplies their phase;
+  // lost slope and disturbed flow supply their density. The direct solar lobe below is kept intact.
+  float trough = deep * smoothstep(0.002, 0.016, -waveLift) * min(1.0, 0.39 + 3.6 * rough + 0.57 * broken);
+  mirror *= 1.0 / (1.0 + 0.88 * trough);
+#endif
   vec3 skyUp = skyIrradiance(vec3(0.0, 1.0, 0.0)) / 3.14159;
   // Where the mirrored ray meets the land the water shows the land: dark rock, paler with the fog between.
   vec2 way = r.xz / max(length(r.xz), 1e-4);
@@ -269,7 +351,8 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot) {
   vec2 want = h.xz / max(h.y, 0.05);
   // Near the lens the gold is in points: the smallest ripples, a thumb long, each turn a face to the sun for a moment. They are too small to
   // bend the mirror and are read for the sun alone.
-  vec2 facet = slope;
+  // A crest broad enough to turn the mirror is itself covered with finer facets. They break up its direct sun catch.
+  vec2 facet = slope - packetSlope * (0.24 + 0.35 * gust);
   float many = vnoise(xz * 2.3 - 0.9 * gone);
   float kPoint = 1.0 - smoothstep(0.004, 0.016, foot);
   // Read only where a facet could reach the sun's slope at all: a band is the dearest thing in this shader.
@@ -279,23 +362,52 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot) {
   if (kPoint > 0.0 && dot(miss0, miss0) < 0.25 + 1.5 * stirred) facet += band(tRipple, xz, turned(uWind, 1.1), 0.33, 0.18, 14.0, stream, foot) * (4.0 * kPoint * (0.05 + 0.07 * gust + 0.45 * stirred) * deep * (0.3 + 1.5 * many));
   vec2 miss = -facet - want;
   // Not every face is one size: here the water throws needle points, a pace on a broad soft flare, and the patches go with the wind.
-  float spread = (0.0022 + lost) * mix(0.5, 3.0, many * many);
+  float spread = (0.0022 + 0.0015 * uHigh + lost) * mix(0.5, 3.0, many * many);
   float faces = exp(-dot(miss, miss) / spread) / (3.14159 * spread);
   float hy2 = max(h.y * h.y, 0.01);
   float vh = clamp(dot(v, h), 0.0, 1.0);
   float glint = (0.02 + 0.98 * pow(1.0 - vh, 5.0)) * faces / (4.0 * max(v.y, 0.04) * hy2 * hy2);
-  mirror += uSunColour * vec3(1.0, 0.66, 0.3) * (min(glint, mix(5.0, 24.0, vnoise(xz * 7.0 + 1.3 * gone))) * sunHere * (1.0 - hit));
-
-  // What stands in the water is mirrored in it, broken by the waves: the image is read a little aside, more along the line of sight than across it.
+  float glintCap = uHigh > 0.5 ? 10.3 : mix(5.0, 24.0, vnoise(xz * 7.0 + 1.3 * gone));
+  vec3 sunGlitter = uSunColour * vec3(1.0, 0.66, 0.3) * (min(glint, glintCap) * sunHere * (1.0 - hit));
   float low = 1.0 - smoothstep(3.0, 7.0, cameraPosition.y - uSea);
-  vec2 at = gl_FragCoord.xy / uFrame + vec2(slope.x * 0.05, slope.y * 0.12) * smoothstep(0.0, 6.0, far) * min(1.0, 14.0 / far);
-  vec4 image = texture2D(tMirror, at);
-  // The image is of things in the shade of their own bodies, seen from below: darker than what stands over it.
-  mirror = mirror * (1.0 - mix(0.85, 0.96, low) * image.a) + mix(0.4, 0.26, low) * image.rgb;
+  vec4 otherShotImage = vec4(0.0);
+#ifndef WIDE_OPTICS
+  if (uContactClose > 0.5) {
+    // Wet rock, sky and the animals occupy the same reflected lobe, not another coat of opaque water.
+    vec4 image = reflectedWader(screen, v, slope, far, depth, rough, rings.b, wetRoot, hit);
+    mirror = mirror * (1.0 - image.a) + mix(0.4, 0.26, low) * image.rgb + sunGlitter;
+  } else
+#endif
+  {
+    // This one-tap mirror is also the only reflection representation compiled for the wide shot.
+    float reachMirror = smoothstep(0.0, 6.0, far) * min(1.0, 14.0 / far);
+    vec2 at = screen + vec2(slope.x * 0.05, slope.y * 0.12) * reachMirror;
+    otherShotImage = texture2D(tMirror, at);
+    mirror = (mirror + sunGlitter) * (1.0 - mix(0.85, 0.96, low) * otherShotImage.a) + mix(0.4, 0.26, low) * otherShotImage.rgb;
+  }
 
+#ifdef WIDE_OPTICS
+  // There is a real bed under the sheet. Snell's law gives the length inside the water rather than the grazing
+  // angle in air. Both that length and sediment carried by the flow set the absorption, not a painted depth ramp.
+  float cosI = clamp(dot(n, v), 0.0, 1.0);
+  float depthAtWave = max(0.0, depth + waveLift * smoothstep(0.025, 0.12, depth));
+  float path = depthAtWave * inversesqrt(1.0 - 0.5625 * (1.0 - cosI * cosI));
+  float inColumn = 0.94 * smoothstep(0.025, 0.115, depth);
+  float sediment = max(inColumn, smoothstep(0.075, 0.72, around)) * (1.0 - 0.18 * inStream * lanes);
+  vec3 extinction = vec3(2.31, 1.86, 2.03) + (12.5 * sediment + 1.1 * trough) * vec3(1.08, 0.91, 0.96);
+  vec3 transmit = exp(-extinction * path);
+  float clear = dot(transmit, vec3(0.18, 0.65, 0.17));
+  vec3 mineral = mix(vec3(0.145, 0.193, 0.183), vec3(0.113, 0.152, 0.147), sediment);
+  // A submerged column takes proportionally more from the overhead sky than the grazing sun.
+  // The thin film keeps its light, and the separate golden surface lobe never takes this path.
+  vec3 columnSky = mix(skyUp, 2.1 * uSkyZenith * uFill, inColumn);
+  float columnSun = 0.06 * sunHere / (1.0 + 9.0 * depth * sediment);
+  vec3 body = mineral * (columnSky * open + uSunColour * columnSun);
+  vec3 colour = fresnel * mirror + (1.0 - fresnel) * (1.0 - transmit) * body;
+#else
   // What is in the water. It is clear: a hand deep the bed shows whole, knee deep the water's own colour has taken its place, and that
   // colour is teal, a little milky with silt, darker where the channel has depth.
-  float path = depth / max(nv, 0.25);
+  float path = max(0.0, depth + waveLift * smoothstep(0.025, 0.12, depth)) / max(nv, 0.25);
   // It is milky: in the body of the channel the silt hides the bed a hand deep. With clearer water there the wide view showed the gravel of
   // the bed through the whole channel as a speckle. Toward a bank, a bar or a shelf the water thins and clears, and the rock shows through it.
   float clear = exp(-path * mix(4.0, 14.0, smoothstep(0.05 + 0.05 * uHigh, 0.35 + 0.1 * uHigh, around)));
@@ -310,25 +422,42 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot) {
   tone = mix(tone, vec3(0.15, 0.13, 0.095), 0.92 * flat2 * (1.0 - smoothstep(2.6, 5.0, eyeUp)));
   // The low sun goes into the water as well and lights the silt in it.
   // The silt goes down in the same lanes: the water's colour is streaked along the stream, milkier and clearer by turns.
-  tone *= 1.0 + (0.05 + 0.09 * uHigh) * inStream * (lanes - 0.5);
+  tone *= 1.0 + (0.05 + 0.025 * uHigh) * inStream * (lanes - 0.5);
   vec3 body = tone * (skyUp * open + uSunColour * (0.06 * sunHere));
 
   vec3 colour = fresnel * mirror + (1.0 - fresnel) * (1.0 - clear) * body;
+#endif
+  // The surface bends sunlight into and away from shallow grit and the first lit layer of silt. The same crests that tip the sky drive it.
+  if (wideWaves > 0.0) {
+    float focusPath = 0.36 * (1.0 - exp(-4.0 * depth));
+    float focus = 1.0 / clamp(1.0 - 1.34 * focusPath * curvature, 0.76, 1.30);
+    colour += (1.0 - fresnel) * body * (0.49 * (1.0 - clear) + 0.41 * clear) * sunHere * (focus - 1.0);
+  }
+#ifdef WIDE_OPTICS
+  // Premultiplied blending returns the actual bed through one scalar transmittance. Only the thin wet interface
+  // dulls that return; do not lay a second dark strip over the ribbon.
+  float keepBed = mix(0.67, 0.82, smoothstep(0.001, 0.029, lineDepth));
+  float alpha = 1.0 - (1.0 - fresnel) * clear * keepBed;
+#else
   // A wet bed is darker than a dry one: under the thinnest film of water the rock has already lost a third of its light, so the water
   // has a dark glossy margin where it meets the dry rock.
   float alpha = 1.0 - (1.0 - fresnel) * clear * 0.62;
   // And where the water meets what stands in it, it climbs it a hair and turns the sky away: a thin dark line along every bank and stone.
-  float meet = 1.0 - smoothstep(0.0, 0.022, depth - 0.6 * ragged);
+  float meet = 1.0 - smoothstep(0.0, 0.022, lineDepth);
   alpha = max(alpha, 0.6 * meet);
   colour *= 1.0 - 0.7 * meet;
+#endif
   // The same round a leg or a wet mop that stands in it (the waders folder says where): a dark line where the water climbs it.
-  float touch = smoothstep(0.1, 0.55, held);
-  alpha = max(alpha, 0.9 * touch);
-  colour *= 1.0 - 0.85 * touch;
-  // Looked down on, the water mirrors little, and still the image of what stands in it is seen: the animal is between the sky and
-  // the water under it, so the silt there is in its shade and the bed is hidden by it.
-  colour = mix(colour * (1.0 - 0.35 * image.a), mix(0.4, 0.26, low) * image.rgb, mix(0.5, 0.75, low) * image.a);
-  alpha = mix(alpha, 1.0, 0.6 * image.a);
+  float touch = mix(smoothstep(0.1, 0.55, held), smoothstep(0.25, 0.93, held), contacts);
+  alpha = max(alpha, mix(0.9, 0.60, contacts) * touch);
+  colour *= 1.0 - mix(0.85, 0.47, contacts) * touch;
+#ifndef WIDE_OPTICS
+  if (uContactClose < 0.5)
+#endif
+  {
+    colour = mix(colour * (1.0 - 0.35 * otherShotImage.a), mix(0.4, 0.26, low) * otherShotImage.rgb, mix(0.5, 0.75, low) * otherShotImage.a);
+    alpha = mix(alpha, 1.0, 0.6 * otherShotImage.a);
+  }
   // What the stream carries is drawn on the water: pale, matt, lit by the sky and the low sun.
   if (flecks > 0.0) {
     vec3 pale = vec3(0.6, 0.58, 0.52) * (skyUp * open + uSunColour * (0.22 * sunHere));
@@ -367,7 +496,7 @@ void main() {
   if (depth <= 0.0 || depth > 1.6 || steep > 2.0) {
     discard;
   } else {
-    vec4 drawn = water(xz, depth, land, inNear, foot);
+    vec4 drawn = water(xz, depth, land, inNear, foot, dx, dy);
     if (drawn.a < 0.0) discard;
     gl_FragColor = drawn;
   }

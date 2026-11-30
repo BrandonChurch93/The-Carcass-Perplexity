@@ -51,6 +51,13 @@ export function talusHeight(x: number, z: number): number {
   return lerp(top, -30, stepped ** 0.8) - 44 * (1 - across) - 40 * smooth((11 - r) / 5) + 1.1 * drift(x * 0.33, 1, z * 0.33) + 0.5 * drift(x * 0.9, 4, z * 0.9);
 }
 
+/** The exposed face of the rubble at a radial run from its outer edge to the shaft, including the lumps above its base height. */
+export function talusSurface(x: number, z: number, run: number): { height: number; lumps: number } {
+  // Broken stone of every size, not a ramp: lumps a few metres across with ridges where two of them meet, and smaller ones on those.
+  const lumps = 1.25 * (1 - 2 * Math.abs(drift(x * 0.21, 2.5, z * 0.21))) + 0.6 * (1 - 2 * Math.abs(drift(x * 0.55, 6.5, z * 0.55))) + 0.2 * drift(x * 1.6, 8.5, z * 1.6);
+  return { height: talusHeight(x, z) + lumps * smooth(run * 12), lumps };
+}
+
 /** The rubble itself: a fan from the broken rim down into the shaft. */
 export function heap(): THREE.BufferGeometry {
   return sheet(170, 86, (u, v) => {
@@ -58,9 +65,8 @@ export function heap(): THREE.BufferGeometry {
     const r = lerp(rimRadius(b) - 0.2, 5, v);
     const x = Math.sin(b) * r;
     const z = -Math.cos(b) * r;
-    // Broken stone of every size, not a ramp: lumps a few metres across with ridges where two of them meet, and smaller ones on those.
-    const lumps = 1.25 * (1 - 2 * Math.abs(drift(x * 0.21, 2.5, z * 0.21))) + 0.6 * (1 - 2 * Math.abs(drift(x * 0.55, 6.5, z * 0.55))) + 0.2 * drift(x * 1.6, 8.5, z * 1.6);
-    return { at: [x, talusHeight(x, z) + lumps * smooth(v * 12), z], uv: [x, z], occ: lerp(0.95, 0.5, smooth(v * 1.3)) * lerp(0.6, 1, smooth(0.5 + 0.6 * lumps)) };
+    const surface = talusSurface(x, z, v);
+    return { at: [x, surface.height, z], uv: [x, z], occ: lerp(0.95, 0.5, smooth(v * 1.3)) * lerp(0.6, 1, smooth(0.5 + 0.6 * surface.lumps)) };
   });
 }
 
