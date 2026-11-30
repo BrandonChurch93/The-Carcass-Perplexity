@@ -910,7 +910,6 @@ void main() {
   vec3 v = normalize(cameraPosition - p);
   vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
   float rad = length(p.xz);
-  float faceUp = n.y;
   vec3 er = vec3(p.x, 0.0, p.z) / max(rad, 1.0);
   vec3 et = vec3(-er.z, 0.0, er.x);
   float wt = abs(dot(n, et));
@@ -987,23 +986,13 @@ void main() {
   vec4 land = landAt(p.xz);
   float pit = smoothstep(-6.0, -30.0, land.r) * smoothstep(1.5, -1.5, p.y);
   float depth = max(-p.y, 0.0);
-  // Only the open rims keep taking sky on the lower tiers. Wet limestone drinks it under the overhangs.
-  // The old clay and rust masks also mark the wet intervals so the pale edges break along irregular courses.
-  float belly = 1.0 - smoothstep(-0.29, 0.52, faceUp);
-  float down = smoothstep(2.4, 17.0, depth + 3.7 * (a.a - 0.5) + 3.4 * (b.r - 0.5));
-  float seep = smoothstep(0.36, 0.71, 0.45 * b.a + 0.30 * (1.0 - a.a) + 0.18 * c.r + 0.16 * (1.0 - height));
-  float drained = smoothstep(0.49, 0.82, height) * smoothstep(0.43, 0.91, faceUp);
-  float soak = pit * max(belly * (0.27 + 0.48 * down), down * (0.26 + 0.47 * seep) * (1.0 - 0.63 * drained));
-  albedo *= mix(vec3(1.0), vec3(0.45, 0.51, 0.53), soak * (0.50 + 0.50 * seep));
-  rough = mix(rough, 0.41, 0.44 * soak);
   float openUp = 1.0 / (1.0 + depth * depth / 700.0);
   float openSide = 0.6 / (1.0 + depth * depth / 1500.0);
   float open = mix(1.0, mix(openSide, openUp, up), pit);
-  float exposure = 1.0 - pit * (0.22 * belly + 0.39 * down) * (0.49 + 0.51 * seep);
-  vec3 colour = rigShadeOn(land, p, n, v, albedo, rough, occ * open * exposure);
+  vec3 colour = rigShadeOn(land, p, n, v, albedo, rough, occ * open);
   vec3 bounce = (0.55 * uSkyHorizon * uFill + 0.3 * uGlowColour) * (pit * (1.0 - open) * (0.55 + 0.45 * smoothstep(-0.2, 0.6, -n.y + 0.4)));
   bounce += uSunColour * (0.12 * pit * exp(-depth / 30.0));
-  colour += albedo * bounce * occ * (1.0 - 0.72 * soak);
+  colour += albedo * bounce * occ;
   gl_FragColor = vec4(rigOut(colour), 1.0);
 }`;
 
