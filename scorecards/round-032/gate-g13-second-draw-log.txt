@@ -1,0 +1,55 @@
+START-22:39:09
+
+> the-carcass@0.1.0 gate
+> node tools/gate.mjs --phase 6 --only G13
+
+G13 FAIL  No covered part is a stand-in
+    spine/strike-3 fails test 4: its picture could not be compared with the reference: page.evaluate: Error: The harness refused the frame: 408
+    spine/strike-4 fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    spine/strike-5 fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    spine/strike-6 fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    spine/tether-kites fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    spine/ridge-runners fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    spine/sky fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    spine/air fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    spine/cloud-sea fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    spine/cloud fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    spine/spindrift fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    eye/land fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    eye/brow fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    eye/scree fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    eye/drinkers fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    eye/skeleton fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    eye/lake fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    eye/shallows fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    eye/shaft fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    eye/mats fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    eye/riser fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    eye/sky fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    eye/air fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    eye/mist fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    reveal/continent fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    reveal/sea fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    reveal/salt fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    reveal/lake fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    reveal/lava fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    reveal/vapour fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    reveal/cloud fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    reveal/storm fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    reveal/cyclone fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    reveal/space fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    reveal/atmosphere fails test 4: its picture could not be compared with the reference: The page reported: Failed to load resource: the server responded with a status of 408 (Request Timeout) | Failed to load resource: net::ERR_CONNECTION_RESET
+    35 of 100 covered parts fail: 35 test 4.
+    G13 covers every part there is, 100 of them, because film is a unit of Phase 5, and the gate of Phase 6 named no unit.
+    parts/PARTS.json was written from other files of heart than today's. Run npm run parts -- --unit heart --write.
+    parts/PARTS.json was written from other files of ribs than today's. Run npm run parts -- --unit ribs --write.
+    parts/PARTS.json was written from other files of breath than today's. Run npm run parts -- --unit breath --write.
+    parts/PARTS.json was written from other files of marsh than today's. Run npm run parts -- --unit marsh --write.
+    parts/PARTS.json was written from other files of spine than today's. Run npm run parts -- --unit spine --write.
+    parts/PARTS.json was written from other files of eye than today's. Run npm run parts -- --unit eye --write.
+    parts/PARTS.json was written from other files of reveal than today's. Run npm run parts -- --unit reveal --write.
+    not checked: test 4 for eye/stream: it was never seen in the film as a stand-in, so it has no reference picture
+gate phase 6 (only G13): FAIL. 0 of 1 passed, 1 failed, 0 not built.
+gate: out/work/gate/phase-6-only.json
+ENDED 1
+END-22:58:35

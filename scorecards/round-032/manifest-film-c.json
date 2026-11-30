@@ -1,0 +1,292 @@
+{
+  "round": "32",
+  "unit": "film",
+  "critics": [
+    {
+      "critic": "R2",
+      "family": null,
+      "rendered": [
+        "final tier in uhd"
+      ],
+      "key": "out/work/packs-keys/round-32/film/R2.json",
+      "packs": [
+        {
+          "id": "R2-1",
+          "folder": "out/work/packs/round-32/film/R2-1",
+          "pairs": 0,
+          "files": [
+            "set-A-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-1/set-A-01.png"
+          ]
+        },
+        {
+          "id": "R2-2",
+          "folder": "out/work/packs/round-32/film/R2-2",
+          "pairs": 0,
+          "files": [
+            "set-B-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-2/set-B-01.png"
+          ]
+        },
+        {
+          "id": "R2-3",
+          "folder": "out/work/packs/round-32/film/R2-3",
+          "pairs": 0,
+          "files": [
+            "set-C-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-3/set-C-01.png"
+          ]
+        },
+        {
+          "id": "R2-4",
+          "folder": "out/work/packs/round-32/film/R2-4",
+          "pairs": 0,
+          "files": [
+            "set-D-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-4/set-D-01.png"
+          ]
+        },
+        {
+          "id": "R2-5",
+          "folder": "out/work/packs/round-32/film/R2-5",
+          "pairs": 0,
+          "files": [
+            "set-E-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-5/set-E-01.png"
+          ]
+        },
+        {
+          "id": "R2-6",
+          "folder": "out/work/packs/round-32/film/R2-6",
+          "pairs": 0,
+          "files": [
+            "set-F-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-6/set-F-01.png"
+          ]
+        },
+        {
+          "id": "R2-7",
+          "folder": "out/work/packs/round-32/film/R2-7",
+          "pairs": 0,
+          "files": [
+            "set-G-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-7/set-G-01.png"
+          ]
+        },
+        {
+          "id": "R2-8",
+          "folder": "out/work/packs/round-32/film/R2-8",
+          "pairs": 0,
+          "files": [
+            "set-H-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-8/set-H-01.png"
+          ]
+        },
+        {
+          "id": "R2-9",
+          "folder": "out/work/packs/round-32/film/R2-9",
+          "pairs": 0,
+          "files": [
+            "set-I-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-9/set-I-01.png"
+          ]
+        },
+        {
+          "id": "R2-10",
+          "folder": "out/work/packs/round-32/film/R2-10",
+          "pairs": 0,
+          "files": [
+            "set-J-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-10/set-J-01.png"
+          ]
+        },
+        {
+          "id": "R2-11",
+          "folder": "out/work/packs/round-32/film/R2-11",
+          "pairs": 0,
+          "files": [
+            "set-K-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-11/set-K-01.png"
+          ]
+        },
+        {
+          "id": "R2-12",
+          "folder": "out/work/packs/round-32/film/R2-12",
+          "pairs": 0,
+          "files": [
+            "set-L-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-12/set-L-01.png"
+          ]
+        },
+        {
+          "id": "R2-13",
+          "folder": "out/work/packs/round-32/film/R2-13",
+          "pairs": 0,
+          "files": [
+            "set-M-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-13/set-M-01.png"
+          ]
+        },
+        {
+          "id": "R2-14",
+          "folder": "out/work/packs/round-32/film/R2-14",
+          "pairs": 0,
+          "files": [
+            "set-N-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-14/set-N-01.png"
+          ]
+        },
+        {
+          "id": "R2-15",
+          "folder": "out/work/packs/round-32/film/R2-15",
+          "pairs": 0,
+          "files": [
+            "set-O-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-15/set-O-01.png"
+          ]
+        },
+        {
+          "id": "R2-16",
+          "folder": "out/work/packs/round-32/film/R2-16",
+          "pairs": 0,
+          "files": [
+            "set-P-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-16/set-P-01.png"
+          ]
+        },
+        {
+          "id": "R2-17",
+          "folder": "out/work/packs/round-32/film/R2-17",
+          "pairs": 0,
+          "files": [
+            "set-Q-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-17/set-Q-01.png"
+          ]
+        },
+        {
+          "id": "R2-18",
+          "folder": "out/work/packs/round-32/film/R2-18",
+          "pairs": 0,
+          "files": [
+            "set-R-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-18/set-R-01.png"
+          ]
+        },
+        {
+          "id": "R2-19",
+          "folder": "out/work/packs/round-32/film/R2-19",
+          "pairs": 0,
+          "files": [
+            "set-S-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-19/set-S-01.png"
+          ]
+        },
+        {
+          "id": "R2-20",
+          "folder": "out/work/packs/round-32/film/R2-20",
+          "pairs": 0,
+          "files": [
+            "set-T-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-20/set-T-01.png"
+          ]
+        },
+        {
+          "id": "R2-21",
+          "folder": "out/work/packs/round-32/film/R2-21",
+          "pairs": 0,
+          "files": [
+            "set-U-01.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R2-21/set-U-01.png"
+          ]
+        }
+      ],
+      "notes": [],
+      "leftOut": [
+        "Each pack is one picture for one call. Each goes to 5 jurors. The votes on a control are collected once and reused."
+      ]
+    },
+    {
+      "critic": "R6",
+      "family": null,
+      "rendered": [
+        "final tier in hd"
+      ],
+      "key": "out/work/packs-keys/round-32/film/R6.json",
+      "packs": [
+        {
+          "id": "R6",
+          "folder": "out/work/packs/round-32/film/R6",
+          "pairs": 0,
+          "files": [
+            "set-A-01.png",
+            "set-A-02.png",
+            "set-A-03.png",
+            "set-A-04.png",
+            "set-A-05.png",
+            "set-A-06.png",
+            "set-A-07.png",
+            "set-A-08.png",
+            "set-A-09.png",
+            "set-A-10.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R6/set-A-01.png",
+            "out/work/packs/round-32/film/R6/set-A-02.png",
+            "out/work/packs/round-32/film/R6/set-A-03.png",
+            "out/work/packs/round-32/film/R6/set-A-04.png",
+            "out/work/packs/round-32/film/R6/set-A-05.png",
+            "out/work/packs/round-32/film/R6/set-A-06.png",
+            "out/work/packs/round-32/film/R6/set-A-07.png",
+            "out/work/packs/round-32/film/R6/set-A-08.png",
+            "out/work/packs/round-32/film/R6/set-A-09.png",
+            "out/work/packs/round-32/film/R6/set-A-10.png"
+          ]
+        }
+      ],
+      "notes": [],
+      "leftOut": []
+    }
+  ]
+}

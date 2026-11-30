@@ -1,0 +1,46 @@
+{
+  "round": "32",
+  "unit": "film",
+  "critics": [
+    {
+      "critic": "R5",
+      "family": null,
+      "rendered": [
+        "final tier in uhd",
+        "review tier in preview"
+      ],
+      "key": "out/work/packs-keys/round-32/film/R5.json",
+      "packs": [
+        {
+          "id": "R5",
+          "folder": "out/work/packs/round-32/film/R5",
+          "pairs": 0,
+          "files": [
+            "set-A-01.png",
+            "set-A-02.png",
+            "set-A-03.png",
+            "set-A-04.png",
+            "set-A-05.png",
+            "set-A-06.png",
+            "set-A-07.png",
+            "set-A-08.png",
+            "set-A-09.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R5/set-A-01.png",
+            "out/work/packs/round-32/film/R5/set-A-02.png",
+            "out/work/packs/round-32/film/R5/set-A-03.png",
+            "out/work/packs/round-32/film/R5/set-A-04.png",
+            "out/work/packs/round-32/film/R5/set-A-05.png",
+            "out/work/packs/round-32/film/R5/set-A-06.png",
+            "out/work/packs/round-32/film/R5/set-A-07.png",
+            "out/work/packs/round-32/film/R5/set-A-08.png",
+            "out/work/packs/round-32/film/R5/set-A-09.png"
+          ]
+        }
+      ],
+      "notes": [],
+      "leftOut": []
+    }
+  ]
+}

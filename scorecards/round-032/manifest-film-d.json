@@ -1,0 +1,110 @@
+{
+  "round": "32",
+  "unit": "film",
+  "critics": [
+    {
+      "critic": "R7",
+      "family": null,
+      "rendered": [
+        "final tier in hd"
+      ],
+      "key": "out/work/packs-keys/round-32/film/R7.json",
+      "packs": [
+        {
+          "id": "R7-1",
+          "folder": "out/work/packs/round-32/film/R7-1",
+          "pairs": 0,
+          "files": [
+            "set-A-01-a.png",
+            "set-A-01-b.png",
+            "set-A-02.png",
+            "set-A-03.png",
+            "set-A-04.png",
+            "set-A-05.png",
+            "set-A-06.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R7-1/set-A-01-a.png",
+            "out/work/packs/round-32/film/R7-1/set-A-01-b.png",
+            "out/work/packs/round-32/film/R7-1/set-A-02.png",
+            "out/work/packs/round-32/film/R7-1/set-A-03.png",
+            "out/work/packs/round-32/film/R7-1/set-A-04.png",
+            "out/work/packs/round-32/film/R7-1/set-A-05.png",
+            "out/work/packs/round-32/film/R7-1/set-A-06.png"
+          ]
+        },
+        {
+          "id": "R7-2",
+          "folder": "out/work/packs/round-32/film/R7-2",
+          "pairs": 0,
+          "files": [
+            "set-B-01-a.png",
+            "set-B-01-b.png",
+            "set-B-02.png",
+            "set-B-03.png",
+            "set-B-04.png",
+            "set-B-05.png",
+            "set-B-06.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R7-2/set-B-01-a.png",
+            "out/work/packs/round-32/film/R7-2/set-B-01-b.png",
+            "out/work/packs/round-32/film/R7-2/set-B-02.png",
+            "out/work/packs/round-32/film/R7-2/set-B-03.png",
+            "out/work/packs/round-32/film/R7-2/set-B-04.png",
+            "out/work/packs/round-32/film/R7-2/set-B-05.png",
+            "out/work/packs/round-32/film/R7-2/set-B-06.png"
+          ]
+        },
+        {
+          "id": "R7-3",
+          "folder": "out/work/packs/round-32/film/R7-3",
+          "pairs": 0,
+          "files": [
+            "set-C-01-a.png",
+            "set-C-01-b.png",
+            "set-C-02.png",
+            "set-C-03.png",
+            "set-C-04.png",
+            "set-C-05.png",
+            "set-C-06.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R7-3/set-C-01-a.png",
+            "out/work/packs/round-32/film/R7-3/set-C-01-b.png",
+            "out/work/packs/round-32/film/R7-3/set-C-02.png",
+            "out/work/packs/round-32/film/R7-3/set-C-03.png",
+            "out/work/packs/round-32/film/R7-3/set-C-04.png",
+            "out/work/packs/round-32/film/R7-3/set-C-05.png",
+            "out/work/packs/round-32/film/R7-3/set-C-06.png"
+          ]
+        },
+        {
+          "id": "R7-4",
+          "folder": "out/work/packs/round-32/film/R7-4",
+          "pairs": 0,
+          "files": [
+            "set-D-01-a.png",
+            "set-D-01-b.png",
+            "set-D-02.png",
+            "set-D-03.png",
+            "set-D-04.png",
+            "set-D-05.png",
+            "set-D-06.png"
+          ],
+          "attach": [
+            "out/work/packs/round-32/film/R7-4/set-D-01-a.png",
+            "out/work/packs/round-32/film/R7-4/set-D-01-b.png",
+            "out/work/packs/round-32/film/R7-4/set-D-02.png",
+            "out/work/packs/round-32/film/R7-4/set-D-03.png",
+            "out/work/packs/round-32/film/R7-4/set-D-04.png",
+            "out/work/packs/round-32/film/R7-4/set-D-05.png",
+            "out/work/packs/round-32/film/R7-4/set-D-06.png"
+          ]
+        }
+      ],
+      "notes": [],
+      "leftOut": []
+    }
+  ]
+}
