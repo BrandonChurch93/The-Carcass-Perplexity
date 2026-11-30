@@ -25,6 +25,8 @@ Brandon's words for this run, 2026-11-29: "it would be awesome to go ahead and s
 
 Make the film's clone in a new folder on the internal SSD, not on a network drive and not in a folder that OneDrive syncs. Unless Brandon's line names another place, use `C:\Users\Brandon\Desktop\The-Carcass-4K`. Keep the path short. The drive needs at least 100 GB free; the Solar System run left about 1.2 TB.
 
+If the line Brandon gave you has made this clone already, do not clone a second time: go into it and run the lines from `git config core.autocrlf false` on. If `git config core.autocrlf` printed `true` or `input` in that clone before you set it, delete the clone and make it again with the lines below, because its files were written with changed line endings.
+
 ```
 mkdir -p /c/Users/Brandon/Desktop/The-Carcass-4K
 cd /c/Users/Brandon/Desktop/The-Carcass-4K
