@@ -24,7 +24,8 @@ import type { Pose } from './body';
 import { CONTACTS, MAX_CONTACTS } from './contacts';
 import type { Contact } from './contacts';
 import { perchAction, perchWeight } from './colony-action';
-import { FEED_PULLS, attachedFilm, weightFeed } from './feeding';
+import { attachedFilm, weightFeed } from './feeding';
+import { FeedingPull } from './pull';
 import { FEEDER_C, FLIERS, Figures, PERCHED, figureMaterials, placed } from './figure';
 import type { Placed } from './figure';
 import { Flight, flierMaterials, flying } from './flier';
@@ -1307,73 +1308,50 @@ export function create(ctx: Context): Piece {
   const SHEETS = 26;
   const FOOT_SHEETS = 3;
   const thrown = new Thrown(wet.length * (SHEETS + 2 * 2 * FOOT_SHEETS), rig.uniforms);
+  const feedingPull = new FeedingPull(LEVELS.pool, rig.uniforms);
   const lands: At = { x: 0, z: 0, yaw: 0 };
-  /** A pull spends its energy once. The trailing skin tears into a few slivers and the drops follow ballistic arcs from that contact. */
-  const pullWater = (f: Feeder, seconds: number): void => {
-    for (let i = 0; i < FEED_PULLS.length; i++) {
-      const pull = FEED_PULLS[i] as (typeof FEED_PULLS)[number];
-      const at = feedKey + pull.start;
+  /** Retain the established small settling rings without the former detached sheets. */
+  const heroRings = (f: Feeder, seconds: number): void => {
+    const pulls = [[-0.12, -0.64, 0.94], [0.78, 0.54, 1]] as const;
+    for (const [i, [start, lean, power]] of pulls.entries()) {
+      const at = feedKey + start;
       const t = seconds - at;
       if (t <= 0 || t >= 0.69) continue;
       feederAt(f, at);
       if (!tuft.here || tuft.reach > 1.38 * f.size) continue;
       const slip = Math.hypot(tuft.dx, tuft.dz);
-      const along = slip > 0.65 ? Math.atan2(tuft.dx, tuft.dz) : P.yaw + P.headYaw;
-      const throwWay = along + pull.lean;
-      // The strands descend ahead of the neck root. Sample the film within that bundle, not where the root projects behind it.
       const fw = P.yaw + P.headYaw;
+      const along = (slip > 0.65 ? Math.atan2(tuft.dx, tuft.dz) : fw) + lean;
       const dx = Math.sin(fw);
       const dz = Math.cos(fw);
       let x = 0;
       let z = 0;
       let total = 0;
       let depth = -1e3;
-      for (const spread of [-0.15, 0, 0.15]) {
-        for (const off of [0.24, 0.37, 0.5]) {
-          const sx = tuft.x + (dx * off + dz * spread) * f.size;
-          const sz = tuft.z + (dz * off - dx * spread) * f.size;
-          const d = LEVELS.pool - ground(sx, sz);
-          const wet = 0.015 + smooth(-0.045, 0.04, d) * (1 - 1.4 * Math.abs(spread)) * (off === 0.37 ? 1 : 0.7);
-          total += wet;
-          x += wet * sx;
-          z += wet * sz;
-          depth = Math.max(depth, d);
-        }
+      for (const spread of [-0.15, 0, 0.15]) for (const off of [0.24, 0.37, 0.5]) {
+        const sx = tuft.x + (dx * off + dz * spread) * f.size;
+        const sz = tuft.z + (dz * off - dx * spread) * f.size;
+        const d = LEVELS.pool - ground(sx, sz);
+        const water = 0.015 + smooth(-0.045, 0.04, d) * (1 - 1.4 * Math.abs(spread)) * (off === 0.37 ? 1 : 0.7);
+        total += water;
+        x += water * sx;
+        z += water * sz;
+        depth = Math.max(depth, d);
       }
       x /= total;
       z /= total;
-      const strength = pull.power * (0.51 + 0.49 * smooth(-0.055, 0.045, depth));
-      const level = Math.max(LEVELS.pool, ground(x, z)) + 0.013;
-      for (let n = 0; n < 5; n++) {
-        const s = 6120 + i * 43 + n;
-        const delay = n * 0.014;
-        const high = (1.8 + 1.25 * rand(s, 3)) * strength;
-        const life = 0.37 + 0.16 * rand(s, 5);
-        const dir = throwWay + (rand(s, 8) - 0.5) * (1.5 + 0.2 * n);
-        thrown.put(x + dz * (n - 2) * 0.024, level, z - dx * (n - 2) * 0.024, t - delay, dir, 0.16 + 0.24 * rand(s, 11), (0.48 + 0.84 * rand(s, 16) + 0.23 * slip) * strength, high, life, rand(s, 14), 0.63 + 0.25 * rand(s, 15), 0.04 + 0.014 * n);
-      }
-      for (let n = 0; n < 32; n++) {
+      const strength = power * (0.51 + 0.49 * smooth(-0.055, 0.045, depth));
+      for (let n = 0; n < 32; n += 4) {
         const s = 7200 + i * 83 + n;
         const age = t - rand(s, 8) * 0.16;
-        if (age <= 0) continue;
-        const fly = throwWay + (rand(s, 9) - 0.5) * (0.55 + 4.8 * rand(s, 10));
+        const landAt = (0.85 + 2.25 * rand(s, 13)) * strength / 4.9;
+        const since = age - landAt;
+        if (since <= 0 || since >= 0.23) continue;
+        const fly = along + (rand(s, 9) - 0.5) * (0.55 + 4.8 * rand(s, 10));
         const out = 1.1 + 1.66 * rand(s, 12) + 0.22 * slip;
-        const up = (0.85 + 2.25 * rand(s, 13)) * strength;
-        const height = (up - 4.9 * age) * age;
-        if (height <= 0.01) {
-          // A few of the larger drops leave small, finite rings where they really fall back.
-          const landAt = up / 4.9;
-          const since = age - landAt;
-          if (n % 4 === 0 && since > 0 && since < 0.23) {
-            const bx = x + Math.sin(fly) * (0.075 + landAt * out);
-            const bz = z + Math.cos(fly) * (0.075 + landAt * out);
-            if (ground(bx, bz) < LEVELS.pool) splash.put(bx, LEVELS.pool + 0.009, bz, 0.035 + 0.31 * since, 0.20 * (1 - since / 0.23), rand(s, 16), 0, -100.22);
-          }
-          continue;
-        }
-        const reach = 0.075 + age * out;
-        const dot = 0.0044 + 0.0095 * rand(s, 15) ** 2;
-        splash.put(x + Math.sin(fly) * reach, level + height, z + Math.cos(fly) * reach, dot, (0.38 + 0.39 * rand(s, 14)) * smooth(0.005, 0.035, height), rand(s, 16), 0, -(1.16 + 0.7 * Math.abs(up - 9.8 * age)));
+        const bx = x + Math.sin(fly) * (0.075 + landAt * out);
+        const bz = z + Math.cos(fly) * (0.075 + landAt * out);
+        if (ground(bx, bz) < LEVELS.pool) splash.put(bx, LEVELS.pool + 0.009, bz, 0.035 + 0.31 * since, 0.20 * (1 - since / 0.23), rand(s, 16), 0, -100.22);
       }
     }
   };
@@ -1382,7 +1360,7 @@ export function create(ctx: Context): Piece {
     if (f.habit === 0) {
       const near = byFeedingLens();
       if (near && f === feederHero) {
-        pullWater(f, seconds);
+        heroRings(f, seconds);
         return;
       }
       const shot = byWideLens() && seconds > establishing.to ? establishing : SPANS.find((span) => seconds >= span.from && seconds <= span.to);
@@ -1436,6 +1414,7 @@ export function create(ctx: Context): Piece {
   const splashAt = (seconds: number): void => {
     splash.begin();
     thrown.begin();
+    if (byFeedingLens()) feedingPull.drops(splash, ground);
     for (const i of wet) {
       const f = feeders[i] as Feeder;
       throwsAt(f, i, seconds);
@@ -1831,6 +1810,7 @@ export function create(ctx: Context): Piece {
     fig.tone = 0.5 + 0.1 * hash(i, 9);
   };
   group.add(mats.mesh, roostContacts, roostBodies.mesh, colonyFigures.mesh, standers.mesh, flockFigures.mesh, skeinFigures.mesh, swoopFigures.mesh);
+  group.add(...feedingPull.meshes);
   if (colonyFigures.shade) group.add(colonyFigures.shade);
   ctx.scene.add(ctx.parts.built('kite-wings', group, splash.mesh, thrown.mesh), splash.mesh, thrown.mesh);
 
@@ -1844,11 +1824,23 @@ export function create(ctx: Context): Piece {
       const eye = eyeAt(lp === null ? (stableLook ? stagedSeconds() : seconds) : T0);
       // In the loop what flies straight through the film is where the key has it, and from there flies its closed turn.
       const at = lp === null ? seconds : T0;
+      const feed = byFeedingLens();
+      let catchAt: Pose['pull'];
+      if (feed) {
+        feederAt(feederHero, feedKey);
+        const { x, z } = tuft;
+        const dx = x - feedEye[0];
+        const dz = z - feedEye[2];
+        const long = Math.hypot(dx, dz) || 1;
+        feederAt(feederHero, feedKey + 1.04);
+        catchAt = feedingPull.place(seconds - feedKey, x, z, -dz / long, dx / long, tuft.x, tuft.z);
+      } else feedingPull.hide();
       for (let i = 0; i < feeders.length; i++) {
         const f = feeders[i] as Feeder;
         feederAt(f, seconds);
         // Always reset this slot, including after a seek or a shot change. Only the feeding hero carries the first pull's film.
-        P.wetTip = f === feederHero ? (byFeedingLens() ? attachedFilm(seconds - feedKey) : 0) : undefined;
+        P.wetTip = f === feederHero ? (feed ? attachedFilm(seconds - feedKey) : 0) : undefined;
+        P.pull = f === feederHero ? catchAt : undefined;
         runners.hide(i);
         // The two behind the feeding hero are not its build: one deep in the trunk and thick in the leg with its neck carried up off the
         // shoulder and pale sails lifted, one lean and long in the neck with its sails higher and redder.
@@ -1878,8 +1870,13 @@ export function create(ctx: Context): Piece {
         const far = lp === null && seconds >= carcass.from && seconds <= carcass.to ? smooth(25, 70, Math.hypot(P.x - eye[0], P.z - eye[2])) : 0;
         P.shank = 1 + 1.6 * far;
         if (far > 0) P.thigh = Math.max(P.thigh, 1 + 0.8 * far);
-        if (tuft.here) bodies.put(i, P);
-        else bodies.hide(i);
+        if (tuft.here) {
+          bodies.put(i, P);
+          if (P.pull) feedingPull.draw();
+        } else {
+          bodies.hide(i);
+          if (P.pull) feedingPull.hide();
+        }
         rig.setDisc(discs, i, P.x, P.z, 1.1 * f.size, tuft.here ? 0.3 : 0);
       }
       runners.commit();
@@ -2180,6 +2177,7 @@ export function create(ctx: Context): Piece {
       mats.dispose();
       splash.dispose();
       thrown.dispose();
+      feedingPull.dispose();
     },
   };
 }
