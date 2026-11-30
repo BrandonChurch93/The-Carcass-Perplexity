@@ -15,6 +15,9 @@ export const BANK_KM = 5.0;
 export const FOG_KM = 0.7;
 /** Km a second: staged far faster than weather, so the held frame is seen to live. */
 export const LOW_DRIFT: [number, number] = [5.4, 1.5];
+export const TRADE_FROM_KM = 700;
+export const TRADE_FULL_KM = 1050;
+const TRADE_RECT = [X(-3000), Z(-2600), 1 / (12000 * KM), 1 / (6750 * KM)] as const;
 
 const f = (n: number): string => n.toFixed(4);
 
@@ -31,6 +34,7 @@ uniform sampler2D uMatPopcornNh;
 uniform sampler2D uMatSpecksNh;
 uniform sampler2D uMatStreaksNh;
 uniform sampler2D uMatVeilNh;
+uniform sampler2D uTradeDeck;
 uniform vec4 uCoverRect;
 
 const vec2 LOW_DRIFT = vec2(${f(LOW_DRIFT[0])}, ${f(LOW_DRIFT[1])});
@@ -141,7 +145,7 @@ const mat2 LOW_E = mat2(0.71, -0.7, 0.7, 0.71);
 // cloud lies at all, and inside them a field of cumulus clusters (340 km), the puffs of a cluster (150 km), the lumps of a puff
 // (64 km) and its grain (22 km) each thin it or thicken it. The photographs are multiplied, never cut at a level: a streak thins
 // out to nothing through its own veil, and a cluster keeps the thin body the photograph shows round it.
-float lowDepth(vec2 at) {
+float legacyLowDepth(vec2 at) {
   vec2 w = lowGround(at);
   // The sky stands clear over the lake of the Eye, where the rise begins.
   float amount = max(coverAt(at).g, 0.6 * westSea(at)) * smoothstep(100.0, 230.0, length(at - vec2(${f(X(AT.lake.x))}, ${f(Z(AT.lake.y))})));
@@ -271,8 +275,8 @@ float lowDepth(vec2 at) {
 
 // The low cloud: x how thick it is to the eye (0 to 1), y how high its tops stand there (0 to 1). The thin of it lets the sea
 // through as water lets light through (the law of Beer), so nothing has a cut edge.
-vec2 lowField(vec2 at) {
-  float depth = lowDepth(at);
+vec2 legacyLowField(vec2 at) {
+  float depth = legacyLowDepth(at);
   lowSlope = vec2(0.0);
   // (The fall of the tops is read only where there is cloud to light.)
   if (depth <= 0.0) return vec2(0.0);
@@ -287,6 +291,75 @@ vec2 lowField(vec2 at) {
     + 0.6 * (d.rg * 2.0 - 1.0) * LOW_D + 0.45 * (e.rg * 2.0 - 1.0) * LOW_E;
   float thick = 1.0 - exp(-1.3 * max(depth, 0.0));
   return vec2(thick, clamp(depth / 3.5, 0.0, 1.0));
+}
+
+// NEAR and the pre-BODY orbit program on land never see the orbital deck. BODYONLY always does.
+#if defined(WEATHER_LEGACY) || defined(NEAR) || (defined(ORBIT) && !defined(BODY) && !defined(NIGHT))
+  #define TRADE_LEGACY
+#elif defined(WEATHER_TRADE) || defined(BODYONLY)
+  #define TRADE_ONLY
+#endif
+
+float tradeBlend() {
+#if defined(TRADE_LEGACY)
+  return 0.0;
+#elif defined(TRADE_ONLY)
+  return 1.0;
+#else
+  return smoothstep(${TRADE_FROM_KM.toFixed(1)}, ${TRADE_FULL_KM.toFixed(1)}, uViewKm);
+#endif
+}
+
+vec3 tradeDeck(vec2 at, float bias) {
+  const vec2 origin = vec2(${TRADE_RECT[0].toFixed(4)}, ${TRADE_RECT[1].toFixed(4)});
+  const vec2 scale = vec2(${TRADE_RECT[2].toFixed(10)}, ${TRADE_RECT[3].toFixed(10)});
+  vec2 advection = (uTime * 4.5 + 12.0 * uWx) * vec2(0.94, -0.342);
+  advection += uWx * vec2(2.9, -3.1) * sin(at.y / 730.0 + 0.7);
+  vec2 uv = (at - origin - advection) * scale;
+  vec4 footprints = GRADS(uv);
+  vec2 cover = clamp((at - uCoverRect.xy) * uCoverRect.zw, 0.0, 1.0);
+  float shore = mix(0.08, 1.0, smoothstep(0.09, 0.53, textureLod(uCover, cover, 5.2).g));
+  float storm = smoothstep(1080.0, 1330.0, length(at - vec2(${f(X(AT.cyclone.x))}, ${f(Z(AT.cyclone.y))})));
+  vec2 margin = min(uv, 1.0 - uv);
+  float domain = smoothstep(0.0, 0.09, margin.x) * smoothstep(0.0, 0.12, margin.y);
+  float sea = shore * storm * domain;
+  if (sea <= 0.0) return vec3(0.0);
+  vec3 field = pic(uTradeDeck, clamp(uv, 0.0, 1.0), footprints, bias).rgb;
+  float unbroken = 1.0 - 0.80 * smoothstep(0.03, 0.5, sunImage(at));
+  float alpha = clamp((field.b - 0.01) * 1.42, 0.0, 0.98) * sea * unbroken;
+  return vec3(field.rg * 2.0 - 1.0, alpha);
+}
+
+vec2 lowField(vec2 at) {
+#if defined(TRADE_LEGACY)
+  return legacyLowField(at);
+#else
+  vec3 deck = tradeDeck(at, 0.0);
+  vec2 field = vec2(deck.b, smoothstep(0.0, 0.67, deck.b));
+  #if defined(TRADE_ONLY)
+    lowSlope = deck.rg;
+    return field;
+  #else
+    float now = tradeBlend();
+    vec2 old = legacyLowField(at);
+    lowSlope = mix(lowSlope, deck.rg, now);
+    return mix(old, field, now);
+  #endif
+#endif
+}
+
+float lowShadow(vec2 at, vec2 sun, float lift) {
+#if defined(TRADE_LEGACY)
+  return 1.0 - exp(-1.3 * max(legacyLowDepth(at + sun * ${LOW_KM.toFixed(1)} * min(lift, 1.7)), 0.0));
+#elif defined(TRADE_ONLY)
+  return tradeDeck(at + sun * 8.6, 1.4).b;
+#else
+  float now = tradeBlend();
+  if (now >= 1.0) return tradeDeck(at + sun * 8.6, 1.4).b;
+  float old = 1.0 - exp(-1.3 * max(legacyLowDepth(at + sun * ${LOW_KM.toFixed(1)} * min(lift, 1.7)), 0.0));
+  if (now > 0.0) return mix(old, tradeDeck(at + sun * 8.6, 1.4).b, now);
+  return old;
+#endif
 }
 
 // The ice far above (HIGH_KM): thin fibrous sheets and long threads drawn out along its own wind, which blows across the wind of
@@ -426,7 +499,7 @@ float cloudShade(vec2 xz) {
   float lift = mix(1.0, 3.0, smoothstep(150.0, 700.0, uViewKm));
   // (From orbit the shadow of the low field is read soft: sharp, every fleck of cloud had a dark twin cut to its own shape.)
   lowSoft = mix(1.0, 4.5, smoothstep(200.0, 700.0, uViewKm));
-  float low = 1.0 - exp(-1.3 * max(lowDepth(xz + toSun * ${LOW_KM.toFixed(1)} * min(lift, 1.7)), 0.0));
+  float low = lowShadow(xz, toSun, lift);
   float high = highDepth(xz + toSun * ${HIGH_KM.toFixed(1)} * lift);
   // (The middle deck stands well off the ground, and its shadow is drawn well off it: that is what tells its height.)
   float bank = 1.0 - exp(-1.3 * max(bankDepth(xz + toSun * ${BANK_KM.toFixed(1)} * 2.2 * lift), 0.0));
