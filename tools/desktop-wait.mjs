@@ -5,8 +5,9 @@
 // An order counts as open for as long as it is ahead of this checkout. It is closed by checking that very
 // commit out, and by nothing else: so an order that was printed but not acted on is printed again by the
 // next call, and nothing is remembered in a file that could lose it.
-// usage: node tools/desktop-wait.mjs [--minutes 9] [--every 60] [--all]
-//   --minutes N  give up after N minutes with a WAIT line (default 9, so one call fits a 10 minute limit)
+// usage: node tools/desktop-wait.mjs [--minutes 8] [--every 60] [--all]
+//   --minutes N  give up after N minutes with a WAIT line (default 8: with one slow fetch of up to 2 minutes
+//                a call still ends inside a 10 minute limit)
 //   --every S    seconds between two looks (default 60)
 //   --all        list every open order, oldest first, and do not wait
 // last line: "ORDER: <40 hex> <subject>" for the newest open order, which replaces the older ones,
@@ -24,7 +25,12 @@ export const parseLog = (text) => String(text ?? '').split(/\r?\n/).filter(Boole
 });
 export const openOrders = (commits) => commits.filter((c) => isOrder(c.subject));
 
-const git = (args) => spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', timeout: 120000, windowsHide: true });
+export const DEFAULT_MINUTES = 8;
+// A fetch must never start a background repack or maintenance run in a 2 GB clone while a capture runs,
+// and git must never stop to ask for a name or a password.
+export const GIT_SAFE = ['-c', 'gc.auto=0', '-c', 'maintenance.auto=false'];
+const git = (args) => spawnSync('git', [...GIT_SAFE, ...args], { cwd: ROOT, encoding: 'utf8', timeout: 120000, windowsHide: true,
+  env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GCM_INTERACTIVE: 'never' } });
 const clock = () => new Date().toLocaleTimeString('en-GB', { hour12: false });
 const one = (text) => String(text ?? '').replace(/[\r\n]+/g, ' ').trim();
 
@@ -38,8 +44,8 @@ function numberOf(argv, flag, fallback) {
 
 async function main(argv) {
   const known = ['--minutes', '--every', '--all'];
-  for (const a of argv) if (a.startsWith('--') && !known.includes(a)) throw new Error(`Unknown option ${a}. usage: node tools/desktop-wait.mjs [--minutes 9] [--every 60] [--all]`);
-  const minutes = numberOf(argv, '--minutes', 9);
+  for (const a of argv) if (a.startsWith('--') && !known.includes(a)) throw new Error(`Unknown option ${a}. usage: node tools/desktop-wait.mjs [--minutes ${DEFAULT_MINUTES}] [--every 60] [--all]`);
+  const minutes = numberOf(argv, '--minutes', DEFAULT_MINUTES);
   const every = Math.max(5, numberOf(argv, '--every', 60));
   const all = argv.includes('--all');
   const until = Date.now() + minutes * 60000;

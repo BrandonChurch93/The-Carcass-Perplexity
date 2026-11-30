@@ -31,6 +31,12 @@ describe('the orders the desktop waits for', () => {
     expect(wait.openOrders(commits).map((c) => c.hash)).toEqual(['bbb2222', 'ccc3333']);
     expect(wait.openOrders(commits.slice(0, 1))).toEqual([]);
   });
+
+  it('one call fits a ten minute limit and git never repacks or asks', () => {
+    // Eight minutes of waiting plus one fetch that hangs for its whole 120 s limit is still under ten minutes.
+    expect(wait.DEFAULT_MINUTES).toBeLessThanOrEqual(8);
+    expect(wait.GIT_SAFE).toEqual(['-c', 'gc.auto=0', '-c', 'maintenance.auto=false']);
+  });
 });
 
 describe('the identity the desktop checks before it draws', () => {
