@@ -131,6 +131,23 @@ vec3 airWarm;
 // The glow of the whole floor of the caldera round two points of the view, near and far: it changes slowly, so the march reads it there and nowhere else.
 vec3 wideNear;
 vec3 wideFar;
+// The lower stream follows the rock; the thinner spill peels up downwind and starts behind the feet.
+float leeFume(vec3 p, vec4 n) {
+  vec2 rel = p.xz - uHang.xy;
+  const vec2 wind = vec2(0.966, 0.259);
+  float along = dot(rel, wind);
+  float across = dot(rel, vec2(-wind.y, wind.x));
+  float turn = 0.16 * along + 22.0 * (n.a - 0.5);
+  float reach = length(vec2(along / uHang.z, (across - turn) / (0.82 * uHang.z)));
+  float end = 1.0 - smoothstep(0.33, 1.0, reach);
+  float lift = smoothstep(-50.0, 60.0, along);
+  float low = exp(-abs(p.y - (4.0 + 9.0 * lift)) / (12.0 + 7.0 * n.g));
+  float shed = exp(-abs(p.y - (17.0 + 21.0 * lift)) / (8.0 + 7.0 * n.a));
+  vec4 curl = noise(vec3((along - 2.8 * uTime) * 0.008, p.y * 0.014, across * 0.014) + vec3(0.23, 0.41, 0.61));
+  float gust = smoothstep(0.34, 0.65, 0.55 * curl.g + 0.30 * n.g + 0.15 * curl.a);
+  return uShowAir * uHang.w * end * ((0.12 + 0.97 * gust) * low + (0.70 - 0.62 * gust) * shed);
+}
+
 // p is where the air is asked for, part is where that is between the two points the wide glow was read at (0 to 1), ya and yb the heights of the two ends of the stretch it stands for.
 void airAt(vec3 p, float part, float ya, float yb, vec3 glow, out float sigma, out vec3 emit) {
   vec4 land = texture2D(tLand, (p.xz - uLandRect.xy) * uLandRect.zw);
@@ -161,9 +178,7 @@ void airAt(vec3 p, float part, float ya, float yb, vec3 glow, out float sigma, o
         + 0.0008 * exp(-y / 90.0) * bank * (0.15 + 1.7 * banks));
   // What is left of the heavy low layer away from the banks of smoke: a trace.
   float heavy = uShowAir * 0.0012 * layer * overLake * (0.2 + 0.8 * east) * (0.05 + 2.4 * banks * banks);
-  // The smoke that hangs before the butte of the feeding shot: thin, grey-brown, lit by the sky above and by the floor below.
-  float hang = 0.0;
-  if (uHang.w > 0.0) hang = uShowAir * uHang.w * (1.0 - smoothstep(0.35, 1.0, length(p.xz - uHang.xy) / uHang.z)) * exp(-y / 45.0) * (0.6 + 0.8 * n.g);
+  float hang = uHang.w > 0.0 ? leeFume(p, n) : 0.0;
   // The fume: its share of a stretch is worked out as the heavy layer's is. Thinner over the bench the lens stands on, thicker over the lake and east.
   float fumeLayer = hi - lo < 1.0 ? exp(-0.5 * (lo + hi) / FUME_HIGH) : FUME_HIGH * (exp(-lo / FUME_HIGH) - exp(-hi / FUME_HIGH)) / (hi - lo);
   float fume = uShowAir * uFumeShare * FUME * fumeLayer * (0.4 + 0.6 * overLake) * (0.4 + 1.0 * east) * (0.25 + 1.5 * n.g);
