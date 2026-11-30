@@ -313,24 +313,60 @@ float tradeBlend() {
 vec3 tradeDeck(vec2 at, float bias) {
   const vec2 origin = vec2(${TRADE_RECT[0].toFixed(4)}, ${TRADE_RECT[1].toFixed(4)});
   const vec2 scale = vec2(${TRADE_RECT[2].toFixed(10)}, ${TRADE_RECT[3].toFixed(10)});
-  vec2 advection = (uTime * 4.5 + 12.0 * uWx) * vec2(0.94, -0.342);
-  advection += uWx * vec2(2.9, -3.1) * sin(at.y / 730.0 + 0.7);
-  // The offshore flow bends at the fronts, not as a single sheet sliding over the sea. Visible tops and cast use this same wind.
-  float shear = 0.76 * sin(at.y / 780.0 + 0.42 * sin(at.x / 1090.0) + 0.6) + 0.24 * sin((at.x - at.y) / 470.0);
-  advection += (1.0 - exp(-uWx / 47.0)) * shear * vec2(78.0, -155.0);
-  vec2 uv = (at - origin - advection) * scale;
-  vec4 footprints = GRADS(uv);
+  const vec2 fromEye = vec2(${f(X(AT.cyclone.x))}, ${f(Z(AT.cyclone.y))});
+  vec2 outward = at - fromEye;
+  float radius = length(outward);
+  vec2 ground = (at - origin) * scale;
+  // The coast stays put. It piles up the moving deck on the windward reach and gives the leeward water a wake.
+  const vec2 shoreScale = vec2(1280.0, 720.0) / 2048.0;
+  vec2 shoreUv = clamp(ground, 0.0, 1.0) * shoreScale + vec2(0.0, 1200.0 / 2048.0);
+  vec3 coastal = textureLod(uTradeDeck, shoreUv, 1.15).rgb;
+  const vec2 wind = vec2(0.94, -0.342);
+  vec2 drift = uTime * 4.5 * wind;
+  if (uWx > 0.0) {
+    float inflow = smoothstep(1130.0, 1570.0, radius) * (1.0 - smoothstep(1910.0, 3190.0, radius));
+    vec2 radial = outward / max(radius, 1.0);
+    vec2 fed = vec2(radial.y, -radial.x) - 0.22 * radial;
+    float turn = 1.0 - exp(-uWx / 42.0);
+    drift += uWx * 12.5 * wind + 188.0 * turn * inflow * (fed - wind);
+    // Bound the differential displacement. A front may shear but cannot fold back on itself late in the hold.
+    float shear = sin(at.y / 990.0 + 0.53 * sin(at.x / 1090.0) + 0.6);
+    drift += turn * (shear * vec2(62.0, -101.0) - 149.0 * coastal.b * wind);
+  }
+  vec2 uv = ground - drift * scale;
+  const vec2 deckScale = vec2(1.0, 1152.0 / 2048.0);
+  vec4 footprints = GRADS(uv * deckScale);
+  const mat2 alongWind = mat2(0.94, 0.342, -0.342, 0.94);
+  vec2 fibres = (alongWind * (at - drift)) / vec2(448.0, 318.0);
+  vec4 fibreFootprints = GRADS(fibres);
   vec2 cover = clamp((at - uCoverRect.xy) * uCoverRect.zw, 0.0, 1.0);
   float shore = mix(0.08, 1.0, smoothstep(0.09, 0.53, textureLod(uCover, cover, 5.2).g));
-  float storm = smoothstep(1080.0, 1330.0, length(at - vec2(${f(X(AT.cyclone.x))}, ${f(Z(AT.cyclone.y))})));
+  float storm = smoothstep(1080.0, 1330.0, radius);
   vec2 margin = min(uv, 1.0 - uv);
   float domain = smoothstep(0.0, 0.09, margin.x) * smoothstep(0.0, 0.12, margin.y);
   float sea = shore * storm * domain;
   if (sea <= 0.0) return vec3(0.0);
-  vec3 field = pic(uTradeDeck, clamp(uv, 0.0, 1.0), footprints, bias).rgb;
+  vec3 field = pic(uTradeDeck, clamp(uv, 0.0, 1.0) * deckScale, footprints, bias).rgb;
+  vec2 slope = field.rg * 2.0 - 1.0;
+  // The wide optical sheet places the system, not the edges of its tiny billows. Those ride in the same wind at native scale.
+  float formed = smoothstep(0.010, 0.127, field.b);
+  if (formed > 0.0) {
+#if defined(ORBIT) && !defined(BODYONLY)
+    // The crossing already binds the colour of this photograph. Use that lay here without adding a sampler to the land program.
+    vec3 billow = pic(uMatPopcorn, fibres, fibreFootprints, 0.54 + 0.70 * bias).rgb;
+    float fold = smoothstep(0.19, 0.65, dot(billow, vec3(0.3, 0.55, 0.15)));
+#else
+    vec3 billow = pic(uMatPopcornNh, fibres, fibreFootprints, 0.54 + 0.70 * bias).rgb;
+    float fold = smoothstep(0.22, 0.71, billow.b);
+    slope = mix(slope, (billow.rg * 2.0 - 1.0) * alongWind, 0.35 * formed);
+#endif
+    field.b = max(0.0, field.b * (0.53 + 0.93 * fold) + (fold - 0.40) * (0.034 + 0.024 * coastal.b) * formed);
+  }
   float unbroken = 1.0 - 0.80 * smoothstep(0.03, 0.5, sunImage(at));
-  float alpha = clamp((field.b - 0.01) * 1.42, 0.0, 0.98) * sea * unbroken;
-  return vec3(field.rg * 2.0 - 1.0, alpha);
+  float pile = 1.0 + 0.86 * coastal.r;
+  float lee = 1.0 - 0.70 * coastal.g;
+  float alpha = clamp((field.b - 0.01) * (1.51 * pile * lee), 0.0, 0.98) * sea * unbroken;
+  return vec3(slope, alpha);
 }
 
 vec2 lowField(vec2 at) {
