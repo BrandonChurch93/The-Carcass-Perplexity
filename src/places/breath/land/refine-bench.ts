@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FINE, lerp } from '../land';
+import { FINE, lerp, westTreads } from '../land';
 import { benchClearance, benchCoverage, benchOut } from './bench';
 
 const SUB = 3;
@@ -17,7 +17,7 @@ export function refineBench(g: THREE.BufferGeometry, cells: number, deep: Uint8A
     for (let i = 0; i < cells; i++) {
       const x = FINE.minX + (i + 0.5) * cellSize;
       const z = FINE.minZ + (j + 0.5) * cellSize;
-      if (benchCoverage(x, z) > 0.05 && benchOut(x, z) > 0.50 && benchClearance(x, z) > 0.07) fine[j * cells + i] = 1;
+      if (westTreads.needsMesh(x, z) || (benchCoverage(x, z) > 0.05 && benchOut(x, z) > 0.50 && benchClearance(x, z) > 0.07)) fine[j * cells + i] = 1;
     }
   }
   const refined = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < cells && j < cells && fine[j * cells + i] === 1;
