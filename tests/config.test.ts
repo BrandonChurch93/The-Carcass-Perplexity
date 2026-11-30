@@ -240,7 +240,7 @@ describe('names that must exist', () => {
 
   it('holds the cut of the narration: the dropped lines and the short n8-4', () => {
     const cut = real().narration.cut;
-    expect(cut.dropped).toEqual(['n2-3', 'n2-4', 'n3-4', 'n4-3', 'n4-4', 'n5-4', 'n6-4', 'n7-3', 'n7-4', 'n8-2']);
+    expect(cut.dropped).toEqual(['n1-2', 'n1-3', 'n2-3', 'n2-4', 'n3-4', 'n4-3', 'n4-4', 'n5-4', 'n6-4', 'n7-3', 'n7-4', 'n8-2', 'n8-3']);
     expect(cut.shortened).toEqual([{ id: 'n8-4', text: 'Everything here feeds on it.', endSeconds: 2.15, fadeOutSeconds: 0.05, file: 'audio/kept/lines/n8-4-short.wav' }]);
     expect(real().narration.clips.flatMap((c) => c.lines).length).toBe(32);
   });

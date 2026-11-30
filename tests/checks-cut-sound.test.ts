@@ -47,7 +47,7 @@ function makeMap() {
   };
 }
 
-function makeCut() {
+function makeCut(scriptConfig = cfg) {
   const frameCount = FILM * fps;
   const places = cfg.film.order.map((unit, i) => ({ unit, first: i * PLACE * fps, last: unit === last ? frameCount - 1 : (i + 1) * PLACE * fps - 1 }));
   const shots = places.flatMap((p, i) => {
@@ -61,7 +61,7 @@ function makeCut() {
   const keyFrames = Object.fromEntries(cfg.keys.map((k) => [k.id, place(k.unit).first + (k.order + 1) * fps]));
   const seen = {};
   // The made-up cut list holds the spoken script: narration.clips less what narration.cut drops.
-  const lines = g16.scriptLines(cfg).map((l) => {
+  const lines = g16.scriptLines(scriptConfig).map((l) => {
     const k = (seen[l.unit] = (seen[l.unit] ?? -1) + 1);
     return { clip: l.clip, line: l.line, text: l.text, unit: l.unit, first: place(l.unit).first + fps + k * 200, frames: 120, file: null, carried: false };
   });
@@ -331,6 +331,9 @@ describe('G15, the key frames', () => {
 });
 
 describe('G16, the words', () => {
+  const revealClip = cfg.narration.clips.at(-1)!.id;
+  const withSpokenTitan = structuredClone(cfg);
+  withSpokenTitan.narration.cut.dropped = cfg.narration.cut.dropped.filter((id) => id !== `${revealClip}-3`);
   it('fails a changed character, a missing line and lines out of order', () => {
     const word = makeCut();
     word.lines[5].text = word.lines[5].text.replace('.', '');
@@ -342,7 +345,7 @@ describe('G16, the words', () => {
     expect(text(g16.words(less, cfg))).toContain(`holds ${less.lines.length} lines and the spoken script holds ${less.lines.length + 1}`);
     const swap = makeCut();
     [swap.lines[0], swap.lines[1]] = [{ ...swap.lines[1], first: swap.lines[0].first }, { ...swap.lines[0], first: swap.lines[1].first }];
-    expect(text(g16.words(swap, cfg))).toContain('Line 1 of the cut list is line 2 of clip');
+    expect(text(g16.words(swap, cfg))).toContain(`Line 1 of the cut list is line ${swap.lines[0].line} of clip`);
   });
 
   it('fails two lines that overlap, and passes two that touch', () => {
@@ -369,21 +372,28 @@ describe('G16, the words', () => {
   });
 
   it('fails when the third line of the last clip starts before the titan frame', () => {
-    const cut = makeCut();
-    const clip = cfg.narration.clips[cfg.narration.clips.length - 1].id;
-    const third = cut.lines.find((l) => l.clip === clip && l.line === 3);
+    const cut = makeCut(withSpokenTitan);
+    const third = cut.lines.find((l) => l.clip === revealClip && l.line === 3)!;
     cut.titanFrame = third.first;
-    expect(g16.words(cut, cfg).faults).toEqual([]);
+    expect(g16.words(cut, withSpokenTitan).faults).toEqual([]);
     cut.titanFrame = third.first + 1;
-    expect(text(g16.words(cut, cfg))).toContain(`Line 3 of clip ${clip} starts on frame ${third.first}, which is 1 frames before the titan frame`);
+    expect(text(g16.words(cut, withSpokenTitan))).toContain(`Line 3 of clip ${revealClip} starts on frame ${third.first}, which is 1 frames before the titan frame`);
+  });
+
+  it('allows the third line to be absent only when explicitly dropped', () => {
+    const cut = makeCut();
+    expect(text(g16.words(cut, withSpokenTitan))).toContain(`Line 3 of clip ${revealClip} is not in the cut list`);
+    const check = g16.words(cut, cfg);
+    expect(check.faults).toEqual([]);
+    expect(check.info.join(' ')).toContain(`Line 3 of clip ${revealClip} is explicitly dropped`);
   });
 
   it('reports the shortest gap inside a clip beside the least pause, as information', () => {
     const cut = makeCut();
-    cut.lines[2].first = cut.lines[1].first + cut.lines[1].frames + 6;
+    cut.lines[1].first = cut.lines[0].first + cut.lines[0].frames + 6;
     const r = g16.words(cut, cfg);
     expect(r.faults).toEqual([]);
-    expect(r.info.join(' ')).toContain(`The shortest gap between two lines of one clip is ${6 / fps} s, between lines 2 and 3 of clip ${cut.lines[1].clip}. narration.linePauseMinSeconds is ${cfg.narration.linePauseMinSeconds} s.`);
+    expect(r.info.join(' ')).toContain(`The shortest gap between two lines of one clip is ${6 / fps} s, between lines ${cut.lines[0].line} and ${cut.lines[1].line} of clip ${cut.lines[1].clip}. narration.linePauseMinSeconds is ${cfg.narration.linePauseMinSeconds} s.`);
   });
 });
 

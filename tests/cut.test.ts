@@ -481,8 +481,8 @@ describe('the tables and the command', () => {
 });
 
 describe('the cut of the narration', () => {
-  const DROPPED = ['n2-3', 'n2-4', 'n3-4', 'n4-3', 'n4-4', 'n5-4', 'n6-4', 'n7-3', 'n7-4', 'n8-2'];
-  const SPOKEN = ['n1-1', 'n1-2', 'n1-3', 'n1-4', 'n2-1', 'n2-2', 'n3-1', 'n3-2', 'n3-3', 'n4-1', 'n4-2', 'n5-1', 'n5-2', 'n5-3', 'n6-1', 'n6-2', 'n6-3', 'n7-1', 'n7-2', 'n8-1', 'n8-3', 'n8-4'];
+  const DROPPED = ['n1-2', 'n1-3', 'n2-3', 'n2-4', 'n3-4', 'n4-3', 'n4-4', 'n5-4', 'n6-4', 'n7-3', 'n7-4', 'n8-2', 'n8-3'];
+  const SPOKEN = ['n1-1', 'n1-4', 'n2-1', 'n2-2', 'n3-1', 'n3-2', 'n3-3', 'n4-1', 'n4-2', 'n5-1', 'n5-2', 'n5-3', 'n6-1', 'n6-2', 'n6-3', 'n7-1', 'n7-2', 'n8-1', 'n8-4'];
   const SHORT = { id: 'n8-4', text: 'Everything here feeds on it.', endSeconds: 2.15, fadeOutSeconds: 0.05, file: 'audio/kept/lines/n8-4-short.wav' };
   const WHOLE = 'audio/kept/lines/n8-4.wav';
   // sha256 of the kept line as it was recorded and kept, before the cut.
@@ -490,7 +490,7 @@ describe('the cut of the narration', () => {
   const withCut = (cut) => ({ ...filmCfg, narration: { ...filmCfg.narration, cut } });
   const filmPlan = () => readJson(rel('cut', 'PLAN.json'));
 
-  it('is the approved one: ten lines dropped whole, n8-4 cut to its first sentence', () => {
+  it('is the approved one: thirteen lines dropped whole, n8-4 cut to its first sentence', () => {
     expect(filmCfg.narration.cut).toEqual({ dropped: DROPPED, shortened: [SHORT] });
     expect(script.cutFaults(filmCfg)).toEqual([]);
   });
@@ -503,13 +503,13 @@ describe('the cut of the narration', () => {
     expect(recorded.find((l) => script.idOfLine(l) === 'n7-3').text).toBe('The herds drink. None of them looks down.');
   });
 
-  it('gives the spoken script: 22 lines, in order, word for word but for the short n8-4', () => {
+  it('gives the spoken script: 19 lines, in order, word for word but for the short n8-4', () => {
     const spoken = g16.scriptLines(filmCfg);
     expect(spoken).toEqual(script.spokenLines(filmCfg));
     expect(spoken.map(script.idOfLine)).toEqual(SPOKEN);
     const recorded = new Map(script.recordedLines(filmCfg).map((l) => [script.idOfLine(l), l]));
     for (const l of spoken) expect(l).toEqual(script.idOfLine(l) === 'n8-4' ? { ...recorded.get('n8-4'), text: SHORT.text } : recorded.get(script.idOfLine(l)));
-    expect(spoken.find((l) => script.idOfLine(l) === 'n8-3')).toMatchObject({ clip: 'n8', line: 3, text: 'It was a titan.' });
+    expect(recorded.get('n8-3')).toMatchObject({ clip: 'n8', line: 3, text: 'It was a titan.' });
     const states = script.lineStates(filmCfg);
     expect(states.length).toBe(32);
     expect(states.filter((x) => x.spoken === null).map((x) => x.id)).toEqual(DROPPED);
@@ -542,7 +542,9 @@ describe('the cut of the narration', () => {
     const { cut, errors } = core.compile({ plan, map, cfg: filmCfg, kept: cmd.keptLines(rel('audio', 'kept', 'lines'), filmCfg) });
     expect(errors).toEqual([]);
     expect(cut.lines.map(script.idOfLine)).toEqual(SPOKEN);
-    expect(lineOf(cut, 'n8-3')).toMatchObject({ first: cut.titanFrame, text: 'It was a titan.', file: 'audio/kept/lines/n8-3.wav' });
+    expect(cut.titanFrame).toBe(10027);
+    expect(lineOf(cut, 'n1-4')).toMatchObject({ first: 930, text: 'All of it is.' });
+    expect(lineOf(cut, 'n8-3')).toBeUndefined();
     expect(lineOf(cut, 'n8-4')).toMatchObject({ text: SHORT.text, frames: 129, file: SHORT.file });
     const committed = readJson(rel('cut', 'CUTLIST.json'));
     expect(committed.lines).toEqual(cut.lines);
@@ -556,8 +558,8 @@ describe('the cut of the narration', () => {
     expect(r.cut).toBe(null);
     expect(r.errors.join('\n')).toMatch(/line n7-3: it is extra, narration\.cut drops that line/);
     const less = filmPlan();
-    less.lines = less.lines.filter((l) => script.idOfLine(l) !== 'n8-3');
-    expect(core.compile({ plan: less, map, cfg: filmCfg, kept: {} }).errors.join('\n')).toMatch(/line n8-3: it is in the spoken script and missing from the plan/);
+    less.lines = less.lines.filter((l) => script.idOfLine(l) !== 'n8-4');
+    expect(core.compile({ plan: less, map, cfg: filmCfg, kept: {} }).errors.join('\n')).toMatch(/line n8-4: it is in the spoken script and missing from the plan/);
     const whole = core.compile({ plan: trialPlan(), map, cfg: filmCfg, kept: {} });
     expect(whole.cut).toBe(null);
     expect(whole.errors.filter((e) => /narration\.cut drops that line/.test(e)).length).toBe(DROPPED.length);

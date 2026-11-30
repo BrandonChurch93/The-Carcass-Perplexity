@@ -69,8 +69,6 @@ Written by `npm run cut` from `cut/PLAN.json`. Do not edit by hand. Frames count
 | clip | line | words | first frame | time code | length s | file | starts on shot | music second |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | n1 | 1 | Past the last calm water, there is a shore. | 84 | 0:01.24 | 4.1 | audio/kept/lines/n1-1.wav | ribs-01 | 1.4 |
-| n1 | 2 | Nothing on it has a name. | 432 | 0:07.12 | 2.03 | audio/kept/lines/n1-2.wav | ribs-01 | 7.2 |
-| n1 | 3 | Nothing on it should be alive. | 654 | 0:10.54 | 2.4 | audio/kept/lines/n1-3.wav | ribs-01 | 10.9 |
 | n1 | 4 | All of it is. | 930 | 0:15.30 | 1.45 | audio/kept/lines/n1-4.wav | ribs-01 | 15.5 |
 | n2 | 1 | The strait. | 1074 | 0:17.54 | 1.18 | audio/kept/lines/n2-1.wav | ribs-02 | 17.9 |
 | n2 | 2 | Stone blades, taller than the storms. | 1188 | 0:19.48 | 3.62 | audio/kept/lines/n2-2.wav | ribs-02 | 19.8 |
@@ -88,7 +86,6 @@ Written by `npm run cut` from `cut/PLAN.json`. Do not edit by hand. Frames count
 | n7 | 1 | The lake. | 8337 | 2:18.57 | 1 | audio/kept/lines/n7-1.wav | eye-01 | 138.95 |
 | n7 | 2 | Still. Gold at the edge. Black at the center. | 8478 | 2:21.18 | 5.1 | audio/kept/lines/n7-2.wav | eye-01 | 141.3 |
 | n8 | 1 | The land has a shape. | 9630 | 2:40.30 | 2.53 | audio/kept/lines/n8-1.wav | reveal-01 | 160.5 |
-| n8 | 3 | It was a titan. | 10027 | 2:47.07 | 1.68 | audio/kept/lines/n8-3.wav | reveal-01 | 167.12 |
 | n8 | 4 | Everything here feeds on it. | 10620 | 2:57.00 | 2.15 | audio/kept/lines/n8-4-short.wav | reveal-01 | 212.82 |
 
 ## Events

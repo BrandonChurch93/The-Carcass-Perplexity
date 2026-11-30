@@ -52,7 +52,9 @@ export function words(cut, cfg) {
 
   const last = titanClip(cfg);
   const third = got.find((l) => l.clip === last.id && l.line === TITAN_LINE);
-  if (!third) faults.push(`Line ${TITAN_LINE} of clip ${last.id} is not in the cut list, so it cannot start on or after the titan frame.`);
+  if (!third && cfg.narration.cut?.dropped?.includes(`${last.id}-${TITAN_LINE}`)) {
+    info.push(`Line ${TITAN_LINE} of clip ${last.id} is explicitly dropped from the spoken script.`);
+  } else if (!third) faults.push(`Line ${TITAN_LINE} of clip ${last.id} is not in the cut list, so it cannot start on or after the titan frame.`);
   else if (!isWhole(cut.titanFrame)) faults.push(`${CUT_LIST} holds no titan frame for line ${TITAN_LINE} of clip ${last.id} to start on or after.`);
   else if (!(third.first >= cut.titanFrame)) faults.push(`Line ${TITAN_LINE} of clip ${last.id} starts on frame ${third.first}, which is ${cut.titanFrame - third.first} frames before the titan frame ${cut.titanFrame}.`);
   else info.push(`Line ${TITAN_LINE} of clip ${last.id} starts on frame ${third.first}, on or after the titan frame ${cut.titanFrame}.`);

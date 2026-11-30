@@ -90,46 +90,6 @@
     },
     {
       "clip": "n1",
-      "line": 2,
-      "text": "Nothing on it has a name.",
-      "unit": "ribs",
-      "rows": [
-        "Nothing on it has a name."
-      ],
-      "words": [
-        { "w": "Nothing", "on": 7.24, "off": 7.71 },
-        { "w": "on", "on": 7.79, "off": 7.87 },
-        { "w": "it", "on": 7.95, "off": 8.03 },
-        { "w": "has", "on": 8.11, "off": 8.27 },
-        { "w": "a", "on": 8.31, "off": 8.35 },
-        { "w": "name.", "on": 8.43, "off": 8.83 }
-      ],
-      "in": 6.93,
-      "out": 9.73,
-      "gone": 10.28
-    },
-    {
-      "clip": "n1",
-      "line": 3,
-      "text": "Nothing on it should be alive.",
-      "unit": "ribs",
-      "rows": [
-        "Nothing on it should be alive."
-      ],
-      "words": [
-        { "w": "Nothing", "on": 10.94, "off": 11.37 },
-        { "w": "on", "on": 11.45, "off": 11.53 },
-        { "w": "it", "on": 11.61, "off": 11.77 },
-        { "w": "should", "on": 11.81, "off": 12.01 },
-        { "w": "be", "on": 12.05, "off": 12.09 },
-        { "w": "alive.", "on": 12.17, "off": 12.81 }
-      ],
-      "in": 10.63,
-      "out": 13.71,
-      "gone": 14.26
-    },
-    {
-      "clip": "n1",
       "line": 4,
       "text": "All of it is.",
       "unit": "ribs",
@@ -466,24 +426,6 @@
       "in": 160.23,
       "out": 163.48,
       "gone": 164.03
-    },
-    {
-      "clip": "n8",
-      "line": 3,
-      "text": "It was a titan.",
-      "unit": "reveal",
-      "rows": [
-        "It was a titan."
-      ],
-      "words": [
-        { "w": "It", "on": 167.1567, "off": 167.2667 },
-        { "w": "was", "on": 167.3467, "off": 167.4267 },
-        { "w": "a", "on": 167.6667, "off": 167.7197 },
-        { "w": "titan.", "on": 167.7737, "off": 168.2267 }
-      ],
-      "in": 166.8467,
-      "out": 169.1267,
-      "gone": 169.6767
     },
     {
       "clip": "n8",

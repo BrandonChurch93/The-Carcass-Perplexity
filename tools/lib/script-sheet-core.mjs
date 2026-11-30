@@ -220,7 +220,10 @@ function ruleChecks(draft, rows, clips, spans, fps) {
   );
   const third = rows.find((r) => r.id === `${REVEAL_CLIP}.3`);
   const hit = spans.find((x) => x.name === 'revealHit');
-  if (third && hit) out.push(third.first === Math.round(hit.film * fps) ? `The third line of the Reveal lands on the reveal strike: it starts on frame ${third.first}, the frame of the strike at ${clock(hit.film)}.` : `The third line of the Reveal lands on the reveal strike: not met, it starts on frame ${third.first} and the strike is frame ${Math.round(hit.film * fps)}.`);
+  if (third && hit) {
+    if (third.spoken === null) out.push(`The third line of the Reveal lands on the reveal strike in the draft. It is cut from the film; the strike remains at frame ${Math.round(hit.film * fps)} (${clock(hit.film)}).`);
+    else out.push(third.first === Math.round(hit.film * fps) ? `The third line of the Reveal lands on the reveal strike: it starts on frame ${third.first}, the frame of the strike at ${clock(hit.film)}.` : `The third line of the Reveal lands on the reveal strike: not met, it starts on frame ${third.first} and the strike is frame ${Math.round(hit.film * fps)}.`);
+  }
   return out;
 }
 

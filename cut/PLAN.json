@@ -57,8 +57,6 @@
   },
   "lines": [
     { "clip": "n1", "line": 1, "at": { "film": 1.4 } },
-    { "clip": "n1", "line": 2, "at": { "film": 7.2 } },
-    { "clip": "n1", "line": 3, "at": { "film": 10.9 } },
     { "clip": "n1", "line": 4, "at": { "film": 15.5 } },
 
     { "clip": "n2", "line": 1, "at": { "film": 17.9 } },
@@ -83,7 +81,6 @@
     { "clip": "n7", "line": 2, "at": { "film": 141.3 } },
 
     { "clip": "n8", "line": 1, "at": { "film": 160.5 } },
-    { "clip": "n8", "line": 3, "at": { "landmark": "revealHit" }, "onStrike": "revealHit" },
     { "clip": "n8", "line": 4, "at": { "film": 177.0 } }
   ],
   "events": [
