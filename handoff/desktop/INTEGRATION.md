@@ -8,11 +8,11 @@ Keep the PC and visible Chrome running as instructed in the PC operating order. 
 
 ```bash
 node tools/desktop-identity.mjs
-q='D:/Carcass Render Work' # Set this to the fixed external work folder in the PC order.
+q='C:/Users/Brandon/Desktop/The-Carcass-4K/work' # Fixed work folder in the PC order.
 mkdir -p "$q/logs" out/work/desktop
 backend=d3d11
 # Use backend=vulkan instead only if the Builder orders that backend.
-dest="$q/capture-4c711b8d6f06f3f4-$backend"
+dest="$q/capture-$backend"
 stamp=$(date +%Y%m%d-%H%M%S)
 gate_dir="$q/gate-$backend-$stamp"
 gate="$gate_dir/report.json"
@@ -101,9 +101,9 @@ For cut review, copy the `sample-fNNNNN.jpg` files and their `samples/index.json
 
 ## Verification in the cloud
 
-The source checkout was `f02f78eac9c8ee2834cb404fbcf8627ba725877a`; `node tools/desktop-identity.mjs` reports `IDENTITY: OK engine=4c711b8d6f06f3f4`. The tracked manifest SHA-256 is `6e44eb95a74f9f780321ca2fbd1fa69576ac4896441f96e572af7f306a9478f8`; it and all 75 reference PNGs were left unchanged. The archive omits `tools/desktop-wait.mjs` entirely; the new order check uses the watcher in the checkout and supports the stock exports in both the original checkout and `982ad96c`.
+For tonight's frozen picture, merge `410489236fbc78ecafb433c82f71e441a53ad597`, the new reference manifest was committed at `84ca86c7d978834b96ffec1206149cd22dce8f20`. Its SHA-256 is `232581864468c59f99d25cc80ed26c78cf6a25d576d83c7f56dc09934e401dc3`. Require `IDENTITY: OK engine=10ef2df13d6e1058` with that manifest. It binds 15 comparison frames with four PNGs each, determinism frames 4218 and 10027, and the same six speed runs. Empty `thresholds: {}` selects the built-in defaults; the native gate on this manifest determines whether the RTX 5080 run may proceed.
 
-Rehearsal uses a temporary manifest under ignored `out/work/desktop/integration/` with the approved picture identity and official reference bindings, just two comparison frames and one two-frame speed run. Gate still measures 3840 × 2160 final, while capture uses 960 × 540 draft at 60 fps for speed. Rehearsal ran on Node 22.23.5 and 24.22.3, with explicitly selected Chrome headless shell 147.0.7727.15 on SwiftShader (`22d72b589f908111fa29ff4e61ead8a0601e925177f59c70e2e851c22e9b1886`) and FFmpeg/ffprobe 8.0.1-3ubuntu2. This is real rendering and FFmpeg, not a measurement of Windows hardware or production throughput.
+The historical measurements below used checkout `f02f78eac9c8ee2834cb404fbcf8627ba725877a` with its earlier picture and are not measurements of tonight's freeze. The archive omitted `tools/desktop-wait.mjs`; the order check uses the watcher in the checkout and supports the stock exports in both the original checkout and `982ad96c`. Rehearsal uses a temporary manifest under ignored `out/work/desktop/integration/` with the checkout's picture identity and official reference bindings, just two comparison frames and one two-frame speed run. Gate still measures 3840 × 2160 final, while capture uses 960 × 540 draft at 60 fps for speed. The historical rehearsal ran on Node 22.23.5 and 24.22.3, with explicitly selected Chrome headless shell 147.0.7727.15 on SwiftShader (`22d72b589f908111fa29ff4e61ead8a0601e925177f59c70e2e851c22e9b1886`) and FFmpeg/ffprobe 8.0.1-3ubuntu2. This is real rendering and FFmpeg, not a measurement of Windows hardware or production throughput.
 
 ```bash
 q=out/work/desktop/integration
