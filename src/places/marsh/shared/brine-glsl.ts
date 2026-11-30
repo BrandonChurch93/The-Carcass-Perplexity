@@ -2,7 +2,7 @@
 // two kilometres out is thinner than the land's mesh can cut). Needs RIG_GLSL and a sampler `tGrain` (see land/tiles.ts) above it.
 // The brine is a level mirror over a turbid red body. What it mirrors is a picture of the scene drawn small from under its own level before
 // every sample (tMirror, brine/index.ts), so the sky, the stalks and the animals stand in it; how much of that picture shows is Fresnel's.
-import { F, R } from './anchors';
+import { F, POOL_D, R } from './anchors';
 
 const WIND = [R[0] * 0.8 + F[0] * 0.6, R[1] * 0.8 + F[1] * 0.6];
 const CROSS = [-WIND[1], WIND[0]];
@@ -130,6 +130,30 @@ vec3 brineShade(vec3 p, vec3 n, vec3 v, float s, vec4 froth, vec2 gx, vec2 gy) {
   // The bank is wet where the brine lies a finger deep on it and for a hand above the level, where it has soaked: wet mud is dark.
   float soaked = smoothstep(-0.3, -0.02, s) * (1.0 - 0.6 * smoothstep(0.3, 0.55, brineBed.g));
   vec3 albedo = brineBed * mix(1.0, 0.36, soaked) * through + body * (1.0 - through);
+  // The high first lens sees the salt bed through the shelf. Its pink is the return from the bed through a short path, not a layer
+  // on the surface. The channel loses that return altogether; suspended fines show more of the overcast further down the basin.
+  // Leave the close, churned receivers on their existing material.
+  if (uShotTime < 3.58333) {
+    float shelf = 1.0 - smoothstep(0.12, 0.49, depth);
+    float channel = smoothstep(0.23, 0.64, depth);
+    float clearPatches = 0.45 + 0.55 * smoothstep(0.24, 0.72, silt);
+    float belowLip = smoothstep(0.038, 0.165, depth);
+    // The fine sediment stays in the long flat runs down-basin as the camera comes down off the rise.
+    float downBasin = smoothstep(34.0, 125.0, along.x + ${POOL_D.toFixed(1)});
+    vec3 saltThrough = exp(-mix(taken, taken * vec3(0.96, 0.24, 0.23), shelf * (0.84 + 0.16 * clearPatches)) * path);
+    vec3 salt = vec3(0.163, 0.133, 0.126) * (0.45 + 5.4 * brineBed.r) * mix(1.0, 0.69, soaked);
+    vec3 water = mix(body, body * vec3(0.65, 0.83, 0.82), channel);
+    // Salt fines scatter in the shoal before that water joins the deep run: the pink spreads inside the brine, not on the bank.
+    water = mix(water, vec3(0.096, 0.047, 0.043), 0.77 * shelf * clearPatches * belowLip);
+    water = mix(water, vec3(0.118, 0.077, 0.073) * (0.76 + 0.48 * silt), downBasin * 0.82);
+    vec3 shelfAndChannel = salt * saltThrough + water * (1.0 - saltThrough);
+    // Near land uses this same shader in damp patches that never have a brine surface over them. Keep those patches as they are;
+    // invite the shared material back where the land takes over drawing the far channels.
+    float channelReceiver = mix(smoothstep(27.0, 42.0, away), 1.0, step(0.0, brineSilt));
+    // Keep the actual wetted edge dark. The deeper shelf opens out unevenly as salt shows through patches of clearer water.
+    float exposedBed = (0.08 + 0.92 * belowLip) * clearPatches;
+    albedo = mix(albedo, shelfAndChannel, channelReceiver * mix(1.0, exposedBed, shelf) * (1.0 - brineMud) * (1.0 - brineSlurry));
+  }
   albedo = mix(albedo, froth.rgb, foam);
   float open = skyOpen(p);
   // The body is lit from inside the liquid: the ripples do not shade it, they only turn the mirror. Froth stands on it and is lit as it leans.
