@@ -92,8 +92,8 @@ export function create(ctx: HeartContext): HeartPiece {
   // The wall is broken along its joints: blocks the size of a house stand back from the face and leave notches in the rim, smaller ones in them.
   // Not beside the fall, whose channel and arch are built on the land as it is, nor on the aprons, nor where the mesh is too coarse to carry a block.
   const CRAG_JOINTS: Joints[] = [
-    { cell: [1.3, 0.9, 1.3], depth: 0.5, seed: 7 },
-    { cell: [0.42, 0.3, 0.42], depth: 0.14, seed: 29 },
+    { cell: [1.3, 0.9, 1.3], depth: 0.5, seed: 7, crease: 0.18, incise: 0.14 },
+    { cell: [0.42, 0.3, 0.42], depth: 0.14, seed: 29, crease: 0.075, incise: 0.05 },
   ];
   // Where the long lenses look the face is broken once more, into clefts and ledges of some strides, and every joint of it is a dark crease:
   // forms large enough to stand through the air and a lens focused far in front of them.
@@ -241,7 +241,28 @@ export function create(ctx: HeartContext): HeartPiece {
   for (let j = 0; j <= cragCount; j++) cragRibs.push({ x: CRAG.x0, z: CRAG.z0 + ((CRAG.z1 - CRAG.z0) * j) / cragCount, dx: 1, dz: 0, length: CRAG.x1 - CRAG.x0, on: true });
   const cragAll = ribs(cragHeight, cragRibs, 300, 0.05, 0.3, [0.15, 0.5]);
   const cragEdge = (x: number, z: number): number => Math.min(x - CRAG.x0, CRAG.x1 - x, z - CRAG.z0, CRAG.z1 - z);
-  fracture(cragAll, CRAG_JOINTS, (x, y, z, ny) => unit01((cragEdge(x, z) - 0.7) / 0.8) * unit01((0.85 - ny) / 0.3) * unit01((y - 0.6) / 0.8));
+  const eased = (t: number): number => {
+    const s = unit01(t);
+    return s * s * (3 - 2 * s);
+  };
+  const bed = (y: number, seam: number, width: number): number => eased(1 - Math.abs(y - seam) / width);
+  const cutReach = (x: number, z: number): number => Math.hypot(x + 505.85, 0.8 * (z - 202.72));
+  fracture(
+    cragAll,
+    CRAG_JOINTS,
+    (x, y, z, ny) => unit01((cragEdge(x, z) - 0.7) / 0.8) * unit01((0.85 - ny) / 0.3) * unit01((y - 0.6) / 0.8),
+    (x, y, z) => {
+      // The lakeward end has two seams worn back under the old basalt, with its broken shoulder left between them.
+      // The short seams rise and pinch into the outcrop. They stay above the vent and within this drawable mesh.
+      const alongFace = 0.747 * (x + 506) - 0.664 * (z - 203);
+      const dip = 0.15 * alongFace + 0.28 * (noise(alongFace / 1.55 + 2.2, 3.1) - 0.5);
+      const end = eased((5 - cutReach(x, z)) / 3);
+      const run = 0.55 + 0.45 * eased((noise(alongFace / 1.9 + 5.3, 7.1) - 0.2) / 0.5);
+      const lower = 0.48 * bed(y, 2.18 + dip, 0.33);
+      const upper = 0.40 * bed(y, 3.00 + 0.45 * dip, 0.32);
+      return end * (run * lower + upper);
+    },
+  );
   keepOnly(cragAll, onBench);
   const cragFine = mesh(cragAll, nearMaterial);
   cragFine.renderOrder = -5.2;
@@ -318,9 +339,16 @@ export function create(ctx: HeartContext): HeartPiece {
     const t = -(x + 510.5) * AHEAD[1] + (z - 215.5) * AHEAD[0];
     return Math.min(s - FINE.back, FINE.front - s, t - FINE.left, FINE.right - t);
   };
-  const rubble = mesh(sheet(RUBBLE.x0, RUBBLE.z0, RUBBLE.x1, RUBBLE.z1, 0.075, rubbleHeight, (x, z) => inPatch(x, z) > 0 && inFine(x, z) < 0.16, 0, 0.04, [0.2, 0.6], true), rubbleMaterial);
+  // The rubble sheet follows the uncut height and would bridge the two recessed beds. Let the ribs own the face at those beds,
+  // but leave the crown's rubble and the vent apron, as well as the overlap where the crag's displacement is feathered.
+  const heapFace = (x: number, z: number, y: number): boolean => {
+    if (!inside(CRAG, x, z, 0.95) || cutReach(x, z) > 3.4) return true;
+    const dip = 0.12 * (0.747 * (x + 506) - 0.664 * (z - 203));
+    return y < 1.68 + dip || y > 3.29 + dip;
+  };
+  const rubble = mesh(sheet(RUBBLE.x0, RUBBLE.z0, RUBBLE.x1, RUBBLE.z1, 0.075, rubbleHeight, (x, z, y) => inPatch(x, z) > 0 && inFine(x, z) < 0.16 && heapFace(x, z, y), 0, 0.04, [0.2, 0.6], true), rubbleMaterial);
   rubble.renderOrder = -5.4;
-  const rubbleFine = mesh(sheet(-516.6, 205.7, -501.7, 219.5, 0.035, rubbleHeight, (x, z) => inFine(x, z) > 0, 0, 0.03, [0.2, 0.6], true), rubbleMaterial);
+  const rubbleFine = mesh(sheet(-516.6, 205.7, -501.7, 219.5, 0.035, rubbleHeight, (x, z, y) => inFine(x, z) > 0 && heapFace(x, z, y), 0, 0.03, [0.2, 0.6], true), rubbleMaterial);
   rubbleFine.renderOrder = -5.6;
   // The shader is told, corner by corner, what stands over the bed of grit: a block's face is read as broken scoria, the bed as grit under ash.
   for (const g of [rubble.geometry, rubbleFine.geometry]) {
