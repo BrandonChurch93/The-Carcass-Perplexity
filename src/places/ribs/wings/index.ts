@@ -24,7 +24,7 @@ import type { Pose } from './body';
 import { CONTACTS, MAX_CONTACTS } from './contacts';
 import type { Contact } from './contacts';
 import { perchAction, perchWeight } from './colony-action';
-import { attachedFilm, weightFeed } from './feeding';
+import { attachedFilm, feedingFootFit, feedingStep, transferFeedingWeight, weightFeed } from './feeding';
 import { FeedingPull } from './pull';
 import { FEEDER_C, FLIERS, Figures, PERCHED, figureMaterials, placed } from './figure';
 import type { Placed } from './figure';
@@ -34,7 +34,7 @@ import { perchContacts, rockFoot, rockPads, rockTop, type RockFoot } from './led
 import { SEAT, roostPose } from './roost';
 import { Thrown } from './water';
 import { nestMats } from './nest';
-import { wideStride, wideWeight } from './wide-action';
+import { tideReach, tideStep, wideStride, wideWeight } from './wide-action';
 import type { Roosting, Stance } from './roost';
 import type { At, Step, Way } from './gait';
 
@@ -284,6 +284,8 @@ export function create(ctx: Context): Piece {
   /** Where the end of the tuft is, and how far it is in the water (0 to 1); for a runner, how hard its feet strike. */
   const tuft = { x: 0, y: 0, z: 0, dx: 0, dz: 0, wet: 0, reach: 0, shake: 0, here: true };
   const stood: Step = { x: 0, z: 0, yaw: 0, carry: 0, roll: 0 };
+  const printFrom: Step = { x: 0, z: 0, yaw: 0, carry: 0, roll: 0 };
+  const printTo: Step = { x: 0, z: 0, yaw: 0, carry: 0, roll: 0 };
   const hips: At = { x: 0, z: 0, yaw: 0 };
   const moved: [number, number, number] = [0, 0, 0];
 
@@ -394,6 +396,35 @@ export function create(ctx: Context): Piece {
     o[1] = far * (hash((f?.seed ?? 0) * 7.3, n * 2.9 + 80) - 0.5) * 0.07 * (f?.size ?? 0);
   };
 
+  // Same numbered prints as the stock gait for this one close step, surveyed before timing either leg.
+  const feedingPrints = (() => {
+    const f = feederHero;
+    partAt(f, feedKey);
+    const way = { ...f.way, s0: f.way.s0 + f.step * part.into };
+    const s = f.step * (0.5 + surge(waded(f, feedKey + 0.77 + f.offset) - part.whole));
+    const mark = 2 * Math.floor(s / (2 * f.step)) * f.step;
+    const bearing = (2 * Math.round((s - f.step) / (2 * f.step)) + 1) * f.step;
+    const print = (leg: number, at: number): Step => {
+      const out = { x: 0, z: 0, yaw: 0, carry: 0, roll: 0 };
+      footAt(way, leg, at, f.step, 0.13 * f.size, printNudge, out);
+      return out;
+    };
+    nudging = f;
+    return { old: print(0, mark), next: print(0, mark + 2 * f.step), bearing: print(1, bearing) };
+  })();
+  const feedSwing = { carry: 0, roll: 0 };
+  const closeFeet = (f: Feeder, t: number, p: Pose): number => {
+    if (f !== feederHero || !byFeedingLens()) return 0;
+    const age = t - feedKey;
+    const fit = feedingFootFit(age);
+    if (fit === 0) return 0;
+    feedingStep(age, feedSwing);
+    const { old, next, bearing } = feedingPrints;
+    tideStep(p.feet[0], feedSwing, old, next, f.size, ground, fit);
+    tideStep(p.feet[1], bearing, bearing, bearing, f.size, ground, fit);
+    return fit;
+  };
+
   /** What one that stands does with its neck, each in its own time: turned, raised, put out. Held a second or so and changed. */
   const fidgetAt = (f: Feeder, t: number, out: [number, number, number]): void => {
     out[0] = 2 * heldAt(t, 1.1 + 0.8 * hash(f.seed, 81), f.seed + 0.17, 0.4) - 1;
@@ -456,6 +487,8 @@ export function create(ctx: Context): Piece {
       // Before the neck goes down the weight goes back over the feet and the hips sink: it comes forward again as the tuft goes in.
       if (f.habit === 0) brace = ph > 0.5 * period ? smooth(period - 1.7, period - 0.85, ph) : 1 - smooth(-0.2, 0.75, ph);
     }
+    // Only the late stride of the wide hero: neither the establishing key nor any card rider enters this path.
+    const tideFit = wideLife && wading && f === wideHero ? smooth(1.69, 1.99, t - T0) : 0;
 
     // In the card loop one that feeds cannot wade away: it treads round its tuft, which stays in the pool where it is. A step or two to
     // one side, the near foot out and the other brought up to it, and later the same way back, each at its own time in the loop.
@@ -548,6 +581,21 @@ export function create(ctx: Context): Piece {
       foot.y = g + BONES.ankle * size + raised;
       foot.yaw = stood.yaw;
       foot.droop = droop;
+      foot.pads = undefined;
+      foot.padWeight = undefined;
+      if (tideFit > 0) {
+        // Retake the two print centres from the same way and the same indexed nudges used by the stride.
+        // In stance there is one print; in carry the fractional n is strictly between consecutive prints.
+        if (stood.carry > 0) {
+          const n = Math.floor((s / f.step - leg) / 2);
+          const mark = (2 * n + leg) * f.step;
+          footAt(way, leg, mark, f.step, 0.13 * size, printNudge, printFrom);
+          footAt(way, leg, mark + 2 * f.step, f.step, 0.13 * size, printNudge, printTo);
+          raised = tideStep(foot, stood, printFrom, printTo, size, ground, tideFit);
+        } else {
+          raised = tideStep(foot, stood, stood, stood, size, ground, tideFit);
+        }
+      }
       bed += 0.5 * g;
       // A carried or peeling leg cannot bear the same mass as a planted one.
       if (leg === 0) left = 1 - smooth(0.025, 0.25, raised / size);
@@ -629,6 +677,7 @@ export function create(ctx: Context): Piece {
         : f === wideNear ? 0.78 * smooth(0.77, 1.27, age) * (1 - smooth(1.58, 2.32, age)) : 0;
       p.neck = 1;
       wideWeight(p, age, moving, left, right, watch);
+      if (tideFit > 0) tideReach(p, tideFit);
       tuft.wet *= 1 - 0.92 * smooth(0.14, 0.66, watch);
     }
     if (byFeedingLens()) {
@@ -659,6 +708,8 @@ export function create(ctx: Context): Piece {
       footAt(f.way, leg, s, step, 0.1 * size, noNudge, stood);
       const g = ground(stood.x, stood.z);
       const swing = Math.sin(Math.PI * stood.carry);
+      foot.pads = undefined;
+      foot.padWeight = undefined;
       foot.x = stood.x;
       foot.z = stood.z;
       foot.y = g + BONES.ankle * size + 0.5 * size * swing;
@@ -751,6 +802,7 @@ export function create(ctx: Context): Piece {
     for (const i of ringed) {
       const f = feeders[i] as Feeder;
       feederAt(f, seconds);
+      closeFeet(f, seconds, P);
       for (let leg = 0; leg < 2; leg++) {
         const foot = P.feet[leg] as Pose['feet'][number];
         const ring = out[n++];
@@ -780,6 +832,7 @@ export function create(ctx: Context): Piece {
     const old: [number, number][] = [[0, 0], [0, 0], [0, 0]];
     const look = (f: Feeder, seconds: number, by: number, wet: boolean[], where: [number, number][]): void => {
       standEarlier(f, seconds, by, R);
+      closeFeet(f, seconds - by, R);
       for (let leg = 0; leg < 2; leg++) {
         const foot = R.feet[leg] as Pose['feet'][number];
         wet[leg] = foot.y - BONES.ankle * f.size < LEVELS.pool - 0.005;
@@ -1838,6 +1891,11 @@ export function create(ctx: Context): Piece {
       for (let i = 0; i < feeders.length; i++) {
         const f = feeders[i] as Feeder;
         feederAt(f, seconds);
+        const closeFit = closeFeet(f, seconds, P);
+        if (closeFit > 0) {
+          transferFeedingWeight(P, seconds - feedKey, closeFit);
+          tideReach(P, closeFit);
+        }
         // Always reset this slot, including after a seek or a shot change. Only the feeding hero carries the first pull's film.
         P.wetTip = f === feederHero ? (feed ? attachedFilm(seconds - feedKey) : 0) : undefined;
         P.pull = f === feederHero ? catchAt : undefined;

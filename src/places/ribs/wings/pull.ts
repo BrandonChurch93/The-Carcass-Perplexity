@@ -33,6 +33,19 @@ const ACROSS = 8;
 const TAU = Math.PI * 2;
 const point = (): Point => [0, 0, 0];
 
+// Hard shell plates articulate at unlike intervals. The neck under the two
+// gripping strands is smooth; the short terminal plates follow a soft taper.
+const HINGES = [0.172, 0.290, 0.438, 0.561, 0.670, 0.765, 0.851, 0.928, 1.020];
+function hingeAt(s: number): number {
+  for (let j = 1; j < HINGES.length; j++) {
+    const a = HINGES[j - 1] as number;
+    const b = HINGES[j] as number;
+    if (s < b || j === HINGES.length - 1) return j - 1 + (s - a) / (b - a);
+  }
+  return 0;
+}
+const round = (t: number): number => Math.sqrt(clamp(t) * (2 - clamp(t)));
+
 const VERTEX = /* glsl */ `
 attribute vec3 aSkin;
 varying vec3 vWorld;
@@ -50,6 +63,7 @@ precision highp float;
 ${NOISE_GLSL}
 ${RIG_GLSL}
 uniform float uPool;
+uniform float uShellForm;
 varying vec3 vWorld;
 varying vec3 vN;
 varying vec3 vSkin;
@@ -66,7 +80,28 @@ void main() {
   shell *= (0.88 + 0.22 * grain) * (1.0 - 0.22 * groove * smoothstep(0.09, 0.22, s));
   vec3 n = normalize(vN);
   vec3 view = normalize(cameraPosition - vWorld);
-  vec3 lit = rigShade(vWorld, n, view, shell, 0.20 + 0.19 * worn, 1.0);
+  float rough = 0.20 + 0.19 * worn;
+  float film = 0.0;
+  if (uShellForm > 0.0) {
+    // Exposed laminae catch water; the seams and the underside stay darker.
+    float band = 0.5 + 0.5 * sin(r * 6.283 + s * 6.0);
+    float fringe = smoothstep(0.10, 0.30, s) * (1.0 - 0.55 * smoothstep(0.70, 0.96, s));
+    float ridges = (1.0 - groove) * fringe;
+    vec3 plate = mix(vec3(0.18, 0.074, 0.048), vec3(0.365, 0.177, 0.124), 0.22 + 0.56 * band + 0.14 * grain);
+    vec3 collar = mix(vec3(0.078, 0.058, 0.043), vec3(0.143, 0.112, 0.081), grain);
+    shell = mix(shell, mix(collar, plate, smoothstep(0.11, 0.32, s)) * (0.76 + 0.24 * ridges + 0.10 * worn), uShellForm);
+    float drops = vnoise(vec2(r * 11.0 + 4.6, s * 23.0));
+    film = uShellForm * smoothstep(0.39, 0.71, 0.72 * drops + 0.28 * band)
+      * (0.34 + 0.66 * ridges) * smoothstep(-0.15, 0.42, n.y + 0.15 * band);
+    rough = mix(rough, 0.163, film);
+  }
+  vec3 lit = rigShade(vWorld, n, view, shell, rough, 1.0);
+  if (film > 0.0) {
+    vec3 reflected = reflect(-view, n);
+    float grazing = pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 3.0);
+    float opening = weatherAperture(reflected, 0.42);
+    lit += skyRadiance(reflected) * film * (0.026 + 0.066 * grazing + 0.056 * opening);
+  }
   if (vWorld.y < uPool + 0.009) discard;
   gl_FragColor = vec4(rigOut(lit), 1.0);
 }`;
@@ -167,7 +202,7 @@ export class FeedingPull {
   private t = 0;
 
   constructor(private readonly pool: number, uniforms: Uniforms) {
-    this.prey = lattice(PREY_RINGS, PREY_SIDES, 1, PREY, { ...uniforms, uPool: { value: pool } });
+    this.prey = lattice(PREY_RINGS, PREY_SIDES, 1, PREY, { ...uniforms, uPool: { value: pool }, uShellForm: { value: 0 } });
     this.film = lattice(DOWN, ACROSS, THREADS.length, FILM, uniforms, true);
     this.film.mesh.renderOrder = 5;
     this.meshes = [this.prey.mesh, this.film.mesh] as const;
@@ -246,12 +281,22 @@ export class FeedingPull {
       if (y < this.pool) this.prey.draw(0);
       else {
         const { pos, normal, skin } = this.prey;
+        // The weight first folds across the grip, then the tail sweeps down in a
+        // second bend. Leave the original contour and surface at the fall.
+        const form = pulse(-0.34, -0.18, RELEASE - 0.04, RELEASE + 0.126, t);
+        this.prey.mesh.material.uniforms.uShellForm!.value = form;
         const line = (s: number): Point => {
           // Thick through the first bend, long in the tail. The tail unrolls a fraction after release.
-          const side = 0.065 * s + (0.43 + 0.039 * curl) * s * s - (0.24 + 0.019 * curl + 0.025 * wriggle) * s ** 5
+          let side = 0.065 * s + (0.43 + 0.039 * curl) * s * s - (0.24 + 0.019 * curl + 0.025 * wriggle) * s ** 5
             + 0.13 * free * s * s;
-          const drop = 0.49 * s - (0.31 + 0.12 * curl) * s ** 5;
-          const deep = 0.047 * s + 0.060 * s * s * Math.sin(3.8 * s - 4.0 * t);
+          let drop = 0.49 * s - (0.31 + 0.12 * curl) * s ** 5;
+          let deep = 0.047 * s + 0.060 * s * s * Math.sin(3.8 * s - 4.0 * t);
+          if (form > 0) {
+            const bend = form * ramp(0.165, 0.34, s);
+            side = lerp(side, 0.065 * s + (0.62 + 0.032 * wriggle) * s * s - 0.37 * s ** 4 - 0.095 * s ** 6 + 0.035 * s ** 14, bend);
+            drop = lerp(drop, 0.54 * s - 0.53 * s ** 3 + (0.401 + 0.02 * wriggle) * s ** 7, bend);
+            deep += bend * 0.072 * s * s * Math.sin(6 * s + 2 * t);
+          }
           return [x + this.rx * side - this.rz * deep, y - drop, z + this.rz * side + this.rx * deep];
         };
         const c = new THREE.Vector3();
@@ -277,11 +322,42 @@ export class FeedingPull {
             const u = k / PREY_SIDES;
             const angle = u * TAU;
             const j = i * (PREY_SIDES + 1) + k;
+            let back = radius;
+            let phase = joint;
+            if (form > 0) {
+              const hinge = ramp(0.157, 0.228, s);
+              const skew = hinge * (0.012 * Math.sin(angle + 6.2 * s) + 0.007 * Math.sin(2 * angle - 4.8 * s));
+              const at = hingeAt(s + skew);
+              const seam = (0.5 + 0.5 * Math.cos(TAU * at)) ** 5;
+              const flank = 1 + hinge * (0.082 * Math.cos(2 * angle + 3.2 * s) + 0.046 * Math.sin(3 * angle - 4.4 * s));
+              const plate = (0.052 + 0.011 * Math.sin(s * 6.2 + 0.45) - 0.030 * s ** 2.3)
+                * flank * (1 - (0.14 + 0.07 * s) * hinge * seam);
+              const body = plate * round(s / 0.067) * round((1 - s) / 0.069);
+              const shape = 1 - 0.96 * pulse(0.043, 0.072, 0.15, 0.196, s);
+              back = lerp(radius, body, form * shape);
+              phase = lerp(joint, at, form * hinge);
+            }
             v.copy(n).multiplyScalar(Math.cos(angle)).addScaledVector(b, Math.sin(angle));
             normal.setXYZ(j, v.x, v.y, v.z);
-            v.multiplyScalar(radius).add(c);
+            v.multiplyScalar(back).add(c);
             pos.setXYZ(j, v.x, v.y, v.z);
-            skin.setXYZ(j, u, s, joint);
+            skin.setXYZ(j, u, s, phase);
+          }
+        }
+        if (form > 0) {
+          // Light follows the raised lips of the plates. Radial normals would
+          // leave them looking painted onto a smooth piece of rubber.
+          const row = PREY_SIDES + 1;
+          const diff = (out: THREE.Vector3, a: number, b: number): void => {
+            out.set(pos.getX(a) - pos.getX(b), pos.getY(a) - pos.getY(b), pos.getZ(a) - pos.getZ(b));
+          };
+          for (let i = 1; i < PREY_RINGS; i++) for (let k = 0; k <= PREY_SIDES; k++) {
+            const j = i * row + k;
+            diff(n, i * row + (k + 1) % PREY_SIDES, i * row + (k + PREY_SIDES - 1) % PREY_SIDES);
+            diff(b, j + row, j - row);
+            c.crossVectors(n, b).normalize();
+            v.set(normal.getX(j), normal.getY(j), normal.getZ(j)).lerp(c, form).normalize();
+            normal.setXYZ(j, v.x, v.y, v.z);
           }
         }
         this.prey.draw(1);

@@ -200,8 +200,10 @@ export interface Foot {
   /** The way the toes point, radians, and how far they hang (0 flat on the ground). */
   yaw: number;
   droop: number;
-  /** World-space rock strikes at the three pad and claw rings; the ankle ring is unchanged. */
+  /** World-space bed strikes at the three pad and claw rings; the ankle ring is unchanged. */
   pads?: readonly (readonly V3[] | null)[] | undefined;
+  /** Fraction in contact for [front toes, back toe]. Unspecified for fully placed rock pads. */
+  padWeight?: readonly [number, number] | undefined;
 }
 export interface Pose {
   /** The middle of the hips, in the place; the heading (0 looks along z, as the sheets had it), the nose down, the lean to its left. */
@@ -1111,6 +1113,7 @@ export class Bodies {
         const sy = tz * ux2 - tx * uz2;
         const sz = tx * uy2 - ty * ux2;
         const track = foot.pads?.[toe];
+        const contact = foot.padWeight?.[rear ? 1 : 0] ?? 1;
         for (let r = 0; r < TOE_RINGS; r++) {
           const part = TOE_STEPS[r] as number;
           const wide = (([10.5, 6.8, 4.2, 0.8][r] as number) / PX) * size * (1 + perch * (r === 1 ? 0.48 : r === 2 ? 0.37 : 0.25));
@@ -1118,15 +1121,27 @@ export class Bodies {
           const drop = (BONES.ankle - 0.014) * size * ([0.25, 0.9, 1, 1.25][r] as number) - perch * size * (r === 1 ? 0.035 : r === 2 ? 0.017 : 0);
           const far2 = long * size * part;
           const pad = r > 0 ? track?.[r - 1] : undefined;
-          if (pad && track) {
+          if (pad && track && contact > 0) {
             const prev = track[Math.max(0, r - 2)] as V3;
             const next = track[Math.min(2, r)] as V3;
             const dx = next[0] - prev[0], dy = next[1] - prev[1], dz = next[2] - prev[2];
             const flat = Math.hypot(dx, dz) || 1;
             const slope = Math.atan2(dy, flat);
-            const sy = Math.sin(slope), cy = Math.cos(slope);
-            this.ring(pad[0], pad[1] + 0.80 * wide * cy + 0.004, pad[2],
-              -dx / flat * sy, cy, -dz / flat * sy, -dz / flat, 0, dx / flat, wide * 0.8, wide, TOE_SIDES, COS.toe, SIN.toe);
+            const sinSlope = Math.sin(slope), cosSlope = Math.cos(slope);
+            const px = -dx / flat * sinSlope, pz = -dz / flat * sinSlope;
+            const py = pad[1] + 0.80 * wide * cosSlope + 0.004;
+            const sx0 = -dz / flat, sz0 = dx / flat;
+            if (contact === 1) {
+              this.ring(pad[0], py, pad[2],
+                px, cosSlope, pz, sx0, 0, sz0, wide * 0.8, wide, TOE_SIDES, COS.toe, SIN.toe);
+            } else {
+              const air = 1 - contact;
+              this.ring(air * (ex + tx * far2 - ux2 * drop) + contact * pad[0],
+                air * (ey + ty * far2 - uy2 * drop) + contact * py,
+                air * (ez + tz * far2 - uz2 * drop) + contact * pad[2],
+                air * ux2 + contact * px, air * uy2 + contact * cosSlope, air * uz2 + contact * pz,
+                air * sx + contact * sx0, air * sy, air * sz + contact * sz0, wide * 0.8, wide, TOE_SIDES, COS.toe, SIN.toe);
+            }
           } else this.ring(ex + tx * far2 - ux2 * drop, ey + ty * far2 - uy2 * drop, ez + tz * far2 - uz2 * drop, ux2, uy2, uz2, sx, sy, sz, wide * 0.8, wide, TOE_SIDES, COS.toe, SIN.toe);
         }
       }
