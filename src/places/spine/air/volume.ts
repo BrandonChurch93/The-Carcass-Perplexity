@@ -103,6 +103,48 @@ vec3 skyOn(float up, vec3 rd) {
   return cold + uWarmColour * (0.035 * toward * toward * up);
 }
 
+#if RIDGE_GUSTS == 1
+// Wind lifts little banks off the lee-side snowfield. Integrate into the scene depth, not along the image's azimuth;
+// the near banks cross faster and can pass *in front* of the cave, with clear air between them.
+vec4 ridgeGusts(vec3 ro, vec3 rd, float reach) {
+  vec2 along = normalize(uWind.xz);
+  vec2 across = vec2(-along.y, along.x);
+  vec3 cold = mix(uSkyHorizon, uSkyZenith, 0.44);
+  vec3 colour = vec3(0.0);
+  float trans = 1.0;
+  float end = min(reach, 550.0);
+  for (int i = 0; i < 5; ++i) {
+    // Narrow intervals sample the low, nearer drift; broader ones sample banks out toward the spire.
+    float j = float(i);
+    float a = 24.0 + 20.0 * j + 17.0 * j * j;
+    if (end <= a) break;
+    float b = min(end, a + 37.0 + 34.0 * j);
+    vec3 p = ro + rd * mix(a, b, 0.48);
+    float h = p.y - landAt(p.xz).r;
+    if (h < -3.0 || h > 70.0) continue;
+    // Keep both the burn and the lee immediately behind it in clear air.
+    float bodyClear = smoothstep(2.0 * uClear.z, 5.0 * uClear.z, length(p.xz - uClear.xy));
+    vec2 w = vec2(dot(p.xz, along), dot(p.xz, across));
+    vec3 q = vec3((w.x - uTime * (uWind.w * 0.7 + 6.0)) / 110.0, w.y / 34.0, p.y / 41.0);
+    float bank = noise(q).g;
+    float lift = smoothstep(-3.0, 0.2, h) * (1.0 - smoothstep(1.0, 10.0 + 7.0 * bank, h));
+    float high = smoothstep(1.0, 11.0, h) * (1.0 - smoothstep(16.0, 39.0 + 30.0 * bank, h));
+    float fray = noise(q * vec3(3.1, 4.5, 4.0) + vec3(0.43, 0.31, -0.037 * uTime)).a;
+    float drift = lift * smoothstep(0.41, 0.72, 0.72 * bank + 0.28 * fray);
+    float loft = high * smoothstep(0.48, 0.79, 0.76 * noise(q * 0.67 + vec3(-0.03 * uTime, 0.41, 0.0)).r + 0.24 * fray);
+    float d = 0.0056 * drift + 0.0021 * loft;
+    float alpha = 1.0 - exp(-d * (b - a) * bodyClear * uShow.x);
+    // A roll is cold in its core, with a little of the low dusk picked up at its ragged, upward-facing edge.
+    vec2 side = uWarmDir.xz;
+    float face = smoothstep(-0.07, 0.17, bank - noise(q + vec3(dot(side, along) * 0.11, dot(side, across) * 0.34, 0.19)).g);
+    vec3 snow = cold * (0.45 + 0.52 * face) + uWarmColour * (0.017 * face) + vec3(0.008, 0.009, 0.014) * face;
+    colour += trans * alpha * snow;
+    trans *= 1.0 - alpha;
+  }
+  return vec4(colour, trans);
+}
+#endif
+
 // The storm's near air: on the gale's side the air thickens with the distance into the storm, in slow banks, and takes the colour of the
 // dome's own cloud behind it, so that whatever stands in it goes into the storm wall and no surface is ever seen. The depth is summed at
 // fixed places along the ray, never jittered, and every term of it is wide: there is no grain in it and no edge.
@@ -333,25 +375,14 @@ ${SEA_SHADE_GLSL}
     vec3 snowAir = mix(domeAir * 0.9, mix(uSkyHorizon, uSkyZenith, 0.35) * 0.55, 0.65) + vec3(0.006, 0.006, 0.009);
     light = light * (1.0 - veiled) + snowAir * veiled;
     through *= 1.0 - veiled;
-    // By the dead one the lens is low and close: the air behind the body is thick with blown snow, and the first spire and its mouth
-    // stand back in it, pale and soft, as far behind the body as they are.
-    if (uClear.z > 0.0 && far < 50000.0) {
-      float behind = min(1.0 - exp(-max(far - 14.0, 0.0) / 540.0), 0.72);
-      // And low over the ground the drift stands thick: what is seen along the ground (the snowfield, the feet of the far spires) is seen
-      // through the whole of it, what stands up out of it through a few metres.
-      float lowPath = rd.y > 0.001 ? min(far, 4.0 / rd.y) : far;
-      float drift = min(1.0 - exp(-max(lowPath - 9.0, 0.0) / 170.0), 0.45);
-      behind = (1.0 - (1.0 - behind) * (1.0 - drift)) * uShow.x;
-      light = light * (1.0 - behind) + snowAir * 0.55 * behind;
-      through *= 1.0 - behind;
+#if RIDGE_GUSTS == 1
+    // The carcase shot keeps the narrow dusk strip clear; only the field and the rock receive the drift.
+    if (far > 24.0 && far < 50000.0 && !openSky) {
+      vec4 gust = ridgeGusts(ro, rd, far);
+      light = light * gust.a + gust.rgb;
+      through *= gust.a;
     }
-    // Scud: torn cloud that races low past the spires on the gale, paler than the storm behind it (staged by shot, uStage.w).
-    if (uStage.w > 0.0 && far > 120.0) {
-      float scud = 0.7 * noise(vec3(azV * 0.8 - uTime * 0.05, rd.y * 5.0 + uTime * 0.006, 0.61)).r + 0.3 * noise(vec3(azV * 2.6 - uTime * 0.14, rd.y * 15.0, 0.2)).b;
-      float wisp = uStage.w * uShow.x * smoothstep(350.0, 1500.0, far) * smoothstep(0.5, 0.85, scud) * 0.32;
-      light = light * (1.0 - wisp) + (snowAir * 1.5 + vec3(0.008, 0.008, 0.012)) * wisp;
-      through *= 1.0 - wisp;
-    }
+#endif
   }
 
   // The driven snow of the ridge: veils of it at three depths, each a place in the world that the gale carries, drawn out down the wind and

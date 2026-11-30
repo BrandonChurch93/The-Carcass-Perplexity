@@ -6,6 +6,7 @@ import { EXIT, FIN_DEEP, FIN_ROOT, FIN_SECTION, FLOOR, MOUTH_S, S_MAX, S_MIN, ca
 import { SHEETS, type SheetData } from '../shared/sheets';
 import { FIELD_FROM, FIELD_TO, FIELD_WIDE, driftAt } from './drift';
 import { height, heightAt, landAt, slab, vnoise } from './height';
+import { bedEase, canalBed } from './canal-bed';
 
 interface Extra {
   normals?: number[];
@@ -693,6 +694,107 @@ export function canalFloor(): THREE.BufferGeometry {
   g.setAttribute('aHalf', new THREE.Float32BufferAttribute(half, 1));
   g.setIndex(index);
   g.computeVertexNormals();
+  const stock = g.getAttribute('normal').array;
+  const across = ACROSS + 1;
+  const row = (d: number): number => Math.round((d - (rows[0] as number)) / 0.625);
+  // Fine strips only on the banks near the far mouth. No change to the
+  // triangles in the walked middle, the sleepers' shelf, or either wall seam.
+  const patches = [
+    [row(178.125), row(223.125), 11, ACROSS],
+    [row(205.625), row(223.125), 0, 7],
+  ] as const;
+  // Where the old, offset ridge frame doubles back on itself, keep the two
+  // overlapping strips at their old heights. Fine relief in only one layer
+  // would make its edge show through the other. This is not a fix to the fold.
+  const folded: number[] = [];
+  for (let i = patches[0][0]; i < patches[0][1]; i++) {
+    const f = frameAt(MOUTH_S + (rows[i] as number));
+    const j = (i * across + ACROSS / 2) * 3, k = j + across * 3;
+    if (f.tx * ((pos[k] as number) - (pos[j] as number)) + f.tz * ((pos[k + 2] as number) - (pos[j + 2] as number)) < 0) {
+      folded.push((rows[i] as number) + 0.3125);
+    }
+  }
+  const material = new Array<number>(pos.length / 3 * 2).fill(0);
+  const normals = Array.from(stock);
+  const seam = new Array<number>(pos.length / 3).fill(0);
+  const refined: number[] = [];
+  for (let i = 0; i < rows.length - 1; i++) {
+    for (let j = 0; j < ACROSS; j++) {
+      if (patches.some(([a, b, c, d]) => i >= a && i < b && j >= c && j < d)) continue;
+      const k = (i * ACROSS + j) * 6;
+      refined.push(...index.slice(k, k + 6));
+    }
+  }
+  const FINE = 6;
+  for (const [r0, r1, c0, c1] of patches) {
+    const rn = (r1 - r0) * FINE, cn = (c1 - c0) * FINE;
+    const vertices: number[] = [];
+    for (let a = 0; a <= rn; a++) {
+      for (let b = 0; b <= cn; b++) {
+        if (a === 0 || a === rn || b === 0 || b === cn) {
+          // Use the actual stock rim vertices, not new collinear vertices.
+          // The one fine cell next to each rim fans into that coarse edge.
+          vertices.push((r0 + Math.round(a / FINE)) * across + c0 + Math.round(b / FINE));
+          continue;
+        }
+        const i = r0 + Math.floor(a / FINE), j = c0 + Math.floor(b / FINE);
+        const s = (a % FINE) / FINE, t = (b % FINE) / FINE;
+        const p = i * across + j, q = p + across;
+        const ia = s + t < 1 ? p : q + 1;
+        const wa = Math.abs(1 - s - t), wb = s + t < 1 ? t : 1 - s, wc = s + t < 1 ? s : 1 - t;
+        const at = (arr: ArrayLike<number>, n: number, k: number): number =>
+          wa * (arr[ia * n + k] as number) + wb * (arr[(p + 1) * n + k] as number) + wc * (arr[q * n + k] as number);
+        const u = at(uv, 2, 0), d = at(uv, 2, 1), w = at(half, 1, 0);
+        const y = at(pos, 3, 1), l = u * w, rise = floorRise(l, d, w);
+        const [relief, rock, pocket] = canalBed(d, l, w, rise);
+        let foldDist = Infinity;
+        for (const f of folded) foldDist = Math.min(foldDist, Math.abs(d - f));
+        const rim = bedEase(0, 1.35, Math.min(a, rn - a) / FINE)
+          * bedEase(0, 1.3, Math.min(b, cn - b) / FINE)
+          * bedEase(0.62, 1.18, foldDist);
+        const bank = bedEase(l < 0 ? 2.65 : 1.35, l < 0 ? 3.25 : 1.95, Math.abs(l));
+        vertices.push(pos.length / 3);
+        pos.push(at(pos, 3, 0), y + rim * (relief + 0.8 * bank * (FLOOR + 0.03 + rise - y)), at(pos, 3, 2));
+        uv.push(u, d);
+        half.push(w);
+        material.push(rock * rim, pocket * rim);
+        seam.push(rim);
+        normals.push(at(stock, 3, 0), at(stock, 3, 1), at(stock, 3, 2));
+      }
+    }
+    const tri = (a: number, b: number, c: number): void => {
+      if (a !== b && b !== c && a !== c) refined.push(a, b, c);
+    };
+    for (let a = 0; a < rn; a++) {
+      for (let b = 0; b < cn; b++) {
+        const k = a * (cn + 1) + b;
+        const p = vertices[k] as number, q = vertices[k + 1] as number;
+        const r = vertices[k + cn + 1] as number, s = vertices[k + cn + 2] as number;
+        tri(p, q, r);
+        tri(q, s, r);
+      }
+    }
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aHalf', new THREE.Float32BufferAttribute(half, 1));
+  g.setAttribute('aBed', new THREE.Float32BufferAttribute(material, 2));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+  g.setIndex(refined);
+  g.computeVertexNormals();
+  const fine = g.getAttribute('normal');
+  for (let i = 0; i < seam.length; i++) {
+    const w = seam[i] as number;
+    if (w === 0) {
+      fine.setXYZ(i, normals[i * 3] as number, normals[i * 3 + 1] as number, normals[i * 3 + 2] as number);
+      continue;
+    }
+    const x = (normals[i * 3] as number) * (1 - w) + fine.getX(i) * w;
+    const y = (normals[i * 3 + 1] as number) * (1 - w) + fine.getY(i) * w;
+    const z = (normals[i * 3 + 2] as number) * (1 - w) + fine.getZ(i) * w;
+    const len = Math.hypot(x, y, z) || 1;
+    fine.setXYZ(i, x / len, y / len, z / len);
+  }
   g.computeBoundingSphere();
   return g;
 }
