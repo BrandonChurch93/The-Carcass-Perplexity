@@ -134,12 +134,8 @@ export function young(plan: Plan, b: Build, seconds: number, t: number, toward: 
   out.sway += toward * k * 0.08 * (follow - brace);
   out.headPitch -= 0.22 * follow;
   out.headYaw -= toward * 0.28 * follow;
-  // After touching the elder's flank, give at the neck rather than leaning on it.
-  // Begin just after the first touch's full shutter. The four pads and longer turn keep their timing.
-  const give = pulse(1.38, 2.13, t);
-  out.headPitch += 0.055 * give;
   // It catches itself on the hind pair before giving some of the weight back to its shoulders.
-  out.support = { fore: -0.86 * brace + 0.61 * settle, side: toward * (0.70 * brace - 0.27 * settle), ribs: 0.44 * settle + 0.15 * out.breath, trail: 0.88 * follow - 0.65 * brace + 0.27 * settle, neckDraw: 0.095 * k * give };
+  out.support = { fore: -0.86 * brace + 0.61 * settle, side: toward * (0.70 * brace - 0.27 * settle), ribs: 0.44 * settle + 0.15 * out.breath, trail: 0.88 * follow - 0.65 * brace + 0.27 * settle };
   out.splay = 0.55 + 0.25 * shove;
   rake(out, b, seconds, 0.5 + 0.25 * shove - 0.1 * up);
   return out;
