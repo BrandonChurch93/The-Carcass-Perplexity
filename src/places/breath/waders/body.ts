@@ -2,6 +2,14 @@
 // meshed once at creation by surface nets, and every vertex is bound to at most three bones. The pose moves the bones; the skin follows.
 // Rest frame: f along the spine toward the chest, u up, r to the animal's right, metres, origin at the middle of the trunk.
 
+export interface TrunkContour {
+  /** Local changes to the back, belly drop and flank width, in body-size units. */
+  rump: readonly [number, number, number];
+  shoulder: readonly [number, number, number];
+  ribSpacing: number;
+  ribLean: number;
+}
+
 export interface Shape {
   /** Size: all lengths below are already in metres. */
   k: number;
@@ -21,6 +29,7 @@ export interface Shape {
   sway: number;
   /** How far the bones stand out of it: 1 is gaunt. */
   gaunt: number;
+  contour?: TrunkContour;
 }
 
 /** Bones: 0 the trunk; 1 to 4 the upper legs; 5 to 8 the lower legs; 9 to 12 the feet; 13 and on, the neck. */
@@ -89,6 +98,8 @@ const smax = (a: number, b: number, k: number): number => -smin(-a, -b, k);
 const TOP: [number, number][] = [[0, 0.09], [0.05, 0.29], [0.15, 0.415], [0.32, 0.455], [0.58, 0.405], [0.82, 0.3], [1, 0.15]];
 const BOTTOM: [number, number][] = [[0, -0.03], [0.05, -0.2], [0.18, -0.335], [0.42, -0.405], [0.66, -0.415], [0.86, -0.32], [1, -0.08]];
 const WIDTH: [number, number][] = [[0, 0.08], [0.06, 0.25], [0.22, 0.35], [0.48, 0.365], [0.72, 0.315], [0.9, 0.215], [1, 0.11]];
+const rump = (t: number): number => smooth(0, 0.19, t) * smooth(0.55, 0.25, t);
+const shoulder = (t: number): number => smooth(0.38, 0.73, t) * smooth(1, 0.78, t);
 
 /** How far under the middle of the trunk the heads of the thighs sit, for a size of 1. */
 export const HIP_DROP = 0.1;
@@ -136,20 +147,29 @@ export class Fields {
     this.L = s.bodyLen;
     for (let j = 0; j < 4; j++) this.hips.push([(LEG_FORE[j] as number) * s.hipFore, -HIP_DROP * k, (LEG_SIDE[j] as number) * s.hipSide]);
     this.neckBase = [0.5 * s.bodyLen - 0.2 * k, 0.1 * k, 0];
-    this.ribGap = 0.058 * k * (0.92 + 0.16 * hash(s.seed + 3));
+    this.ribGap = 0.058 * k * (0.92 + 0.16 * hash(s.seed + 3)) * (s.contour?.ribSpacing ?? 1);
     // The tables are drawn for a joint at 0.47 of the leg: an animal whose joint is elsewhere has them drawn out or in.
     this.kneeWarp = s.knee / 0.47;
   }
 
   top(t: number): number {
     const s = this.s;
-    return (curve(TOP, t) + s.sway * 0.05 * Math.sin(Math.PI * sat((t - 0.2) / 0.7))) * s.k;
+    const c = s.contour;
+    const profile = c ? c.rump[0] * rump(t) + c.shoulder[0] * shoulder(t) : 0;
+    return (curve(TOP, t) + profile + s.sway * 0.05 * Math.sin(Math.PI * sat((t - 0.2) / 0.7))) * s.k;
   }
   bottom(t: number): number {
     const s = this.s;
     const b = curve(BOTTOM, t);
+    const c = s.contour;
+    const drop = c ? c.rump[1] * rump(t) + c.shoulder[1] * shoulder(t) : 0;
     // The chest hangs deeper or the belly is drawn up more, each animal its own way.
-    return (b * (1 + (s.chest - 1) * smooth(0.4, 0.75, t)) + (s.belly - 1) * 0.1 * smooth(0.6, 0.25, t) * smooth(0, 0.15, t)) * s.k;
+    return (b * (1 + (s.chest - 1) * smooth(0.4, 0.75, t)) + (s.belly - 1) * 0.1 * smooth(0.6, 0.25, t) * smooth(0, 0.15, t) - drop) * s.k;
+  }
+
+  width(t: number): number {
+    const c = this.s.contour;
+    return (curve(WIDTH, t) + (c ? c.rump[2] * rump(t) + c.shoulder[2] * shoulder(t) : 0)) * this.s.k;
   }
 
   /** The phase of the ribs at a point (one rib a turn) and how much of the cage is there. They lean back as they go down the flank. */
@@ -162,8 +182,10 @@ export class Fields {
     const u0 = (top + bot) / 2;
     const a = (top - bot) / 2;
     const y = (u - u0) / a;
-    const phase = (f - 0.42 * (u - u0) + 0.02 * k * Math.sin(u * 9 / k + this.s.seed)) / this.ribGap;
-    const w = curve(WIDTH, tc) * k;
+    const c = this.s.contour;
+    const phase = (f - (c?.ribLean ?? 0.42) * (u - u0) + 0.02 * k * Math.sin(u * 9 / k + this.s.seed)) / this.ribGap
+      + (c ? 0.27 * Math.sin(t * 15 + this.s.seed) * Math.cos(y * 0.8) : 0);
+    const w = this.width(tc);
     const cage = smooth(0.4, 0.5, t) * smooth(0.93, 0.84, t) * smooth(0.82, 0.45, y) * smooth(-0.9, -0.45, y) * smooth(0.25, 0.6, Math.abs(r) / w);
     return [phase, cage];
   }
@@ -175,7 +197,7 @@ export class Fields {
     const tc = sat(t);
     const top = this.top(tc);
     const bot = this.bottom(tc);
-    const w = curve(WIDTH, tc) * k;
+    const w = this.width(tc);
     const u0 = (top + bot) / 2;
     const a = (top - bot) / 2;
     const y = (u - u0) / a;
@@ -200,7 +222,7 @@ export class Fields {
     // The points of the hips, the pins beside the tail, the hollow of the flank behind the last rib, the blades of the shoulders.
     const fh = (0.25 - 0.5) * this.L;
     const hipTop = this.top(0.25);
-    d = smin(d, Math.hypot(f - fh, (u - (hipTop - 0.075 * k)) * 1.1, ar - curve(WIDTH, 0.25) * k * 0.6) - 0.008 * k * g, 0.13 * k);
+    d = smin(d, Math.hypot(f - fh, (u - (hipTop - 0.075 * k)) * 1.1, ar - this.width(0.25) * 0.6) - 0.008 * k * g, 0.13 * k);
     const fp = (0.035 - 0.5) * this.L;
     d = smin(d, Math.hypot(f - fp, u - (this.top(0.035) - 0.05 * k), ar - 0.06 * k) - 0.016 * k * g, 0.09 * k);
     const fo = (0.37 - 0.5) * this.L;
