@@ -64,6 +64,27 @@ block() {
 }
 expect() { [ "$case_rc" = "$1" ] || { echo "PREFLIGHT PROOF expected $1, got $case_rc"; exit 2; }; }
 at_film() { run "$1" bash -c 'cd "$1" && . tools/desktop-pc.sh && shift && "$@"' _ "$film" "${@:2}"; }
+paste_check() {
+  run "$1" bash --noprofile --norc -c '
+    OUT="$HOME/$1"
+    curl -fsSL "$2" -o "$OUT" &&
+    test "$(sha256sum -- "$OUT" | cut -d " " -f1)" = "$3" &&
+    cygpath -am "$OUT" &&
+    wc -l < "$OUT"
+  ' _ "$2" "$3" "$4"
+}
+raw="https://raw.githubusercontent.com/BrandonChurch93/The-Carcass-Perplexity/$GITHUB_SHA"
+evening_hash="$(sha256sum "$root/handoff/LOCAL-RENDER.md" | cut -d ' ' -f1)"
+day_hash="$(sha256sum "$e/PREFLIGHT.md" | cut -d ' ' -f1)"
+paste_check evening-paste-https "LOCAL-RENDER-$GITHUB_SHA.md" "$raw/handoff/LOCAL-RENDER.md" "$evening_hash"; expect 0
+grep -Fqx "$(wc -l < "$root/handoff/LOCAL-RENDER.md")" "$e/evening-paste-https.txt" || exit 2
+paste_check evening-paste-wrong-hash "LOCAL-RENDER-wrong-hash-$GITHUB_SHA.md" "$raw/handoff/LOCAL-RENDER.md" "$(printf '%064d' 0)"; expect 1
+test ! -s "$e/evening-paste-wrong-hash.txt" || exit 2
+paste_check evening-paste-missing "LOCAL-RENDER-missing-$GITHUB_SHA.md" "$raw/handoff/_missing_windows_proof.md" "$evening_hash"; expect 22
+# The official daytime path is not in the public repo. Prove the same curl/hash
+# operations with the exact extracted bytes on the VM, without publishing that path.
+paste_check preflight-paste-disk "PREFLIGHT-$GITHUB_SHA.md" "file:///$(cygpath -am "$e/PREFLIGHT.md")" "$day_hash"; expect 0
+grep -Fqx "$(wc -l < "$e/PREFLIGHT.md")" "$e/preflight-paste-disk.txt" || exit 2
 
 run fixture-seed /usr/bin/timeout 9m git clone --no-checkout --depth=1 --single-branch --branch agent/windows-proof -c core.autocrlf=false "$url" "$seed"
 expect 0
@@ -79,6 +100,7 @@ tree="$(git -C "$seed" write-tree)" || exit 2
 unset GIT_INDEX_FILE
 pin="$(git -C "$seed" commit-tree "$tree" -p "$GITHUB_SHA" -m 'HALT: PREFLIGHT ONLY' -m "$trailer")" || exit 2
 status="$(git -C "$seed" commit-tree "$tree" -p "$pin" -m 'Status: Hosted preflight fixture only' -m "$trailer")" || exit 2
+ready="$(git -C "$seed" commit-tree "$tree" -p "$status" -m 'READY: hosted evening fixture only' -m "$trailer")" || exit 2
 empty="$(git -C "$seed" mktree </dev/null)" || exit 2
 report_seed="$(git -C "$seed" commit-tree "$empty" -m 'Disk-only preflight report fixture' -m "$trailer")" || exit 2
 git --git-dir="$fixture" update-ref refs/heads/main "$status" &&
@@ -89,6 +111,14 @@ echo "FIXTURE PIN: $pin; disk-only: $fixture_url"
 block S0-preflight-state evening-with-no-clone; expect 0
 block PF-clone PF-clone; expect 0
 test "$(git -C "$film" remote get-url --push origin)" = "$fixture_url" || exit 2
+git --git-dir="$fixture" update-ref refs/heads/main "$ready" || exit 2
+block PF-find PF-find-other-order-before-setup; expect 66
+grep -Fq "$ready READY:" "$e/PF-find-other-order-before-setup.txt" || exit 2
+grep -Fq 'PREFLIGHT ORDER: SKIP' "$e/PF-find-other-order-before-setup.txt" || exit 2
+block PF-skip-note PF-skip-note-local-only; expect 0
+grep -Fq "PREFLIGHT SKIPPED $pin" "$work/JOURNAL.md" || exit 2
+test ! -e "$film/out/work/desktop/HALT" && test ! -e "$report" || exit 2
+git --git-dir="$fixture" update-ref refs/heads/main "$status" || exit 2
 block PF-find PF-find; expect 0
 grep -Fq "$pin HALT: PREFLIGHT ONLY" "$e/PF-find.txt" || exit 2
 block PF-programs PF-programs
@@ -116,6 +146,7 @@ block PF-retry PF-retry-read-write-disk; expect 0
 test "$(git --git-dir="$fixture" rev-parse refs/heads/local-render-report)" != "$report_seed" || exit 2
 block PF-find PF-refetch; expect 0
 grep -Fq "$pin HALT: PREFLIGHT ONLY" "$e/PF-refetch.txt" || exit 2
+block PF-clear-fallback PF-clear-tasklist; expect 0
 block PF-mark PF-mark; expect 0
 block S0-preflight-state evening-interrupted; expect 0
 block PF-d3d11 PF-d3d11; expect 1
@@ -150,19 +181,41 @@ block S5-fallback-set evening-power-set-zero; expect 0
 at_film evening-power-verified carcass_power show; expect 0
 grep -Fq 'sleepAcSeconds=0 displayAcSeconds=0 receipt=True' "$e/evening-power-verified.txt" || exit 2
 
-ready="$(git -C "$seed" commit-tree "$tree" -p "$status" -m 'READY: hosted evening fixture only' -m "$trailer")" || exit 2
 git --git-dir="$fixture" update-ref refs/heads/main "$ready" || exit 2
+block PF-find PF-find-other-order-after-restore; expect 66
 block S8-round evening-fresh-order; expect 0
 grep -Fq "$ready READY:" "$e/evening-fresh-order.txt" || exit 2
 sed "s/40_CHARACTERS_FROM_ORDER/$ready/" "$b/S8-in.bash" > "$e/evening-S8-in.bash"
 run evening-S8-in bash "$e/evening-S8-in.bash"; expect 0
+at_film evening-native-d3d11-gate carcass_gate d3d11; expect 1
+grep -Fq 'GATE: FAIL Expected RTX 5080' "$e/evening-native-d3d11-gate.txt" || exit 2
+commit_reader='const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));console.log("NATIVE GATE JSON HEAD="+r.identity?.commit+" expected="+process.argv[2]);process.exit(r.identity&&r.identity.commit===process.argv[2]?0:1)'
+run evening-native-gate-identity-matches node -e "$commit_reader" "$work/gate-d3d11-2/report.json" "$ready"; expect 0
+run evening-native-gate-identity-other node -e "$commit_reader" "$work/gate-d3d11-1/report.json" "$ready"; expect 1
 block T5-preflight-release evening-release-without-gate d3d11 78; expect 1
 test -f "$film/out/work/desktop/HALT" || exit 2
 mkdir -p "$work/gate-d3d11-78" || exit 2
 printf 'GATE: PASS synthetic hosted receipt only\n' > "$work/logs/gate-d3d11-78.log"
 printf '0\n' > "$work/logs/gate-d3d11-78.log.exit"
-printf '{}\n' > "$work/gate-d3d11-78/report.json"
 printf '%s\n' "$(cygpath -am "$work/gate-d3d11-78")" > "$work/authorizing-gate.txt"
+# Synthetic authorization only; each JSON input is copied byte-for-byte from a
+# distinct real native gate above. Neither receipt caused the hardware gate to PASS.
+cp "$work/gate-d3d11-1/report.json" "$work/gate-d3d11-78/report.json" || exit 2
+block T5-preflight-release evening-release-other-real-report d3d11 78; expect 1
+test -f "$film/out/work/desktop/HALT" || exit 2
+cp "$work/gate-d3d11-2/report.json" "$work/gate-d3d11-78/report.json" || exit 2
+halt="$(git -C "$seed" commit-tree "$tree" -p "$ready" -m 'HALT: hosted evening fixture only' -m "$trailer")" || exit 2
+git --git-dir="$fixture" update-ref refs/heads/main "$halt" || exit 2
+block S8-round evening-later-halt; expect 0
+grep -Fq "$halt HALT:" "$e/evening-later-halt.txt" || exit 2
+at_film evening-brought-in-halt carcass_order "$halt"; expect 0
+block W2-halt evening-W2-touch-existing-marker; expect 0
+test "$(tr -d '\r\n' < "$film/out/work/desktop/HALT")" = "PREFLIGHT $pin" || exit 2
+block T5-preflight-release evening-release-after-real-halt-order d3d11 78; expect 1
+test -f "$film/out/work/desktop/HALT" || exit 2
+# Reset only the disk stand-in to the positive case, with no later named order.
+git --git-dir="$fixture" update-ref refs/heads/main "$ready" || exit 2
+at_film evening-restored-fixture-ready carcass_order "$ready"; expect 0
 block T5-preflight-release evening-release-aligned-fixture d3d11 78; expect 0
 test ! -e "$film/out/work/desktop/HALT" || exit 2
 test ! -e "$work/capture-d3d11" && test ! -e "$work/capture-vulkan" || exit 2

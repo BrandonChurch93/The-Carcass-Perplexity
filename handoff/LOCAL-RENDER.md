@@ -77,7 +77,7 @@ carcass_state
 
 | What is there | What to do while Brandon is still available |
 |---|---|
-| No preflight evidence and no unexplained lock, marker, owner or permissions | Use S1 onward. A missing film clone is normal only if there is no evidence of a prior run. If the clone exists but helper is missing, check for any prior preflight/lock by its fixed paths before continuing to S1. |
+| No preflight evidence except a SKIPPED journal note without START or marker, or no preflight evidence at all; and no unexplained lock, marker, owner or permissions | Use S1 onward. A SKIPPED note by itself is not capture permission. A missing film clone is normal only if there is no evidence of a prior run. If the clone exists but helper is missing, check for any prior preflight/lock by its fixed paths before continuing to S1. |
 | Known preflight ended cleanly: marker says PREFLIGHT and the exact 40-character SHA also has a matching journal PREFLIGHT DONE, no engine task, start lock, open log, pending npm flag or authorizing file | Keep the tagged marker, gate logs, reports and original power receipt. Use S1/S8 to bring in tonight's READY (not the daytime HALT). If PF restored nonzero AC values, use S5-show, then S5 setup may exit 3; use the S5 fallback to set the existing scheme's two AC timers without replacing the original receipt. |
 | Interrupted preflight: marker or START but no matching DONE, a start lock, open log, pending npm flag or old permission | Do not call it clean. Check old Claude tasks and P-state. If an abandoned lock or another owner-only issue is found, tell Brandon immediately with OWNER NEEDED: and the path; no timer cleanup. Resolve it under P/H/R3 using independent proof, not by treating the task as dead. Do not remove any lock before proof. Once idle, bring in tonight's true READY via S8-in; it retries any npm flag. Leave the tagged preflight marker in place, and the fresh gate withdraws any leftover daytime permission before it can authorize. |
 | Marker is from an older preflight SHA, picture now differs | Same checks as clean or interrupted, according to that exact SHA's journal and actual state. Keep all older evidence. It cannot authorize tonight's start. Use the evening SHA, identity and new numbered gate. |
@@ -344,7 +344,7 @@ Only a preflight marker whose exact SHA is identified as this film's daytime HAL
 
    If the rename is still blocked or a prior receipt is there, keep both. Send R1 and wait; do not make up a new permission file.
 
-   **T5, release only a recognized preflight HALT.** Skip this if there was no preflight marker. Do not call C1 while any marker remains. After tonight's new gate permits capture under T3, require a fresh successful W/S8 round with no newer named order and no failure. Confirm the current READY SHA, the actual new gate directory/receipt and the old exact preflight SHA from S0. Apply the block only to that marker. If it fails, retain HALT and send R1; do not use W2-release as a workaround. If a newer actual HALT or CURE arrived, follow it and leave the marker.
+   **T5, release only a recognized preflight HALT.** Skip this if there was no preflight marker. Do not call C1 while any marker remains. After tonight's new gate permits capture under T3, require a fresh successful W/S8 round with no newer named order and no failure. Confirm the current READY SHA, the actual new gate directory/receipt and the old exact preflight SHA from S0. Apply the block only to that marker. If it fails, retain HALT and send R1; do not use W2-release as a workaround. If a newer actual HALT or CURE arrived, bring it in and follow it instead of T5, leaving the marker. The HEAD = READY test is what blocks release after a real HALT is brought in: W2-halt only touches the file, so its PREFLIGHT content may remain unchanged.
 
    ~~~bash
    # T5-preflight-release
@@ -362,6 +362,7 @@ Only a preflight marker whose exact SHA is identified as this film's daytime HAL
        '0:GATE: PASS '*|'2:GATE: LOOK '*' capture=allowed '*) : ;;
        *) false ;;
      esac; } &&
+   node -e 'const r=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.exit(r.identity&&r.identity.commit===process.argv[2]?0:1)' "$W/gate-$B-$N/report.json" "$READY" &&
    carcass_clear &&
    carcass_note "release of recognized preflight HALT $OLD under READY $READY; fresh gate $B $N" &&
    rm -- "$CARCASS_HALT"

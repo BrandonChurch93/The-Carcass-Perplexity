@@ -9,7 +9,7 @@ Use Brandon's local interactive Claude Code with Git for Windows Bash, v2.1.288 
 
 Brandon stays through setup and the first real setup report attempt. Ask him to confirm Windows Update is paused for one week. Tell him in chat immediately, in one plain line beginning OWNER NEEDED:, if only he can approve, resolve an elevation or restart, pause updates, or sign in. Stop until a required setup blocker is resolved. Keep device codes and credentials out of logs and reports.
 
-Run each Bash block in its own shell. Replace PIN_SHA with the exact 40-character SHA from Brandon's paste line, once in each block that contains it. Run marked background calls in the same Claude Code conversation with its Bash background option, not `&`, nohup, or an outer timeout. Read the task's output file and actual exit; a task ID or “moved to the background” is not a verdict. Never pipe helper calls. Do not set Bash stop-on-error. If a required check fails, journal the exact step, result and exit, tell Brandon if needed, and stop without capture.
+Run each Bash block in its own shell. Replace PIN_SHA with the exact 40-character SHA from Brandon's paste line, once in each block that contains it. Run marked background calls in the same Claude Code conversation with its Bash background option, not `&`, nohup, or an outer timeout. Read the task's output file and actual exit; a task ID or “moved to the background” is not a verdict. Never pipe helper calls. Do not set Bash stop-on-error. If a required check fails, journal the exact step, result and exit, tell Brandon if needed, and stop test work without capture. Still account for every started task and restore power when safe as directed below.
 
 ## Setup while Brandon is present
 
@@ -25,20 +25,34 @@ GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never git clone --depth 1 --single-branch 
 ~~~bash
 # PF-find
 cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity &&
+PIN='PIN_SHA' &&
 test "$(git config --local --get-all remote.origin.url)" = 'https://github.com/BrandonChurch93/The-Carcass-Perplexity.git' &&
 test -z "$(git status --porcelain)" &&
 git config --local core.autocrlf false &&
 GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never git -c gc.auto=0 -c maintenance.auto=false fetch --deepen=32 origin main &&
-git log --first-parent --format='%H %s' origin/main |
-grep -m 1 -E '^[0-9a-f]{40} (READY|CURE|HALT|FINISH)([ :]|$)'
+HISTORY="$(git log --first-parent --format='%H %s' origin/main)" || exit $?
+FIRST="$(printf '%s\n' "$HISTORY" | grep -m 1 -E '^[0-9a-f]{40} (READY|CURE|HALT|FINISH)([ :]|$)')" || exit 1
+printf '%s\n' "$FIRST"
+if [ "$FIRST" = "$PIN HALT: PREFLIGHT ONLY" ]; then exit 0; fi
+printf '%s\n' 'PREFLIGHT ORDER: SKIP, the first named order is not this pin'
+exit 66
 ~~~
 
-Require the first match to be exactly the supplied SHA with HALT: PREFLIGHT ONLY. An unnamed status or polish commit above it is not an order; a newer named order, no match, or a failed fetch is not permission. If no match, repeat PF-find at most twice to deepen. Require the approved r8 helper in the clone. If absent, stop rather than copying it from somewhere else.
+Require the first match to be exactly the supplied SHA with HALT: PREFLIGHT ONLY. An unnamed status or polish commit above it is not an order. If there is no match and the fetch succeeded, repeat PF-find at most twice to deepen. A failed fetch never permits the test. Require the approved r8 helper in the clone. If absent, stop rather than copying it from somewhere else.
+
+At any PF-find, if the first named order is not the supplied pin, it prints PREFLIGHT ORDER: SKIP. End test work immediately without taking in that order or starting any more tests. Account for every task; if you changed power, restore it when safe below. If you placed the marker, leave it and the evidence in place; if there was an authorizing receipt, withdraw it below. Write the skip note using PF-skip-note. If you already validated and used the report clone in setup, send the note with the normal report helper (`carcass_report note`, with the exact skip and SHA in its text), once, and do not try a new sign-in. Otherwise leave the journal note local and use queued. Do not call a failure, mismatch or leftover state clean. Once every task is ended, use the exact SKIPPED ending at the bottom instead of a gate verdict.
+
+~~~bash
+# PF-skip-note
+W=/c/Users/Brandon/Desktop/The-Carcass-4K/work &&
+mkdir -p -- "$W" &&
+printf '%s\n' 'PREFLIGHT SKIPPED PIN_SHA: the first named order was not this pin; no film pieces' >> "$W/JOURNAL.md"
+~~~
 
 ~~~bash
 # PF-programs
 cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
-node --version && git --version && npm --version && ffmpeg -version && ffprobe -version &&
+node --version && git --version && npm --version && ffmpeg -version && ffmpeg -hide_banner -encoders && ffprobe -version &&
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv &&
 carcass_pc
 ~~~
@@ -123,6 +137,14 @@ When the report lands, or Brandon has been told exactly why it cannot land and n
 
 Repeat PF-find immediately before the test, even if setup took a while. Require the same named pinned order with no later fetch fault. Then write the one fixed HALT with the SHA inside so tonight can identify it. Refuse any older or unknown marker rather than taking ownership. Require the confirmation printed below. The test ignores HALT; starting or resuming a partial capture does not. This order never calls capture.
 
+For PF-mark, PF-withdraw and PF-clean, `carcass_clear` must say TOOL CLEAR. On 1 with TOOL BUSY, wait and account for those tools; never bypass an active tool. If the query instead fails (exit 1, 2, 96, or no usable answer), use PF-clear-fallback below, the Claude Code task list, and Windows Task Manager Details (PID and Command line) as needed. Account for every Node and Bash/npm, setup, report, and Git task. No output, localized ambiguity or a disappeared task does not prove absence. Only if those independent checks establish that all tasks ended may you journal the specific proof in PF-journal, then rerun only the intended block with just its `carcass_clear &&` line omitted. Keep every other check, including the start lock and open logs. If you cannot account for a task or write the proof, stop; do not proceed on that fallback.
+
+~~~bash
+# PF-clear-fallback
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity &&
+MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' tasklist.exe /FI 'IMAGENAME eq node.exe' /FO CSV /NH
+~~~
+
 ~~~bash
 # PF-mark
 cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
@@ -130,6 +152,7 @@ PIN='PIN_SHA' &&
 test "$(git rev-parse HEAD)" = "$PIN" &&
 test ! -e "$W/start.lock" && test ! -e "$W/npm-ci-needed.txt" &&
 test ! -e "$W/authorizing-gate.txt" && test ! -e "$CARCASS_HALT" &&
+test -z "$(_carcass_open_log_paths)" &&
 carcass_clear &&
 carcass_note "PREFLIGHT START $PIN; placing preflight-only HALT" &&
 mkdir -p -- "$F/out/work/desktop" &&
@@ -147,7 +170,7 @@ test "$(cat "$CARCASS_HALT")" = "PREFLIGHT $PIN" &&
 carcass_gate d3d11
 ~~~
 
-Watch its numbered log, with the console left alone. Open a separate read-only state check while the task runs. Do not start another gate because the window is blank or because the first shaders take minutes. If the numbered log is silent for 25 minutes, or a task vanishes before its exit receipt, keep everything in place and report that the preflight is interrupted. Do not kill the Bash wrapper or manually remove a lock. Only mark done after every test, report and Git task has ended and its exit is known.
+Watch its numbered log, with the console left alone. Open a separate read-only state check while the task runs. Do not start another gate because the window is blank or because the first shaders take minutes. If the numbered log is silent for 25 minutes, or a task vanishes before its exit receipt, keep everything in place and report that the preflight is interrupted. Do not kill the Bash wrapper or manually remove a lock. Stay with the task checks; do not say PREFLIGHT DONE or tell Brandon to close the window while a task is running or its end is unproved. Only mark done after every test, report and Git task has ended and its exit is known.
 
 ~~~bash
 # PF-state
@@ -158,7 +181,7 @@ cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/des
 |---|---|
 | PASS 0 or LOOK 2 with capture=allowed and recorded permission | End testing. Never consume the permission. |
 | LOOK 2 with capture=held, or FAIL 1 for graphics, picture or repeatability | From d3d11, run Vulkan once only if repeating PF-find still gives the same pin and no fetch fault. From Vulkan, end. |
-| FAIL 1 for fresh order check, identity, Chrome, disk, setup or permission | End. Do not switch backend to evade a common fault. |
+| FAIL 1 for fresh order check, identity, Chrome, disk, setup or permission | End. Do not switch backend to evade a common fault. If the native fresh order check reports a named order ahead, run PF-find once; its SKIP result triggers the skipped ending above. |
 | No final verdict, mismatched exit, missing receipt, or wrapper 74/75/76/77 | Stop this preflight as interrupted. Preserve the evidence and tell Brandon what is needed. Never guess a verdict. |
 
 ~~~bash
@@ -196,6 +219,7 @@ PIN='PIN_SHA' && B='BACKEND' && N='NUMBER' &&
 test "$(git rev-parse HEAD)" = "$PIN" &&
 test "$(cat "$CARCASS_HALT")" = "PREFLIGHT $PIN" &&
 test ! -e "$W/start.lock" &&
+test -z "$(_carcass_open_log_paths)" &&
 test -f "$W/logs/gate-$B-$N.log.exit" &&
 test "$(head -n 1 "$W/authorizing-gate.txt" | tr -d '\r')" = "$W/gate-$B-$N" &&
 test ! -e "$W/preflight-$PIN-authorizing-gate.withdrawn.txt" &&
@@ -209,7 +233,7 @@ Restore the two original AC timer values as soon as all tasks end, even after a 
 ~~~bash
 # PF-restore
 cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
-test ! -e "$W/start.lock" && carcass_clear &&
+test ! -e "$W/start.lock" &&
 carcass_power restore && carcass_power show
 ~~~
 
@@ -229,7 +253,13 @@ carcass_clear &&
 printf '%s\n' 'PREFLIGHT CLEAN: tagged HALT remains; no start lock, open log, pending npm, permission, or dirty film files'
 ~~~
 
-After sending the reports and restoring power, journal `PREFLIGHT DONE PIN_SHA` followed by the actual backend/run numbers, verdicts, report states and restoration result using PF-journal. Do not write that line if an exit is unproved or cleanup failed. For a completed preflight end your chat with the exact form below, using the last test's actual verdict and the overall report outcome. If any required report remains only local, use queued or cannot sign in as appropriate, not sent. Do not start an evening watch in this session.
+After sending the reports and restoring power, journal `PREFLIGHT DONE PIN_SHA` followed by the actual backend/run numbers, verdicts, report states and restoration result using PF-journal. Do not write that journal line if an exit is unproved or cleanup failed. If SKIPPED after placing the marker, write it with SKIPPED instead of a verdict only after all those same checks pass. If any required report remains only local, use queued or cannot sign in as appropriate, not sent. Do not start an evening watch in this session.
+
+If PF-find skipped and no task is left running, end your chat with this exact form, using the actual report outcome:
+
+PREFLIGHT DONE: SKIPPED, tonight's order is already out, report <sent|queued|cannot sign in>. Close this window. Nothing was drawn.
+
+Otherwise, for a completed preflight end your chat with the exact form below, using the last test's actual verdict and the overall report outcome:
 
 PREFLIGHT DONE: <PASS|LOOK|FAIL>, report <sent|queued|cannot sign in>. Close this window. Nothing was drawn.
 PREFLIGHT_DOCUMENT_EOF
