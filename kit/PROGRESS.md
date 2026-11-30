@@ -24,27 +24,27 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 313, 2026-11-29 23:58 UTC:
+Status 314, 2026-11-30 00:12 UTC:
 
-Private pictures 580–581 show the two honest views of the Heart attribution result. The single-seam omission is diagnostic only. A global reroute fails the off-shot guard, and the far rail remains independent. No source picture change or freeze.
+Private Stills 582 and 583 (assets `4e66814c-50d6-45d9-8260-deaa4e085a2c` and `2e215cc9-f67c-41e1-86ef-db3fdc383f65`) document the Heart-05 mouth and the modeled depth bands. The inline gallery returned a broken preview twice; both pictures were delivered as attachments. Keep the stock mouth lighting and foreground route. No new preview, formal score, picture freeze or desktop launch.
 
-- `01-the-carcass-still-580-heart.jpg`: Native f4006 diagnostic: omitting seed 55 removes one broad bar, not the ladder
-- `02-the-carcass-still-581-heart.jpg`: Whole-frame difference map: the meaningful change lies under the cascade and landing
+- `01-the-carcass-still-582-heart.jpg`: Approved reference above and same-source stock f4006 below. Framing differs; neither panel is regraded.
+- `02-the-carcass-still-583-heart.jpg`: Stock f4006 with approximate shell depths at the roof: green 0 m, cyan 9 m, yellow 26 m and magenta 60 m. Lower overlay edges do not show foreground occlusion.
 
+Status 313, 2026-11-29 23:58 UTC, showed: private Stills 580 and 581 (native seam attribution and whole-frame change map).
 Status 312, 2026-11-29 23:51 UTC, showed: no picture.
 Status 311, 2026-11-29 23:31 UTC, showed: no picture.
-Status 310, 2026-11-29 23:27 UTC, showed: no picture.
 
 ## Clock
 
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-29T23:58:07Z
-phase 6: 9.72 h used of 24.00 h
-build: 9.72 h used of 24.00 h
+2026-11-30T00:12:25Z
+phase 6: 9.96 h used of 24.00 h
+build: 9.96 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 6
+minutes since the last status: 14
 ```
 
 ## Phases
