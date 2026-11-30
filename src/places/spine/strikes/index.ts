@@ -201,6 +201,13 @@ void main() {
 /** The bloom at the struck tip: its radius in pixels of a 4K frame, and the glare's radiance as a share of the hot spot's. */
 const BLOOM_PIXELS = 190;
 const BLOOM_GLARE = 0.03;
+
+// Residual heat in the struck rock is not a light source. It becomes visible only as the arc's bright contact dies.
+function rockAfterheat(age: number): number {
+  const t = (age * 60 - 15) / 7.5;
+  return t > 0 && t < 1 ? 1.62 * Math.exp(-2.4 * t) * (1 - t) ** 2 * (1 + 2 * t) : 0;
+}
+
 const HALO_VERTEX = /* glsl */ `
 #ifdef CLOSE_CONTACT
 #define BLOOM_PIXELS 136.0
@@ -239,6 +246,9 @@ const HALO_FRAGMENT = /* glsl */ `
 #endif
 ${RIG_UNIFORMS_GLSL}
 uniform vec3 uColour;
+#ifdef CLOSE_CONTACT
+uniform float uAfterheat;
+#endif
 varying vec2 vUv;
 varying float vNear;
 void main() {
@@ -248,7 +258,8 @@ void main() {
   // inside the card. It hides what is behind it only as far as it outshines it.
   // (Taller than wide and small: it is the foot of the channel swollen where it meets the rock. Round and larger it stood as a bead.)
 #ifdef CLOSE_CONTACT
-  float core = exp(-(vUv.x * vUv.x * 650.0 + vUv.y * vUv.y * 360.0));
+  float heart = exp(-(vUv.x * vUv.x * 650.0 + vUv.y * vUv.y * 360.0));
+  float core = heart;
 #else
   float core = exp(-(vUv.x * vUv.x * 900.0 + vUv.y * vUv.y * 560.0));
 #endif
@@ -265,8 +276,19 @@ void main() {
   float fall = (1.0 - r) * (1.0 - r);
   float glare = fall / (1.0 + r * r * 14.0);
   float power = max(uColour.r, max(uColour.g, uColour.b));
-  if (r >= 1.0 || power < 1.0) discard;
+  if (r >= 1.0) discard;
+#ifdef CLOSE_CONTACT
+  if (power < 1.0 && uAfterheat * heart < 0.0005) discard;
+#else
+  if (power < 1.0) discard;
+#endif
   vec3 c = uColour * core + vec3(0.64, 0.5, 1.0) * (power * BLOOM_GLARE * mix(0.17, 1.0, vNear) * glare);
+#ifdef CLOSE_CONTACT
+  // Preserve the original rays and lens glare cutoff. Only the little exposed rock stays hot below it.
+  float arc = step(1.0, power);
+  vec3 cool = mix(vec3(1.0, 0.65, 0.44), vec3(1.0, 0.93, 1.0), smoothstep(0.065, 1.0, uAfterheat));
+  c = arc * c + heart * max(uAfterheat * cool - arc * uColour, vec3(0.0));
+#endif
   // Light added to what is behind it; where it is white hot it hides it.
   float cover = clamp(dot(c, vec3(0.333)) / 4.0 - 0.25, 0.0, 1.0);
   gl_FragColor = vec4(c, cover) * (1.0 - uSolo);
@@ -284,6 +306,7 @@ interface Bolt {
   rootDie: THREE.Vector2;
   age: { value: number };
   spotGlow: THREE.Vector3;
+  afterheat: { value: number };
   top: THREE.Vector3;
   /** Where the flash is cast from: a point low on the channel. */
   cast: THREE.Vector3;
@@ -352,7 +375,8 @@ export function create(ctx: Context): Piece {
 
     // The white-hot spot at the tip. The glow of the cloud round the channel is drawn by the air folder from the rig's lights.
     const spotGlow = new THREE.Vector3();
-    const spot = new THREE.Mesh(quad, new THREE.ShaderMaterial({ vertexShader: HALO_VERTEX, fragmentShader: HALO_FRAGMENT, defines: tightContact ? { CLOSE_CONTACT: '' } : {}, uniforms: { ...ctx.rig.uniforms, uAt: { value: tip }, uSize: { value: new THREE.Vector2(SPOT, SPOT) }, uColour: { value: spotGlow }, uLens: lens }, side: THREE.DoubleSide, transparent: true, premultipliedAlpha: true, depthWrite: false }));
+    const afterheat = { value: 0 };
+    const spot = new THREE.Mesh(quad, new THREE.ShaderMaterial({ vertexShader: HALO_VERTEX, fragmentShader: HALO_FRAGMENT, defines: tightContact ? { CLOSE_CONTACT: '' } : {}, uniforms: { ...ctx.rig.uniforms, uAt: { value: tip }, uSize: { value: new THREE.Vector2(SPOT, SPOT) }, uColour: { value: spotGlow }, uAfterheat: afterheat, uLens: lens }, side: THREE.DoubleSide, transparent: true, premultipliedAlpha: true, depthWrite: false }));
     spot.renderOrder = 11;
     spot.frustumCulled = false;
     group.add(spot);
@@ -391,7 +415,7 @@ export function create(ctx: Context): Piece {
     // off is lit from above as the lit cloud lights it and not grazed.
     const cast = new THREE.Vector3().lerpVectors(tip, top, 0.28);
     cast.y = Math.max(cast.y, tip.y + (CAST_UP[index % CAST_UP.length] as number));
-    return { site, group, first: firstChannel.env, again: againChannel.env, firstGroup: firstChannel.group, againGroup: againChannel.group, rootGlow, rootDie, age, spotGlow, top, cast, mid, tip };
+    return { site, group, first: firstChannel.env, again: againChannel.env, firstGroup: firstChannel.group, againGroup: againChannel.group, rootGlow, rootDie, age, spotGlow, afterheat, top, cast, mid, tip };
   });
 
   // Two lights of the rig: the channel over the struck tip, and the cloud lit from inside where the channel enters it.
@@ -497,6 +521,7 @@ export function create(ctx: Context): Piece {
         const burn = Math.max(e.light, BURN_OF_CHANNEL * e.channel);
         b.spotGlow.set(1, 0.93, 1).multiplyScalar(Math.min(burn, 1) * 130);
         if (index === 3) {
+          b.afterheat.value = rockAfterheat(age);
           contact.at.value.set(b.tip.x, b.tip.y, b.tip.z, burn);
           contact.age.value = age;
         }
