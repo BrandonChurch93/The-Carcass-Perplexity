@@ -20,7 +20,7 @@ const PROFILES = [
   [[-0.98, 0.07], [-0.94, 0.42], [-0.74, 0.73], [-0.20, 0.98], [0.47, 0.95], [1.0, 0.56], [1.09, -0.11], [0.71, -0.53], [0.24, -0.86], [-0.20, -1.0], [-0.57, -0.8], [-0.92, -0.48]],
 ] as const;
 
-interface Seat { degree: number; centre: number; radius: number; out: number; half: number; laid: number; seed: number; socket: number }
+interface Seat { degree: number; centre: number; radius: number; out: number; half: number; laid: number; seed: number; socket: number; cleft: number }
 const high = [1.24, 1.17, 1.29, 1.19, 1.26, 1.33] as const;
 const wide = [2.06, 1.86, 1.89, 1.57, 1.38, 1.25] as const;
 
@@ -46,10 +46,18 @@ function seatAt(tier: number, cut: Cut, degree: number): Seat {
   const terminal = keyed ? smooth(1 - (cut[1] - d) / (tier === 1 ? 6.1 : 5.0)) : 0;
   const pocket = keyed ? smooth(1 - Math.abs(d - (tier === 1 ? 415.8 : 419.6)) / (tier === 1 ? 2.1 : 1.8)) : 0;
   const socket = terminal + 0.57 * pocket;
+  // Exposed lips at these north clefts were dry, squared-off ends over dark slots.
+  // Leave each break open but take the projecting tips back into its existing wall.
+  const end = tier === 0 && cut[1] === 398.5 ? 3.1 : tier === 1 && cut[1] === 385.5 ? 3.6 : 0;
+  const start = tier === 0 && cut[0] === 365.8 ? 3.6 : tier === 0 && cut[0] === 399.7 ? 3.8
+    : tier === 1 && cut[0] === 386.5 ? 4.65 : 0;
+  // At least one complete collar of triangles is behind the wall, not a shallower exposed end cap.
+  const bury = (distance: number, length: number): number => length > 0 ? 1 - smooth((distance - 0.75) / (length - 0.75)) : 0;
+  const cleft = Math.max(bury(cut[1] - d, end), bury(d - cut[0], start));
   const out = wide[tier]! * cut[2] * (0.84 + 0.26 * drift - 0.27 * key - 0.14 * hollow) * laid * (1 - 0.43 * socket);
   const half = high[tier]! * cut[3] * (0.87 + 0.2 * noise3(s * 0.18, seed, 4.6) + 0.12 * key);
   const radius = shaftRadius(d * RAD, centre) + 0.40 + 1.12 * (1 - laid) + 0.32 * key + 0.54 * socket;
-  return { degree: d, centre, radius, out, half, laid, seed, socket };
+  return { degree: d, centre, radius, out, half, laid, seed, socket, cleft };
 }
 
 const wrapped = (d: number): number => d < 150 ? d + 360 : d;
@@ -76,7 +84,7 @@ export function keyedAt(degree: number, y: number): { bond: number; shade: numbe
     const collar = 1 - smooth((Math.abs(down + 0.08) - 0.47) / 1.22);
     const under = smooth((down - 0.38) / 0.45) * (1 - smooth((down - 0.9) / 2.5));
     bond = Math.max(bond, fade * collar * (0.31 + 0.69 * smooth(s.out / 2.0)) * (0.43 + 0.57 * s.laid));
-    shade = Math.max(shade, fade * under * s.laid * smooth(s.out / 1.8));
+    shade = Math.max(shade, fade * under * s.laid * smooth(s.out * (1 - s.cleft) / 1.8));
   }
   return { bond, shade };
 }
@@ -116,7 +124,7 @@ export function fitHoopFragment(flake: THREE.BufferGeometry, hoop: THREE.Mesh): 
 }
 
 /** Indexed mineral with bevels on the weathered skin and independently shaded fracture ends. */
-export function buildKeyedHoop(tier: number): THREE.BufferGeometry {
+export function buildKeyedHoop(tier: number, wallRadius?: (bearing: number, y: number) => number): THREE.BufferGeometry {
   const position: number[] = [];
   const uv: number[] = [];
   const occ: number[] = [];
@@ -152,7 +160,9 @@ export function buildKeyedHoop(tier: number): THREE.BufferGeometry {
         const y = q.centre + (h + 0.07 * spanShape * w) * q.half * narrow + climb + 0.13 * silt + 0.08 * splinter + step;
         const shear = nearEnd * (sign * 0.13 + cut[5] * (0.37 * h + 0.29 * w) + 0.17 * silt) + q.socket * (0.18 * h + 0.14 * splinter);
         const bearing = q.degree * RAD + shear / Math.max(8, rr);
-        position.push(Math.sin(bearing) * rr, y, -Math.cos(bearing) * rr);
+        // Leave the rock already inside the wall where it is; remove only the raised part of this lip.
+        const r = q.cleft && wallRadius ? lerp(rr, Math.max(rr, wallRadius(bearing, y) + 0.28), q.cleft) : rr;
+        position.push(Math.sin(bearing) * r, y, -Math.cos(bearing) * r);
         // The second coordinate measures burial, not height: mineral on a wet root differs from the exposed fresh face.
         uv.push(s, 0.5 + 0.46 * w);
         const light = 0.68 + 0.24 * h - 0.20 * smooth((w + 0.06) / 0.66) + 0.13 * silt;

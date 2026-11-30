@@ -190,5 +190,22 @@ export function buildWall(): { spans: THREE.BufferGeometry[]; rim: THREE.BufferG
   wall.setIndex(new THREE.BufferAttribute(new Uint32Array(all), 1));
   wall.computeVertexNormals();
   wall.computeBoundingSphere();
-  return { spans: ARCHES.map((a) => buildKeyedHoop(a.tier)), rim: cap(0.2), wall };
+  // The shallow clefts use the wall's drawn triangles, not the nominal cone of the shaft.
+  const shallowRadius = (b: number, y: number): number => {
+    const turns = (b / RAD - JOIN) / 360;
+    const column = (turns - Math.floor(turns)) * columns;
+    const i = Math.floor(column);
+    const u = column - i;
+    const top = (1 - u) * position[3 * i + 1]! + u * position[3 * (i + 1) + 1]!;
+    const row = Math.max(0, Math.min(fineRows - 0.0001, (top - y) / 0.175));
+    const j = Math.floor(row);
+    const v = row - j;
+    const a = 3 * (j * (columns + 1) + i);
+    const c = a + 3 * (columns + 1);
+    const coord = (p: number): number => u + v <= 1
+      ? (1 - u - v) * position[a + p]! + u * position[a + 3 + p]! + v * position[c + p]!
+      : (u + v - 1) * position[c + 3 + p]! + (1 - v) * position[a + 3 + p]! + (1 - u) * position[c + p]!;
+    return Math.hypot(coord(0), coord(2));
+  };
+  return { spans: ARCHES.map((a) => buildKeyedHoop(a.tier, shallowRadius)), rim: cap(0.2), wall };
 }
