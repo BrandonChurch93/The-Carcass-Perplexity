@@ -473,6 +473,22 @@ ${BODY_COARSE}
 #ifdef NEAR
       float marched = 1.0 - smoothstep(100.0, 150.0, uViewKm);
       if (marched > 0.0) {
+        // Southwest foreland deposits do not cast the range photograph's
+        // relief. Mapped shadows are separate; keep tile contact on hard
+        // faces only when the local and hill-scale normals agree.
+        float contact = 1.0;
+        if (uTime > 0.82) {
+          float southwest = (1.0 - smoothstep(-0.76, -0.32, fromLake.x)) *
+            smoothstep(0.16, 0.51, fromLake.y) * smoothstep(1.05, 1.33, lakeFar) *
+            smoothstep(0.9, 4.2, coastKm) * smoothstep(0.82, 1.17, uTime);
+          if (southwest > 0.0) {
+            vec2 hill = coarse.rg * 2.0 - 1.0;
+            float tilt = dot(slope, hill) / max(length(slope) * length(hill), 1e-4);
+            float exposedRock = smoothstep(0.085, 0.26, length(hill)) *
+              smoothstep(0.45, 0.88, tilt) * smoothstep(0.32, 0.56, height);
+            contact = mix(1.0, 0.10 + 0.90 * exposedRock, southwest);
+          }
+        }
         vec2 sunWay = normalize(uSunDir.xz);
         float climb = uSunDir.y / max(length(uSunDir.xz), 1e-3) / TILE_RELIEF;
         vec2 wayA = turnA * sunWay;
@@ -481,8 +497,8 @@ ${BODY_COARSE}
         float litB = 1.0;
         for (int i = 0; i < 2; i++) {
           float reach = i == 0 ? 0.006 : 0.02;
-          litA = min(litA, 1.0 - smoothstep(0.0, 0.06, readTile(uMatRangeNh, pa + wayA * reach, 1.0 / layA, 0.0).b - nhA.b - reach * climb));
-          litB = min(litB, 1.0 - smoothstep(0.0, 0.06, readTile(uMatRangeNh, pb + wayB * reach, 1.0 / layB, 0.0).b - nhB.b - reach * climb));
+          litA = min(litA, 1.0 - smoothstep(0.0, 0.06, contact * (readTile(uMatRangeNh, pa + wayA * reach, 1.0 / layA, 0.0).b - nhA.b) - reach * climb));
+          litB = min(litB, 1.0 - smoothstep(0.0, 0.06, contact * (readTile(uMatRangeNh, pb + wayB * reach, 1.0 / layB, 0.0).b - nhB.b) - reach * climb));
         }
         tileLit = mix(1.0, mix(litA, litB, share), marched * detail * land * (0.5 + 0.5 * high));
       }
