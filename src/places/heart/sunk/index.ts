@@ -185,7 +185,10 @@ export function create(ctx: HeartContext): HeartPiece {
     body.scale.setScalar(HULL_GROW);
     body.position.set(HULL_AT[0], HULL_AT[1], HULL_AT[2]);
   }
-  near.add(bodies[0], carcass(legGeometry(legShapeA, baked).geometry), carcass(legGeometry(legShapeB, baked).geometry), fine, coarse);
+  const frontLeg = legGeometry(legShapeA, baked).geometry;
+  const closeFrontLeg = legGeometry({ ...legShapeA, kneeLap: true }, baked).geometry;
+  const foremost = carcass(frontLeg);
+  near.add(bodies[0], foremost, carcass(legGeometry(legShapeB, baked).geometry), fine, coarse);
   const far = new THREE.Group();
   far.add(
     bodies[1],
@@ -298,6 +301,7 @@ export function create(ctx: HeartContext): HeartPiece {
     // Outside its own shot the thin skin round the heap is the lake's own crust, seen through the sheet: one choice a shot, so nothing
     // comes or goes while the lens moves.
     fine.material = coarse.material = nearShot ? fieldMaterial : afarMaterial;
+    foremost.geometry = nearShot ? closeFrontLeg : frontLeg;
     // From the wide view the smoke of the split gathered into a pale ball beside the hull: there it is thin.
     const smoky = nearShot ? 1 : 0.25;
     const now = settling(seconds);
@@ -359,7 +363,9 @@ export function create(ctx: HeartContext): HeartPiece {
       far.visible = !close;
     },
     dispose: () => {
+      foremost.geometry = frontLeg;
       for (const m of meshes) m.geometry.dispose();
+      closeFrontLeg.dispose();
       fieldMaterial.dispose();
       afarMaterial.dispose();
       carcassMaterial.dispose();

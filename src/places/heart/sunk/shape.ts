@@ -1224,6 +1224,8 @@ export interface LegShape {
   cover: number;
   /** Where the foremost leg is crushed inward and the outer knee is still load bearing. */
   bonyKnee?: boolean;
+  /** The small overturned edge of hide seen under the break from the bench. */
+  kneeLap?: boolean;
 }
 
 // Individually broken caps around the front of the bend. Their curled ends are raised in the mesh.
@@ -1274,6 +1276,15 @@ function fractureKnee(s: number, a: number, dt: number): { bone: number; relief:
   return { bone, relief: relief * (1 - 0.79 * crack), plate: plate * (1 - 0.93 * crack), undercut };
 }
 
+function tuckedHide(s: number, a: number, dt: number): number {
+  const turn = (a - 3.61) / 1.58;
+  if (turn <= 0 || turn >= 1 || dt < -0.071 || dt > 0.022) return 0;
+  const centre = -0.041 + turn * (0.019 + 0.023 * turn);
+  const width = 0.026 - 0.017 * turn;
+  const edge = 1 - Math.abs((dt - centre) / width) + 0.32 * (noise2(s * 19 + 41, a * 13 + 17) - 0.5);
+  return smooth(0.01, 0.26, edge) * smooth(0, 0.38, turn) * smooth(1, 0.72, turn);
+}
+
 /** A leg dried to tendon and joint: thin shafts, a swollen knee, cords standing out along it, plates of caked hide lifting off it. */
 export function legGeometry(shape: LegShape, baked: Baked): Tube {
   const { knee, scale, seed, tendon } = shape;
@@ -1320,10 +1331,13 @@ export function legGeometry(shape: LegShape, baked: Baked): Tube {
       const toward = Math.min(1, Math.max(0, 0.5 + (h5 > 0.5 ? 1 : -1) * cell[3] * 1.3));
       const curl = smooth(0.16, 0.0, inside * k) * (0.25 + 0.75 * toward);
       const lift = plate * (0.02 + (0.035 * h2 + 0.015) * curl + 0.01 * noise2(a * 5 + seed, s * 9)) + (fracture?.relief ?? 0);
+      // One strip turned under the bend as the joint crushed in. Its lip projects over the pinched core.
+      const lap = shape.kneeLap ? tuckedHide(s, a, t - knee) : 0;
+      const turned = lap * (0.024 + 0.119 * smooth(3.84, 4.77, a));
       // Sinew shows pale along the cords where the hide is gone.
       const bone = (1 - Math.max(plate, fracture?.plate ?? 0)) * smooth(-0.1, 0.25, cords) * thin + (1 - thin) * 0.6;
       // Each plate is of its own tone: the shader reads it from how far over a half the mark is.
-      return [core + scale * lift * inner, Math.max(plate * (0.72 + 0.28 * ((id * 131.7) % 1)), fracture?.plate ?? 0), bone];
+      return [core + scale * lift * inner + scale * turned, Math.max(plate * (0.72 + 0.28 * ((id * 131.7) % 1)), fracture?.plate ?? 0, 0.54 * lap), bone];
     },
     (p, s, a, t) => {
       const lava = lavaCoat(baked, p, t > 0.5 ? 0.5 : 0.55, seed * 7);
