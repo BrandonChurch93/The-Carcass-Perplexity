@@ -16,11 +16,11 @@ export interface Hide {
 const made = new Map<string, Hide>();
 
 /** The skin of a body, made once for each (young, seed, cell): `cell` is the size of a cell of the grid its surface is taken on, metres. */
-export function hideOf(young: number, seed: number, cell: number, closeBind = false): Hide {
-  const key = `${young}/${seed}/${cell}/${Number(closeBind)}`;
+export function hideOf(young: number, seed: number, cell: number, closeBind = false, stuckStrands = 0): Hide {
+  const key = `${young}/${seed}/${cell}/${Number(closeBind)}/${stuckStrands}`;
   const have = made.get(key);
   if (have) return have;
-  const body = wallowerBody(young, seed);
+  const body = wallowerBody(young, seed, stuckStrands);
   const s = shell(body.field, body.box, cell);
   const bones = new Float32Array(s.count * 3);
   const info = new Float32Array(s.count * 4);
@@ -103,6 +103,15 @@ vec2 picAt(vec3 p, float leg) {
   return vec2(mix(trunk, limb, leg * smoothstep(1.05, 0.5, p.y)) / 1774.0, 1.0 - (824.0 - y * 370.0) / 887.0);
 }`;
 
+const FRONT_GLSL = /* glsl */ `
+float stuckFront(vec3 p, float leg) {
+#ifdef STUCK_FRONT
+  return smoothstep(0.93, 1.52, p.x) * (1.0 - leg);
+#else
+  return 0.0;
+#endif
+}`;
+
 const VERTEX = /* glsl */ `
 attribute vec3 aBones;
 attribute vec4 aInfo;
@@ -150,6 +159,7 @@ vec3 plate(vec2 at, vec2 a, vec2 b, float amp) {
   return vec3(g, -2.0 * dv / (w * w) * g);
 }
 ${PIC_GLSL}
+${FRONT_GLSL}
 // How far a bone of a leg has been lifted off the ground with its foot: the foot all the way, the leg above it less.
 float raised(float bone) {
   float j = bone - ${LEG}.0;
@@ -182,6 +192,7 @@ void main() {
     // In folds where the hide hangs, smooth where it is stretched: the same places as the fragment draws them.
     float folds = smoothstep(0.34, 0.62, vnoise3((position * uK + uShift) * vec3(0.55, 0.8, 0.55) + uSeed * 3.0 + 11.0));
     lift = clamp((fine - wide) / (wide + 0.03), -0.7, 0.5) * uDisp * side * (1.0 - aInfo.y) * mix(0.3, 1.3, folds);
+    lift *= 1.0 - stuckFront(position, aInfo.z);
   }
   // The shoulder blade and the point of the hip: each rises under the hide as its leg takes the weight, and sinks as the leg is lifted.
   float flank = smoothstep(0.25, 0.55, abs(normal.z)) * (1.0 - aInfo.z) * (1.0 - aInfo.y);
@@ -207,6 +218,13 @@ void main() {
     vWorld = mix(vWorld, (bind * p).xyz, aBindIdsB.w);
     r = r * (1.0 - aBindIdsB.w) + mat3(bind) * aBindIdsB.w;
   }
+  #endif
+  #ifdef STUCK_FRONT
+  // The roots and the skin they emerge from travel together through the lift.
+  float frontBind = smoothstep(1.04, 1.46, position.x) * (1.0 - aInfo.z);
+  mat4 head = uBones[${HEAD}];
+  vWorld = mix(vWorld, (head * p).xyz, frontBind);
+  r = r * (1.0 - frontBind) + mat3(head) * frontBind;
   #endif
   vR0 = r[0];
   vR1 = r[1];
@@ -265,6 +283,7 @@ const vec3 RIME_MEAN = vec3(0.389, 0.306, 0.282);
 ${NOISE_GLSL}
 ${RIG_GLSL}
 ${PIC_GLSL}
+${FRONT_GLSL}
 const vec3 HIDE_MEAN = vec3(0.165, 0.102, 0.072);
 const vec3 LUMA = vec3(0.3, 0.5, 0.2);
 
@@ -275,6 +294,7 @@ void main() {
   w /= w.x + w.y + w.z;
   float fold = vInfo.x;
   float horn = vInfo.y;
+  float foreHide = stuckFront(vRest, vInfo.z);
 
   // The picture, on the flank it was taken of and on the other. Where the skin turns away from the side (the back, the brow, the breast, between
   // the legs) the picture would smear: there the hide tile carries the grain and the picture, blurred, only the colour.
@@ -301,6 +321,7 @@ void main() {
   side *= 1.0 - 0.85 * vInfo.z * nearK;
   // Under the trunk the picture is pulled out into streaks: the tile takes over there.
   side *= mix(smoothstep(0.6, 0.95, vRest.y), 1.0, max(vInfo.z, uMudded));
+  side *= 1.0 - foreHide;
   // On a young one the plate is a third the size: its pores would read as down, so it is taken softer and the folds are left.
   // By the lens it is taken a little soft as well: its finest lines run all one way and read as a coat of hair.
   vec3 pic = texture2D(tPic, uv, max(1.7 * (1.0 - smoothstep(0.4, 0.8, uK)), 0.7 * nearK)).rgb;
@@ -316,11 +337,16 @@ void main() {
   float y = vRest.y;
   vec3 plain = mix(vec3(0.15, 0.075, 0.055), vec3(0.19, 0.14, 0.115), smoothstep(0.45, 1.25, y));
   vec3 wash = mix(plain, soft.rgb / max(soft.a, 0.3), smoothstep(0.5, 0.9, soft.a));
-
-  vec3 hide = w.x * texture2D(tHide, q.zy).rgb + w.y * texture2D(tHide, q.xz).rgb + w.z * texture2D(tHide, q.xy).rgb;
-  vec3 hx = texture2D(tHideNh, q.zy).rgb;
-  vec3 hy = texture2D(tHideNh, q.xz).rgb;
-  vec3 hz = texture2D(tHideNh, q.xy).rgb;
+  #ifdef STUCK_FRONT
+  // On the turn of the head the fine grain wraps the skin, not the bands in the flank plate.
+  float tonePatch = vnoise3(q * 3.3 + uSeed * 5.0);
+  wash = mix(wash, mix(vec3(0.12, 0.079, 0.064), vec3(0.23, 0.169, 0.139), tonePatch), foreHide);
+  #endif
+  vec3 hq = q + (vRest - vec3(1.32, 0.8, 0.0)) * (0.55 * foreHide * uK);
+  vec3 hide = w.x * texture2D(tHide, hq.zy).rgb + w.y * texture2D(tHide, hq.xz).rgb + w.z * texture2D(tHide, hq.xy).rgb;
+  vec3 hx = texture2D(tHideNh, hq.zy).rgb;
+  vec3 hy = texture2D(tHideNh, hq.xz).rgb;
+  vec3 hz = texture2D(tHideNh, hq.xy).rgb;
   float height = w.x * hx.b + w.y * hy.b + w.z * hz.b;
   vec3 tone = hide / HIDE_MEAN;
   tone = mix(vec3(1.0), mix(vec3(dot(tone, LUMA)), tone, 0.4), mix(0.6, 0.95, uNear));
@@ -413,19 +439,20 @@ void main() {
   float wrinkle = sin(vRest.x * 27.0 / max(uK, 0.3) + 5.0 * vnoise3(q * 1.6 + uSeed * 4.0) + 2.5 * vnoise3(q * 5.0));
   float near1 = smoothstep(0.5, 0.9, uNear) * (1.0 - uMudded) * (1.0 - uTile);
   float folded = uMudded * (1.0 - horn) * smoothstep(0.35, 0.95, wrinkle) * (0.4 + 0.6 * smoothstep(0.3, 0.6, vnoise3(q * 0.9 + uSeed * 13.0)));
+  folded *= 1.0 - foreHide;
   albedo = mix(albedo, vec3(dot(albedo, LUMA)) * vec3(1.3, 0.8, 0.62), 0.75 * uMudded * (1.0 - horn));
-  albedo *= 1.0 + 0.2 * uMudded * (1.0 - horn) * smoothstep(-0.2, -0.8, wrinkle);
+  albedo *= 1.0 + 0.2 * uMudded * (1.0 - horn) * smoothstep(-0.2, -0.8, wrinkle) * (1.0 - foreHide);
   // The stuck one is plastered with the grey mud it lies in: wet and dark below, drying pale and cracking on the back.
   float smear = 0.6 * uMudded * (1.0 - 0.6 * uTile) * smoothstep(0.3, 0.55, 0.55 * patchy + 0.45 * vnoise3(q * 5.3 + uSeed * 2.0) + 0.5 * damp + 0.25 * (1.0 - grain));
   albedo = mix(albedo, mix(vec3(0.235, 0.165, 0.14), vec3(0.1, 0.045, 0.036), damp) * mix(0.5, 1.3, smoothstep(0.25, 0.8, grain)), 0.72 * smear);
   // Where it dried thickest it has caked into pale plates, each with a dark edge where it has lifted from the hide.
   float plate = vnoise3(q * 2.6 + uSeed * 5.0) + 0.25 * (vnoise3(q * 9.0 + uSeed) - 0.5);
   plate += uMudded * (0.22 * ng.y - 0.17);
-  float cake = uMudded * (1.0 - 0.8 * uTile) * (1.0 - damp) * smoothstep(0.4, 0.43, plate);
+  float cake = uMudded * (1.0 - 0.8 * uTile) * (1.0 - damp) * smoothstep(0.4, mix(0.43, 0.51, foreHide), plate) * mix(1.0, 0.67, foreHide);
   albedo = mix(albedo, vec3(0.4, 0.34, 0.3) * (0.6 + 0.6 * grain), 0.9 * cake);
   albedo *= 1.0 - 0.7 * folded * (1.0 - 0.6 * cake);
   // The edge of a plate shows only where it has lifted: here and there, never all the way round.
-  albedo *= 1.0 - 0.65 * uMudded * (1.0 - damp) * smoothstep(0.36, 0.4, plate) * (1.0 - smoothstep(0.4, 0.44, plate)) * smoothstep(0.22, 0.55, vnoise3(q * 1.9 + uSeed * 11.0));
+  albedo *= 1.0 - 0.65 * uMudded * (1.0 - damp) * smoothstep(0.36, 0.4, plate) * (1.0 - smoothstep(0.4, 0.44, plate)) * smoothstep(0.22, 0.55, vnoise3(q * 1.9 + uSeed * 11.0)) * (1.0 - foreHide);
   // The cake has cracked as it dried: fine dark lines through each plate.
   float crack = abs(vnoise3(q * 11.0 + uSeed * 7.0) - 0.5);
   albedo *= 1.0 - 0.55 * cake * (1.0 - smoothstep(0.0, 0.035, crack));
@@ -556,6 +583,11 @@ void main() {
   float wading = 1.0 - smoothstep(0.6, 0.9, uTint);
   vec3 dir = normalize(iOut * vec3(1.0, 1.0, 1.0 + 1.3 * wading) + vec3(0.5, 0.35, 0.0) * uSplay + down * (0.9 * uHang + uDroop));
   vec3 c = down + vec3(-0.25, 0.0, mix(-0.25, 0.45, wading) * iOut.z);
+  #ifdef STUCK_FRONT
+  // Grow out of the head before following gravity, or the lift turns the first bend back through the skin.
+  dir = normalize(mix(dir, iOut, 0.67));
+  c = down;
+  #endif
   vec3 bend = normalize(c - dir * dot(c, dir));
   curl *= 1.0 + 0.5 * uHang;
   float t = curl * s;
@@ -616,6 +648,10 @@ void main() {
   float crease = exp(-pow((s - 0.26) / 0.012, 2.0)) + exp(-pow((s - 0.34) / 0.012, 2.0)) + exp(-pow((s - 0.55) / 0.012, 2.0)) + exp(-pow((s - 0.62) / 0.012, 2.0));
   albedo *= 1.0 - 0.5 * min(crease, 1.0) * (1.0 - uHang);
   albedo = mix(albedo, mix(vec3(0.1, 0.06, 0.035), vec3(0.2, 0.14, 0.07), smoothstep(0.05, 0.4, s)) * (0.7 + 0.5 * groove), min(1.0, 1.6 * uHang));
+  #ifdef STUCK_FRONT
+  vec3 stainedRoot = vec3(0.136, 0.089, 0.068) * (0.63 + 0.35 * groove + 0.2 * ring);
+  albedo = mix(albedo, stainedRoot, 0.86 * (1.0 - smoothstep(0.03, 0.27, s)));
+  #endif
   albedo = mix(albedo, vec3(0.1, 0.075, 0.06), 0.5 * smoothstep(0.45, 0.7, vnoise(vec2(s * 9.0 + vLook.z * 30.0, vLook.y * 1.5))));
   float wet = 1.0 - smoothstep(uWet - 0.05, uWet + 0.12 + 0.1 * groove, vWorld.y);
   // One that wades rakes the mud all day: they carry it when the head comes up, thinner toward the root.
@@ -777,7 +813,8 @@ export class Beast {
     readonly b: Build,
     look: Look,
   ) {
-    const hide = hideOf(b.young > 0.5 ? 1 : 0, 1, look.cell * (b.young > 0.5 ? 1.3 : 1), look.closeBind);
+    const stuckStrands = look.mudded ? (look.tendrils ?? 0) : 0;
+    const hide = hideOf(b.young > 0.5 ? 1 : 0, 1, look.cell * (b.young > 0.5 ? 1.3 : 1), look.closeBind, stuckStrands);
     this.skeleton = hide.skeleton;
     this.spans = this.skeleton.hip.map((hip, l) => {
       const knee = this.skeleton.knee[l] as V3;
@@ -834,7 +871,7 @@ export class Beast {
             }
           : {}),
       },
-      defines: { ...(look.crust ? { CRUSTED: 1, RIME_SCALE: '1.3' } : look.relief ? { FINE: 1 } : {}), ...(look.closeBind ? { CLOSE_BIND: 1 } : {}) },
+      defines: { ...(look.crust ? { CRUSTED: 1, RIME_SCALE: '1.3' } : look.relief ? { FINE: 1 } : {}), ...(look.closeBind ? { CLOSE_BIND: 1 } : {}), ...(stuckStrands ? { STUCK_FRONT: 1 } : {}) },
       vertexShader: VERTEX,
       fragmentShader: look.coat ? SLICK_FRAGMENT : FRAGMENT,
     });
@@ -845,7 +882,7 @@ export class Beast {
     // The fringe of the lip as the body gives it: a hand of thick claws. Or, on one that asks for it, three times as many, thin and long.
     const base = this.skeleton.lip;
     const many = look.tendrils ?? 0;
-    const lip = many
+    const lip = many && !stuckStrands
       ? Array.from({ length: many }, (_, i) => {
           const f = (i / (many - 1)) * (base.length - 1);
           const a = base[Math.min(base.length - 2, Math.floor(f))] as (typeof base)[number];
@@ -874,14 +911,16 @@ export class Beast {
     // The first of the row that an animal asks to go without are drawn with no thickness: nothing of them reaches the frame.
     for (let i = 0; i < Math.min(look.skip ?? 0, lip.length); i++) shape[i * 4 + 1] = 0;
     const geometry = new THREE.InstancedBufferGeometry();
-    geometry.index = tube(!!look.coat).index;
-    geometry.setAttribute('position', tube(!!look.coat).getAttribute('position'));
+    const tendrilTube = tube(!!look.coat || stuckStrands > 0);
+    geometry.index = tendrilTube.index;
+    geometry.setAttribute('position', tendrilTube.getAttribute('position'));
     geometry.setAttribute('iAt', new THREE.InstancedBufferAttribute(at, 3));
     geometry.setAttribute('iOut', new THREE.InstancedBufferAttribute(out, 3));
     geometry.setAttribute('iShape', new THREE.InstancedBufferAttribute(shape, 4));
     geometry.instanceCount = lip.length;
     this.feelerMaterial = new THREE.ShaderMaterial({
       uniforms: { ...ctx.rig.uniforms, uHead: { value: this.head }, uSeconds: { value: 0 }, uSplay: { value: 0.3 }, uCurl: { value: 1 }, uFloor: { value: -1e9 }, uWet: { value: look.wet }, uHang: { value: many ? (look.hang ?? 1) : 0 }, uDroop: { value: look.droop ?? 0 }, uSalted: { value: look.crust ? 1 : 0 }, uTint: { value: look.coat ? (look.tint ?? 0.3) : look.shade ? 0.75 : 1 }, uTrail: { value: 0 }, uTrailMud: { value: 0 } },
+      defines: stuckStrands ? { STUCK_FRONT: 1 } : {},
       vertexShader: FEELER_VERTEX,
       fragmentShader: FEELER_FRAGMENT,
     });
