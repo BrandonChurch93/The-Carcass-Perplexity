@@ -323,14 +323,41 @@ export function create(ctx: HeartContext): HeartPiece {
     const bed = 0.035 + 0.03 * noise(x / 0.35 + 2.7, z / 0.35 + 5.9);
     return h <= bed ? h : bed + Math.max(0, h - bed - 0.15 * near) * (1 - 0.3 * near);
   };
-  const heapAt = (x: number, z: number): number => {
+  // Short, tilted pieces of the old flow crop out of the grit. Their broken ends die into the bank, not into the channel.
+  const bankHeap = (x: number, z: number): number => {
+    const h = stones(x, z);
+    const dx = x + 510.5, dz = z - 215.5;
+    const s = dx * AHEAD[0] + dz * AHEAD[1];
+    const r = dz * AHEAD[0] - dx * AHEAD[1];
+    if (s < 2.7 || s > 6.1 || r < -3.23 || r > -1.37) return h;
+    const clear = eased((lineChannelRoom(x, z) - 0.16) / 0.39)
+      * eased((Math.hypot(x - CRACK_FOOT[0], z - CRACK_FOOT[1]) - 0.72) / 0.49);
+    if (clear <= 0) return h;
+    const chipped = noise(s / 0.26 + 5.4, r / 0.21 + 3.3) - 0.5;
+    const tread = (a: number, b: number, length: number, width: number, rise: number, dip: number): number => {
+      const u = (s - a) / length;
+      const v = (r - b - dip * (s - a) + 0.036 * chipped) / width;
+      const edge = Math.min(1 - Math.abs(u + 0.24 * v), 1 - Math.abs(v - 0.15 * u), 1.08 - Math.abs(u - 0.65 * v));
+      return eased(7.8 * edge) * rise * (0.86 + 0.13 * v - 0.06 * u + 0.13 * chipped);
+    };
+    const rock = Math.max(tread(3.64, -2.05, 0.57, 0.31, 0.094, -0.27),
+      tread(4.73, -2.46, 0.69, 0.31, 0.118, -0.09), tread(5.16, -1.95, 0.45, 0.24, 0.068, 0.20));
+    if (rock <= 0) return h;
+    // Keep the ash and its relief on top of the treads; two crosswise cracks break the longest faces.
+    const chip = noise(s / 0.14 + 9.5, r / 0.12 + 7.2) - 0.5;
+    const cleft = Math.max(eased((0.092 - Math.abs(s - 3.70 + 0.54 * (r + 2.08) + 0.062 * chipped)) / 0.074),
+      eased((0.12 - Math.abs(s - 4.83 - 0.61 * (r + 2.45) + 0.091 * chipped)) / 0.091));
+    const wear = (0.77 + 0.36 * chipped + 0.4 * chip) * (1 - 0.65 * cleft);
+    return h + clear * rock * wear * (1 - 0.65 * eased((h - 0.04) / 0.12));
+  };
+  const heapAt = (x: number, z: number, treads = true): number => {
     const ex = vent.bx - vent.ax;
     const ez = vent.bz - vent.az;
     // The middle of the crack only: the picture's crust is a patch two hands across, not a bank along the whole crack.
     const k = Math.min(0.7, Math.max(0.3, ((x - vent.ax) * ex + (z - vent.az) * ez) / (ex * ex + ez * ez)));
     const d = Math.hypot(x - vent.ax - ex * k, z - vent.az - ez * k) + 0.25 * (noise(x / 0.5 + 6.1, z / 0.5 + 2.3) - 0.5);
     const by = unit((0.44 - d) / 0.22);
-    if (by <= 0) return stones(x, z);
+    if (by <= 0) return treads ? bankHeap(x, z) : stones(x, z);
     const w = by * by * (3 - 2 * by);
     return stones(x, z) * (1 - w) + w * (0.02 + 0.08 * unit((0.4 - d) / 0.3) + 0.8 * crustAt(x, z));
   };
@@ -372,7 +399,7 @@ export function create(ctx: HeartContext): HeartPiece {
   for (const g of [rubble.geometry, rubbleFine.geometry]) {
     const p = g.getAttribute('position') as THREE.BufferAttribute;
     const l = g.getAttribute('aLand') as THREE.BufferAttribute;
-    for (let i = 0; i < p.count; i++) l.setY(i, unit((heapAt(p.getX(i), p.getZ(i)) - 0.055) / 0.05));
+    for (let i = 0; i < p.count; i++) l.setY(i, unit((heapAt(p.getX(i), p.getZ(i), false) - 0.055) / 0.05));
   }
   // Both are seen along themselves from a man's height: drawn nearest first, a lump hides what lies behind it before it is shaded.
   nearFirst(rubble.geometry, AHEAD);
