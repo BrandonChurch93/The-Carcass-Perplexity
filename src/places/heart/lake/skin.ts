@@ -106,6 +106,7 @@ void main() {
   float settled = settledAt(q, bank, shown, live) * smoothstep(-1.0, 0.5, lake);
   float foldedWall = lineWallAt(q, cell) * shown * (1.0 - smoothstep(0.01, 0.05, net.g - 2.0));
   foldedWall *= 1.0 - smoothstep(0.10, 0.44, abs(bank));
+  float curlReach = channelCurlReach(q);
   vec3 localFace = cross(dFdx(vWorld), dFdy(vWorld));
   vec3 lipNormal = localFace * inversesqrt(max(dot(localFace, localFace), 1e-12));
 
@@ -314,8 +315,13 @@ void main() {
   float lamina = 0.5;
   if (wallDetail > 0.0) {
     vec2 wallUV = vec2(dot(q - vec2(-505.3, 212.6), vec2(0.71, -0.71)), vWorld.y);
-    float buckle = 0.023 * (vnoise(wallUV * vec2(5.4, 12.0) + 29.0) - 0.5);
-    lamina = vnoise(vec2(wallUV.x / 0.16, (wallUV.y + buckle + wallUV.x * 0.056) / 0.032) + 13.0);
+    float oldBuckle = 0.023 * (vnoise(wallUV * vec2(5.4, 12.0) + 29.0) - 0.5);
+    float oldLayer = vnoise(vec2(wallUV.x / 0.16, (wallUV.y + oldBuckle + wallUV.x * 0.056) / 0.032) + 13.0);
+    float buckle = 0.064 * (vnoise(wallUV * vec2(2.7, 6.0) + 29.0) - 0.5);
+    vec2 layerAt = vec2(wallUV.x / 0.22, (wallUV.y + buckle + wallUV.x * 0.056) / 0.048);
+    float layer = vnoise(layerAt + 13.0);
+    float bits = vnoise(wallUV * vec2(28.0, 41.0) + 25.0);
+    lamina = mix(oldLayer, mix(layer, 0.75 * layer + 0.25 * bits, 1.0 - smoothstep(0.014, 0.033, fpG)), curlReach);
   }
   // A standing face is the broken edge of the skin: its layers show, a finger thick, and it is rough.
   tone *= mix(1.0, 0.55 + 0.9 * vnoise(vec2(dot(q, vec2(0.71, 0.71)) / 0.07, vWorld.y / 0.012)), steep * (1.0 - smoothstep(0.014, 0.04, fpG)));
@@ -338,7 +344,7 @@ void main() {
     n = normalize(n + faceOn * 3.6 * ((b0 - bA) * vec3(run.x, 0.0, run.y) + (b0 - bU) * vec3(0.0, 1.0, 0.0)));
     faceTone = mix(1.0, 0.3 + 1.3 * b0, faceOn);
   }
-  faceTone *= mix(1.0, 0.58 + 0.54 * lamina, wallDetail);
+  faceTone *= mix(1.0, mix(0.58 + 0.54 * lamina, 0.50 + 0.77 * lamina, curlReach), wallDetail);
 
   // Ash: pale dust lies in the hollows of the billow, in grooves and pits, and thick on old plates.
   float hollow = 1.0 - smoothstep(0.2, 0.42, vnoise(q / 2.6 + 1.0));
@@ -437,7 +443,9 @@ void main() {
   float face = smoothstep(0.35, 0.65, vnoise(vec2(faceAt + 31.0, vWorld.y / 0.1 + 7.0 * floor(faceAt / 2.3))));
   // Only the fire that reaches the wall is masked under a raised toe. The volume and the glow map keep their sources.
   float lipShadow = exp(-max(0.0, vWorld.y - meltLevel(net)) / 0.095);
-  float wash = mix(1.0, 0.34 + 0.54 * lipShadow + 0.12 * lamina, foldedWall * wallOn);
+  float catchLight = smoothstep(0.06, 0.72, -dot(nShape.xz, away) - 0.36 * nShape.y);
+  float wash = mix(1.0, mix(0.34 + 0.54 * lipShadow + 0.12 * lamina,
+    0.22 + 0.41 * lipShadow + 0.62 * catchLight * (0.54 + 0.46 * lamina), curlReach), foldedWall * wallOn);
   // The grey of the crust at the line is what it shows under the sky. Of the fire it takes what the dark skin took: the
   // plate stays grey and is warm only at the brim.
   vec3 fireTone = mix(vec3(1.0), vec3(0.66, 0.6, 0.59) / vec3(3.2, 2.9, 3.05), coil * (1.0 - coilMound) * (1.0 - fresh));
@@ -549,6 +557,9 @@ void main() {
   float lipWide = mix(0.035, 0.12, pow(vnoise(q / 0.31 + 7.0), 2.0)) + 0.03 * (vnoise(q / 0.07 + 13.0) - 0.5);
   float lipLit = smoothstep(0.4, 0.54, 0.6 * vnoise(q / 0.47 + 43.0) + 0.4 * vnoise(q / 0.13 + 17.0));
   float lipGlow = lipOn * (1.0 - smoothstep(0.6 * lipWide, lipWide, beside)) * lipLit;
+  // The close cap catches light as separate curled toes, not as an orange outline hovering over the wall.
+  float closeBrim = lineWallAt(q, cell) * shown * (1.0 - smoothstep(0.01, 0.05, net.g - 2.0));
+  lipGlow *= mix(1.0, 0.18 + 0.77 * catchLight * smoothstep(0.43, 0.69, lamina), closeBrim * curlReach);
   c *= 1.0 - lipGlow;
   hot += blackbody(1090.0 + 230.0 * lipLit * (1.0 - smoothstep(0.0, lipWide, beside))) * lipGlow;
   gl_FragColor = vec4(rigOut(c * (1.0 - heat.x)) + hot * uLava, 1.0);

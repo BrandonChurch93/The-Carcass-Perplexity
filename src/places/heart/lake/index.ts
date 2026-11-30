@@ -28,6 +28,21 @@ float lineWallAt(vec2 q, float cell) {
   if (abs(uChannelProfile - 1.0) > 0.25 || cell >= 0.16) return 0.0;
   return (1.0 - smoothstep(5.0, 8.2, length(q - vec2(-505.3, 212.6)))) * (1.0 - smoothstep(0.07, 0.16, cell));
 }
+// Only the short far shoulder receives the new return. The upstream lip and the near bank keep their earlier relief.
+float channelCurlReach(vec2 q) {
+  return smoothstep(212.2, 213.65, q.y) * smoothstep(-507.0, -506.2, q.x);
+}
+// The bank is a stack of unequal folded toes. The same buckled section supplies its height, shoulder and overhang.
+vec3 channelBankForm(vec2 q) {
+  vec2 local = q - vec2(-505.3, 212.6);
+  vec2 st = vec2(dot(local, vec2(0.73, -0.68)), dot(local, vec2(0.68, 0.73)));
+  float body = vnoise(st * vec2(1.7, 1.55) + 65.0);
+  float buckled = st.x + 0.20 * (body - 0.5) + 0.13 * st.y;
+  float toe = 0.70 * vnoise(vec2(buckled * 3.2, st.y * 1.4) + 33.0)
+    + 0.30 * vnoise(vec2(buckled * 5.6, st.y * 2.5) + 27.0);
+  float roll = smoothstep(0.34, 0.74, toe);
+  return vec3(roll, body, 0.65 * body + 0.35 * toe);
+}
 `;
 
 // The height of the crust in metres, one function for every cell of the sheet. `c` is the size of the cells that carry it there:
@@ -778,16 +793,19 @@ float heightAt(vec2 q, float c) {
     wallRough += (0.13 * smoothstep(0.38, 0.7, vnoise(q / 0.37 + 9.0)) + 0.05 * vnoise(q / 0.11 + 5.0)) * (1.0 - smoothstep(0.02, 0.06, c)) * named;
     float folded = lineWallAt(q, c) * onLine;
     if (folded > 0.0 && abs(bank) < 0.8) {
-      // The hot wall is not a single extruded contour. Some of the skin has folded down; thinner
-      // toes project into the trench, with their roots still built into the coiled sheet above them.
-      vec2 across = vec2(0.68, 0.73);
-      vec2 along = vec2(0.73, -0.68);
       vec2 local = q - vec2(-505.3, 212.6);
-      vec2 wall = vec2(dot(local, along), dot(local, across));
+      vec2 wall = vec2(dot(local, vec2(0.73, -0.68)), dot(local, vec2(0.68, 0.73)));
       float split = smoothstep(0.34, 0.72, vnoise(wall * vec2(3.9, 1.2) + 33.0));
       float bend = vnoise(wall * vec2(1.7, 3.1) + 65.0);
-      wallRough += folded * ((0.075 + 0.085 * bend) * (split - 0.78) + 0.037 * (vnoise(wall * 10.0 + 9.0) - 0.5));
-      h += folded * (bend - 0.52) * 0.095 * exp(-abs(bank - 0.09) / 0.2);
+      float oldRough = (0.075 + 0.085 * bend) * (split - 0.78) + 0.037 * (vnoise(wall * 10.0 + 9.0) - 0.5);
+      float oldShoulder = (bend - 0.52) * 0.095 * exp(-abs(bank - 0.09) / 0.2);
+      float reach = channelCurlReach(q);
+      vec3 curl = channelBankForm(q);
+      // A shoulder rounds into the toe it fed, leaving a pocket underneath. Where the toes ran short the old face is exposed.
+      float shoulder = (bank - 0.17) / (0.15 + 0.08 * curl.y);
+      h += folded * mix(oldShoulder, (0.18 * curl.x - 0.049) * exp(-shoulder * shoulder), reach);
+      wallRough = mix(wallRough + folded * oldRough, mix(wallRough, (0.08 + 0.085 * curl.y) * (0.44 - curl.x), folded), reach);
+      wallWide = mix(wallWide, max(7.0 * c, 0.16 + 0.08 * curl.z), folded * reach);
     }
     // Its top and its foot are rounded over a cell and a half: a sharp crease askew to the lattice stands as a saw.
     float cut = smoothstep(0.0, 1.0, (wallTop - bank - wallRough) / wallWide) * min(1.0, 2.0 * gape / max(1.5 * c, 1e-3));
@@ -895,11 +913,20 @@ void main() {
   vAux = vec3(max(c, uLens.w * (dot(dl, dl) + uLens.z * uLens.z) / uLens.z), c, here.b);
   vec2 shape = q;
   float folded = lineWallAt(q, c);
-  if (folded > 0.0 && abs(here.b) < 0.6 && high > -0.16 && high < 0.20) {
-    float lip = (0.05 + 0.10 * smoothstep(0.32, 0.7, vnoise(q * 3.2 + 25.0)));
-    lip *= smoothstep(-0.16, -0.075, high) * (1.0 - smoothstep(0.08, 0.20, high));
-    lip *= 1.0 - smoothstep(0.03, 0.55, abs(here.b));
-    shape -= folded * lip * vAway / max(length(vAway), 0.3);
+  if (folded > 0.0 && abs(here.b) < 0.6 && high > -0.20 && high < 0.24) {
+    float oldLip = 0.05 + 0.10 * smoothstep(0.32, 0.7, vnoise(q * 3.2 + 25.0));
+    oldLip *= smoothstep(-0.16, -0.075, high) * (1.0 - smoothstep(0.08, 0.20, high));
+    oldLip *= 1.0 - smoothstep(0.03, 0.55, abs(here.b));
+    vec3 curl = channelBankForm(q);
+    float centre = -0.022 + 0.12 * (curl.y - 0.5);
+    float section = (high - centre) / (0.060 + 0.047 * curl.z);
+    float lip = (0.015 + 0.14 * curl.x) * exp(-section * section);
+    lip *= (1.0 - smoothstep(0.03, 0.55, abs(here.b))) * smoothstep(-0.20, -0.14, high) * (1.0 - smoothstep(0.14, 0.24, high));
+    // A centred direction keeps the curled edge attached to both triangles of a cell.
+    vec2 away = vec2((x1.b - x0.b) / float(bx.x + fx.x), (z1.b - z0.b) / float(bz.y + fz.y)) / uRing.z;
+    vec2 before = oldLip * vAway / max(length(vAway), 0.3);
+    vec2 curled = lip * away / max(length(away), 0.3);
+    shape -= folded * mix(before, curled, channelCurlReach(q));
   }
   float dt = uTime - uFlowT0;
   vec2 p = shape + flowVelocity(shape) * dt;
