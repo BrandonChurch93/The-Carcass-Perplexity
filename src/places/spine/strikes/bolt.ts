@@ -2,7 +2,7 @@
 import type { Rng } from '../../../core/rng';
 import type { Vec3 } from '../../../core/cameras';
 import { cut, secondsInPlace } from '../../../film/cut';
-import { UNIT } from '../shared/anchors';
+import { UNIT, strikeStand } from '../shared/anchors';
 import { STRIKES, type StrikeSite } from './where';
 
 export interface Line {
@@ -118,6 +118,38 @@ export function restruck(rng: Rng, site: StrikeSite, first: Line[]): Line[] {
     lines.push({ points: crooked(rng, c, add(c, dir2, (0.45 * reach) / len(dir2)), 4 + fine, 0.2), width: 0.28, gain: 0.3, from: i / (path.length - 1), to: 1, branch: 1 });
   }
   return lines.concat(streamers(rng, site));
+}
+
+/** The wide shot's third upper fork and its twig keep their common attachment and seeded kinks, but fall away from the leader. */
+export function fallingFork(lines: Line[]): Line[] {
+  const root = lines[8]?.points[0];
+  if (!root) return lines;
+  return lines.map((l, i) => i !== 8 && i !== 9 ? l : {
+    ...l,
+    points: l.points.map((p): Vec3 => {
+      const x = p[0] - root[0];
+      const z = p[2] - root[2];
+      return [root[0] + 0.62 * x, p[1] - 0.57 * Math.hypot(x, z), root[2] + 0.62 * z];
+    }),
+  });
+}
+
+/** Bring the exposed arc into the close composition. This is a draw-only deformation, not a new arrival point or flash origin. */
+export function closeBody(lines: Line[], site: StrikeSite): Line[] {
+  const x = strikeStand[0] - site.to[0];
+  const z = strikeStand[2] - site.to[2];
+  const n = Math.hypot(x, z) || 1;
+  return lines.map((l, line) => ({
+    ...l,
+    points: l.points.map((p, i): Vec3 => {
+      const h = p[1] - site.to[1];
+      if (h <= 0 || h >= 124 || l.from === 1) return p;
+      // The endpoint, its short streamers, and the top of the route stay set. A ground branch keeps its own foot.
+      const ground = line > 0 && !l.branch ? 1 - ramp(0.18, 0.65, i / Math.max(1, l.points.length - 1)) : 1;
+      const bow = h * (0.67 + 0.24 * Math.exp(-0.071 * h)) * (1 - ramp(55, 124, h)) * ground;
+      return [p[0] + bow * z / n, p[1], p[2] - bow * x / n];
+    }),
+  }));
 }
 
 /** Where the channel lands: short threads that leave the tip upward to meet it. They are the contact flash, a few metres of it. */
