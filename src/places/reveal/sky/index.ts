@@ -375,38 +375,94 @@ void main() {
   gl_FragColor = vec4(colour * alpha * (1.0 - uSolo), alpha * (1.0 - uSolo)) * uArrive;
 }`;
 
-// The breath of the throat: thin trails of steam that leave the neck together and curl apart down the wind, as a volcano's do from orbit.
-const VAPOUR_FRAGMENT = /* glsl */ `
+// The same extinction profile gives a grey lee skirt and a brighter ridge. Wind bends the ridge but cannot move the vent.
+const STEAM_GLSL = /* glsl */ `
 ${RIG_GLSL}
-${NOISE_GLSL}
 ${CLOUD_LIGHT_GLSL}
-uniform sampler2D uPicture;
 uniform sampler2D uCloudTile;
-uniform vec2 uThroat;
-uniform vec2 uWind;
 varying vec3 vWorld;
+float steamFootprint(vec2 at, float repeatKm) {
+  vec2 gx = dFdx(at);
+  vec2 gy = dFdy(at);
+  float texel = float(textureSize(uCloudTile, 0).x) / repeatKm;
+  return 0.5 * log2(max(1.0, max(dot(gx, gx), dot(gy, gy)) * texel * texel));
+}
+vec4 steamLight(vec2 at, vec3 section, float visible) {
+  float depth = section.x;
+  float ridge = section.y / max(depth, 1e-3);
+  float facing = clamp(0.48 + 0.76 * section.z / max(depth, 1e-3), 0.03, 0.98);
+  vec3 light = cloudLight(at, facing, 0.58 + 0.33 * ridge, 0.21);
+  light *= mix(vec3(0.49, 0.63, 0.82), vec3(1.21, 1.18, 1.12), ridge);
+  float alpha = (1.0 - exp(-depth)) * visible * uArrive * (1.0 - uSolo);
+  return vec4(light * alpha, alpha);
+}`;
+
+// A low wisp rolls up from the rim at the lake, before the lens is high enough to see the throat farther east.
+const RIM_FRAGMENT = /* glsl */ `
+${STEAM_GLSL}
+uniform vec2 uRim;
 void main() {
-  vec2 d = vWorld.xz - uThroat;
-  // along runs from the throat (0) down the wind (1) over 600 km; across is the width of the photograph, 340 km.
-  float along = dot(d, uWind) / 560.0;
-  float across = dot(d, vec2(-uWind.y, uWind.x)) / 300.0;
-  // The wind carries the curls: the trail is read through a bend that travels down it, stronger the farther it has gone.
-  vec2 flow = texture2D(uCloudTile, vec2(along * 1.3 - uTime * 0.011, across * 0.8 + 0.3)).rg - 0.5;
-  if (uLive > 0.0) flow = texture2D(uCloudTile, vec2(along * 1.3 - uTime * 0.011 - uWx * 0.03, across * 0.8 + 0.3)).rg - 0.5;
-  vec2 q = vec2(along + 0.02, across * (1.0 - 0.35 * along) + 0.5 + 0.1 * sin(along * 5.0 + 1.0) * along) + flow * vec2(0.04, 0.26) * smoothstep(0.02, 0.5, along);
-  // (Read soft: each trail a thin veil with a denser thread in it, and the three of unlike strength.)
-  float seenLight = 0.25 * dot(texture2D(uPicture, clamp(q, 0.0, 1.0), 1.0).rgb, vec3(0.3, 0.55, 0.15)) + 1.2 * dot(texture2D(uPicture, clamp(q, 0.0, 1.0), 4.5).rgb, vec3(0.3, 0.55, 0.15));
-  seenLight *= 0.55 + 0.9 * texture2D(uCloudTile, vec2(along * 0.4 + 0.1, across * 1.7 + 0.6), 3.0).b;
-  // Puffs leave the throat one after another and thin as they go.
-  float puff = 0.78 + 0.22 * sin(along * 26.0 - uTime * 0.5 + 3.0 * flow.x);
-  if (uLive > 0.0) puff = 0.78 + 0.22 * sin(along * 26.0 - uTime * 0.5 - uLive * 1.6 + 3.0 * flow.x);
-  float inside = smoothstep(0.0, 0.02, q.x) * (1.0 - smoothstep(0.55, 0.98, q.x)) * smoothstep(0.0, 0.08, q.y) * (1.0 - smoothstep(0.92, 1.0, q.y));
-  float thick = smoothstep(0.03, 0.95, seenLight) * inside * puff * (1.0 - 0.5 * smoothstep(0.2, 0.9, along));
-  vec3 colour = cloudLight(vWorld.xz, 0.7, 0.7, 0.3);
-  float alpha = clamp(thick * 0.5, 0.0, 1.0);
-  // (And the vapour of the throat is seen to trail: a little denser while the frame is held.)
-  if (uLive > 0.0) alpha = clamp(thick * (0.5 + 0.25 * smoothstep(0.0, 3.0, uLive)), 0.0, 1.0);
-  gl_FragColor = vec4(colour * alpha * (1.0 - uSolo), alpha * (1.0 - uSolo)) * uArrive;
+  vec2 at = vWorld.xz;
+  float lod = steamFootprint(at, 19.0);
+  const vec2 outflow = vec2(0.600, -0.800);
+  const vec2 crosswind = vec2(0.800, 0.600);
+  vec2 from = at - uRim;
+  float along = dot(from, outflow);
+  float across = dot(from, crosswind);
+  float present = smoothstep(-0.6, 2.8, along) * (1.0 - smoothstep(17.0, 44.0, along));
+  if (present <= 0.0 || abs(across) > 15.0) {
+    gl_FragColor = vec4(0.0);
+    return;
+  }
+  float handoff = smoothstep(53.0, 66.0, uViewKm) * (1.0 - smoothstep(135.0, 222.0, uViewKm));
+  vec2 gust = textureLod(uCloudTile, vec2((along - uTime * 4.2) / 31.0 + 0.22, across / 19.0 + 0.48), lod).rg - 0.5;
+  float turn = 2.8 * sin(along * 0.125) + smoothstep(2.0, 29.0, along) * (3.1 + 2.6 * gust.x);
+  float signedWidth = (across - turn) / (0.60 + 0.037 * along);
+  float lee = signedWidth + 0.57;
+  float ridge = 0.82 * exp(-1.7 * signedWidth * signedWidth);
+  float base = 0.30 * exp(-0.46 * lee * lee);
+  vec3 section = vec3(base + ridge, ridge, -signedWidth * ridge * dot(crosswind, normalize(uSunDir.xz)));
+  gl_FragColor = steamLight(at, section * present * (0.85 + 0.3 * gust.y), handoff);
+}`;
+
+// Three streamlines peel apart as they rise. Little eddies travel inside the streamlines instead of turning the vents on and off.
+const VAPOUR_FRAGMENT = /* glsl */ `
+${STEAM_GLSL}
+uniform vec2 uThroat;
+vec3 streamer(vec2 p, vec2 vent, float span, float shear, float strength, float lod, float pulse, float sunlight) {
+  vec2 from = p - vent;
+  float along = -from.y;
+  float s = along / span;
+  float rate = smoothstep(-2.4, 10.0, along) * (1.0 - smoothstep(0.52, 1.0, s));
+  if (rate <= 0.0 || abs(from.x) > 142.0) return vec3(0.0);
+  float grown = smoothstep(13.0, 260.0, along);
+  float pipe = 32.0 - (59.0 + 13.0 * strength) * exp(-pow(abs(s - 0.20 - 0.04 * strength) / 0.25, 2.0));
+  pipe *= smoothstep(0.0, 33.0, along);
+  pipe += shear * grown * (0.48 + 0.65 * s);
+  vec2 gust = textureLod(uCloudTile, vec2((along - pulse * (0.85 + 0.14 * strength)) / 143.0, (from.x - pipe) / 71.0 + 0.38 + strength), lod).rg - 0.5;
+  pipe += grown * (16.0 * gust.x + 5.0 * sin(0.051 * along - pulse * 0.028 + strength * 9.0));
+  if (abs(from.x - pipe) > 76.0) return vec3(0.0);
+  float fibres = textureLod(uCloudTile, vec2((along - pulse * 1.13) / 62.0 + strength, (from.x - pipe) / 28.0 + 0.42), lod + 1.25).b;
+  float spread = 3.5 + (0.010 + 0.013 * strength) * along + grown * (4.0 * gust.y + 3.6 * (fibres - 0.5));
+  float signedWidth = (from.x - pipe) / spread;
+  float lee = signedWidth + 0.63 + grown * (fibres - 0.5);
+  float fold = smoothstep(0.20, 0.65, fibres + 0.21 * gust.y);
+  float ridge = 0.75 * exp(-1.04 * signedWidth * signedWidth) * mix(0.92, 0.46 + 0.65 * fold, grown);
+  float base = (0.38 - 0.18 * grown) * exp(-0.29 * lee * lee) * (0.65 + 0.61 * fold);
+  return vec3(base + ridge, ridge, -signedWidth * ridge * sunlight) * strength * rate;
+}
+void main() {
+  vec2 at = vWorld.xz;
+  float lod = steamFootprint(at, 71.0);
+  vec2 p = at - uThroat;
+  vec2 lean = (cameraPosition.xz - at) / max(cameraPosition.y, 1.0);
+  float pulse = uTime * 11.0 + uWx * 6.2;
+  float sunSide = normalize(uSunDir.xz).x - 0.50 * normalize(uSunDir.xz).y;
+  vec3 section = streamer(p, vec2(-4.0, 0.0), 492.0, 8.0, 0.86, lod, pulse, sunSide);
+  section += streamer(p + lean * 2.7, vec2(5.0, -5.0), 455.0, 59.0, 0.62, lod, pulse - 12.0, sunSide);
+  section += streamer(p + lean * 4.2, vec2(-13.0, -9.0), 365.0, -43.0, 0.40, lod, pulse + 20.0, sunSide);
+  float visible = smoothstep(138.0, 212.0, uViewKm) * (1.0 - 0.95 * smoothstep(850.0, 1470.0, uViewKm));
+  gl_FragColor = steamLight(at, section, visible);
 }`;
 
 // The edge of the planet: the air inside it, the black beyond it and the stars behind the black. All of it is written in space.ts.
@@ -423,7 +479,7 @@ export function create(ctx: Context): Piece {
 
   const made: { geometry: THREE.BufferGeometry; material: THREE.ShaderMaterial }[] = [];
   let order = 10;
-  const sheet = (name: string, geometry: THREE.BufferGeometry, fragment: string, extra: Record<string, THREE.IUniform> = {}, additive = false): THREE.Mesh => {
+  const sheet = (part: string | THREE.Mesh, geometry: THREE.BufferGeometry, fragment: string, extra: Record<string, THREE.IUniform> = {}, additive = false): THREE.Mesh => {
     const material = new THREE.ShaderMaterial({
       uniforms: { ...ctx.rig.uniforms, ...extra },
       vertexShader: UV_VERTEX,
@@ -443,7 +499,8 @@ export function create(ctx: Context): Piece {
     mesh.frustumCulled = false;
     mesh.renderOrder = order++;
     made.push({ geometry, material });
-    ctx.scene.add(ctx.parts.built(name, mesh));
+    if (typeof part === 'string') ctx.scene.add(ctx.parts.built(part, mesh));
+    else part.add(mesh);
     return mesh;
   };
   const quad = (at: { x: number; y: number }, halfX: number, halfZ: number, height: number, turn: number): THREE.BufferGeometry =>
@@ -452,13 +509,14 @@ export function create(ctx: Context): Piece {
       .rotateY(turn)
       .translate(X(at.x), height, Z(at.y));
 
-  // The breath of the throat: it leaves the neck and is carried up the picture and to the left by the wind.
-  const wind = new THREE.Vector2(-0.43, -0.9).normalize();
-  const throat = new THREE.Vector2(X(AT.throat.x), Z(AT.throat.y));
-  sheet('vapour', quad({ x: AT.throat.x + (wind.x * 400) / KM, y: AT.throat.y + (wind.y * 400) / KM }, 560 / KM, 560 / KM, 1.5, 0), VAPOUR_FRAGMENT, {
-    uPicture: { value: data('mat/wisps.jpg', false) },
-    uThroat: { value: throat },
-    uWind: { value: wind },
+  // The mouths are fixed to the upwind rim of the throat, not the floating centre of the stock plume.
+  const throat = { x: AT.throat.x - 136, y: AT.throat.y + 44 };
+  const vapour = sheet('vapour', quad({ x: throat.x + 16 / KM, y: throat.y - 242 / KM }, 164 / KM, 258 / KM, 2.7, 0), VAPOUR_FRAGMENT, {
+    uThroat: { value: new THREE.Vector2(X(throat.x), Z(throat.y)) },
+  });
+  const rim = { x: AT.lake.x + 34, y: AT.lake.y - 37 };
+  const wisp = sheet(vapour, quad({ x: rim.x + 14 / KM, y: rim.y - 18 / KM }, 38 / KM, 37 / KM, 1.8, 0), RIM_FRAGMENT, {
+    uRim: { value: new THREE.Vector2(X(rim.x), Z(rim.y)) },
   });
   // (The stratus is filled against the land's own widest relief, blue the height: the picture and its rectangle are the land's, read only.)
   const cloud = sheet('cloud', new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2).translate(0, LOW_KM, 0), CLOUD_FRAGMENT, {
@@ -487,6 +545,8 @@ export function create(ctx: Context): Piece {
       for (const edge of edges) edge.position.set(LIMB_FOLLOW * driftX, 0, LIMB_FOLLOW * driftZ);
       const view = (ctx.rig.uniforms.uViewKm as THREE.IUniform<number>).value;
       cloud.material = view <= TRADE_FROM_KM ? cloudLegacy : view >= TRADE_FULL_KM ? cloudTrade : cloudCrossing;
+      vapour.visible = view > 53.0;
+      wisp.visible = view < 222.0;
     },
     dispose: () => {
       cloudLegacy.dispose();
