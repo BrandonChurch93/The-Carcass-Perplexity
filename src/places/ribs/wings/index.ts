@@ -24,7 +24,7 @@ import type { Pose } from './body';
 import { CONTACTS, MAX_CONTACTS } from './contacts';
 import type { Contact } from './contacts';
 import { perchAction, perchWeight } from './colony-action';
-import { FEED_PULLS, weightFeed } from './feeding';
+import { FEED_PULLS, attachedFilm, weightFeed } from './feeding';
 import { FEEDER_C, FLIERS, Figures, PERCHED, figureMaterials, placed } from './figure';
 import type { Placed } from './figure';
 import { Flight, flierMaterials, flying } from './flier';
@@ -33,6 +33,7 @@ import { perchContacts, rockFoot, rockTop, type RockFoot } from './ledge';
 import { SEAT, roostPose } from './roost';
 import { Thrown } from './water';
 import { nestMats } from './nest';
+import { wideStride, wideWeight } from './wide-action';
 import type { Roosting, Stance } from './roost';
 import type { At, Step, Way } from './gait';
 
@@ -236,6 +237,10 @@ export function create(ctx: Context): Piece {
     const runner = out(40, 64);
     addFeeder(runner[0], runner[1], 2.2, 1, 2, T0, 3.6);
   }
+  const wideRunner = feeders[feeders.length - 1];
+  const wideHero = feeders[feeders.length - 2];
+  const wideNear = feeders[0];
+  const wideWalkers = new Set(feeders.slice(0, -1));
   // Staged for the feeding key: the three stand nearer its lens than their stations. The first feeds, filling the right of the frame; the
   // second shakes its tuft dry; the third runs off with its sails up, and is in the place for that shot alone.
   const NEARER: [number, number][] = [[-54.83, -434.61], [-55.4, -455.2], [-61.5, -464]];
@@ -337,7 +342,9 @@ export function create(ctx: Context): Piece {
   });
   const carcass = shotSpan('ribs-05');
   const feeding = shotSpan('ribs-04');
+  const establishing = { ...shotSpan('ribs-02'), key: T0 };
   const byFeedingLens = (): boolean => lp === null && stagedSeconds() >= feeding.from && stagedSeconds() <= feeding.to;
+  const byWideLens = (): boolean => lp === null && stagedSeconds() >= establishing.from && stagedSeconds() <= establishing.to;
   /** A step is not gone through evenly: the animal gathers on both feet, goes over the one that bears it, and gathers again. */
   const surge = (steps: number): number => {
     const n = Math.floor(steps);
@@ -352,6 +359,8 @@ export function create(ctx: Context): Piece {
   };
   /** The second a feeder is at its station in the shot that t is in: its own if that is in the shot, or the one the shot is staged for. */
   const stationed = (f: Feeder, t: number): number => {
+    // A lens held on the wide shot must not move the animals to their next stations as world time crosses the cut.
+    if (byWideLens() && t > establishing.to) return f.at >= establishing.from && f.at <= establishing.to ? f.at : establishing.key;
     for (const span of SPANS) {
       if (t >= span.from && t <= span.to) return f.at >= span.from && f.at <= span.to ? f.at : span.key;
     }
@@ -397,7 +406,9 @@ export function create(ctx: Context): Piece {
   const stand = (f: Feeder, t: number, p: Pose): void => {
     const size = f.size;
     const period = lp === null ? f.period : LOOP_SECONDS;
-    const at = lp === null ? t + f.offset : f.loopStart + LOOP_SECONDS * lp;
+    const wideLife = t > T0 + 0.055 && byWideLens() && wideWalkers.has(f);
+    const strideTime = wideLife ? wideStride(t, t - T0, f.seed) : t;
+    const at = lp === null ? strideTime + f.offset : f.loopStart + LOOP_SECONDS * lp;
     const cycle = lp === null ? Math.floor(at / period) : 0;
     const ph = at - Math.floor(at / period) * period;
     const walker = lp !== null && f.round !== null;
@@ -430,7 +441,7 @@ export function create(ctx: Context): Piece {
     if (wading) {
       // It is at its station at the stationed second, part of the way through a step if it is wading then: its way is laid so.
       partAt(f, key);
-      const gone = surge(waded(f, t + f.offset) - part.whole);
+      const gone = surge(waded(f, strideTime + f.offset) - part.whole);
       s += f.step * gone;
       shifted.x = way.x;
       shifted.z = way.z;
@@ -438,7 +449,8 @@ export function create(ctx: Context): Piece {
       shifted.pieces = way.pieces;
       shifted.s0 = way.s0 + f.step * part.into;
       way = shifted;
-      moving = clamp01(Math.abs(gone - surge(waded(f, t - 0.2 + f.offset) - part.whole)) * 5 * f.gait.each * 0.8);
+      const earlierStride = wideLife ? wideStride(t - 0.2, t - 0.2 - T0, f.seed) : t - 0.2;
+      moving = clamp01(Math.abs(gone - surge(waded(f, earlierStride + f.offset) - part.whole)) * 5 * f.gait.each * 0.8);
       span = 0;
       // Before the neck goes down the weight goes back over the feet and the hips sink: it comes forward again as the tuft goes in.
       if (f.habit === 0) brace = ph > 0.5 * period ? smooth(period - 1.7, period - 0.85, ph) : 1 - smooth(-0.2, 0.75, ph);
@@ -610,6 +622,14 @@ export function create(ctx: Context): Piece {
     p.open[0] = p.open[1] = 0;
     tuft.wet = f.habit === 0 && !walker ? 1 - smooth(0.02, 0.3, up) : dipHead;
     tuft.shake = shake;
+    if (wideLife) {
+      const age = t - T0;
+      const watch = f === wideHero ? smooth(2.35, 3.08, age) * (1 - smooth(3.55, 4.65, age))
+        : f === wideNear ? 0.78 * smooth(0.77, 1.27, age) * (1 - smooth(1.58, 2.32, age)) : 0;
+      p.neck = 1;
+      wideWeight(p, age, moving, left, right, watch);
+      tuft.wet *= 1 - 0.92 * smooth(0.14, 0.66, watch);
+    }
     if (byFeedingLens()) {
       // The water queries use the same neck length as the visible mesh. Elsewhere the accepted staging keeps its old resolution.
       p.neck = f === feederMiddle ? 0.86 : 1;
@@ -672,7 +692,7 @@ export function create(ctx: Context): Piece {
 
   /** One feeder at t: its body into `P`, its tuft into `tuft`. */
   const feederAt = (f: Feeder, t: number): void => {
-    tuft.here = Math.abs((lp === null ? t : T0) - f.at) <= f.span;
+    tuft.here = Math.abs((lp === null ? t : T0) - f.at) <= f.span || (f === wideRunner && t > establishing.to && byWideLens());
     if (f.habit === 2) {
       if (lp === null) {
         runs(f, t - 0.12, Q);
@@ -1353,7 +1373,7 @@ export function create(ctx: Context): Piece {
         pullWater(f, seconds);
         return;
       }
-      const shot = SPANS.find((span) => seconds >= span.from && seconds <= span.to);
+      const shot = byWideLens() && seconds > establishing.to ? establishing : SPANS.find((span) => seconds >= span.from && seconds <= span.to);
       for (let n = 0; n < (near ? 8 : SHEETS); n++) {
         const key = i * 53 + n + 700;
         // In the loop a whole number are thrown to the loop, and the run of them comes round.
@@ -1808,12 +1828,15 @@ export function create(ctx: Context): Piece {
     setTime: (seconds) => {
       lp = loopPhase();
       waderWater.use(byFeedingLens());
-      const eye = eyeAt(lp === null ? seconds : T0);
+      const stableLook = byWideLens() && Math.abs(stagedSeconds() - seconds) > 0.055;
+      const eye = eyeAt(lp === null ? (stableLook ? stagedSeconds() : seconds) : T0);
       // In the loop what flies straight through the film is where the key has it, and from there flies its closed turn.
       const at = lp === null ? seconds : T0;
       for (let i = 0; i < feeders.length; i++) {
         const f = feeders[i] as Feeder;
         feederAt(f, seconds);
+        // Always reset this slot, including after a seek or a shot change. Only the feeding hero carries the first pull's film.
+        P.wetTip = f === feederHero ? (byFeedingLens() ? attachedFilm(seconds - feedKey) : 0) : undefined;
         runners.hide(i);
         // The two behind the feeding hero are not its build: one deep in the trunk and thick in the leg with its neck carried up off the
         // shoulder and pale sails lifted, one lean and long in the neck with its sails higher and redder.

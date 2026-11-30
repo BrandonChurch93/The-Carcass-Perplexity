@@ -13,6 +13,9 @@ export const FEED_PULLS = [
   { start: 0.78, lean: 0.54, power: 1 },
 ] as const;
 
+/** Water still held by the distal strands before the first pull drains back into the pool. */
+export const attachedFilm = (t: number): number => pulse(t - FEED_PULLS[0].start, -0.035, 0.095, 0.18, 0.40);
+
 /** Waders use the floor points already solved by the gait. Shift the pelvis, not the prints. */
 export function weightFeed(p: Pose, t: number, hero: boolean, left: number, right: number): void {
   const support = Math.max(left + right, 0.001);
