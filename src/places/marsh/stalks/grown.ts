@@ -130,12 +130,26 @@ void main() {
   float t = min(position.y, 1.0);
   float seed = aKind.w;
   float dead = aKind.x > 1.5 && aKind.x < 2.5 ? 1.0 : 0.0;
+#ifdef FRACTURED_BARK
+  // The cut faces the bank. Its slope is in the plant's frame and never follows the lens.
+  vec2 toward = normalize(vec2(${(-K2_DIR[0] - 0.22 * K2_RIGHT[0]).toFixed(5)}, ${(-K2_DIR[1] - 0.22 * K2_RIGHT[1]).toFixed(5)}));
+  vec2 ray = vec2(aAxis.y, -aAxis.x) * cos(a) - aAxis.xy * sin(a);
+  float front = dot(ray, toward);
+  float teeth = 0.11 * sin(4.0 * a + 0.37) + 0.12 * sin(7.0 * a + seed * 32.0)
+    + 0.088 * sin(11.0 * a - seed * 25.0) + 0.049 * sin(17.0 * a + 0.7);
+  float chipped = 0.17 * pow(0.5 + 0.5 * sin(3.0 * a + seed * 37.0), 7.0);
+  float lip = (0.62 + 0.58 * front + teeth + chipped) * smoothstep(1.0 - 2.6 * R / h, 1.0, t);
+  float into = smoothstep(0.22, 0.91, cap);
+  float deeper = 0.23 * smoothstep(0.01, 0.32, cap) + 2.10 * into + 0.43 * smoothstep(0.83, 1.0, cap);
+  float tt = t - (lip * (1.0 - 0.62 * into) + deeper) * R / h;
+#else
   // A broken one ends in a torn rim: higher on one side than the other.
   float tear = dead * smoothstep(0.9, 1.0, t) * (0.5 + 0.5 * sin(a + seed * 40.0) + 0.12 * sin(a * 5.0 + seed * 90.0));
   float tt = t - tear * 1.3 * R / h - cap * (0.4 + 1.6 * dead) * R / h * step(0.75, cap);
 #ifdef COLONY_BARK
   float torn = 0.47 + 0.28 * sin(3.0 * a + seed * 27.0) + 0.17 * sin(7.0 * a - seed * 41.0) + 0.08 * sin(11.0 * a);
   tt -= smoothstep(1.0 - 2.0 * R / h, 1.0, t) * torn * mix(0.40, 0.70, dead) * R / h;
+#endif
 #endif
   vec3 T;
   vec3 c = spine(tt, T);
@@ -189,13 +203,25 @@ void main() {
   }
   // The mouth flares a little, and its wall has a thickness.
   r *= 1.0 + mix(0.16, 0.3, close) * smoothstep(1.0 - mix(1.2, 2.2, close) * R / h, 1.0, t) * (1.0 - dead);
+#ifdef FRACTURED_BARK
+  float scars = vnoise3(vec3(ray * 6.8 + seed * 7.3, y * 9.0));
+  r += R * (0.105 * (scars - 0.47) + 0.09 * smoothstep(0.54, 0.78, scars)) * (1.0 - smoothstep(0.05, 0.42, cap));
+  float wall = 0.75 + 0.045 * sin(5.0 * a + seed * 37.0) - 0.044 * sin(8.0 * a - 2.4 * cap);
+  float splinter = vnoise3(vec3(ray * 8.1 + seed * 11.0, cap * 7.6));
+  wall += 0.105 * (splinter - 0.42) * smoothstep(0.23, 0.72, cap);
+  r *= mix(1.0, wall, smoothstep(0.0, 0.32, cap)) * (1.0 - 0.10 * into) * (1.0 - smoothstep(0.85, 1.0, cap));
+#else
   r *= 1.0 - cap * (cap > 0.75 ? 0.45 : 0.36);
 #ifdef COLONY_BARK
   r *= 1.0 - smoothstep(0.55, 1.0, cap);
 #endif
+#endif
   // Far off a stem is thinner than a pixel: it is kept that wide, or it would break into dashes.
   float px = pixelAt(c);
   float rr = max(r, 0.6 * px);
+#ifdef FRACTURED_BARK
+  rr = mix(rr, r, smoothstep(0.87, 1.0, cap));
+#endif
   vec3 radial = N1 * cos(a) + N2 * sin(a);
   vec3 p = c + radial * rr;
   vWorld = p;
@@ -203,12 +229,23 @@ void main() {
 #ifdef COLONY_BARK
   vec3 tangent = -N1 * sin(a) + N2 * cos(a);
   vNormal = normalize(radial - tangent * saltSlope.x - T * (saltSlope.y + 0.5 * cap));
+#ifdef FRACTURED_BARK
+  vec3 bevelN = normalize(T + 0.67 * vec3(toward.x, 0.0, toward.y) + tangent * (teeth + 0.3 * scars));
+  vec3 innerN = normalize(-radial + (0.16 + 0.36 * (splinter - 0.5)) * T + 0.14 * tangent * sin(8.0 * a));
+  vec3 sectionN = mix(bevelN, innerN, smoothstep(0.15, 0.47, cap));
+  sectionN = mix(sectionN, T, smoothstep(0.83, 0.99, cap));
+  vNormal = normalize(mix(vNormal, sectionN, smoothstep(0.0, 0.13, cap)));
+#endif
   vGrip0 = aGrip0;
   vGrip1 = aGrip1;
   vGrip2 = aGrip2;
 #endif
   vUv = vec4(barkUv, cap, t);
+#ifdef FRACTURED_BARK
+  vKind = vec4(aKind.x, h, clamp(r / max(rr, 1e-5), 0.0, 1.0), seed);
+#else
   vKind = vec4(aKind.x, h, clamp(r / rr, 0.0, 1.0), seed);
+#endif
   vLook = vec4(aLook.x, aLook.y, ledge, max(aBase.y + 0.05, 0.0) + aFork.y * (h / aBase.w));
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
@@ -370,9 +407,39 @@ void main() {
   occ *= 1.0 - 0.20 * (1.0 - saltFace) * smoothstep(0.08, 0.42, ledgeOver - nh.b);
   if (vGrip0.w > 0.0) occ *= 1.0 - 0.43 * max(gripShade(vGrip0), max(gripShade(vGrip1), gripShade(vGrip2)));
 #endif
+#ifdef FRACTURED_BARK
+  // Dry checks cross exposed pith between chips. The enclosed wall darkens with depth.
+  vec2 edgeRay = vec2(cos(ringA), sin(ringA));
+  float flakes = vnoise3(vec3(edgeRay * 4.3 + seed * 2.3, vUv.y * 4.7 + 0.8 * vUv.z));
+  float knots = vnoise3(vec3(edgeRay * 8.9 + seed * 2.6 + flakes * 1.2, vUv.y * 7.8 + vUv.z * 8.9));
+  float checks = vnoise3(vec3(edgeRay * 12.7 + seed * 5.0 + knots * 1.3, vUv.y * 8.3 + vUv.z * 19.6));
+  float flutes = vnoise3(vec3(edgeRay * 15.0 + seed + checks * 0.9, vUv.y * 5.9 + vUv.z * 9.4));
+  float grit = vnoise3(vWorld * 213.0 + seed * 51.0);
+  float exposed = smoothstep(0.008, 0.11, vUv.z);
+  float inside = smoothstep(0.057, 0.202, vUv.z + 0.063 * (knots - 0.5));
+  float deep = smoothstep(0.15, 0.82, vUv.z);
+  float grainCut = smoothstep(0.23, 0.77, 0.14 * flutes + 0.19 * flakes + 0.19 * knots + 0.38 * checks + 0.10 * grit);
+  float splits = (1.0 - smoothstep(0.015, 0.093, abs(flutes - 0.46 + 0.08 * (knots - 0.5)))) * smoothstep(0.38, 0.74, 0.73 * checks + 0.27 * flakes);
+  float peeled = smoothstep(0.29, 0.72, 0.43 * flakes + 0.37 * knots + 0.20 * tongue);
+  float paleMineral = smoothstep(0.34, 0.75, 0.39 * flakes + 0.30 * saltFace + 0.23 * grain + 0.08 * grit);
+  vec3 ochre = albedo * vec3(0.65, 0.77, 0.72) + vec3(0.020, 0.015, 0.008);
+  vec3 powder = mix(vec3(0.33, 0.29, 0.25), vec3(0.54, 0.49, 0.44), grain);
+  albedo = mix(mix(albedo, ochre, 0.51 * peeled * (1.0 - saltFace)), powder, 0.61 * paleMineral);
+  vec3 fracture = mix(vec3(0.089, 0.062, 0.045), vec3(0.31, 0.26, 0.215), grainCut);
+  vec3 wetPith = mix(vec3(0.012, 0.008, 0.006), vec3(0.062, 0.044, 0.029), grainCut);
+  vec3 scuffed = mix(fracture, wetPith, inside) * (0.77 + 0.43 * grit) * (1.0 - 0.59 * splits);
+  albedo = mix(albedo, scuffed, exposed);
+  occ = mix(occ, mix(0.85, 0.15, deep) * (1.0 - 0.30 * splits), exposed);
+  rough = mix(rough, mix(0.94, 0.80, deep), exposed);
+  nl = normalize(mix(nl, normalize(vNormal + 0.33 * (flutes - 0.5) * tx + 0.51 * (checks - 0.5) * bx), exposed));
+#endif
   vec3 c = rigShade(vWorld, nl, v, albedo * keyLight(n), rough, occ);
   // The hollow of the mouth is dark.
+#ifdef FRACTURED_BARK
+  c *= 1.0 - 0.80 * deep;
+#else
   c *= 1.0 - 0.85 * smoothstep(0.2, 0.9, vUv.z);
+#endif
   gl_FragColor = vec4(rigOut(c), 1.0);
 }`;
 
@@ -1130,20 +1197,22 @@ function lockSection(rings: number): THREE.BufferGeometry {
   return g;
 }
 
-function tube(rings: number, sides: number): THREE.BufferGeometry {
+function tube(rings: number, sides: number, fractured = false): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   const p: number[] = [];
   const index: number[] = [];
   const rows: number[] = [];
   for (let i = 0; i <= rings; i++) rows.push(i / rings);
-  rows.push(1.5, 2);
+  if (fractured) rows.push(1.075, 1.17, 1.30, 1.43, 1.59, 1.74, 1.88, 1.96, 2);
+  else rows.push(1.5, 2);
   rows.forEach((v) => {
     for (let j = 0; j <= sides; j++) p.push((j / sides) * TAU, v, 0);
   });
   for (let i = 0; i < rows.length - 1; i++) {
     for (let j = 0; j < sides; j++) {
       const a = i * (sides + 1) + j;
-      index.push(a, a + sides + 1, a + 1, a + 1, a + sides + 1, a + sides + 2);
+      if (fractured) index.push(a, a + 1, a + sides + 1, a + 1, a + sides + 2, a + sides + 1);
+      else index.push(a, a + sides + 1, a + 1, a + 1, a + sides + 1, a + sides + 2);
     }
   }
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
@@ -1222,19 +1291,19 @@ export function dropMesh(ctx: Context, u: GrowthUniforms, list: Fronds): THREE.M
  * The tubes of the stems: `lines` is what index.ts gives every line. `ledges` is 1 where the mesh is fine enough to carry the ledges of the nodes,
  * and 2 by the lens, where it carries the relief of the crust as well.
  */
-export function stemMesh(ctx: Context, u: GrowthUniforms, count: number, lines: Record<string, Float32Array>, rings: number, sides: number, ledges: number, small = false, skin: 'stock' | 'colony' | 'wide' = 'stock'): THREE.Mesh {
+export function stemMesh(ctx: Context, u: GrowthUniforms, count: number, lines: Record<string, Float32Array>, rings: number, sides: number, ledges: number, small = false, skin: 'stock' | 'colony' | 'fracture' | 'wide' = 'stock'): THREE.Mesh {
   const material = new THREE.ShaderMaterial({
     uniforms: {
       ...ctx.rig.uniforms, ...u, uLedge: { value: ledges }, uLedgeF: { value: ledges }, uCrowned: { value: 1 },
       tBark: { value: ctx.assets.texture('growth/stalk.jpg', { kind: 'colour', anisotropy: 4 }) },
       tBarkNh: { value: ctx.assets.texture('growth/stalk-nh.jpg', { kind: 'data', anisotropy: 4 }) },
     },
-    defines: skin === 'colony' ? { COLONY_BARK: 1 } : skin === 'wide' ? { WIDE_STANDS: 1 } : {},
+    defines: skin === 'fracture' ? { COLONY_BARK: 1, FRACTURED_BARK: 1 } : skin === 'colony' ? { COLONY_BARK: 1 } : skin === 'wide' ? { WIDE_STANDS: 1 } : {},
     vertexShader: STEM_VERTEX,
     fragmentShader: STEM_FRAGMENT,
   });
   if (!small) material.userData.depthFragment = PLAIN_DEPTH;
-  const mesh = new THREE.Mesh(instanced(tube(rings, sides), count, lines), material);
+  const mesh = new THREE.Mesh(instanced(tube(rings, sides, skin === 'fracture'), count, lines), material);
   mesh.frustumCulled = false;
   return mesh;
 }
