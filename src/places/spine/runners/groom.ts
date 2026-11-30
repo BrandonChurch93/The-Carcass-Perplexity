@@ -92,6 +92,12 @@ void main() {
   float loose = smoothstep(0.76, 0.98, k) * (1.0 - shortHair);
   float reach = mix(mix(0.30, 0.59, k) + 0.26 * loose, mix(0.23, 0.48, k), shortHair);
   reach *= 1.0 - 0.26 * crust;
+#ifdef CAVE_NEAR_FEET
+  vDryTone = (1.0 - step(4.5, aLockBones.w)) * smoothstep(0.07, 0.26, aRoot.y);
+  // Let the existing upper guards peel past the wool, without growing the low paw coat or its rime.
+  float dryFringe = vDryTone * smoothstep(0.22, 0.52, aRoot.y) * (1.0 - shortHair) * (1.0 - 0.68 * crust);
+  reach *= 1.0 + (0.09 + 0.11 * k) * dryFringe;
+#endif
   vec3 p0 = r + across * ((2.0 * j - 1.0) * w * 0.95) - n * 0.001;
   vec3 p1 = mix(r, c, 0.92) + n * (loft + w * j) - across * (0.42 * matBend + 0.32 * drift);
   vec3 p2 = mix(c, e, 0.54) + across * (matBend + 0.72 * drift) + n * (loft * (0.10 + j) + 0.50 * w * shortHair);
@@ -138,9 +144,6 @@ void main() {
   vLobe = pow(max(0.0, 1.0 - halfAngle * halfAngle), 12.0) * (0.32 + 0.68 * max(dot(n, KEY_DIR), 0.0));
   vFiber = vec4(arc, h, visibleFace * (crystal ? 1.0 : min(1.0, ownRadius / radius)), dot(radial, toLens));
   vPelt = vec4(crust, aCard.w, weather, aStrand.w);
-#ifdef CAVE_NEAR_FEET
-  vDryTone = (1.0 - step(4.5, aLockBones.w)) * smoothstep(0.07, 0.26, aRoot.y);
-#endif
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 
@@ -180,8 +183,10 @@ void main() {
 #endif
   hair = mix(hair, vec3(0.058, 0.044, 0.036), smoothstep(0.10, 0.83, 1.0 - vPelt.y) * (0.49 + 0.30 * salt));
 #ifdef CAVE_NEAR_FEET
-  // Dry wool scatters between fibers; recover the old ribbon's diffuse return, not its frosted lobe.
-  hair *= mix(vec3(1.0), vec3(1.36, 1.44, 1.48), vDryTone);
+  // Pale dry guard shafts separate from the darker short wool. The ice contribution is still independent.
+  float guardTip = (1.0 - wool - nodule) * smoothstep(0.15, 0.73, arc) * (0.59 + 0.41 * j);
+  vec3 dryReturn = vec3(1.60, 1.62, 1.65) + guardTip * vec3(0.58, 0.52, 0.49);
+  hair *= mix(vec3(1.0), dryReturn, vDryTone);
 #endif
   vec3 ice = mix(vec3(0.48, 0.54, 0.63), vec3(0.89, 0.92, 0.95), 0.14 + 0.68 * salt);
   vec3 base = mix(hair, ice, max(frost, nodule));
