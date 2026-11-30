@@ -380,6 +380,7 @@ export function create(ctx: HeartContext): HeartPiece {
   }
   const butteAll = ribs(stagedButteHeight, butteRibs, 170, 0.4, 0.25, [1.6, 5, 16]);
   trim(butteAll, -0.25);
+  const butteAcross = (x: number, z: number): number => -(x - BUTTE.from[0]) * BUTTE.ahead[1] + (z - BUTTE.from[1]) * BUTTE.ahead[0];
   fracture(
     butteAll,
     [
@@ -388,9 +389,32 @@ export function create(ctx: HeartContext): HeartPiece {
     ],
     (x, y, z, ny) => {
       // Its tops and the ridge left of its sheer end are cut less: a block left standing between two that fell was a tooth on the skyline.
-      const b = -(x - BUTTE.from[0]) * BUTTE.ahead[1] + (z - BUTTE.from[1]) * BUTTE.ahead[0];
+      const b = butteAcross(x, z);
       const steep = unit01((0.75 - ny) / 0.25);
       return unit01((y - 12) / 6) * Math.max(steep, 0.3 * unit01((y - 24) / 6)) * (0.25 + 0.75 * unit01((b - 11) / 5));
+    },
+    (x, y, z) => {
+      const b = butteAcross(x, z);
+      const a = (x - BUTTE.from[0]) * BUTTE.ahead[0] + (z - BUTTE.from[1]) * BUTTE.ahead[1];
+      // The upper bed follows the broad tilt of the cap. The lower one breaks into shelves where younger rock fills the clefts.
+      // Keep both cuts off the crest and the sheer end so the silhouette still belongs to the same rock.
+      const rise = 38.2 - 0.37 * Math.max(0, b - 24);
+      const face = eased((b - 14.5) / 4.5) * eased((72 - b) / 12) * eased((rise - y - 0.65) / 2.8) * eased((230 - a) / 12);
+      if (face <= 0 || y < 15) return 0;
+      const upperSeam = 31.1 - 0.17 * Math.max(0, b - 23) + 2.1 * (noise(b / 12.1 + 2.4, 4.3) - 0.5);
+      const lowerSeam = 23.9 - 0.07 * (b - 21) + 4.1 * (noise(b / 9.6 + 6.4, 2.2) - 0.5);
+      const lowerRun = Math.max(bed(b, 23.2, 7.8), 0.92 * bed(b, 43.1, 8.3), 0.7 * bed(b, 53.2, 5.5));
+      const upperRun = 0.14 + 0.86 * eased((noise(b / 13 + 7.8, 4.8) - 0.24) / 0.34);
+      const lower = 1.86 * lowerRun * bed(y, lowerSeam, 1.9);
+      const upper = 1.35 * upperRun * bed(y, upperSeam, 1.75);
+      // Two flutes run down the face but turn in different ways as they descend to the apron.
+      const leftFlute = bed(b, 20.4 + 0.24 * (y - 23) + 0.8 * (noise(y / 4.4, 8.1) - 0.5), 3.4);
+      const rightFlute = bed(b, 37.8 - 0.15 * (y - 21) + 1.3 * (noise(y / 6.1, 2.2) - 0.5), 4.7);
+      const flute = Math.max(1.38 * leftFlute, 1.65 * rightFlute) * eased((y - 15) / 5.0);
+      const shelf = 1.15 * bed(y, upperSeam - 2.35, 2.5) * Math.max(bed(b, 27.5, 7.2), 0.78 * bed(b, 46.5, 7.6));
+      // A weathered rib survived between the two lower pockets, tapering into the talus instead of stopping at the seam.
+      const rib = 1.05 * bed(b, 30.8 + 0.27 * (y - 23), 4.7) * bed(y, 23, 8.7);
+      return face * (Math.max(lower, upper, flute) - Math.max(shelf, rib) * (1 - Math.max(leftFlute, rightFlute)));
     },
   );
   const butte = mesh(butteAll, butteMaterial);
