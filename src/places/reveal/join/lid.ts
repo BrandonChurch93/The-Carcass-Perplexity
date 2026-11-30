@@ -249,6 +249,15 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
     // The more the ray leans, the farther it slides across the banks on its way down through the deck, and the more cuts it takes to find them.
     float least = 3.0;
     int cuts = int(clamp(ceil(least + 4.0 * length(lean) * (top - foot) * deck.z), least, float(LID_CUTS)));
+#if !defined(EYE_LID)
+    // On the top-down rise only the second deck reaches five cuts, in the corners. Uneven quadrature across that threshold leaves
+    // a line in the cloud. After the matched cut, the fifth cell gives up its thickness to the four cells above it.
+    float settle = i == 1 && cuts == 5 ? smoothstep(0.034, 0.14, uLid.z) : 0.0;
+    if (settle >= 1.0) {
+      cuts = 4;
+      settle = 0.0;
+    }
+#endif
     float each = (top - foot) / float(cuts);
     float thick = 0.0;
     // Where the ray first meets the bank: between the last cut in the air and the first in the cloud, so the face it sees has no terraces.
@@ -259,6 +268,16 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
     for (int k = 0; k < LID_CUTS; k++) {
       if (k >= cuts) break;
       float a = top - (float(k) + 0.5) * each;
+      float cell = each;
+      float spacing = each;
+#if !defined(EYE_LID)
+      if (settle > 0.0) {
+        float upper = each * (1.0 + 0.25 * settle);
+        cell = k == 4 ? each * (1.0 - settle) : upper;
+        a = top - float(k) * upper - 0.5 * cell;
+        spacing = 0.5 * (upper + cell);
+      }
+#endif
       vec2 q = from + lean * (a - camA);
       float lod = log2(max(reach * (camA - a) * deck.z * LID_TILE, 1.0));
       float h = lidBank(q, i, open, lod, false);
@@ -266,10 +285,10 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
       if (body > 0.0) {
         if (met < 0.0) {
           float back = k == 0 ? 0.0 : clamp(body / (body - was), 0.0, 1.0);
-          met = a + back * each;
+          met = a + back * spacing;
           metH = mix(h, wasH, back);
         }
-        thick += smoothstep(0.0, 0.6, body) * each;
+        thick += smoothstep(0.0, 0.6, body) * cell;
         if (thick * thin * LID_THICK > 4.0 * down * sunk) break;
       }
       was = min(body, 0.0);
