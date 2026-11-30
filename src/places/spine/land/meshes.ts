@@ -8,7 +8,6 @@ import { CARCASS, trail } from '../shared/anchors';
 import { FIELD_FROM, FIELD_TO, FIELD_WIDE, driftAt } from './drift';
 import { height, heightAt, landAt, slab, vnoise } from './height';
 import { bedEase, canalBed, canalToe } from './canal-bed';
-import { refineProneBed } from './contact-bed';
 
 interface Extra {
   normals?: number[];
@@ -839,7 +838,6 @@ export function canalFloor(): THREE.BufferGeometry {
     const len = Math.hypot(x, y, z) || 1;
     fine.setXYZ(i, x / len, y / len, z / len);
   }
-  refineProneBed(g);
   g.computeBoundingSphere();
   return g;
 }
