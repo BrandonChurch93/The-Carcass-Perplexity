@@ -551,19 +551,6 @@ void main() {
   vec2 fromBar = p.xz - vec2(-50.2, -22.4);
   float bar = exp(-(0.12 * fromBar.x * fromBar.x + fromBar.y * fromBar.y) / 5.5) * smoothstep(-0.05, 0.1, over);
   albedo = mix(albedo, albedo * vec3(0.3, 0.33, 0.3), 0.85 * bar);
-  // Only the exposed stones on the lens-side right of the foreground bar. The pool stones and submerged bed keep their own
-  // material. Water remains in the pits; the little highs between them show grey, matte stone rather than one black lobe.
-  float feedStone = 0.0;
-  float wetPocket = 0.0;
-  if (-50.1 < p.x && p.x < -42.5 && -25.25 < p.z && p.z < -20.5 && bar > 0.0) {
-    feedStone = bar * smoothstep(-50.1, -48.5, p.x) * smoothstep(-42.5, -44.5, p.x)
-      * smoothstep(-25.25, -24.10, p.z) * smoothstep(-20.5, -21.7, p.z);
-    float pocks = smoothstep(0.28, 0.73, 0.65 * mf.b + 0.35 * mn.b - 0.15 * (a.g - 0.5));
-    wetPocket = (1.0 - pocks) * (0.54 + 0.46 * damp);
-    vec3 feedFace = mix(vec3(0.073, 0.081, 0.075), vec3(0.22, 0.206, 0.170), pocks);
-    feedFace *= mix(0.75, 1.27, clamp(0.53 + 0.26 * (tone - 1.0) + 0.35 * (a.r - 0.5), 0.0, 1.0));
-    albedo = mix(albedo, feedFace, 0.78 * feedStone);
-  }
   // Where the dead one lies its stain has run into the rock: dark, a little red, in the lows of the grain.
   // Pale dust lies in the hollows of the dry plate's grain.
   albedo = mix(albedo, vec3(0.5, 0.47, 0.42), 0.55 * dryPad * smoothstep(0.5, 0.22, mn.b) * near * (1.0 - porous));
@@ -596,14 +583,10 @@ void main() {
   if (mineral > 0.0) {
     // Mineral blooms form on high pores facing up, not along an equal-height stripe.
     vec2 cq = benchCrust(p.xz * vec2(0.89, 1.08) + vec2(5.1, -2.3));
-    // Match the projected footprint without asking for implicit derivatives inside a branch.
-    float grainFoot = max(max(length(dpx), length(dpy)), 1e-5);
-    float cl = log2(max(1.0, grainFoot * float(textureSize(tCrustN, 0).x) / 2.3));
-    vec3 grains = textureLod(tCrust, cq, cl).rgb;
-    vec4 cut = textureLod(tCrustN, cq, cl);
+    vec3 grains = texture2D(tCrust, cq).rgb;
+    vec4 cut = texture2D(tCrustN, cq);
     vec2 bq = vec2(0.85 * p.x + 0.23 * p.z, p.z - 0.36 * p.x);
-    float pl = log2(max(1.0, grainFoot * float(textureSize(tGravelN, 0).x) / 0.93));
-    vec4 pores = textureLod(tGravelN, bq / 0.93, pl);
+    vec4 pores = texture2D(tGravelN, bq / 0.93);
     float grit = clamp(dot(grains / uCrustMean, vec3(0.3333)) + 0.34 * (pores.b - 0.5), 0.34, 1.81);
     float dryTop = smoothstep(0.03, 0.32, over + 0.14 * (cut.b - 0.45)) * smoothstep(0.48, 0.91, n.y);
     salt = dryTop * smoothstep(0.18, 0.68, cut.b + 0.31 * (grit - 1.0) + 0.20 * (field.b - 0.3));
@@ -620,7 +603,6 @@ void main() {
   float rough = mix(mix(mix(0.9, 0.36, damp), 0.04, film), 0.95, under);
   rough = mix(rough, mix(0.81, 0.98, max(benchDustMask, 1.0 - damp)), porous);
   rough = mix(rough, 0.75 + 0.21 * salt, mineral);
-  rough = mix(rough, 0.77 - 0.43 * wetPocket, feedStone);
   // The shade of a hollow, of the gap between two plates, of the gap between two stones.
   float occ = mix(mix(0.4, 0.65, porous), 1.0, smoothstep(0.2, 0.52, field.b)) * vOcc * mix(1.0, 0.55 + 0.45 * smoothstep(0.1, 0.55, padHigh), inPad) * mix(1.0, 0.62 + 0.55 * crustHigh, hand) * (1.0 - 0.45 * slabCrack);
   // The sun: every edge and every stone throws its own shadow down the shelf, baked in the map at its own fineness.
@@ -649,7 +631,6 @@ void main() {
   // Near the lens the sheen is not a sheet: it lies in the lows of the grain and breaks on its highs, so wet rock is dark with bright points.
   float gloss = mix(1.0, smoothstep(0.62, 0.3, mn.b) * (1.0 - 0.8 * pit * close), mix(near, 0.0, film));
   gloss *= 1.0 - 0.75 * bar;
-  gloss = mix(gloss, 0.12 + 0.39 * wetPocket, feedStone);
   gloss *= mix(1.0, smoothstep(0.7, 0.3, crustHigh), hand * (1.0 - film));
   // Farther off the plate's own cracks and seams break it: the wet lies in the low places and glitters, the seams between are dull.
   gloss *= mix(clamp(1.6 * (mark - 0.55), 0.15, 1.0), 1.0, film);
