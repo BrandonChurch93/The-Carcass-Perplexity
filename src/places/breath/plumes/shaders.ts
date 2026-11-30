@@ -157,7 +157,7 @@ void main() {
   float twist = 0.38 * sin(phase + s * 5.0) + 0.58 * s * (2.0 * aC.w - 1.0);
   broad = broad * cos(twist) + flat_ * sin(twist);
   flat_ = cross(broad, tangent);
-  float roll = 1.0 + 0.18 * sin(phase + s * 15.0) * sin(s * 3.14159) + 0.1 * position.y * sin(phase * 2.1 + s * 6.5);
+  float roll = 1.0 + 0.12 * sin(phase + s * 15.0) * sin(s * 3.14159) + 0.07 * position.y * sin(phase * 2.1 + s * 6.5);
   float taper = (0.37 + 0.63 * smoothstep(0.0, 0.27, s)) * (1.0 - 0.97 * pow(s, 1.65));
   float least = 0.68 * uPixel * far;
   float width = max(aA.w * taper * roll, least);
@@ -186,11 +186,29 @@ void main() {
   float shown = sqrt(cw * cw + k * k * cn * cn);
   float lance = (0.45 + 0.55 * smoothstep(0.0, 0.22, s)) * (1.0 - 0.94 * s * s);
   float thin = k < 0.99 ? lance : 1.0 - 0.8 * s * sqrt(s);
-  float wide = max(aA.w * thin * shown, least);
+  float stripWidth = aA.w;
+  float strandLength = max(length(aB.xyz), 1e-4);
+#ifdef LIP_GUST
+  if (uLipGust > 0.5 && k < 0.99) {
+    // Different locks leave a branch at different widths. Narrower ones show the fine branching behind them instead of a row of teeth.
+    float family = fract(aC.w * 13.73);
+    float bend = fract(aC.w * 7.91 + 0.3);
+    float heavy = smoothstep(0.32, 0.89, family);
+    float left = 1.0 - s;
+    float crown = 0.32 + 0.68 * smoothstep(0.0, 0.18 + 0.22 * bend, s);
+    float tail = mix(left * left, sqrt(left), 0.12 + 0.78 * bend);
+    thin = mix(crown * (0.034 + 0.966 * tail), lance, 0.32 * heavy);
+    stripWidth *= 0.46 + 0.65 * heavy;
+    // The blade bows alongside its neighbours without moving either its attachment or the point where a drop gathers.
+    float bow = strandLength * s * left * (0.61 + 1.38 * s);
+    p += bow * (broad * (0.22 * bend - 0.11) + flat_ * (0.12 * family - 0.06));
+  }
+#endif
+  float wide = max(stripWidth * thin * shown, least);
   p += side * (position.y * wide);
   vec3 d = toEye / far;
   vFace = vec4(normalize(broad * (dot(d, broad) * k * k) + flat_ * dot(d, flat_) + d * 1e-3), k);
-  vBead = wide / max(length(aB.xyz), 1e-4);
+  vBead = wide / strandLength;
   vAlong = tangent;
   vSide = side;
 #endif
@@ -236,7 +254,7 @@ void main() {
   float crisp = 1.0 - smoothstep(0.01, 0.08, footprint);
   float rib = exp(-22.0 * across * across);
   float film = smoothstep(0.32, 0.73, 0.67 * coarse + 0.33 * fibre + 0.16 * rib);
-  n = normalize(n + side * (0.32 * (coarse - 0.5) + 0.18 * crisp * (fibre - 0.5)));
+  n = normalize(n + side * (0.24 * (coarse - 0.5) + 0.13 * crisp * (fibre - 0.5)));
   float skyLeft = vTint.y;
   float sunLeft = vTint.x;
   float light = vLight.x;
@@ -257,12 +275,12 @@ void main() {
   float back = (0.14 + 0.86 * against * against) * (0.25 + 0.75 * max(-nl, 0.0));
   vec3 russet = mix(vec3(0.4, 0.065, 0.048), vec3(0.67, 0.19, 0.093), wan);
   colour += russet * uSunColour * (light * back * transmitted * (0.12 + 0.88 * sunLeft) * uGlow * (0.42 + 0.58 * widthFade));
-  float rough = mix(0.53, 0.22, film);
+  float rough = mix(0.56, 0.33, film);
   float fresnel = 0.025 + 0.975 * pow(1.0 - nv, 4.0);
   vec3 refl = reflect(-v, n);
   vec3 hood = min(skyRadiance(normalize(refl + vec3(0.0, rough * 0.35, 0.0))), vec3(0.9));
-  colour += hood * (fresnel * (0.14 + 0.22 * film) * open * (0.29 + 0.71 * skyLeft) * (0.28 + 0.72 * widthFade));
-  colour += uSunColour * vec3(0.95, 0.82, 0.68) * (sunLobe(n, v, rough) * max(nl, 0.0) * light * sunLeft * widthFade * film * (0.13 + 0.18 * fresnel));
+  colour += hood * (fresnel * (0.14 + 0.18 * film) * open * (0.29 + 0.71 * skyLeft) * (0.28 + 0.72 * widthFade));
+  colour += uSunColour * vec3(0.95, 0.82, 0.68) * (sunLobe(n, v, rough) * max(nl, 0.0) * light * sunLeft * widthFade * film * (0.12 + 0.15 * fresnel));
 #else
   vec3 t = normalize(vAlong);
   float across = vAt.y;

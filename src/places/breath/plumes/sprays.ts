@@ -118,9 +118,12 @@ function frond(segments: number, sides: number): { position: THREE.BufferAttribu
   const position: number[] = [];
   const index: number[] = [];
   for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    // A quadratic turns fastest near the middle. Keep the sections closer round the bend, not at its straight ends.
+    const s = i === segments ? 1 : t + (0.36 / (2 * Math.PI)) * Math.sin(2 * Math.PI * t);
     for (let k = 0; k < sides; k++) {
       const a = (k + 0.25) * (2 * Math.PI / sides);
-      position.push(i / segments, Math.cos(a), Math.sin(a));
+      position.push(s, Math.cos(a), Math.sin(a));
       if (i === segments) continue;
       const p = i * sides + k;
       const q = i * sides + (k + 1) % sides;
@@ -708,7 +711,8 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
   }
 
   const threads = new THREE.InstancedBufferGeometry();
-  const made = weep ? frond(6, 5) : strip(bladed ? 8 : close ? 5 : 3);
+  // The thick locks cross a native crop at arm's length; subdivision gives the long curl a continuous silhouette.
+  const made = weep ? frond(12, 6) : strip(bladed ? 8 : close ? 5 : 3);
   threads.setAttribute('position', made.position);
   threads.setIndex(made.index);
   threads.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(tA), 4));
