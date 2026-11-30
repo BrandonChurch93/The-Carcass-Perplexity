@@ -5,6 +5,7 @@ import type { Context, Piece } from '../shared/context';
 import { secondsInPlace, shotsOf } from '../../../film/cut';
 import { stagedSeconds } from '../shared/stage';
 import { Fronds, crownOf, dropMesh, frondMesh, matOf, plumeDrawn, plumeOf, stemMesh, trunkOf, tuftOf, type GrowthUniforms } from './grown';
+import { closedBudMesh, type ClosedBud } from './close-buds';
 import { COLLAR_FRAGMENT, COLLAR_VERTEX } from './palms';
 import { insectMesh } from './insects';
 import { INSECT_DEPTH, INSECT_FRAGMENT, INSECT_VERTEX } from './shaders';
@@ -692,11 +693,12 @@ export function create(ctx: Context): Piece {
     const closeW: Wild[] = [];
     const blades = new Fronds(true);
     const beads = new Fronds(true);
+    const buds: ClosedBud[] = [];
     // The air has combed their plumes the way the approved picture has them: across the lens to its right, a little away from it.
     const want = Math.atan2(K2_RIGHT[1] + 0.3 * K2_DIR[1], K2_RIGHT[0] + 0.3 * K2_DIR[0]);
     for (const s of sets[0] as Stalk[]) {
       let seed = own.next();
-      // Those the lens stands among bow least, and none of them is shut when it looks: the open ones are open.
+      // Those the lens stands among bow least. Preserve their seeded lines as new heads are made for them.
       for (let n = 0; n < 4000 && ((seed * 91.3) % 1 > 0.12 || (seed * 13.7) % 1 < 0.36); n++) seed = own.next();
       const R = (s.h > 2.6 ? 0.09 : 0.07) * s.size * 0.85;
       const w: Wild = {
@@ -713,7 +715,9 @@ export function create(ctx: Context): Piece {
       clings.push(w);
       const comb = want + own.range(-0.7, 0.7);
       plumeDrawn(w, own);
-      plumeOf(blades, beads, w, ctx.rng('stalks-plume-' + closeW.length), (s.kind === 0 ? 0.52 : s.kind === 3 ? 0.46 : 0.6) * s.size * (0.75 + 0.5 * ((seed * 71.3) % 1)), comb);
+      const length = (s.kind === 0 ? 0.52 : s.kind === 3 ? 0.46 : 0.6) * s.size * (0.75 + 0.5 * ((seed * 71.3) % 1));
+      if (s.kind === 1) buds.push({ stem: w, length, azimuth: comb });
+      else plumeOf(blades, beads, w, ctx.rng('stalks-plume-' + closeW.length), length, comb);
     }
     // A few insects touch each of these trunks. Contacts belong to their own stem, not the rest of the stand.
     const closeLines = lines(closeW);
@@ -724,7 +728,7 @@ export function create(ctx: Context): Piece {
       if (row === undefined) return;
       grips.find((grip) => grip[row + 3] === 0)?.set([...p, width], row);
     };
-    closeSet.add(stemMesh(ctx, growth, closeW.length, closeLines, 150, 28, 2, false, 'colony'), frondMesh(ctx, growth, blades, 24, { wet: 1 }), dropMesh(ctx, growth, beads));
+    closeSet.add(stemMesh(ctx, growth, closeW.length, closeLines, 150, 28, 2, false, 'colony'), frondMesh(ctx, growth, blades, 24, { wet: 1 }), dropMesh(ctx, growth, beads), closedBudMesh(ctx, buds));
     // Seen from the other shots they are far off, and are made as the far ones are.
     const plain = new Fronds();
     const less = ctx.rng('stalks-close-far');
