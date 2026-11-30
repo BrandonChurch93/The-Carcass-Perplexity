@@ -564,13 +564,16 @@ varying vec3 vLocal;
 varying vec4 vLife;
 #ifndef DROP
 uniform float uIntactHero;
+uniform float uFirstSkin;
 varying float vIntact;
+varying float vOpeningPhase;
 #endif
 ${DOME_TEAR_GLSL}
 void main() {
   vec3 q = position;
   vec3 n = normal;
 #ifndef DROP
+  float opening = aLife.w;
   float az = atan(position.z, position.x + 1e-7);
   float skirt = 1.0 - smoothstep(0.0, 0.19, position.y);
   float held = smoothstep(0.0, 0.24, position.y);
@@ -592,12 +595,35 @@ void main() {
     q.y += vIntact * ease * (0.028 * slack - 0.034);
     n.y += vIntact * (0.24 * lap * above + 0.082 * slack * ease);
   }
+  if (gl_InstanceID == 0 && uFirstSkin > -0.04 && uFirstSkin < 0.165) {
+    vec3 at = normalize(position);
+    vec3 from = tearOrigin(aLife.y);
+    float alignment = dot(at, from);
+    float rise = smoothstep(-0.04, 0.026, uFirstSkin) * (1.0 - smoothstep(0.082, 0.158, uFirstSkin));
+    if (alignment > 0.973 && rise > 0.0) {
+      // The taut film first gives inward only at the pinhole; the cap and its slope taper to zero together.
+      float cap = (alignment - 0.973) / 0.027;
+      float squeeze = 0.022 * rise;
+      float dent = squeeze * cap * cap * cap;
+      q -= at * dent;
+      n += (from - alignment * at) * (3.0 * squeeze * cap * cap / (0.027 * (1.0 - dent)));
+    }
+    // A small puncture nucleates first, then its edge catches the existing retreat before the large sheets part.
+    // Both branches grow monotonically and meet the original phase with its original speed.
+    if (aLife.w < 0.164) {
+      float early = 0.047 * smoothstep(0.0, 0.025, aLife.w) + 0.13 * aLife.w
+        + 0.026 * smoothstep(0.052, 0.093, aLife.w);
+      opening = mix(early, aLife.w, smoothstep(0.095, 0.164, aLife.w));
+    }
+  }
   if (aLife.w > 0.0) {
     vec3 from = tearOrigin(aLife.y);
     vec3 at = normalize(position);
     float a = tearAngle(at, from);
     float phase = aLife.w;
-    float edge = tearGap(at, from, a, aLife) - tearFront(phase);
+    // Outside the opening's lip, retain the original movement and optical life of the film.
+    if (opening != aLife.w) phase = mix(phase, opening, smoothstep(0.91, 0.965, dot(at, from)));
+    float edge = tearGap(at, from, a, vec4(aLife.xyz, phase)) - tearFront(phase);
     float weak = tearWeak(a, aLife.y);
     float d = edge * (6.0 - 1.4 * phase);
     float narrow = exp(-d * d);
@@ -615,6 +641,7 @@ void main() {
     q.y *= 1.0 - 0.85 * sag;
     q.xz *= 1.0 + 0.094 * sag;
   }
+  vOpeningPhase = opening;
 #endif
   vec4 w = modelMatrix * instanceMatrix * vec4(q, 1.0);
   mat3 im = mat3(instanceMatrix);

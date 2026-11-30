@@ -145,13 +145,14 @@ export function create(ctx: Context): Piece {
 
   const filmRect = new THREE.Vector4(0, 0, 1, 1);
   const filmBend = { value: 0 };
+  const firstSkin = { value: -1 };
   const filmPlate: THREE.IUniform<THREE.Texture> = { value: blank };
   const filmOrigin = new THREE.Vector2();
   const heroPoint = new THREE.Vector3();
   let backdrop: THREE.FramebufferTexture | undefined;
   const skin = new THREE.ShaderMaterial({
     vertexShader: DOME_VERTEX, fragmentShader: DOME_FRAGMENT,
-    uniforms: { ...uniforms, tFilmBackdrop: filmPlate, uFilmRect: { value: filmRect }, uFilmBend: filmBend, uIntactHero: intactHero },
+    uniforms: { ...uniforms, tFilmBackdrop: filmPlate, uFilmRect: { value: filmRect }, uFilmBend: filmBend, uIntactHero: intactHero, uFirstSkin: firstSkin },
     toneMapped: false, transparent: true, depthWrite: true,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
@@ -228,6 +229,8 @@ export function create(ctx: Context): Piece {
     // The photographed left burst has finished well before the great dome opens. All other bursts use the original path.
     const leftAge = t - (SMALL_BURST - 0.2);
     const stage = stagedSeconds();
+    // Only this photographed skin starts with a pinhole. Its drops, crown and receiver still use the unmodified age.
+    firstSkin.value = stage >= BURST - 0.04 * TEAR && stage < BURST + 0.165 * TEAR ? (t - BURST) / TEAR : -1;
     // One weight for the crowded film and its receiving meniscus, clear before the delivered tear begins.
     intactHero.value = smooth(MACRO_START, MACRO_START + 0.28, stage) * (1 - smooth(SEEP_PLATE + 0.19, SEEP_PLATE + 0.69, stage));
     const leftShot = stage >= MACRO_START && stage < MACRO_END && leftAge >= 0 && leftAge < 1.10;
