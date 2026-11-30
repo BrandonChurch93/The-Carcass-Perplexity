@@ -110,8 +110,22 @@ export const BODY_GROUND = /* glsl */ `
     (1.0 - smoothstep(1670.0, 1820.0, xz.x)) *
     smoothstep(-545.0, -415.0, xz.y) * (1.0 - smoothstep(150.0, 255.0, xz.y)) *
     (1.0 - smoothstep(0.19, 0.31, broad));
+  // Below the salt the two low tributaries join at the bend before the cove.
+  // Keep their old silt and banks, leaving the raised divide.
+  float coveBend = mix(583.0, 516.0, smoothstep(290.0, 431.0, xz.y)) +
+    316.0 * smoothstep(432.0, 587.0, xz.y);
+  float coveFloor = (1.0 - smoothstep(53.0, 124.0, abs(xz.x - coveBend))) *
+    smoothstep(131.0, 181.0, xz.y) * (1.0 - smoothstep(582.0, 625.0, xz.y));
+  float feederBend = mix(785.0, 605.0, smoothstep(153.0, 319.0, xz.y));
+  float feederFloor = (1.0 - smoothstep(36.0, 86.0, abs(xz.x - feederBend))) *
+    smoothstep(151.0, 207.0, xz.y) * (1.0 - smoothstep(316.0, 354.0, xz.y));
+  // The small outlet to their south crosses the old shelf before turning between the coastal shoals.
+  float southBend = mix(491.0, 574.0, smoothstep(625.0, 766.0, xz.y));
+  float southFloor = (1.0 - smoothstep(28.0, 93.0, abs(xz.x - southBend))) *
+    smoothstep(598.0, 653.0, xz.y) * (1.0 - smoothstep(778.0, 812.0, xz.y));
+  float coveRun = max(max(coveFloor, feederFloor), southFloor) * (1.0 - smoothstep(0.157, 0.25, broad));
   highCountry = smoothstep(1380.0, 1408.0, uViewKm) * inWide * daylight * inland * land * saltGuard * shelfGuard *
-    (1.0 - max(upperShelf, max(eastFans, westFan)));
+    (1.0 - max(max(upperShelf, coveRun), max(eastFans, westFan)));
   if (highCountry > 0.0) {
     // Two registered fields, each with its own eight-texel gutter.
     vec2 at = vec2((clamp(uvWide.x, 0.0, 1.0) * 2032.0 + 8.0) / 4096.0, clamp(uvWide.y, 0.0, 1.0));
