@@ -18,6 +18,7 @@ import { createStream, standingStones } from './stream';
 import { CROP, CROP_FRAGMENT, CROP_VERTEX, cropGround, outcropAt } from './outcrop';
 import { createKnobs } from './knob';
 import { createFanScree } from './fan';
+import { createDryMineral } from './dryMineral';
 
 export const PARTS: readonly string[] = ['land', 'brow', 'scree', 'stream'];
 
@@ -286,9 +287,12 @@ export function create(ctx: Context): Piece {
   lipMaterial.userData.depthFragment = NEAR_DEPTH;
   const lipMesh = new THREE.Mesh(lipGeometry(), lipMaterial);
   const knobs = createKnobs(ctx, NEAR_DEPTH, block);
-  ctx.scene.add(ctx.parts.built('land', socket, patch, cropMesh, lipMesh, ...knobs.meshes));
+  const mineral = createDryMineral(ctx, block, NEAR_DEPTH);
+  mineral.mesh.visible = false;
+  ctx.scene.add(ctx.parts.built('land', socket, patch, cropMesh, lipMesh, mineral.mesh, ...knobs.meshes));
   for (const m of knobs.meshes) ctx.scene.add(m);
   ctx.scene.add(lipMesh);
+  ctx.scene.add(mineral.mesh);
   ctx.scene.add(patch);
   ctx.scene.add(cropMesh);
   /** The ground a stone lies on: the smooth land and the broken rock over it. */
@@ -661,6 +665,7 @@ export function create(ctx: Context): Piece {
       const wide = during('eye-01');
       fan.mesh.visible = wide;
       fan.shade.visible = wide;
+      mineral.mesh.visible = during('eye-03');
       if (rightKnob) rightKnob.visible = !wide;
     },
     beforeSample: () => {
@@ -674,6 +679,7 @@ export function create(ctx: Context): Piece {
       stream.dispose();
       knobs.dispose();
       fan.dispose();
+      mineral.dispose();
     },
   };
 }
