@@ -113,3 +113,17 @@ Fetched at 14:50:01 UTC. The Heart alone is using optional look fields. Stock gr
 | Stock `grain` | `0.006` | `0.006` | `0.006` | `0.006` | `0.006` | `0.006` | `0.006` |
 
 All six cuts were checked at final/preview on these respective heads. f2506, f2507, f4220 and f4221 each match the earlier judged Heart isolation cut versions byte for byte, so the same judgement applies. In the other pairs, the dark ice wall and bright Eye horizon belong to different compositions, and the Marsh / Spine change belongs to the storm and snow. No visible grain, corner or black-weight jump is attributable to the print. The Eye / Reveal mean luma is 107.64 / 107.68 codes at this format; the independently drawn native seam above is on these very same two pins.
+
+### Note 3: leave the print as set
+
+These are the exact scene heads drawn for the notes, not a claim that the final assemblies were drawn at the same keys. Only Heart retains optional values. None of the seven places needs another look adjustment.
+
+| Unit | Drawn scene head | Keep | Native and motion guard |
+| --- | --- | --- | --- |
+| Ribs | `03bcd888720e251bb5e7ab9d6496a0920cdd38dc` | Stock | The local split-only trial `22c540b1903aa13cac44bd2d047a417aaf3aa6b2` reaches six codes at f2081, with mean blue -0.27 code, without recovering the torn approved hide against wet weed. The earlier stock strip guards f2081–83. |
+| Heart | `3ef2c9b655af07182001b82d6af1c7bab2bf3d56` | Shoulder `[1.95, 9]`, optical bloom `[0.075, 0.70, 0.19]`; other six off | Native stock/live f2722 red top-code counts 9,179/0, with the warm seam edge intact; f4006 counts 53,748/0, with the warm curtain and closed crown intact. No toe. |
+| Breath | `f1bb53a990b0fea8e0c753784a3da9ebb269bd02` | Stock | Split tone does not put mist between the f4409 ledges and recesses; leave the f5253 feet and warm water glints alone. Watch stationary ledges through drifting vapour at f4409–11. |
+| Marsh | `c6b9f708f0ecca6c8bb8a9bb2b36eef21728eade` | Stock | The repaired focus option offers no demonstrated approved-match gain; protect the near red fronds at f5943–45 and the far hatching at f6158. The unit declined reactivation. |
+| Spine | `f5cfd138a7bb59baa8da0a2871c0b409c7f2065e` | Stock | Shoulder cannot place the f7234 bolt behind the cloud. Keep the violet branches and the cool f8172 exit; at f7234–36 distinguish lightning changes from loss of snow-ridge detail. |
+| Eye | `b07e663176f928970994b0a99b89735386d2bbcb` | Stock | Split changes at most one RGB code at f8412 and f8780, with no clipping or approved-match gain; the shelf streak is not a grade issue. The fixed wall has no isolated softness pulse at f9003–05. |
+| Reveal | `65f04778e1c866e3bbb05ab121589cafae713a43` | Stock | Local split-only trial `58d96d1317fbd95c0bc857b0337af8a650d448e6` moves the f10027 coast by at most two codes with no visible gain. The earlier stock strip guards f10027–29; f11743 final/preview retains the blue limb, dark body and discrete ember. |
