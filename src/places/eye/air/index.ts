@@ -16,6 +16,7 @@ import { MIST_SUN_GLSL, mistSunTexture } from './light';
 import { mistNoise } from './noise';
 import { PLATES, plateFor } from './plates';
 import { WIDE_CIRRUS_GLSL, WIDE_MIST_GLSL } from './wideWeather';
+import { WIDE_RELIEF_GLSL } from './wideRelief';
 import type { Context, Piece } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL, farNames } from '../shared/glsl';
 
@@ -65,6 +66,7 @@ varying vec3 vDir;
 ${NOISE_GLSL}
 ${RIG_GLSL}
 ${WIDE_CIRRUS_GLSL}
+${WIDE_RELIEF_GLSL}
 #ifdef WALL_LAYERS
 // tPlateCut: which layer each part of the picture of the wall stands in (red the buttresses, green the scree foot, neither the far
 // face), and in blue how far above a covered point the far face begins. uPlateKey: the lens the picture was laid for, and in w the
@@ -87,6 +89,8 @@ void main() {
   // The footprint of a pixel on the far picture, taken here before any branch so that the frame repeats.
   vec4 plateSpot = plateAt(cameraPosition, d);
 #if EYE_WIDE_WEATHER
+  float rockDepth;
+  plateSpot.xy = wideRock(cameraPosition, d, plateSpot.xy, rockDepth);
   plateSpot = bareShore(plateSpot);
 #endif
   vec2 plateGx = dFdx(plateSpot.xy);
@@ -111,6 +115,9 @@ void main() {
 #endif
   if (uPlateTone.w > 0.5) {
     vec3 c = farRadianceAt(cameraPosition, d, 0.0, plateSpot, plateGx, plateGy);
+#if EYE_WIDE_WEATHER
+    c = wideWallAir(c, plateSpot.xy, rockDepth, d);
+#endif
 #if EYE_EDGE_AIR
     float shadow = 1.0 - smoothstep(0.03, 0.28, (c.r - c.b) / max(c.r + c.b, 1e-3));
     vec3 distanceLight = vec3(0.86, 0.98, 1.12) * 0.41 * skyRadiance(normalize(vec3(d.x, 0.05, d.z)));
@@ -446,7 +453,7 @@ void main() {
 }`;
 
 export function create(ctx: Context): Piece {
-  const skyMaterial = new THREE.ShaderMaterial({ uniforms: { ...ctx.rig.uniforms }, vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT, defines: { EYE_PLATE: 0, EYE_TALL: -1 }, side: THREE.BackSide });
+  const skyMaterial = new THREE.ShaderMaterial({ uniforms: { ...ctx.rig.uniforms, uWideKeyHeight: { value: KEYS.wide.position[1] } }, vertexShader: SKY_VERTEX, fragmentShader: SKY_FRAGMENT, defines: { EYE_PLATE: 0, EYE_TALL: -1 }, side: THREE.BackSide });
   // The sky of a shot whose far wall is cut into layers is a program of its own: this renderer pays for every line of a program on
   // every pixel, taken or not, and the other shots are not to pay for the layers.
   const layered = PLATES.find((p) => p.cut);
