@@ -145,6 +145,9 @@ if [ -f "$L.exit" ]; then probe cutoff-receipt cat "$L.exit"; fi
 old_cp="$(no_conversion chcp.com 2>/dev/null | tr -d '\r' | sed -n 's/.*[ :]\([0-9][0-9]*\)[[:space:]]*$/\1/p')"
 probe codepage-before no_conversion chcp.com
 if [[ "$old_cp" =~ ^[0-9]+$ ]]; then
+  probe codepage-oem no_conversion chcp.com 437
+  probe codepage-tasklist-oem no_conversion tasklist.exe /FI "PID eq $pid" /FO CSV /NH
+  probe codepage-tasklist-oem-parse _carcass_log_pid_state "$L"
   probe codepage-utf8 no_conversion chcp.com 65001
   probe codepage-tasklist-utf8 no_conversion tasklist.exe /FI "PID eq $pid" /FO CSV /NH
   probe codepage-tasklist-parse _carcass_log_pid_state "$L"

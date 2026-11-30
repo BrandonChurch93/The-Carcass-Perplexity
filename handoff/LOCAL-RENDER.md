@@ -1,6 +1,6 @@
 # The Carcass: the 4K film on Brandon's Windows PC
 
-Read this file to the end before you run anything. This is the order for Claude Code on Brandon's Windows 11 desktop with the NVIDIA RTX 5080. Start at 8:00 PM Mountain Time on Monday, 30 November 2026. Brandon will not be at the PC. Do not ask him a question, wait for an answer, or turn a request for approval into a different command.
+Read this file to the end before you run anything. This is the order for Claude Code on Brandon's Windows 11 desktop with the NVIDIA RTX 5080. Do S1 through S7 while Brandon is at the PC. Once setup is done and READY applies, continue immediately to the unattended test. After setup assume Brandon is away: do not ask him a question, wait for an answer, or turn a request for approval into a different command.
 
 Draw 11,861 frames at 3840 × 2160, 60 frames a second, in 112 silent pieces. Set up the PC (S), test and send the test report (T), start the capture (C), watch it and send one line each hour (W), send the capture report (C4), then wait for FINISH (S8). The Builder is the agent that reads the reports and sends orders from the cloud. The film is finished only on the Builder's FINISH order.
 
@@ -8,13 +8,13 @@ Draw 11,861 frames at 3840 × 2160, 60 frames a second, in 112 silent pieces. Se
 
 This section is rewritten with every order. Read it again after bringing in any order. It wins over the rest of this file when it gives a specific instruction. The rules that protect the picture, stop two writers, and keep film and sound off GitHub always hold.
 
-**READY, 30 November 2026, 8:00 PM Mountain Time.** Set up as S says. Run the test on Direct3D 11 (T1). Send its report, then follow its actual verdict at T3. If it permits capture, start without waiting for anyone. A LOOK that allows capture is provisional; do not finish that film without a FINISH order. Use the pinned Chromium and the default folder for each backend. Use neither installed Chrome nor a new capture folder on this order.
+**READY, 30 November 2026.** Set up with Brandon present as S says, then go straight to the Direct3D 11 test (T1). Send its report, then follow its actual verdict at T3. If it permits capture, start without waiting for anyone. A LOOK that allows capture is provisional; do not finish that film without a FINISH order. Use the pinned Chromium and the default folder for each backend. Use neither installed Chrome nor a new capture folder on this order.
 
 ## Rules for the night
 
 1. Use native Windows Git Bash, not WSL or a PowerShell shell. Use the one folder tree below. F is the film clone, W is work, and R is the report clone. Do not make a replacement clone or move any of these mid-run. Run no second test, capture, or finish. Never bring an order in, pull, build, install packages, switch branches, or change files in F while a test or capture is running. W and the report clone are separate. The order watch may run during drawing.
-2. Do not edit the picture, locked sources, helper, packages, manifest, or handoff files. Do not use another render command, change a limit, clear a tool's own output-folder lock, kill all Chrome or Node processes, or repair a picture by hand. Leave the Solar System folders alone. Leave the visible Chrome window open, in front, and unminimized; do not lock the screen. Do not alter Windows Update, Defender, lock policy, boot settings, or drivers.
-3. Do not push from F. In R push only with the report helper, only to local-render-report. Reports are public. Send only these tools' evidence and your own checked text, JSON, and JPG/PNG pictures. Keep film pieces, full films, sound, secrets, and unrelated files on the PC. Do not paste credentials or unreviewed console dumps. Reports may show local file paths. A report file being accepted by the helper is not proof that it contains no secret or hidden data.
+2. Do not edit the picture, locked sources, helper, packages, manifest, or handoff files. Do not use another render command, change a limit, clear a tool's own output-folder lock, kill all Chrome or Node processes, or repair a picture by hand. Do not move receipts or run Git resets except the T4 permission-receipt move and the R3 soft reset under their stated conditions. Leave the Solar System folders alone. Leave the visible Chrome window open, in front, and unminimized; do not lock the screen. Do not alter Windows Update, Defender, lock policy, boot settings, or drivers. Only Brandon pauses Windows Update in Settings during setup.
+3. Do not push from F. In R push only with the report helper, only to local-render-report. The only sign-in exception is the first setup report in S7, with Brandon present; every Git push still uses the helper. Reports are public. Send only these tools' evidence and your own checked text, JSON, and JPG/PNG pictures. Keep film pieces, full films, sound, secrets, and unrelated files on the PC. Do not paste credentials or unreviewed console dumps. Reports may show local file paths. A report file being accepted by the helper is not proof that it contains no secret or hidden data.
 4. If stuck, write the failing step, command, last lines, exit code, and what you did into the journal. Send a short safe note by R1 if possible, then keep watching for an order. Leave the original logs and files in place. Do not ask Brandon and do not improvise another way to draw or push.
 5. Use the final verdict AND its exit code. A line above the last line can explain a refusal; keep it too. Never pipe a helper call to another command, because the other command can hide its exit code. Do not use Bash's stop-on-error setting (set -e). Return codes shown here are for the helper itself, not for an output reader or Claude's background launch receipt.
 
@@ -23,7 +23,7 @@ This section is rewritten with every order. Read it again after bringing in any 
 1. Use Brandon's open, local, interactive Claude Code session in the main conversation. Keep it open. Do not run this order in a foreground subagent, a headless print run, an SDK job, or a cloud session. Use local Claude Code v2.1.288 or newer with background tasks enabled, so the capture is not subject to the background duration limit ([Claude Code background command limits](https://code.claude.com/docs/en/tools-reference.md#time-limit-for-background-commands)). If the available session cannot support a background task for the full night, do not start a long run in a foreground tool or detach it with an ampersand. Record that blocker.
 2. For every block marked **background**, call Claude Code's Bash tool with the whole block as its command and run_in_background set to true. No ampersand, no nohup, and no shell timeout around the command. Use the full foreground allowance for the short calls that might take longer. The point of the separate background task is to avoid relying on that foreground allowance, which can be ten minutes or less.
 3. Bash returns a task ID and an output file, not the command's verdict. Read that file with Claude Code's Read tool. Use the completion notice and read its output again at the end; use /tasks if you need to check that task's status ([Claude Code background commands](https://code.claude.com/docs/en/tools-reference.md#background-commands)). Save the task ID, output-file path, and, when printed, the numbered work log in the journal. Do not stop the Bash wrapper to stop a renderer. It writes the .exit file and releases the start lock only after Node ends.
-4. Keep working through the watch rounds while a task runs. Do not end your answer just because Bash accepted a task. If Claude Code itself blocks a command on permission, do not bypass that decision. Run only the already-authorized parts and log the blocker. The owner must have started the interactive session with the permissions needed for this order before leaving.
+4. Keep working through the watch rounds while a task runs. Do not end your answer just because Bash accepted a task. If Claude Code itself blocks a command on permission, do not bypass that decision. During S1 through S7, immediately tell Brandon in chat as below. After setup, do not ask Brandon; record the blocker and run only the already-authorized parts. A command waiting for permission is not running. The session must be launched with permission for these commands and background tasks enabled, as in the unattended Solar System run; a one-time approval is not permission for later calls.
 
 ## The journal
 
@@ -36,7 +36,54 @@ cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/des
 
 The call takes seconds. Exit 0 has no printed line: carry on. On 1 or an OS write error, check free disk and access to W as in F1; retry once. If it still fails, keep the note in the task output, and send a safe R1 note if possible. Do not attest to a process check that cannot be recorded.
 
-## S. Set up once
+## S. Set up with Brandon present
+
+Do S1 through S7 while Brandon stays at the PC, in the same local Claude Code session that will run unattended. Before starting, have him confirm that he launched Claude Code the same way as for the unattended Solar System film and paused Windows updates for one week in Settings. Brandon's confirmation is the record (STATED); no helper reads whether updates are paused. Do not pause updates for him. If a command is waiting for his approval, the first report needs sign-in, an install needs elevation, a restart is pending, or updates are not paused, tell him immediately in chat in one plain line starting OWNER NEEDED: and name exactly what only he can do. Journal the blocker when possible. Do not wait silently, approve a prompt for him, or bypass it. After setup, do not ask Brandon.
+
+On this PC during the Solar System run of 27 to 28 November: Node v24.13.0, Git 2.56.0, FFmpeg 9.1 full build with libx264, and gh 2.106.0 were measured. Brandon signed in to gh by device login on 28 November. Verify the current programs and the real first report; the earlier gh sign-in does not prove that Git can push.
+
+### S0. Check for an optional daytime preflight first
+
+Do this before the long setup steps, while Brandon can address any blocker. If he did not run preflight and there is no preflight evidence, follow S1 onward normally. Do not run the preflight during this order, rely on its result, or require its files. If preflight may have run, check that its old Claude Code session and reports are actually ended. A missing task window is not proof.
+
+~~~bash
+# S0-preflight-state
+BASE=/c/Users/Brandon/Desktop/The-Carcass-4K
+FILM="$BASE/The-Carcass-Perplexity"
+if [ ! -d "$FILM" ]; then
+  printf '%s\n' 'PREFLIGHT STATE: no film clone'
+  if [ -f "$BASE/work/JOURNAL.md" ]; then grep -a 'PREFLIGHT ' "$BASE/work/JOURNAL.md" || :; fi
+  exit 0
+fi
+cd "$FILM" || exit $?
+if [ ! -f tools/desktop-pc.sh ]; then
+  printf '%s\n' 'PREFLIGHT STATE: film clone present but helper missing'
+  if [ -f "$BASE/work/JOURNAL.md" ]; then grep -a 'PREFLIGHT ' "$BASE/work/JOURNAL.md" | tail -n 12; fi
+  for P in out/work/desktop/HALT "$BASE/work/start.lock" "$BASE/work/npm-ci-needed.txt" "$BASE/work/authorizing-gate.txt" "$BASE/work/power-ac-before.json" "$BASE/The-Carcass-Report/.git/index.lock"; do
+    if [ -e "$P" ]; then printf 'EXISTS: %s\n' "$P"; fi
+  done
+  git status --short
+  exit $?
+fi
+. tools/desktop-pc.sh || exit $?
+if [ -f "$W/JOURNAL.md" ]; then grep -a 'PREFLIGHT ' "$W/JOURNAL.md" | tail -n 12; fi
+for P in "$CARCASS_HALT" "$W/start.lock" "$W/npm-ci-needed.txt" "$W/authorizing-gate.txt" "$W/power-ac-before.json" "$R/.git/index.lock" "$R/.git/rebase-merge" "$R/.git/rebase-apply"; do
+  if [ -e "$P" ]; then printf 'EXISTS: %s\n' "$P"; fi
+done
+if [ -f "$CARCASS_HALT" ]; then head -n 1 -- "$CARCASS_HALT"; fi
+git status --short
+carcass_state
+~~~
+
+| What is there | What to do while Brandon is still available |
+|---|---|
+| No preflight evidence and no unexplained lock, marker, owner or permissions | Use S1 onward. A missing film clone is normal only if there is no evidence of a prior run. If the clone exists but helper is missing, check for any prior preflight/lock by its fixed paths before continuing to S1. |
+| Known preflight ended cleanly: marker says PREFLIGHT and the exact 40-character SHA also has a matching journal PREFLIGHT DONE, no engine task, start lock, open log, pending npm flag or authorizing file | Keep the tagged marker, gate logs, reports and original power receipt. Use S1/S8 to bring in tonight's READY (not the daytime HALT). If PF restored nonzero AC values, use S5-show, then S5 setup may exit 3; use the S5 fallback to set the existing scheme's two AC timers without replacing the original receipt. |
+| Interrupted preflight: marker or START but no matching DONE, a start lock, open log, pending npm flag or old permission | Do not call it clean. Check old Claude tasks and P-state. If an abandoned lock or another owner-only issue is found, tell Brandon immediately with OWNER NEEDED: and the path; no timer cleanup. Resolve it under P/H/R3 using independent proof, not by treating the task as dead. Do not remove any lock before proof. Once idle, bring in tonight's true READY via S8-in; it retries any npm flag. Leave the tagged preflight marker in place, and the fresh gate withdraws any leftover daytime permission before it can authorize. |
+| Marker is from an older preflight SHA, picture now differs | Same checks as clean or interrupted, according to that exact SHA's journal and actual state. Keep all older evidence. It cannot authorize tonight's start. Use the evening SHA, identity and new numbered gate. |
+| Untagged or suspicious HALT, wrong clone, missing folder with prior preflight evidence, assignment or owner not proved, unrecognized dirty files or any other unexplained state | Tell Brandon immediately with OWNER NEEDED: if his intervention is required. Preserve everything and obtain a clear Builder order. Never remove an unrecognized HALT or permission file. A newer actual HALT or CURE always wins. |
+
+Only a preflight marker whose exact SHA is identified as this film's daytime HALT by its content and matching journal START or DONE can use the special release below. Once evening READY is brought in and all tools are accounted for, this recognized marker alone does not stop the fresh evening gate. It does stop capture until the evening gate has ended with a matching permission and a successful fresh order round has ruled out any later HALT/CURE. Do not release it merely because the checkout changed.
 
 1. **S1, folders and clone.** Use the internal NTFS SSD at C:/Users/Brandon/Desktop/The-Carcass-4K. Do not use a synced, removable, or network folder. Require at least 100 GB free for setup and drawing. If there is already a film clone at this path, use it only if it is the clone Brandon explicitly prepared for this run, or the journal shows you made it for this run. Validate it below. If S1 was cut off, finish checking the same clone; do not overwrite a nonempty path, delete a partial clone, or start a second clone. If the folder is wrong or a clone is partial and cannot be checked, report and wait. Before the helper exists, the bootstrap commands are plain Git Bash.
    
@@ -77,7 +124,7 @@ The call takes seconds. Exit 0 has no printed line: carry on. On 1 or an OS writ
    grep -m 1 -E '^[0-9a-f]{40} (READY|CURE|HALT|FINISH)([ :]|$)'
    ~~~
 
-2. **S2, programs and the PC.** Check Node 22 or newer, Git, npm, ffmpeg with libx264, ffprobe, the RTX 5080 and its driver. Use the installed tools. If Node or FFmpeg is missing, install only the named missing package, then re-open Git Bash and check again. Do not install a graphics driver or grant a password or elevation prompt. If installing cannot finish without Brandon, keep the logs and wait.
+2. **S2, programs and the PC.** Check Node 22 or newer, Git, npm, ffmpeg with libx264, ffprobe, the RTX 5080 and its driver. Use the installed tools. If Node or FFmpeg is missing, install only the named missing package. A later Bash call does not inherit a PATH change made by winget. After a successful install, prepend `export PATH="/c/Users/Brandon/AppData/Local/Microsoft/WinGet/Links:/c/Program Files/nodejs:$PATH" &&` to S2-programs and every later Bash block in this session, including a background block. Check that the installed program is found before proceeding. Do not install a graphics driver or grant a password or elevation prompt. If an install needs elevation, journal it, tell Brandon with OWNER NEEDED: and wait for him to resolve it, then recheck. If the install cannot finish, keep the logs and do not mark setup done.
    
    ~~~bash
    # S2-programs
@@ -104,16 +151,17 @@ The call takes seconds. Exit 0 has no printed line: carry on. On 1 or an OS writ
    cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh && carcass_pc
    ~~~
 
-   carcass_pc takes seconds, allow a minute on first use. Exit 0 ends with PC: folderProtection= (disabled, blocking, audit, disk-sector-block-only, disk-sector-audit-only, or unknown). Read the earlier PC: lines too. Require a local console with a visible primary display and an NTFS work disk. Treat unknown as unknown, not clear. Record resolution, scale if known, driver, free disk, lock timer, pending restart, stored active hours, and folder protection. In Windows Settings, read System > Display, Windows Update, and the screen saver/lock settings if a line is missing. Do not change them. If a confirmed pending restart or lock makes the window unsafe, or the console/display cannot be checked, send a note and wait; do not reboot on your own. If another heavy app is drawing, do not close it. Note it and let the gate measure the PC once it is idle.
+   carcass_pc takes seconds, allow a minute on first use. Exit 0 ends with PC: folderProtection= (disabled, blocking, audit, disk-sector-block-only, disk-sector-audit-only, or unknown). Read the earlier PC: lines too. Require a local console with a visible primary display and an NTFS work disk. Treat unknown as unknown, not clear. Record resolution, scale if known, driver, free disk, lock timer, pending restart, stored active hours, and folder protection. In Windows Settings, read System > Display, Windows Update, and the screen saver/lock settings if a line is missing. Do not change them. If a restart is pending or updates are not paused for a week, tell Brandon immediately with OWNER NEEDED: and wait for him to resolve it. Do not reboot on your own. If a lock makes the window unsafe or the console/display cannot be checked, tell him what is needed and wait. If another heavy app is drawing, do not close it. Note it and let the gate measure the PC once it is idle.
    
    Exit 1 without a PC: ending can be a work-folder write error: F1. For exit 96 with POWERSHELL: NO WAY or a PowerShell/parser error instead of PC:, use this plain readout and those Windows Settings pages. Do not infer a clear console, no restart, or no folder protection from a failed command.
 
    ~~~bash
    # S2-pc-fallback
-   cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
-   df -h "$W" &&
-   nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv &&
-   MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' query session
+   cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh || exit $?
+   df -h "$W"
+   nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
+   MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*' query session ||
+     printf '%s\n' 'SESSION: unknown from query; check the local console and display with Brandon'
    ~~~
 
 3. **S3, packages and browser.** If S1 found an order behind the tip, bring that exact SHA in via S8 now, idle. If the tip itself is a named order, leave that checkout in place. Run these **background** blocks in order. Run the first before the second. Repeat a failed block once. Do not change the lockfile or run npm install. If the package install says a Windows file is held, wait for this run's installer/file scan to finish before the one retry. If a browser install still fails, record it and wait for a CURE, not installed Chrome.
@@ -178,8 +226,8 @@ The call takes seconds. Exit 0 has no printed line: carry on. On 1 or an OS writ
    powercfg.exe /change monitor-timeout-ac 0
    ~~~
 
-6. **S6, note setup.** Record the checked commit, versions, GPU and driver, browser path, identity line, old power values or receipt, free disk, and any concern from S2 in the journal. Keep the names and contents of unrelated programs and the full PC readout local. On a later session do not redo completed setup steps; confirm power, clean checkout and tool state. If an incomplete S step made a receipt, use that receipt rather than starting the step over.
-7. **S7, report clone and setup report.** Make this clone only when it is absent. If it is already there, use only this run's report clone. Check its origin and branch before writing. Use R1 to send the setup note (with approved details from S6); do not wait for a reply. If this clone or GitHub is temporarily unavailable, journal the error and carry on if all requirements to draw are met. Try the same S7 clone later only if absent. After attempting this report, write SETUP COMPLETE in J1 with its actual outcome. Do not label a queued note as pushed.
+6. **S6, note setup.** Record the checked commit, versions, GPU and driver, browser path, identity line, old power values or receipt, free disk, and any concern from S2 in the journal. Record Brandon's confirmation that updates are paused as STATED. Keep the names and contents of unrelated programs and the full PC readout local. On a later session do not redo completed setup steps; confirm power, clean checkout and tool state. If an incomplete S step made a receipt, use that receipt rather than starting the step over.
+7. **S7, report clone and first setup report.** Make this clone only when it is absent. If it is already there, use only this run's report clone. Check its origin and branch before writing. Use R1 to send the setup note (with approved details from S6). Wait for this first report's real result while Brandon is still present, not for the Builder to reply. Do not label a queued note as pushed.
 
    ~~~bash
    # S7-clone (background)
@@ -197,9 +245,21 @@ The call takes seconds. Exit 0 has no printed line: carry on. On 1 or an OS writ
    git -C "$R" status --short --branch
    ~~~
 
-   If the expected ORIGIN: line is missing, do not run a report command in that clone. Keep the evidence in W and note the refused origin check without printing the configured URL. If the branch is wrong, use R3.
+   If the expected ORIGIN: line is missing, do not run a report command in that clone. Keep the evidence in W and note the refused origin check without printing the configured URL. If the branch is wrong, use R3. If the clone is absent and GitHub is temporarily unavailable, try the same S7 clone later only if absent.
 
-8. **S8, watch for orders and bring one in only when idle.** Use the round below. One round polls for seven minutes plus a potentially slow final fetch and the state readout. Allow ten minutes, or use a Bash background task if your foreground limit is shorter. If there is no order, call it again. After a round returns an order that cannot yet be brought in, delay two minutes while leaving a live test or capture going. Do not spin on the same SHA. Never take a fetch as permission to change F.
+   If the first R1 exits 3 with a sign-in or permission error, tell Brandon immediately in chat: OWNER NEEDED: The first setup report could not sign in or write to GitHub. Try S7-use-gh once in the verified, idle report clone, then R3-push, not R1 again. This connects only this clone to the existing gh credential without asking Git or gh to print it. If the first report is still refused for credentials, Brandon may sign in once using GitHub CLI's browser flow while he is there. Ask him to run `gh auth login --hostname github.com --git-protocol https --web` in his own terminal and complete the GitHub sign-in; do not capture or copy a device code. This one interactive exception is for S7 only; it does not make the helper interactive. When Brandon says it is done, try R3-push once and check the result. If it still fails or says access is forbidden, tell him the exact safe reason and stop trying to sign in. Never use a raw Git push or change the film clone's Git credential settings.
+
+   ~~~bash
+   # S7-use-gh (only the checked, idle report clone during first setup)
+   cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
+   gh --version &&
+   git -C "$R" config --local --replace-all credential.https://github.com.helper '' &&
+   git -C "$R" config --local --add credential.https://github.com.helper '!gh auth git-credential'
+   ~~~
+
+   With all other setup requirements satisfied, read the first report result. If it could not land, tell Brandon what stopped it, such as no network, sign-in refused, wrong branch, or a held Git lock. Journal SETUP COMPLETE via J1 with its report SHA or the named local-only outcome. Then write `SETUP DONE, nothing more needs you.` in chat. Do not write it while a render prerequisite or owner permission is still unresolved. Do not end your turn after that line: continue immediately to T1 when the applicable READY is checked out. If there is no applicable READY yet, continue with S8 rounds until the Builder sends one; do not wait for another message from Brandon.
+
+8. **S8, watch for orders and bring one in only when idle.** Use the round below. One round polls for seven minutes plus a potentially slow final fetch and the state readout. Call it with Bash timeout 600000, or as a background task. If the tool says "moved to the background", read its output file and wait for the actual ending; that notice is not a failed or empty ending. If there is no order, call again. After a round returns an order that cannot yet be brought in, delay two minutes while leaving a live test or capture going. Do not spin on the same SHA. Never take a fetch as permission to change F.
 
    ~~~bash
    # S8-round
@@ -232,7 +292,7 @@ The call takes seconds. Exit 0 has no printed line: carry on. On 1 or an OS writ
 
    | Last line or clue | Exit | Do this |
    |---|---:|---|
-   | ORDER: BROUGHT IN, after the right IDENTITY: OK | 0 | Reread the file and follow the checked-out order. |
+   | ORDER: BROUGHT IN, after the right IDENTITY: OK | 0 | Reread the file and follow the checked-out order. If it printed "the packages changed, running npm ci", run S3-chromium and S3-browser-check before any start. On restart after such an order, use the recorded browser check or run those blocks before starting. |
    | carcass_order: give the 40 characters | 64 | Copy the full SHA shown by S8-round, not its subject or origin/main. |
    | ORDER: NOT BROUGHT IN, another start … or a desktop tool … | 75, 76, sometimes 1 from work-folder creation | Read above it and follow P1–P4 or F1. Do not retry into a running tool. |
    | ORDER: NOT BROUGHT IN, files … have changed, then filenames; or … state … cannot be read | 70 | Keep the files; journal the status and send R1. Do not commit, discard, or reclone. Wait for the Builder. |
@@ -245,7 +305,7 @@ The call takes seconds. Exit 0 has no printed line: carry on. On 1 or an OS writ
 
 ## T. Test, send its report, then go by the verdict
 
-1. **T1, start Direct3D 11.** With setup done, do one fresh S8 round. If it fetched an order, follow it first; if fetch failed, do not start yet. With no run and no applicable HALT, run this **background** block. It creates a new numbered directory and log. It takes 10–45 minutes. Cold shaders can take minutes; never infer failure from a quiet window or a blank shot. Use W during the test to check the task and look for orders. Once quiet for 25 minutes, use H. At the end read the .exit receipt and the background output. Read the final GATE: line, not a printout from an earlier run. If the .exit is missing, use restart recovery rather than assuming success.
+1. **T1, start Direct3D 11.** With setup done and the applicable READY checked out, do one fresh S8 round unless a successful S1 clone or find-order fetch, or a successful S8 round, established within the last 15 minutes that no order is newer than the one brought in. S4 and S8-in do not fetch by themselves. Do not use a recent fetch to ignore a newer order or a later failed fetch. The gate independently fetches too. If the round finds a newer order, follow it first; if fetch failed, do not start yet. With no run and no applicable HALT, run this **background** block; the recognized preflight-only marker from S0 is the only exception and stays in place during the gate. It creates a new numbered directory and log. It takes 10–45 minutes. Cold shaders can take minutes; never infer failure from a quiet window or a blank shot. Use W during the test to check the task and look for orders. Once quiet for 25 minutes, use H. At the end read the .exit receipt and the background output. Read the final GATE: line, not a printout from an earlier run. If the .exit is missing, use restart recovery rather than assuming success.
 
    ~~~bash
    # T1-d3d11 (background)
@@ -262,8 +322,8 @@ The call takes seconds. Exit 0 has no printed line: carry on. On 1 or an OS writ
 
    | Last line or clue | Exit | Do this |
    |---|---:|---|
-   | GATE: PASS, with PERMISSION: recorded | 0 | Start C with that test. Do not test the other backend. |
-   | GATE: LOOK … capture=allowed, with PERMISSION: recorded | 2 | Start C provisionally. Send the test pictures so the Builder can look while it draws. |
+   | GATE: PASS, with PERMISSION: recorded | 0 | Start C with that test, after T5 only if the recognized preflight marker is present. Do not test the other backend. |
+   | GATE: LOOK … capture=allowed, with PERMISSION: recorded | 2 | Start C provisionally, after T5 only if the recognized preflight marker is present. Send the test pictures so the Builder can look while it draws. |
    | GATE: LOOK … capture=held | 2 | From d3d11, report then run the one Vulkan test. From Vulkan, report and wait for CURE. |
    | GATE: FAIL order check: | 1 | Send the test report. Round again. Handle any order idle. If this was only a failed fetch, wait for a successful fresh round, then retry the same test once. |
    | GATE: FAIL for unusable graphics, picture, or repeatability | 1 | Send the report; use Vulkan once from d3d11. If Vulkan also fails, wait for CURE. |
@@ -283,6 +343,29 @@ The call takes seconds. Exit 0 has no printed line: carry on. On 1 or an OS writ
    ~~~
 
    If the rename is still blocked or a prior receipt is there, keep both. Send R1 and wait; do not make up a new permission file.
+
+   **T5, release only a recognized preflight HALT.** Skip this if there was no preflight marker. Do not call C1 while any marker remains. After tonight's new gate permits capture under T3, require a fresh successful W/S8 round with no newer named order and no failure. Confirm the current READY SHA, the actual new gate directory/receipt and the old exact preflight SHA from S0. Apply the block only to that marker. If it fails, retain HALT and send R1; do not use W2-release as a workaround. If a newer actual HALT or CURE arrived, follow it and leave the marker.
+
+   ~~~bash
+   # T5-preflight-release
+   cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
+   OLD='ACTUAL_PREFLIGHT_SHA' && READY='ACTUAL_EVENING_READY_SHA' && B='ACTUAL_BACKEND' && N='ACTUAL_GATE_NUMBER' &&
+   [[ "$OLD" =~ ^[0-9a-f]{40}$ && "$READY" =~ ^[0-9a-f]{40}$ && "$N" =~ ^[1-9][0-9]*$ ]] &&
+   { case "$B" in d3d11|vulkan) : ;; *) false ;; esac; } &&
+   LOG="$W/logs/gate-$B-$N.log" &&
+   test "$(git rev-parse HEAD)" = "$READY" &&
+   test "$(cat "$CARCASS_HALT")" = "PREFLIGHT $OLD" &&
+   test ! -e "$W/start.lock" && test ! -e "$W/npm-ci-needed.txt" &&
+   test "$(head -n 1 "$W/authorizing-gate.txt" | tr -d '\r')" = "$W/gate-$B-$N" &&
+   test -s "$W/gate-$B-$N/report.json" &&
+   { case "$(tr -d '\r\n' < "$LOG.exit"):$(_carcass_verdict "$LOG")" in
+       '0:GATE: PASS '*|'2:GATE: LOOK '*' capture=allowed '*) : ;;
+       *) false ;;
+     esac; } &&
+   carcass_clear &&
+   carcass_note "release of recognized preflight HALT $OLD under READY $READY; fresh gate $B $N" &&
+   rm -- "$CARCASS_HALT"
+   ~~~
 
 ## C. Draw the pieces
 
@@ -548,7 +631,7 @@ The call takes seconds. Exit 0 has no printed line: carry on. On 1 or an OS writ
    | Last line or clue | Exit | Do this |
    |---|---:|---|
    | REPORT: PUSHED …, possibly after REPORT: nothing new to commit | 0 | Journal the short SHA and continue. |
-   | REPORT: NOT PUSHED … goes out with the next report | 3 | Leave the files and commits in R. Carry on. The next report retries queued work. No sign-in and no extra push loop. |
+   | REPORT: NOT PUSHED … goes out with the next report | 3 | Leave the files and commits in R. If earlier lines say "could not read Username", "Authentication failed", "403", "terminal prompts disabled", or another clear sign-in/access refusal, journal REPORTS CANNOT SIGN IN once. Outside the owner-present S7 exception, do not sign in or run a separate R3-push for that fault. Carry on; the next report still retries queued work. |
    | REPORT: NOT PUSHED … index.lock is present … exit 79 | 79 | See R3-lock below; this does not clear just because you wait for the next report. |
    | REPORT: NOT PUSHED … rebase … could not undo … exit 79 | 79 | Read R3-status. With all R's Git work ended, try the plain abort once, as below. If it still fails, leave R alone, journal, continue the GPU if allowed, and wait for the Builder to mend the report path. |
    | carcass_report: say … / no capture has been started / there is no … / cannot tell the backend … | 64 | Correct the form, gate number, or log. Do not fabricate a capture report before capture. Use R1 if only a refusal exists. |
@@ -631,7 +714,7 @@ The call takes seconds. Exit 0 has no printed line: carry on. On 1 or an OS writ
    - **A private .git/carcass-delta.* cannot be created/read, or one is left after a kill.** Use normal Git for Windows Git Bash with its mktemp and readable R/.git. Restore only missing program access and retry with R3-push. A leftover private file in .git is not staged; leave it alone. If Defender holds it briefly, wait. Never bypass the scan.
    - **Git cannot abort a rebase on a held file.** This is 79, not the 3 that queues a report. Follow R3; let known accesses end, try the one safe abort, do not force rebase or edit .git metadata.
    - **EPERM/EBUSY, access denied, a scan, or output-folder lock in gate/capture.** Let the renderer's own sharing retries finish; the announced 29.5 seconds is the sum of pauses, not a strict wall-clock cutoff. Confirm no writer and let a transient hold clear. Do not disable Defender, add exceptions, delete output locks, check Chrome ancestry as a start rule, or make a second destination. Use the bounded retry from T/C if safe.
-   - **Network down or sign-in window.** Do not sign in, print/check credentials, or approve an interactive dialog. A failed report with 3 stays local. A failed fresh order fetch blocks a new gate/capture; do not run from a cached all-clear. Keep watching, and keep already-running work going unless a known HALT or CURE requires a stop.
+   - **Network down or sign-in window.** Only Brandon may sign in, once during the first S7 report. After that do not sign in or approve an interactive dialog. Never print or inspect credentials. A failed report with 3 stays local. A failed fresh order fetch blocks a new gate/capture; do not run from a cached all-clear. Keep watching, and keep already-running work going unless a known HALT or CURE requires a stop.
    - **Repeated failure on one frame.** Keep the last proven pieces, the failed frame number, log and proof samples. As in the Solar System run, a repeatable draw issue may need a CURE rather than another rest of the night wasted on the same frame. Follow the T/C try limits. Do not skip it.
 
 ## When capture is done

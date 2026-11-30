@@ -37,3 +37,28 @@ jobs:
           path: proof-evidence/
           if-no-files-found: error
           retention-days: 14
+  preflight:
+    name: Preflight blocks and evening handback
+    runs-on: windows-latest
+    timeout-minutes: 55
+    steps:
+      - name: Checkout proof scripts without credentials
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            /tools/windows-proof/
+            /tools/desktop-pc.sh
+            /handoff/LOCAL-RENDER.md
+          sparse-checkout-cone-mode: false
+      - name: Prove preflight blocks in fresh native Windows shells
+        run: bash tools/windows-proof/run-preflight.sh
+      - name: Keep preflight logs and receipts
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: windows-preflight-proof
+          path: proof-evidence/
+          if-no-files-found: error
+          retention-days: 14

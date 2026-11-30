@@ -130,7 +130,7 @@ block S1-find-order
 grep -Fq "$ready READY:" "$e/S1-find-order.txt" || exit 2
 block S2-programs
 block S2-pc /usr/bin/timeout 2m
-if [ "$case_rc" != 0 ]; then block S2-pc-fallback; fi
+block S2-pc-fallback
 filled S8-bootstrap-in S8-in "s/40_CHARACTERS_FROM_ORDER/$ready/"
 [ "$case_rc" = 0 ] && grep -Fq "ORDER: BROUGHT IN $ready READY:" "$e/S8-bootstrap-in.txt" || exit 2
 block S3-npm /usr/bin/timeout 5m
@@ -157,6 +157,10 @@ block S7-check
 # The local remote answers fetch but rejects writes before updating the ref.
 git --git-dir="$fixture" config receive.hideRefs refs/heads/local-render-report || exit 2
 filled R1-local-rejected R1-note 's/"NOTE"/"Hosted Git for Windows proof; local remote refuses writes"/g'
+if [ -f "$b/S7-use-gh.bash" ]; then
+  block S7-use-gh
+  run S7-gh-config-check bash -c 'git -C "$1" config --local --get-all credential.https://github.com.helper' _ "$report"
+fi
 test "$(git --git-dir="$fixture" rev-parse refs/heads/local-render-report)" = "$report_seed" || exit 2
 # A test-owned, pre-existing Windows file is never automatically reclaimed.
 printf 'hosted synthetic holder\n' > "$report/.git/index.lock"
@@ -167,7 +171,7 @@ block R3-status
 # Point both URLs explicitly at disk, even if the global rewrite were removed.
 git -C "$report" remote set-url --push origin "$fixture_url" || exit 2
 
-block S8-round /usr/bin/timeout 8m
+echo 'Recent fixture S1 fetch and exact S8-in establish READY (no extra polling wait under the amended T1 order)'
 block W1-clock
 block P-clear
 block P-clear-fallback
