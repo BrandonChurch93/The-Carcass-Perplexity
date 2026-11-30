@@ -396,6 +396,12 @@ float lineFar(vec2 q) {
 float calmAt(vec2 q) {
   return smoothstep(uMound.z - 0.4, uMound.z + 4.0, length(q - uMound.xy));
 }
+// The settled apron on the western floor. The old fissure and the hot rims are separate material and keep their skin.
+float settledAt(vec2 q, float bank, float shown, float live) {
+  vec2 shelf = (q - vec2(-513.0, 266.0)) * vec2(0.91, 1.0);
+  float apron = 1.0 - smoothstep(20.0, 34.0, length(shelf));
+  return apron * smoothstep(232.0, 246.0, q.y) * mix(1.0, smoothstep(0.65, 2.2, bank), shown * live);
+}
 // The pads that press the crust now (PAD_DENTS: x, z in the world, radius, load). Under a loaded pad the young crust sags
 // into a dish 7 cm deep and is pushed up into a low lip round it. Returns the metres to add, how much of the point is dish
 // and how much of it is the cracked line round the dish. p is a point of the world; edge bends the line.
@@ -674,9 +680,17 @@ float heightAt(vec2 q, float c) {
     // whose texel is a cell and a half.
     float sheetOn = off * calm * (1.0 - shoreUp) * (1.0 - min(1.0, 3.0 * ridgeUp)) * (1.0 - 0.7 * broke);
     float held = 1.0 - smoothstep(0.6, 1.5, c);
-    float pour = pourHigh(q, gFine);
+    float settled = settledAt(q, bank, shown, live);
+    float pour = pourHigh(q, gFine, settled);
     gSheetHigh = gPourSheet * sheetOn * held;
-    fine += (pour - gPourSheet) * sheetOn * held + gSheetHigh;
+    if (settled > 0.0) {
+      pour += settled * settledFolds(q, gFine) * smoothstep(0.014, 0.14, gPourEdge);
+      // Where the painted cords are gone, the retained swell and the new scarps supply their real slope.
+      gSheetHigh *= 1.0 - settled;
+      fine += pour * sheetOn * held;
+    } else {
+      fine += (pour - gPourSheet) * sheetOn * held + gSheetHigh;
+    }
     // The plates and joints of the rough floor, as far as the cells hold them: a joint lies lower than the plates it parts,
     // so a pad that stands on it meets broken ground and not a level line.
     float roughHeld = roughOn(freshAt(q)) * (1.0 - smoothstep(0.05, 0.12, c)) * off * calm * (1.0 - shoreUp);
