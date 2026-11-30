@@ -19,6 +19,12 @@ export interface Look {
   knee?: [number, number];
   /** The curve of what glows. A pixel whose brightest channel, after exposure, lies above the first number passes to a filmic curve laid on each channel, fully by the second number; the third is that curve's exposure against the look's. Absent: one curve for everything. */
   fire?: [number, number, number];
+  /** Exposed scene-linear shoulder start and headroom above it. A smaller headroom gives stronger compression. */
+  printShoulder?: [start: number, headroom: number];
+  /** Shadow slope reduction near black. Positive deepens the toe; negative preserves more near-black separation. */
+  printToe?: number;
+  /** The amount of warm light scattered immediately outside a bright source. */
+  halation?: number;
 }
 
 export const neutralLook = (): Look => ({
