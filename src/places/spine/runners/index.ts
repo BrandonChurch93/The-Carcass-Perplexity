@@ -212,7 +212,8 @@ export function create(ctx: Context): Piece {
     if (c.frame) locks.setAttribute('aFiberFrame', new THREE.InstancedBufferAttribute(c.frame, 4));
     locks.instanceCount = c.count;
     locks.boundingSphere = body.geometry.boundingSphere;
-    const lockMesh = new THREE.Mesh(locks, new THREE.ShaderMaterial({ vertexShader: carcass ? CARCASS_STRAND_VERTEX : resting ? PELT_VERTEX : STRAND_VERTEX, fragmentShader: carcass ? CARCASS_STRAND_FRAGMENT : resting ? PELT_FRAGMENT : STRAND_FRAGMENT, uniforms: shared, ...(walkerDefines ? { defines: walkerDefines } : {}), side: resting ? THREE.FrontSide : THREE.DoubleSide, transparent: true, depthWrite: true }));
+    const lockDefines = nearFeet ? { CAVE_NEAR_FEET: 1 } : walkerDefines;
+    const lockMesh = new THREE.Mesh(locks, new THREE.ShaderMaterial({ vertexShader: carcass ? CARCASS_STRAND_VERTEX : resting ? PELT_VERTEX : STRAND_VERTEX, fragmentShader: carcass ? CARCASS_STRAND_FRAGMENT : resting ? PELT_FRAGMENT : STRAND_FRAGMENT, uniforms: shared, ...(lockDefines ? { defines: lockDefines } : {}), side: resting ? THREE.FrontSide : THREE.DoubleSide, transparent: true, depthWrite: true }));
     // Laid over the hide and the ground behind it, so that its edges can be soft; before the air's veils, which lie over it.
     lockMesh.renderOrder = -1;
     group.add(lockMesh);
