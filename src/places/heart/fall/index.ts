@@ -69,7 +69,9 @@ export function create(ctx: HeartContext): HeartPiece {
   // The inside is close enough for the river to pick out the ribs only in the mouth shot.
   const vesselRock = new THREE.ShaderMaterial({ vertexShader: ROCK_VERTEX, fragmentShader: VESSEL_ROCK_FRAGMENT, uniforms: shared });
   vesselRock.userData.depthFragment = ROCK_DEPTH;
-  const tube = new THREE.Mesh(shell(), rockMaterial);
+  const tubeShell = shell();
+  const vesselShell = shell(true);
+  const tube = new THREE.Mesh(tubeShell, rockMaterial);
   ctx.scene.add(ctx.parts.built('vessel-mouth', tube));
 
   const bedMaterial = new THREE.ShaderMaterial({ vertexShader: BED_VERTEX, fragmentShader: BED_FRAGMENT, uniforms: shared });
@@ -251,6 +253,7 @@ export function create(ctx: HeartContext): HeartPiece {
       const current = staged >= fallFrom && staged < fallTo;
       shared.uCurrent.value.x = Number(current);
       tube.material = current ? vesselRock : rockMaterial;
+      tube.geometry = current ? vesselShell : tubeShell;
       // Nothing switches. The glow in the tube and the head at the lip come up over the lead, the head tips over the lip at the strike,
       // and from there each light rises as the front reaches what it lights.
       const up = smooth(-LEAD, 0.3, since);
