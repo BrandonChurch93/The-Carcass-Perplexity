@@ -1,7 +1,9 @@
 // The brine's own surface, its domes of gas, and what a dome becomes when it tears.
-import { BEASTS, F, HERO_DOME, K1_AT, POOL_R, R, STUCK, rel } from '../shared/anchors';
+import { secondsInPlace, shotById } from '../../../film/cut';
+import { BEASTS, F, HERO_DOME, K1_AT, POOL_R, R, STUCK, UNIT, rel } from '../shared/anchors';
 
 const STUCK_AT = rel(STUCK[0], STUCK[1]);
+const WIDE_LENS_END = secondsInPlace(UNIT, shotById('marsh-01').last + 1).toFixed(8);
 import { BRINE_GLSL } from '../shared/brine-glsl';
 import { RIG_GLSL } from '../shared/glsl';
 import { FIELD_GLSL } from '../land/shaders';
@@ -125,6 +127,49 @@ float grainLod;
 vec4 grain(vec2 uv, float levels) {
   return textureLod(tGrain, uv, grainLod - levels);
 }
+
+vec4 veinGrain(vec2 uv, vec2 scale, vec2 dx, vec2 dy) {
+  float footprint = max(length(dx / scale), length(dy / scale));
+  return textureLod(tGrain, uv, log2(max(footprint * float(textureSize(tGrain, 0).x), 1e-6)));
+}
+
+// The high lens sees successive deposits through the vein. Silt has settled in soft, staggered terraces on the shallow bed;
+// the return from those deposits dies through the deeper red water, where it is the surface that carries the light instead.
+vec3 wideVein(vec3 p, vec3 n, vec3 v, float depth, float px, vec4 broad, vec4 settled) {
+  vec2 stream = vec2(dot(p.xz, ${v2(F)}), dot(p.xz, ${v2(R)}));
+  vec2 dx = vec2(dot(gX, ${v2(F)}), dot(gX, ${v2(R)}));
+  vec2 dy = vec2(dot(gY, ${v2(F)}), dot(gY, ${v2(R)}));
+  vec2 bedScale = vec2(14.0, 4.8);
+  vec4 bars = veinGrain(stream / bedScale + (broad.gb - 0.5) * 0.27, bedScale, dx, dy);
+  float deposit = 0.66 * bars.r + 0.34 * settled.b;
+  float upper = 1.0 - smoothstep(0.075, 0.177, depth + (deposit - 0.5) * 0.23);
+  float lower = 1.0 - smoothstep(0.225, 0.403, depth + (bars.b - 0.5) * 0.33);
+  float suspended = 0.55 * settled.a + 0.45 * broad.r;
+  float path = depth * (1.0 + inversesqrt(1.0 - (1.0 - v.y * v.y) / 1.77));
+  vec3 through = exp(-vec3(2.9, 5.8, 6.5) * path * mix(0.62, 1.55, suspended));
+  vec3 salt = mix(vec3(0.19, 0.139, 0.128), vec3(0.27, 0.211, 0.199), smoothstep(0.3, 0.66, deposit));
+  salt *= mix(0.53, 1.15, smoothstep(0.022, 0.098, depth)) * (0.7 + 3.2 * brineBed.r);
+  vec3 bed = salt * mix(0.57, 1.0, upper) * lower;
+  vec3 body = mix(vec3(0.027, 0.0065, 0.0057), vec3(0.063, 0.021, 0.016), smoothstep(0.28, 0.73, suspended));
+  float open = skyOpen(p);
+  vec3 liquid = (body * (1.0 - lower * through) + bed * through) * skyIrradiance(vec3(0.0, 1.0, 0.0)) * (open / 3.14159);
+
+  // At this distance a pixel straddles more than one capillary slope. Reflect a softened lobe rather than cutting sharply between
+  // sky and water on each crest. Patches of fine ruffle widen it; only a little of the resolved slope is left in the image.
+  vec2 airScale = vec2(13.6, 5.1);
+  vec2 airAt = (stream + vec2(0.38, -0.19) * uTime) / airScale + (broad.rg - 0.5) * 0.44;
+  vec4 pleats = veinGrain(airAt, airScale, dx, dy);
+  float film = smoothstep(0.31, 0.68, pleats.a * 0.76 + broad.b * 0.24);
+  vec2 tilt = (pleats.rg - 0.5) * film * 0.06 * (1.0 - smoothstep(0.37, 1.25, px));
+  vec3 m = normalize(vec3(0.29 * n.x + tilt.x, 1.0, 0.29 * n.z + tilt.y));
+  brineRough = clamp(brineRough + film * 0.24, 0.0, 1.0);
+  float grazing = pow(1.0 - clamp(dot(m, v), 0.0, 1.0), 4.0);
+  float fresnel = 0.02 + grazing * mix(0.045, 0.155, film) * mix(0.76, 1.0, lower);
+  fresnel *= smoothstep(-0.14, 0.075, reflect(-v, m).y);
+  vec3 image = brineMirror(p, m, v) * vec3(1.0, 0.81, 0.76) * mix(1.0, open, 0.35);
+  return mix(liquid, image, fresnel);
+}
+
 void main() {
   gX = dFdx(vWorld.xz);
   gY = dFdy(vWorld.xz);
@@ -142,6 +187,7 @@ void main() {
   vec3 toEye = cameraPosition - p;
   float dist = length(toEye);
   vec3 v = toEye / dist;
+  bool wideLens = uShotTime < ${WIDE_LENS_END};
   vec3 f = fieldAt(p.xz);
   vec4 fine = grain(p.xz / 1.9, 0.9260);
   // The same shore the land paints: one line for both.
@@ -375,8 +421,22 @@ ${stirWaves}
   // (And scum catches on whatever stands in it.)
   // A ring breaks on the bank: in the last hand before the lip its front stands up, and leaves a broken line of froth where it fell.
   float breaks = min(surf * 1.6, 0.75) * smoothstep(-0.34, -0.03, s) * smoothstep(0.25, 0.6, fleck.r * 0.6 + raft.a * 0.4);
-  want = max(max(max(want, breaks), strings), max(max(min(boil * 0.8, 0.45), footFoam * 0.7), collar * smoothstep(0.35, 0.6, fleck.g) * 0.8)) * seen;
+  float clinging = max(max(min(boil * 0.8, 0.45), footFoam * 0.7), collar * smoothstep(0.35, 0.6, fleck.g) * 0.8);
+  float anchored = max(max(want, breaks), clinging);
+  want = max(anchored, strings) * seen;
   want = max(want, brokenFroth * seen);
+  // Once strands have left the lip, most of the foam is wet through. Grains let go at different points, so the surviving froth
+  // is granular and discontinuous. Wet banks, standing things and the seep keep their piled-up foam and its old relief.
+  float loose = 0.0;
+  float looseGrain = 0.0;
+  if (wideLens && dist < 20.8 && wake < 0.035 && strings > max(anchored, brokenFroth)) {
+    loose = (1.0 - smoothstep(-0.71, -0.28, s)) * (1.0 - smoothstep(0.02, 0.26, stood))
+      * (1.0 - inPool) * (1.0 - smoothstep(0.0, 0.035, wake)) * (1.0 - smoothstep(18.4, 20.8, dist))
+      * smoothstep(0.025, 0.26, strings - max(anchored, brokenFroth));
+    looseGrain = smoothstep(0.31, 0.67, 0.57 * fleck.a + 0.29 * fine.b + 0.14 * carriedFine.g);
+    float stringCover = mix(strings, strings * (0.68 + 0.23 * looseGrain), loose);
+    want = max(max(anchored, stringCover), brokenFroth) * seen;
+  }
   // (Bubbles a finger to a hand across: the froth's picture is laid small, and a second time larger where a clump stands, so no tile shows.)
   float foam = 0.0;
   vec4 froth = vec4(0.0);
@@ -389,7 +449,10 @@ ${stirWaves}
     // brine behind it, and looks into none of its pits.
     float graze = 1.0 - smoothstep(0.1, 0.5, v.y);
     vec2 stand = v.xz / max(v.y, 0.12) * 0.014 * smoothstep(0.1, 0.7, want);
-    vec2 fuv = (p.xz + stand - flow * 9.0 * (pa - 0.5) * step(want, strings * seen + 1e-4)) / 0.62;
+    vec2 advection = flow * 9.0 * (pa - 0.5) * step(want, strings * seen + 1e-4);
+    // A loose, thin cap moves with its current even while the upstream supply fades between phases.
+    if (loose > 0.0) advection = mix(advection, flow * (0.8 + 0.42 * uTime), loose);
+    vec2 fuv = (p.xz + stand - advection) / 0.62;
     vec4 relief = textureGrad(tFrothN, fuv, fdx, fdy);
     vec4 clump = textureLod(tFrothN, fuv * 0.31 + 0.37, log2(max(px / 2.0 * float(textureSize(tFrothN, 0).x), 1.0)));
     vec3 scum = textureLod(tFroth, fuv, log2(max(px / 0.62 * float(textureSize(tFroth, 0).x), 2.0)) - 1.0).rgb;
@@ -401,14 +464,20 @@ ${stirWaves}
     // (Where little gathers only the pale bubbles stand: the red between them in the froth's picture is the brine, and is left to it,
     // or a thin clump would lie on the pool as a flat red flake.)
     foam *= mix(smoothstep(0.4, 0.58, scum.g), 1.0, smoothstep(0.2, 0.55, want));
+    if (loose > 0.0) {
+      float soakedGrains = smoothstep(-0.044, 0.14, over + 0.10 * (looseGrain - 0.5))
+        * (0.24 + 0.76 * smoothstep(0.40, 0.73, 0.70 * relief.b + 0.30 * scum.g));
+      foam = mix(foam, soakedGrains * (0.22 + 0.58 * looseGrain), loose);
+    }
     // (Round every clump the brine is drawn up to it and lies in its shade: a dark wet line, which is what sets it on the surface.)
-    sill = smoothstep(-0.06, 0.0, over) * (1.0 - foam);
+    sill = smoothstep(-0.06, 0.0, over) * (1.0 - foam) * (1.0 - 0.77 * loose);
     // Its own colours, as the picture has them: cream where the bubbles are small and dry, red where the brine stands in them. Dark down
     // between the bubbles, where the sky does not reach.
     float pit = mix(smoothstep(0.25, 0.75, relief.b), 1.0, 0.45 * graze);
     // (The side of a bubble that faces the lens has the bank or the brine behind it, not the sky: it is the darker side.)
     pit *= 1.0 - 0.3 * graze * smoothstep(0.0, 0.3, dot((relief.rg - 0.5) * vec2(1.0, -1.0), normalize(v.xz + vec2(1e-5))));
     froth = vec4((scum * 1.25 + 0.02) * (0.4 + 0.6 * pit) * mix(vec3(1.0, 0.8, 0.74), vec3(1.0), smoothstep(0.5, 0.8, high)), foam * 0.95);
+    if (loose > 0.0) froth.rgb *= mix(vec3(1.0), vec3(0.79, 0.67, 0.63), loose);
     frothSlope = (relief.rg - 0.5) * vec2(1.0, -1.0) * 2.6;
   }
   // The bubbles stand up out of the surface: their own slopes take over from the brine's.
@@ -423,7 +492,18 @@ ${stirWaves}
   if (depth < 0.6) bedTex = textureGrad(tBed, bedAt / 2.6, fdx * (0.62 / 2.6), fdy * (0.62 / 2.6)).rgb;
   // (Wet and stained: the bed under the shallows is darker than the dry crust beside it, never paler.)
   brineBed = bedTex * vec3(0.2, 0.1, 0.085) * (0.7 + 0.6 * fleck.b) * (1.0 - 0.62 * brineMud);
-  vec3 lit = brineShade(p, n, v, s, froth, gX, gY) * (1.0 - 0.3 * sill);
+  float vein = 0.0;
+  if (wideLens && dist > 58.0) {
+    // The wet lip, pool, herd contacts and far land-drawn receiver retain their existing material.
+    float insidePlane = 1.0 - smoothstep(144.0, 222.0, max(abs(p.x), abs(p.z)));
+    vein = smoothstep(58.0, 76.0, dist) * insidePlane * smoothstep(0.034, 0.116, depth)
+      * (1.0 - foam) * (1.0 - inPool) * (1.0 - brineMud) * (1.0 - brineSlurry)
+      * (1.0 - smoothstep(0.02, 0.28, stood));
+  }
+  vec3 lit = vec3(0.0);
+  if (vein < 1.0) lit = brineShade(p, n, v, s, froth, gX, gY);
+  if (vein > 0.0) lit = mix(lit, wideVein(p, n, v, depth, px, patchy, raft), vein);
+  lit *= 1.0 - 0.3 * sill;
   // Silt hangs in it in slow clouds a hand to a stride across, paler here and darker there: under a dome and in a thing's mirror image,
   // where no sky lies on it, the brine is still not one flat red.
   lit *= 1.0 + (0.24 * (heave.g - 0.5) + 0.16 * (fine.r - 0.5)) * smoothstep(40.0, 10.0, dist) * (1.0 - foam);
