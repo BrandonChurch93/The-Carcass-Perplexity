@@ -56,7 +56,7 @@ float cliffFar(vec3 rd) {
 }
 
 // The ray of this pixel: where it starts, where it goes, and how far it gets before it meets the scene.
-void viewRay(out vec3 ro, out vec3 rd, out float far, out float veil) {
+void viewRay(out vec3 ro, out vec3 rd, out float far, out float veil, out float ridge) {
   ivec2 pixel = 2 * ivec2(gl_FragCoord.xy);
   float depth = texelFetch(tDepth, pixel, 0).r;
   vec2 uv = (vec2(pixel) + 0.5) / vec2(textureSize(tDepth, 0));
@@ -67,12 +67,15 @@ void viewRay(out vec3 ro, out vec3 rd, out float far, out float veil) {
   far = length(rd);
   rd /= far;
   veil = far;
+  ridge = 0.0;
   // The sky stands behind everything: a plume or a bank is seen whole against it. The air over the sky is counted as far as the far
   // cliff stands toward that bearing: each layer thins with height, so the cliff's foot is lost in it, its top stands clear, and no
   // level band is ruled anywhere.
   if (depth >= 1.0) {
     far = 30000.0;
     veil = cliffFar(rd);
+    // Above the cliff's foot the damp deck opens around the high rock. It leaves the low banks and the sunward flats alone.
+    ridge = smoothstep(0.10, 0.35, rd.x) * smoothstep(0.014, 0.044, rd.y) * (1.0 - smoothstep(0.17, 0.29, rd.y));
   }
 }
 
@@ -135,7 +138,7 @@ float banksAlong(vec3 ro, vec3 rd, float t) {
 // Thickness of the air from the camera to t along the ray: three layers that thin with height, the lowest in banks.
 // The low steam is not counted over the first forty metres or so: what stands near the lens (the ground, the glints, an animal) stays
 // crisp, and the distance takes the haze.
-float hazeDepth(vec3 ro, vec3 rd, float t, float banks) {
+float hazeDepth(vec3 ro, vec3 rd, float t, float banks, float ridge) {
   float y0;
   float y1;
   float span = airSpan(ro, rd, t, y0, y1);
@@ -145,6 +148,14 @@ float hazeDepth(vec3 ro, vec3 rd, float t, float banks) {
   float groundAir = low * uHaze.x * banks * layerOver(y0, y1, uHaze.y);
   float middleAir = span * uHaze.z * layerOver(y0, y1, uHaze.w);
   float highAir = span * HIGH_HAZE.x * layerOver(y0, y1, HIGH_HAZE.y);
+  // Thin only the distant portions of the two upper layers. Their near air and the full low steam stay in front of the rock.
+  const float nearAir = 200.0;
+  if (ridge > 0.0 && span > nearAir) {
+    float yEdge = mix(y0, y1, nearAir / span);
+    float tail = span - nearAir;
+    middleAir -= 0.90 * ridge * tail * uHaze.z * layerOver(yEdge, y1, uHaze.w);
+    highAir -= 0.84 * ridge * tail * HIGH_HAZE.x * layerOver(yEdge, y1, HIGH_HAZE.y);
+  }
   return mix(groundAir + middleAir + highAir, 0.63 * groundAir + 0.56 * middleAir + 0.76 * highAir, offshore);
 }
 
@@ -372,7 +383,8 @@ void main() {
   vec3 rd;
   float far;
   float veil;
-  viewRay(ro, rd, far, veil);
+  float ridge;
+  viewRay(ro, rd, far, veil, ridge);
   float toSun = max(dot(rd, uSunDir), 0.0);
   // Vapour throws the sun forward: it glows where the view runs toward the sun and is plain white to the side.
   float phase = 0.3 + 0.9 * toSun * toSun + 1.6 * pow(toSun, 12.0);
@@ -617,7 +629,7 @@ void main() {
     if ((D.x > 1.1 && D.x < 1.5) || D.x == 0.25) {
       vec4 deck = shelfFog(i, ro, rd, qa, qb, at, span, skyGrey, skyGlow, sunLight, phase);
       if (deck.a < 0.9998) {
-        float here = air * hazeDepth(ro, rd, at, banks);
+        float here = air * hazeDepth(ro, rd, at, banks, ridge);
         float seg = exp(-max(here - done, 0.0));
         colour += through * (1.0 - seg) * haze;
         through *= seg;
@@ -637,7 +649,7 @@ void main() {
       float tauAll = 0.0;
       vec3 lit = vec3(0.0);
       float thru = 1.0;
-      float here = air * hazeDepth(ro, rd, at, banks);
+      float here = air * hazeDepth(ro, rd, at, banks, ridge);
       float seg = exp(-max(here - done, 0.0));
       colour += through * (1.0 - seg) * haze;
       through *= seg;
@@ -694,7 +706,7 @@ void main() {
     // Billows: the body is whole in its middle and eaten by its own lumps toward its edge. sunward carries how deep the ray runs in it.
     float tau = thick * sunward * sunward * smoothstep(0.0, 0.7, sunward - (0.55 + 1.1 * C.w) * (1.0 - 1.35 * lumps));
     if (tau <= 0.002) continue;
-    float here = air * hazeDepth(ro, rd, at, banks);
+    float here = air * hazeDepth(ro, rd, at, banks, ridge);
     float seg = exp(-max(here - done, 0.0));
     colour += through * (1.0 - seg) * haze;
     through *= seg;
@@ -710,7 +722,7 @@ void main() {
     colour += through * (1.0 - gone) * VAPOUR_ALBEDO * light;
     through *= gone;
   }
-  float all = air * hazeDepth(ro, rd, veil, banks);
+  float all = air * hazeDepth(ro, rd, veil, banks, ridge);
   float seg = exp(-max(all - done, 0.0));
   colour += through * (1.0 - seg) * haze;
   through *= seg;
