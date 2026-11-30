@@ -1066,7 +1066,11 @@ export class Beast {
         belly.elements[13] -= drop;
       }
     }
-    (M[NECK] as THREE.Matrix4).copy(M[CHEST] as THREE.Matrix4).multiply(about(t1, sk.joint[NECK] as V3, m.makeRotationFromEuler(euler.set(0, d.headYaw * 0.4, -(d.headPitch - this.rise) * 0.4, 'YZX'))));
+    const neck = M[NECK] as THREE.Matrix4;
+    neck.copy(M[CHEST] as THREE.Matrix4);
+    // The planted youngster can shorten its reach at the neck without moving its shoulder or feet.
+    if (support?.neckDraw) neck.multiply(t1.makeTranslation(-support.neckDraw / k, 0, 0));
+    neck.multiply(about(t1, sk.joint[NECK] as V3, m.makeRotationFromEuler(euler.set(0, d.headYaw * 0.4, -(d.headPitch - this.rise) * 0.4, 'YZX'))));
     (M[HEAD] as THREE.Matrix4).copy(M[NECK] as THREE.Matrix4).multiply(about(t1, sk.joint[HEAD] as V3, m.makeRotationFromEuler(euler.set(0, d.headYaw * 0.6, -(d.headPitch - this.rise) * 0.6, 'YZX'))));
 
     for (let l = 0; l < 4; l++) {
