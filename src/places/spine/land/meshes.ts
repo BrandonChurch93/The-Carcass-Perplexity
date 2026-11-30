@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { Rng } from '../../../core/rng';
 import { EXIT, FIN_DEEP, FIN_ROOT, FIN_SECTION, FLOOR, MOUTH_S, S_MAX, S_MIN, canalFloorFrame, canalInFin, canalL, fin, finAxes, first, flare, frameAt, locate, sheetAt, type Spire } from '../ridge';
 import { SHEETS, type SheetData } from '../shared/sheets';
+import { CARCASS, trail } from '../shared/anchors';
 import { FIELD_FROM, FIELD_TO, FIELD_WIDE, driftAt } from './drift';
 import { height, heightAt, landAt, slab, vnoise } from './height';
 import { bedEase, canalBed, canalToe } from './canal-bed';
@@ -130,10 +131,20 @@ export function crestStrip(): THREE.BufferGeometry {
   }
   const DS = ((sList[i0 + 1] as number) - (sList[i0] as number)) / FINE;
   const DL = ((lList[j0 + 1] as number) - (lList[j0] as number)) / FINE;
+  const shoulder = (a: number, b: number): number => {
+    const i = Math.floor(a), j = Math.floor(b);
+    const u = a - i, v = b - j;
+    const k = i * nb + j;
+    return (1 - u) * ((1 - v) * (ys[k] as number) + v * (ys[k + 1] as number))
+      + u * ((1 - v) * (ys[k + nb] as number) + v * (ys[k + nb + 1] as number));
+  };
   for (let a = 0; a < na; a++) {
     const ci = Math.min(i1 - 1, i0 + Math.floor(a / FINE));
     const fa = (a - (ci - i0) * FINE) / FINE;
     const f = frameAt((sList[ci] as number) * (1 - fa) + (sList[ci + 1] as number) * fa);
+    const keyS = (-0.6 * f.tx + 0.78 * f.tz) / DS;
+    const keyL = (-0.6 * f.nx + 0.78 * f.nz) / DL;
+    const road = trail(sl[(base + a * nb) * 2] as number);
     for (let b = 0; b < nb; b++) {
       const a0 = Math.max(0, a - 1);
       const a1 = Math.min(na - 1, a + 1);
@@ -145,13 +156,34 @@ export function crestStrip(): THREE.BufferGeometry {
       const nz = -ds * f.tz - dl * f.nz;
       const len = Math.hypot(nx, 1, nz);
       normals.push(nx / len, 1 / len, nz / len);
+      // Low skylight catches a crown and leaves the ground behind it cold.
+      // Sample that crown on the drawn mesh, not on the layout's coarse bed.
+      // Its soft shadow is packed with the hollow mask, clear of the route.
+      const k = a * nb + b;
+      if (a >= 8 && a < na - 8 && b >= 8 && b < nb - 8
+        && Math.abs((sl[(base + k) * 2 + 1] as number) - road) > 3.6) {
+        const y = ys[k] as number;
+        const ridge = Math.max(shoulder(a + 1.35 * keyS, b + 1.35 * keyL) - 0.24,
+          shoulder(a + 3.30 * keyS, b + 3.30 * keyL) - 0.60);
+        const behind = ease(0.09, 0.66, ridge - y);
+        relief[base + k] = (relief[base + k] as number) - 0.32 * behind;
+      }
     }
   }
   for (let a = 0; a < na - 1; a++) {
+    const route = trail(sl[(base + a * nb) * 2] as number);
     for (let b = 0; b < nb - 1; b++) {
       const p = base + a * nb + b;
       const c = p + nb;
-      index.push(p, p + 1, c, p + 1, c + 1, c);
+      // Let the gentler diagonal carry the shoulder of a stone or drift.
+      // The other split would send the same row of triangular noses up the crest.
+      const y = a * nb + b;
+      const rising = Math.abs((ys[y] as number) - (ys[y + nb + 1] as number));
+      const falling = Math.abs((ys[y + 1] as number) - (ys[y + nb] as number));
+      const clear = Math.abs((sl[p * 2 + 1] as number) - route) > 3.6
+        && ((pos[p * 3] as number) - CARCASS[0]) ** 2 + ((pos[p * 3 + 2] as number) - CARCASS[2]) ** 2 > 8 ** 2;
+      if (clear && rising + 0.026 < falling) index.push(p, p + 1, c + 1, p, c + 1, c);
+      else index.push(p, p + 1, c, p + 1, c + 1, c);
     }
   }
   return finish(pos, index, top, sl, { normals, relief });
