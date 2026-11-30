@@ -85,9 +85,7 @@ void main() {
   float foot = smoothstep(-0.18, 0.77, vStone.x);
   float film = smoothstep(0.7, 0.3, vStone.x) * smoothstep(0.36, 0.69, vnoise(p.xz * 2.4 + p.y * 0.9));
   albedo = mix(albedo, vec3(0.15, 0.14, 0.10) * (0.8 + 0.4 * ash), 0.35 * film);
-  // The new lower receiver sheds warmer limestone chips; the upper gravel remains cooler.
-  albedo *= mix(vec3(1.0), vec3(1.29, 1.15, 1.02), float(vStone.z < 0.0));
-  float wet = abs(vStone.z) * smoothstep(0.8, 0.1, vStone.x + 0.17 * ash);
+  float wet = vStone.z * smoothstep(0.8, 0.1, vStone.x + 0.17 * ash);
   albedo *= mix(1.0, 0.46, wet);
   float occ = (0.31 + 0.69 * foot) * (0.69 + 0.31 * grain) * (1.0 - 0.31 * split);
   vec3 c = rigShade(p, n, v, clamp(albedo, 0.0, 0.9), mix(0.86, 0.53, wet), occ);
@@ -185,9 +183,9 @@ function chip(key: number, fine = false, splitBench = false): THREE.BufferGeomet
   return geometry;
 }
 
-type Seat = { x: number; z: number; radius: number; wet: number; fixed: boolean; packed?: boolean; wedgeLift?: number; talus?: boolean };
+type Seat = { x: number; z: number; radius: number; wet: number; fixed: boolean; packed?: boolean; wedgeLift?: number };
 
-export function createFanScree(ctx: Context, sheets: Record<string, THREE.IUniform>, ground: BankHeight, receiver: BankHeight, talusTop: BankHeight, depth: string): { mesh: THREE.Mesh; shade: THREE.InstancedMesh; dispose: () => void } {
+export function createFanScree(ctx: Context, sheets: Record<string, THREE.IUniform>, ground: BankHeight, receiver: BankHeight, depth: string): { mesh: THREE.Mesh; shade: THREE.InstancedMesh; dispose: () => void } {
   const material = new THREE.ShaderMaterial({
     uniforms: { ...ctx.rig.uniforms, tFace: sheets.tFace as THREE.IUniform, tFaceNh: sheets.tFaceNh as THREE.IUniform },
     vertexShader: VERTEX,
@@ -281,33 +279,6 @@ export function createFanScree(ctx: Context, sheets: Record<string, THREE.IUnifo
       placePacked(reach, across, radius, (0.08 + 0.41 * hash(key, 54)) * (1 - 0.48 * t));
     }
   });
-  // Load-bearing flakes are embedded in the new beds. Finer children collect in short drifts below them.
-  // Append after the old seats so the choices of shape and tone above cannot change.
-  const bedChip = (a: number, c: number, radius: number, wet: number, wedgeLift?: number): void => {
-    const [x, z] = onAxis(a, c);
-    seats.push({ x, z, radius, wet, fixed: false, packed: true, talus: true, wedgeLift });
-  };
-  bedChip(88.38, 35.91, 0.76, 0.36, 0.042);
-  bedChip(87.27, 35.90, 0.55, 0.43, 0.032);
-  bedChip(86.39, 35.70, 0.44, 0.27);
-  bedChip(79.84, 32.62, 0.48, 0.31, 0.053);
-  bedChip(78.86, 32.46, 0.44, 0.40, 0.035);
-  bedChip(78.17, 32.33, 0.28, 0.45);
-  const deposits = [
-    [87.62, 35.37, 1.61, 0.61, 23],
-    [79.22, 32.49, 1.39, 0.44, 21],
-  ] as const;
-  deposits.forEach(([a, c, broad, down, count], lane) => {
-    for (let j = 0; j < count; j++) {
-      const i = 1700 + lane * 97 + j;
-      const r = Math.sqrt(hash(i, 55));
-      const angle = 2 * Math.PI * hash(i, 56);
-      const u = r * Math.cos(angle), v = r * Math.sin(angle);
-      bedChip(a + broad * u, c + down * v - 0.15 * u,
-        0.096 + 0.39 * (1 - 0.47 * r) * hash(i, 57) ** 1.45,
-        0.08 + 0.50 * hash(i, 58) * (1 - 0.47 * r));
-    }
-  });
   const templates = Array.from({ length: 25 }, (_, i) => chip(i + 1));
   const heroes = Array.from({ length: 24 }, (_, i) => chip(37 + i, true));
   const pos: number[] = [];
@@ -333,7 +304,7 @@ export function createFanScree(ctx: Context, sheets: Record<string, THREE.IUnifo
     const p = template.getAttribute('position');
     const n = template.getAttribute('normal');
     const e = Math.max(0.55, s.radius * 0.75);
-    const bed = s.packed || fit ? bankFoot(s.talus ? talusTop : receiver, s.x, s.z, s.radius) : undefined;
+    const bed = s.packed || fit ? bankFoot(receiver, s.x, s.z, s.radius) : undefined;
     const oldY = s.packed ? 0 : ground(s.x, s.z);
     const y = s.packed && bed ? bed.y : bed ? THREE.MathUtils.clamp(bed.y, oldY - 0.25 * s.radius, oldY + 0.06 * s.radius) : oldY;
     const gx = bed?.gx ?? (ground(s.x + e, s.z) - ground(s.x - e, s.z)) / (2 * e);
@@ -341,7 +312,7 @@ export function createFanScree(ctx: Context, sheets: Record<string, THREE.IUnifo
     const lean = s.fixed ? 0.84 : 0.5;
     const flat = s.packed ? 0.52 + 0.21 * hash(i, 26) : s.fixed ? 0.62 + 0.24 * hash(i, 26) : 0.37 + 0.35 * hash(i, 26);
     const slope = Math.min(1.4, Math.hypot(gx, gz));
-    const sink = s.packed ? 0.13 + 0.07 * slope + (s.talus ? 0.036 : 0) : 0.07 + 0.1 * hash(i, 25) + 0.23 * slope + (fit ? 0.079 : 0);
+    const sink = s.packed ? 0.13 + 0.07 * slope : 0.07 + 0.1 * hash(i, 25) + 0.23 * slope + (fit ? 0.079 : 0);
     dummy.position.set(s.x, y - s.radius * sink + (s.wedgeLift ?? 0), s.z);
     const yaw = hash(i, 22) * Math.PI * 2;
     const jitterX = 0.34 * (hash(i, 23) - 0.5);
@@ -363,7 +334,7 @@ export function createFanScree(ctx: Context, sheets: Record<string, THREE.IUnifo
       normal.fromBufferAttribute(n, j).applyNormalMatrix(normalMatrix);
       pos.push(v.x, v.y, v.z);
       nor.push(normal.x, normal.y, normal.z);
-      tone.push(p.getY(j) + 0.24, 0.12 + 0.78 * hash(i, 27), s.talus && c < 33.7 ? -s.wet : s.wet);
+      tone.push(p.getY(j) + 0.24, 0.12 + 0.78 * hash(i, 27), s.wet);
       local.push(p.getX(j) * dummy.scale.x, p.getY(j) * dummy.scale.y, p.getZ(j) * dummy.scale.z);
     }
     weathered?.dispose();

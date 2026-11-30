@@ -18,7 +18,6 @@ import { createStream, standingStones } from './stream';
 import { CROP, CROP_FRAGMENT, CROP_VERTEX, cropGround, outcropAt } from './outcrop';
 import { createKnobs } from './knob';
 import { createFanScree } from './fan';
-import { createBankTalus } from './bankTalus';
 import { createDryMineral } from './dryMineral';
 import { createShoreChips, SHINGLE_GLSL } from './shoreShingle';
 import { ATLAS_BANK_SEATS, bankFoot, bankReceiver } from './wideBank';
@@ -319,8 +318,7 @@ export function create(ctx: Context): Piece {
     return landHeight(x, z) + outcropAt(along, across);
   };
   const receiver = bankReceiver(patch.geometry);
-  const talus = createBankTalus(ctx, block, rock, cut.uAxis, receiver, NEAR_DEPTH);
-  const fan = createFanScree(ctx, block, groundAt, receiver, talus.top, NEAR_DEPTH);
+  const fan = createFanScree(ctx, block, groundAt, receiver, NEAR_DEPTH);
   const rightKnob = knobs.meshes[1];
 
   const browMaterial = new THREE.ShaderMaterial({ uniforms: { ...ctx.rig.uniforms, ...rock }, vertexShader: RIG_VERTEX, fragmentShader: BROW_FRAGMENT, side: THREE.DoubleSide });
@@ -674,8 +672,8 @@ export function create(ctx: Context): Piece {
       balls.push(ball);
     }
   }
-  ctx.parts.built('scree', scree[0] as THREE.InstancedMesh, ...scree.slice(1), fan.mesh, talus.mesh);
-  ctx.scene.add(fan.mesh, talus.mesh);
+  ctx.parts.built('scree', scree[0] as THREE.InstancedMesh, ...scree.slice(1), fan.mesh);
+  ctx.scene.add(fan.mesh);
   const shade = ctx.rig.contactDiscs(discs.length * 2);
   discs.forEach((s, i) => {
     // Under the stone itself the sky is hidden whatever the sun does.
@@ -698,7 +696,6 @@ export function create(ctx: Context): Piece {
       const wide = during('eye-01');
       fan.mesh.visible = wide;
       fan.shade.visible = wide;
-      talus.mesh.visible = wide;
       mineral.mesh.visible = during('eye-03');
       const onShore = during('eye-04');
       socket.material = onShore ? shoreMaterial : socketMaterial;
@@ -716,7 +713,6 @@ export function create(ctx: Context): Piece {
       stream.dispose();
       knobs.dispose();
       fan.dispose();
-      talus.dispose();
       mineral.dispose();
       shingle.dispose();
     },
