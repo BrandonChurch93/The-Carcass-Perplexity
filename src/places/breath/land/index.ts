@@ -184,7 +184,10 @@ export function create(ctx: Context): Piece {
     if (!seat) continue;
     // A slab of the tier above, twice a man's height long and as thick as his chest is high, tipped where it stopped, a corner of it down in
     // the grit. As deep as it was wide it was a brick set on the hoop.
-    blocks.push(block(20 + bearing * 0.37, [w * 0.74, 1.5 + 0.08 * w, d * 0.86], [seat[0], seat[1] + 0.45, seat[2]], [lean * 0.7, -b + yaw, lean * 0.5], 26));
+    const slab = block(20 + bearing * 0.37, [w * 0.74, 1.5 + 0.08 * w, d * 0.86], [seat[0], seat[1] + 0.45, seat[2]], [lean * 0.7, -b + yaw, lean * 0.5], 26);
+    // The north slab's back meets the rising wall; its other corner sits below the surviving crown, not in daylight over it.
+    if (bearing === 30) slab.translate(0.68 * Math.sin(b), -1, -0.68 * Math.cos(b));
+    blocks.push(slab);
     for (let k = 0; k < 4; k++) {
       const side = (k % 2 === 0 ? 1 : -1) * (w * 0.3 + 0.6 + 1.1 * rs.next() + k * 0.5);
       const at = keyedSeat(bearing + (side / Math.hypot(seat[0], seat[2])) / RAD, nth);
@@ -192,7 +195,8 @@ export function create(ctx: Context): Piece {
       if (!at) continue;
       const out = rs.range(-0.6, 0.9);
       const flake = block(60 + k + bearing * 0.21, [size * rs.range(0.9, 1.5), size * 0.55, size], [at[0] - Math.sin(b) * out, at[1] + size * 0.2, at[2] + Math.cos(b) * out], [rs.range(-0.2, 0.2), rs.range(0, 6.28), rs.range(-0.2, 0.2)], 70);
-      if (fitHoopFragment(flake, spans[nth]!)) blocks.push(flake);
+      // The two pale splinters north of this slab used to be held by the old unbroken ledge. Nothing catches them here.
+      if (!(bearing === 30 && (k === 0 || k === 2)) && fitHoopFragment(flake, spans[nth]!)) blocks.push(flake);
       else flake.dispose();
     }
   }
