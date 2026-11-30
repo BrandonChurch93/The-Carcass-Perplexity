@@ -261,10 +261,12 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot, vec2 dx, ve
   vec2 ringOffset = (slope * vec2(0.012, 0.03) + aside * vec2(0.02, 0.016)) * min(1.0, 8.0 / far);
   vec4 rings = texture2D(tRings, screen + ringOffset * (1.0 - 0.54 * contacts));
   float held = clamp(rings.a, 0.0, 1.0);
+  float wetRoot = 0.0;
   if (contacts > 0.0) {
     // The phase can bend with the wind; the skin's wet root cannot. Read that coverage where the source put it.
     vec4 roots = texture2D(tRings, screen);
-    held = mix(held, clamp(roots.a, 0.0, 1.0), contacts);
+    wetRoot = clamp(roots.a, 0.0, 1.0);
+    held = mix(held, wetRoot, contacts);
     rings.rg = mix(rings.rg, roots.rg, 0.83 * contacts * smoothstep(0.015, 0.43, held));
     rings.b = max(rings.b, 0.85 * contacts * roots.b);
   }
@@ -352,12 +354,13 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot, vec2 dx, ve
   float low = 1.0 - smoothstep(3.0, 7.0, cameraPosition.y - uSea);
   float reachMirror = smoothstep(0.0, 6.0, far) * min(1.0, 14.0 / far);
   vec2 mirrorOffset = vec2(slope.x * 0.05, slope.y * 0.12) * reachMirror;
-  float fixedRoot = smoothstep(0.018, 0.83, held);
+  float fixedRoot = smoothstep(0.018, 0.83, wetRoot);
   if (contacts > 0.0) {
-    // Pin the image to the leg where it enters. Over the open surface limit the tilt softly and spread the image a little between crests.
+    // Pin the mirror only inside the unwarped footprint. Beyond it the open surface gets its full wave tilt back.
+    float rootOnly = smoothstep(0.001, 0.20, wetRoot);
     vec2 shifted = vec2(slope.x * 0.028, slope.y * 0.063) * reachMirror;
     shifted /= 1.0 + abs(shifted) / vec2(0.0075, 0.015);
-    mirrorOffset = mix(mirrorOffset, shifted * (1.0 - 0.94 * fixedRoot), contacts);
+    mirrorOffset = mix(mirrorOffset, shifted * (1.0 - 0.94 * fixedRoot), contacts * rootOnly);
   }
   vec2 at = screen + mirrorOffset;
   vec4 image = texture2D(tMirror, at);
