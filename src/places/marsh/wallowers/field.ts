@@ -96,12 +96,18 @@ export interface Weighed {
   fold: number;
 }
 
+/** Smooth bind on the close adult's shoulder where more than two bones meet. Scratch is reused between vertices. */
+export interface CloseBind {
+  bones: Float32Array;
+  weights: Float32Array;
+}
+
 export interface Body {
   field: Field;
   box: Box;
   skeleton: Skeleton;
   /** For a point on the skin: the two bones that carry it and the share of the first. */
-  weigh(x: number, y: number, z: number, out: Weighed): void;
+  weigh(x: number, y: number, z: number, out: Weighed, close?: CloseBind): void;
   /** How much of the sky a point on the smooth skin with normal n sees past the body itself and the mud it stands in, 0 to 1. */
   open(x: number, y: number, z: number, nx: number, ny: number, nz: number): number;
 }
@@ -210,6 +216,7 @@ export function wallowerBody(young: number, seed: number): Body {
   const n = prims.length;
   const dist = new Float64Array(n);
   const near = new Float64Array(BONES);
+  const closeOrder = Array.from({ length: BONES }, (_, i) => i);
   // A ball round each piece: far outside it the piece is measured from the ball, which costs a tenth of the true measure.
   const ballOf = new Float64Array(n * 4);
   prims.forEach((p, i) => {
@@ -343,7 +350,7 @@ export function wallowerBody(young: number, seed: number): Body {
       }
       return 0.2 + 0.8 * clamp(1 - 1.5 * hidden);
     },
-    weigh: (x, y, z, out) => {
+    weigh: (x, y, z, out, close) => {
       base(x, y, z);
       out.leg = legness;
       out.horn = horn;
@@ -379,6 +386,22 @@ export function wallowerBody(young: number, seed: number): Body {
       out.a = a;
       out.b = b;
       out.w = horn > 0.5 ? 1 : 0.5 + 0.5 * smooth(0, span, db - da);
+      if (close) {
+        // A third bone does not take a half-weight in a single step. Its support fades
+        // to zero at the seventh distance, so even the packed six slots don't snap on.
+        closeOrder.sort((i, j) => (near[i] as number) - (near[j] as number) || i - j);
+        const count = close.weights.length;
+        const reach = Math.max(1e-4, Math.min(0.34, (near[closeOrder[count] as number] as number) - da));
+        let total = 0;
+        for (let i = 0; i < count; i++) {
+          const bone = closeOrder[i] as number;
+          const w = 1 - smooth(0, reach, (near[bone] as number) - da);
+          close.bones[i] = bone;
+          close.weights[i] = w;
+          total += w;
+        }
+        for (let i = 0; i < count; i++) close.weights[i] = (close.weights[i] as number) / total;
+      }
     },
   };
 }

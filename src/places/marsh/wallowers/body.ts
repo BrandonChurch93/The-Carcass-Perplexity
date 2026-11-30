@@ -16,8 +16,8 @@ export interface Hide {
 const made = new Map<string, Hide>();
 
 /** The skin of a body, made once for each (young, seed, cell): `cell` is the size of a cell of the grid its surface is taken on, metres. */
-export function hideOf(young: number, seed: number, cell: number): Hide {
-  const key = `${young}/${seed}/${cell}`;
+export function hideOf(young: number, seed: number, cell: number, closeBind = false): Hide {
+  const key = `${young}/${seed}/${cell}/${Number(closeBind)}`;
   const have = made.get(key);
   if (have) return have;
   const body = wallowerBody(young, seed);
@@ -26,12 +26,33 @@ export function hideOf(young: number, seed: number, cell: number): Hide {
   const info = new Float32Array(s.count * 4);
   const open = new Float32Array(s.count);
   const out = { a: 0, b: 0, w: 1, leg: 0, horn: 0, lift: 0, fold: 1 };
+  const close = closeBind ? {
+    scratch: { bones: new Float32Array(6), weights: new Float32Array(6) },
+    idsA: new Float32Array(s.count * 3), idsB: new Float32Array(s.count * 4),
+    wA: new Float32Array(s.count * 3), wB: new Float32Array(s.count * 3),
+  } : null;
+  const ease = (a: number, b: number, x: number) => {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
   for (let v = 0; v < s.count; v++) {
     const x = s.position[v * 3] as number;
     const y = s.position[v * 3 + 1] as number;
     const z = s.position[v * 3 + 2] as number;
     open[v] = body.open(x, y, z, s.normal[v * 3] as number, s.normal[v * 3 + 1] as number, s.normal[v * 3 + 2] as number);
-    body.weigh(x, y, z, out);
+    // The underarm and the adjoining low belly only, never the pad, jaw or back.
+    const bind = close ? ease(0.27, 0.46, y) * (1 - ease(0.92, 1.25, y)) * ease(-0.06, 0.24, x) * (1 - ease(1.24, 1.56, x)) : 0;
+    body.weigh(x, y, z, out, bind > 0 ? close?.scratch : undefined);
+    if (bind > 0 && close) {
+      const { bones, weights } = close.scratch;
+      for (let i = 0; i < 3; i++) {
+        close.idsA[v * 3 + i] = bones[i] as number;
+        close.idsB[v * 4 + i] = bones[i + 3] as number;
+        close.wA[v * 3 + i] = weights[i] as number;
+        close.wB[v * 3 + i] = weights[i + 3] as number;
+      }
+      close.idsB[v * 4 + 3] = bind * (1 - out.horn);
+    }
     // The folds lift the smooth skin along its normal: the surface is taken without them and they are pressed into it here.
     s.position[v * 3] = x + (s.normal[v * 3] as number) * out.lift;
     s.position[v * 3 + 1] = y + (s.normal[v * 3 + 1] as number) * out.lift;
@@ -54,6 +75,12 @@ export function hideOf(young: number, seed: number, cell: number): Hide {
   geometry.setAttribute('aBones', new THREE.BufferAttribute(bones, 3));
   geometry.setAttribute('aInfo', new THREE.BufferAttribute(info, 4));
   geometry.setAttribute('aOpen', new THREE.BufferAttribute(open, 1));
+  if (close) {
+    geometry.setAttribute('aBindIdsA', new THREE.BufferAttribute(close.idsA, 3));
+    geometry.setAttribute('aBindIdsB', new THREE.BufferAttribute(close.idsB, 4));
+    geometry.setAttribute('aBindWeightsA', new THREE.BufferAttribute(close.wA, 3));
+    geometry.setAttribute('aBindWeightsB', new THREE.BufferAttribute(close.wB, 3));
+  }
   geometry.setIndex(new THREE.BufferAttribute(s.index, 1));
   const hide = { geometry, skeleton: body.skeleton };
   made.set(key, hide);
@@ -80,6 +107,13 @@ const VERTEX = /* glsl */ `
 attribute vec3 aBones;
 attribute vec4 aInfo;
 attribute float aOpen;
+#ifdef CLOSE_BIND
+attribute vec3 aBindIdsA;
+attribute vec4 aBindIdsB;
+attribute vec3 aBindWeightsA;
+attribute vec3 aBindWeightsB;
+uniform float uCloseBind;
+#endif
 varying float vOpen;
 uniform mat4 uBones[${BONES}];
 uniform float uK;
@@ -162,6 +196,18 @@ void main() {
   vec4 p = vec4(rest, 1.0);
   vWorld = mix((mb * p).xyz, (ma * p).xyz, aBones.z);
   mat3 r = mat3(mb) * (1.0 - aBones.z) + mat3(ma) * aBones.z;
+  #ifdef CLOSE_BIND
+  if (uCloseBind > 0.5 && aBindIdsB.w > 0.0) {
+    mat4 bind = uBones[int(aBindIdsA.x + 0.5)] * aBindWeightsA.x
+              + uBones[int(aBindIdsA.y + 0.5)] * aBindWeightsA.y
+              + uBones[int(aBindIdsA.z + 0.5)] * aBindWeightsA.z
+              + uBones[int(aBindIdsB.x + 0.5)] * aBindWeightsB.x
+              + uBones[int(aBindIdsB.y + 0.5)] * aBindWeightsB.y
+              + uBones[int(aBindIdsB.z + 0.5)] * aBindWeightsB.z;
+    vWorld = mix(vWorld, (bind * p).xyz, aBindIdsB.w);
+    r = r * (1.0 - aBindIdsB.w) + mat3(bind) * aBindIdsB.w;
+  }
+  #endif
   vR0 = r[0];
   vR1 = r[1];
   vR2 = r[2];
@@ -652,6 +698,8 @@ function tube(fine: boolean): THREE.BufferGeometry {
 export interface Look {
   /** The size of a cell of the skin's grid, metres at size 1: small for one the lens stands by. */
   cell: number;
+  /** Use a wider continuous bind around the shoulder only in the adult close shot. */
+  closeBind?: boolean;
   /** The level, in the world, under which it is soaked. */
   wet: number;
   /** 1 for the one stuck in grey mud. */
@@ -729,7 +777,7 @@ export class Beast {
     readonly b: Build,
     look: Look,
   ) {
-    const hide = hideOf(b.young > 0.5 ? 1 : 0, 1, look.cell * (b.young > 0.5 ? 1.3 : 1));
+    const hide = hideOf(b.young > 0.5 ? 1 : 0, 1, look.cell * (b.young > 0.5 ? 1.3 : 1), look.closeBind);
     this.skeleton = hide.skeleton;
     this.spans = this.skeleton.hip.map((hip, l) => {
       const knee = this.skeleton.knee[l] as V3;
@@ -751,6 +799,7 @@ export class Beast {
         uShade: { value: new THREE.Vector3(...(look.shade ?? [1, 1, 1])) },
         uPic: { value: new THREE.Vector4(2.5 * lx, -2.14 * lx, 0.76 * lx, -1.24 * lx) },
         uBones: { value: this.bones },
+        ...(look.closeBind ? { uCloseBind: { value: 0 } } : {}),
         uK: { value: b.k },
         uBreath: { value: 0 },
         uDisp: { value: look.relief ?? 0 },
@@ -785,7 +834,7 @@ export class Beast {
             }
           : {}),
       },
-      defines: look.crust ? { CRUSTED: 1, RIME_SCALE: '1.3' } : look.relief ? { FINE: 1 } : {},
+      defines: { ...(look.crust ? { CRUSTED: 1, RIME_SCALE: '1.3' } : look.relief ? { FINE: 1 } : {}), ...(look.closeBind ? { CLOSE_BIND: 1 } : {}) },
       vertexShader: VERTEX,
       fragmentShader: look.coat ? SLICK_FRAGMENT : FRAGMENT,
     });
@@ -934,6 +983,7 @@ export class Beast {
     }
     this.head.multiplyMatrices(this.world, M[HEAD] as THREE.Matrix4);
     const u = this.material.uniforms;
+    if (u.uCloseBind) u.uCloseBind.value = d.acted > 0 ? 1 : 0;
     (u.uBreath as THREE.IUniform<number>).value = 0.022 * d.breath;
     const lifts = d.feet as [number, number, number][];
     (u.uRaise as THREE.IUniform<THREE.Vector4>).value.set(d.acted * (lifts[0] as number[])[1]!, d.acted * (lifts[1] as number[])[1]!, d.acted * (lifts[2] as number[])[1]!, d.acted * (lifts[3] as number[])[1]!);
