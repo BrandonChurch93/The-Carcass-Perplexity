@@ -15,6 +15,7 @@ import { buildWall } from './wall';
 import { collar, heap, mergeGeometries, open, talusHeight, talusSurface } from './shapes';
 import { farSheet, midSheet } from './sheets';
 import { scatter } from './stones';
+import { drawnShelf } from './contact';
 
 export const PARTS: readonly string[] = ['land', 'shaft', 'hoops', 'slabs', 'cliff'];
 
@@ -65,6 +66,7 @@ export function create(ctx: Context): Piece {
   // The shelf: fine round the shaft, coarse out to the haze.
   const land = new THREE.Group();
   land.add(mesh(open(nearMap.mesh(512)), rock.shelf));
+  drawnShelf.set(ctx, nearMap.drawnAt);
   // Loose chips of the crust where a lens comes near (land/stones.ts), each seated on the shelf as its mesh has it, each with its shadow.
   const cell = FINE.size / 512;
   const stock = (x: number, z: number): number => {
