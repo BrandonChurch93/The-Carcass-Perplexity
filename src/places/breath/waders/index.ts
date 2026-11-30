@@ -8,7 +8,6 @@ import { Wader, raisedTuft, shuffle, type Env } from './animal';
 import { makeHerd } from './herd';
 import { DEPTH_FRAGMENT, FRAGMENT, VERTEX } from './material';
 import { makeDrips } from './drips';
-import { isChannelLift, surveyRelease } from './drain';
 import { MIRROR } from './mirror';
 import { RIPPLES, makeRipples } from './ripples';
 import { Skin } from './skin';
@@ -231,7 +230,6 @@ export function create(ctx: Context): Piece {
           } else if (stood.sinceLift < 9 && footing(stood.tuft.x, stood.tuft.z) < sea) {
             // Lifted: it streams, then drips, for some seconds. Every drop is where the time since the lift puts it.
             const pour = Math.exp(-stood.sinceLift / 3.2);
-            const finite = inChannel && animal.plan.feeding === 'survey' && isChannelLift(seconds, stood.sinceLift);
             const tips = stood.tips;
             const count = Math.min(DROPS, tips.length / 3);
             for (let d = 0; d < count; d++) {
@@ -252,11 +250,8 @@ export function create(ctx: Context): Piece {
               const y = (tips[tip + 1] as number) - 4.9 * fall * fall;
               const heavy = hash(seed + d * 9.3 + n * 4.7);
               // What runs off a strand hangs from its tip as a short thread before it breaks into beads.
-              if (y > sea) {
-                if (!finite || surveyRelease(stood.sinceLift, fall, d, n, seed)) {
-                  drips.add(x, y, z, Math.max(9.8 * fall * 0.0083, run ? 0.03 * (1 - fall / 0.14) : 0), 0.0018 + 0.0024 * heavy + 0.0044 * heavy * heavy * heavy * heavy);
-                }
-              } else if (d % 4 === 0) ripples.add(x, z, 0.55, 0.5 * pour + 0.12, (sea - y) / 3, seed + d, 48, 0.24);
+              if (y > sea) drips.add(x, y, z, Math.max(9.8 * fall * 0.0083, run ? 0.03 * (1 - fall / 0.14) : 0), 0.0018 + 0.0024 * heavy + 0.0044 * heavy * heavy * heavy * heavy);
+              else if (d % 4 === 0) ripples.add(x, z, 0.55, 0.5 * pour + 0.12, (sea - y) / 3, seed + d, 48, 0.24);
             }
             ripples.add(stood.tuft.x, stood.tuft.z, 0.9, 0.2 + 0.45 * pour, 5, seed, 40, 0.26);
           }
