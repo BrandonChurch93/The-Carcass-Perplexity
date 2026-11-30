@@ -14,6 +14,7 @@ import { during } from '../shared/anchors';
 import { MIST_SUN_GLSL, mistSunTexture } from './light';
 import { mistNoise } from './noise';
 import { PLATES, plateFor } from './plates';
+import { WIDE_CIRRUS_GLSL, WIDE_MIST_GLSL } from './wideWeather';
 import type { Context, Piece } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL, farNames } from '../shared/glsl';
 
@@ -62,6 +63,7 @@ varying vec3 vDir;
 #define EYE_FAR_STRAIGHT 1
 ${NOISE_GLSL}
 ${RIG_GLSL}
+${WIDE_CIRRUS_GLSL}
 #ifdef WALL_LAYERS
 // tPlateCut: which layer each part of the picture of the wall stands in (red the buttresses, green the scree foot, neither the far
 // face), and in blue how far above a covered point the far face begins. uPlateKey: the lens the picture was laid for, and in w the
@@ -83,6 +85,9 @@ void main() {
   vec3 d = normalize(vDir);
   // The footprint of a pixel on the far picture, taken here before any branch so that the frame repeats.
   vec4 plateSpot = plateAt(cameraPosition, d);
+#if EYE_WIDE_WEATHER
+  plateSpot = bareShore(plateSpot);
+#endif
   vec2 plateGx = dFdx(plateSpot.xy);
   vec2 plateGy = dFdy(plateSpot.xy);
 #ifdef WALL_LAYERS
@@ -96,7 +101,11 @@ void main() {
   }
 #endif
   if (uPlateTone.w > 0.5) {
-    gl_FragColor = vec4(rigOut(farRadianceAt(cameraPosition, d, 0.0, plateSpot, plateGx, plateGy)), 1.0);
+    vec3 c = farRadianceAt(cameraPosition, d, 0.0, plateSpot, plateGx, plateGy);
+#if EYE_WIDE_WEATHER
+    c = wideCirrus(cameraPosition, d, c);
+#endif
+    gl_FragColor = vec4(rigOut(c), 1.0);
     return;
   }
   // With a picture hung (EYE_PLATE, the test above made of the frame) the sky worked out below is never reached.
@@ -251,6 +260,7 @@ float mistAt(vec3 q, out float h) {
   return d;
 }
 ${MIST_SUN_GLSL}
+${WIDE_MIST_GLSL}
 
 void main() {
   ivec2 pixel = 2 * ivec2(gl_FragCoord.xy);
@@ -293,6 +303,11 @@ void main() {
   vec3 light = (low * vec3(0.8, 0.8, 0.84) + uSunColour * (0.016 + 0.03 * toSun * toSun + 0.05 * pow(max(toSun, 0.0), 6.0)) * inSun) * (1.0 - through);
 
   // The mist, marched through the ring of water it lies on.
+#if EYE_WIDE_WEATHER
+  vec4 mist = wideMist(ro, rd, far, shore, vec3(qa, qb, qc), jitter, low, toSun);
+  light = light * mist.a + mist.rgb;
+  through *= mist.a;
+#else
   float mistOn = uMist;
   if (mistOn * max(uThin, uMistRound) > 0.0 && uMistA.x > 0.0) {
     // Two rings: the sheet lies low over the whole reach, the bank stands only before the wall. A ray is marched from where it first
@@ -383,6 +398,7 @@ void main() {
       through *= tr;
     }
   }
+#endif
   // The lid of cloud over the socket, once the lens has climbed into it: it is nearer than everything else in the air.
   // Until then (EYE_LID 0, the same test of uLid.x made of the frame) it is left out of the program.
 #if EYE_LID
@@ -501,7 +517,9 @@ export function create(ctx: Context): Piece {
       // shader is handed (a 32 bit float), so the picture is the same picture.
       const on = (value: number): number => (Math.fround(value) > 0 ? 1 : 0);
       const far = farNames(rig);
-      const skyNames: Record<string, number> = { EYE_PLATE: tone.w > 0.5 ? 1 : 0, EYE_TALL: tone.w > 1.5 ? 1 : 0, ...far };
+      const wideWeather = during('eye-01');
+      const skyNames: Record<string, number> = { EYE_PLATE: tone.w > 0.5 ? 1 : 0, EYE_TALL: tone.w > 1.5 ? 1 : 0, ...far, EYE_WIDE_WEATHER: wideWeather ? 1 : 0 };
+      if (wideWeather) skyNames.EYE_CIRRUS = 0;
       if (sky.material === skyLayered) skyNames.WALL_LAYERS = 1;
       const drawnSky = sky.material as THREE.ShaderMaterial;
       if (Object.keys(skyNames).length !== Object.keys(drawnSky.defines).length || Object.entries(skyNames).some(([name, value]) => (drawnSky.defines as Record<string, number>)[name] !== value)) {
@@ -511,6 +529,7 @@ export function create(ctx: Context): Piece {
       const names: Record<string, number> = {
         EYE_MIST_ROUND: on(show.uMistRound.value),
         EYE_MIST_TONGUES: on((rig.uMistD as THREE.IUniform<THREE.Vector4>).value.x),
+        EYE_WIDE_WEATHER: wideWeather ? 1 : 0,
         EYE_LID: on(lidState.x),
         EYE_TALL: tone.w > 1.5 ? 1 : 0,
         ...far,
