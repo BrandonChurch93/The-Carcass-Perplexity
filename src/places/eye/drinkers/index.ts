@@ -16,6 +16,7 @@ import { neckFlex, shoreNeck } from './neckMesh';
 import { rearMesh } from './rearMesh';
 import { bakeShoreContacts, makeLipSlice, MUZZLE, shinAtSurface, shoreContactStrength, shoreLipStrength } from './shoreWater';
 import { BONES, solve, standing, type Pose, type Solved } from './skeleton';
+import { seatSoles, soleFloor, soleFootprints, solePoints, wideFitted } from './wideContact';
 
 export const PARTS: readonly string[] = ['drinkers'];
 
@@ -429,6 +430,14 @@ void main() {
   float waterline = (1.0 - smoothstep(0.0, 0.06, above + 0.03 * ragged)) * step(uOwn.z, -0.02);
   float muddy = (1.0 - smoothstep(0.2, 1.25, above + 0.5 * ragged)) * leg;
   skin *= mix(vec3(1.0), vec3(0.5, 0.44, 0.39), 0.85 * muddy * (0.55 + 0.9 * ragged));
+#ifdef WIDE_HIDE
+  // Low-frequency chalk and rub keep the pale flank while breaking a single strip of colour.
+  float flankRub = trunk * smoothstep(0.2, 0.78, abs(rn.x)) * (0.75 * w1 + 0.36 * smear - 0.52);
+  float scuffHeight = above + 0.13 * (ragged - 0.5);
+  float scuff = leg * smoothstep(0.29, 0.41, scuffHeight) * (1.0 - smoothstep(0.49, 0.72, scuffHeight)) * smoothstep(0.018, 0.10, uOwn.z);
+  skin *= 1.0 + 0.16 * flankRub;
+  skin *= mix(vec3(1.0), vec3(1.08, 1.10, 1.11), scuff * (0.36 + 0.64 * ragged));
+#endif
 #ifdef SHORE_HIDE
   float limeHeight = above + 0.14 * (ragged - 0.5);
   float lime = leg * smoothstep(0.33, 0.47, limeHeight) * (1.0 - smoothstep(0.56, 0.85, limeHeight)) * smoothstep(0.30, 0.68, ragged);
@@ -569,6 +578,7 @@ function bodyGeometry(text: string, level: { vertices: number; triangles: number
 interface Drawn {
   animal: Drinker;
   index: number;
+  wide: number;
   mesh: THREE.Mesh;
   material: THREE.ShaderMaterial;
   bones: Float32Array;
@@ -600,11 +610,15 @@ export function create(ctx: Context): Piece {
   const far = bodyGeometry(FAR_DATA, LEVELS.far);
   const shore = shoreNeck(mid);
   const rear = rearMesh(mid);
+  const soles = solePoints(far);
+  const drySurface = soleFloor();
+  const wideSlots = new Map<number, number>(wideFitted.map((i, slot) => [i + CLOSE, slot]));
   const tHide = { value: ctx.assets.texture('drinker/hide.png', { repeat: true, anisotropy: 1 }) };
   const tFolds = { value: ctx.assets.texture('drinker/folds.jpg', { repeat: true, anisotropy: 1 }) };
   const tSlope = { value: ctx.assets.texture('drinker/folds-n.png', { kind: 'data', repeat: true, anisotropy: 1 }) };
   const drawn: Drawn[] = animals.map((animal, i) => {
     const index = cast[i] as number;
+    const wide = wideSlots.get(index) ?? -1;
     const bones = new Float32Array(BONES * 12);
     const own = new THREE.Vector4(animal.own, animal.build.size, 0, animal.level === undefined ? 0 : 0.68);
     // z: the four of the shore shot, the first four of the list, are seen long and near: they carry the marks of their years.
@@ -618,7 +632,7 @@ export function create(ctx: Context): Piece {
       uniforms: { ...ctx.rig.uniforms, uBones: { value: bones }, uOwn: { value: own }, uPose: { value: pose }, uFlex: { value: flex }, uTone: { value: tone }, uKin: { value: near }, tHide, tFolds, tSlope },
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
-      defines: index < 4 ? { SHORE_HIDE: 1 } : animal.level === undefined ? {} : { BACK: 1 },
+      defines: index < 4 ? { SHORE_HIDE: 1 } : animal.level !== undefined ? { BACK: 1 } : wide >= 0 ? { WIDE_HIDE: 1 } : {},
       // The surface is wound with its outside as its back: only that side is drawn.
       side: THREE.BackSide,
     });
@@ -628,10 +642,12 @@ export function create(ctx: Context): Piece {
     ctx.scene.add(mesh);
     // The two under the last camera stand at the frame's foot: what the lake would show of them lies under the frame, and is not drawn.
     if (animal.level === undefined) ctx.reflected.push(mesh);
-    return { animal, index, mesh, material, bones, own, pose, flex, near, solved: solve(animal.build, standPose(animal, 0, () => 0, 1), bones) };
+    return { animal, index, wide, mesh, material, bones, own, pose, flex, near, solved: solve(animal.build, standPose(animal, 0, () => 0, 1), bones) };
   });
   // Each body darkens the ground it stands on, as its card did.
   const shade = ctx.rig.contactDiscs(drawn.length);
+  const heelShade = ctx.rig.contactDiscs(4 * wideFitted.length);
+  heelShade.visible = false;
   const sun = ctx.rig.sun;
   const drips = createDrips(ctx, 160);
   ctx.reflected.push(drips.mesh);
@@ -683,6 +699,7 @@ export function create(ctx: Context): Piece {
   return {
     setTime: (t) => {
       const running = ['eye-01', 'eye-02', 'eye-04', 'eye-05'].find((id) => during(id));
+      heelShade.visible = running === 'eye-01';
       const isBody = (index: number): boolean => index < cast.length && shotOf(index) === running;
       const shore = running === 'eye-04';
       // A released packet's negative offset must never follow a normal slot into another time or shot.
@@ -712,7 +729,16 @@ export function create(ctx: Context): Piece {
           continue;
         }
         const mats = g.index === MATS_NEAR && running === 'eye-02';
-        const solved = poseAt(d, t, g.bones);
+        const widePose = g.wide >= 0 ? poseFor(d, t, g.bones) : undefined;
+        const solved = widePose ? seatSoles(d.build, widePose, g.bones, soles, drySurface) : poseAt(d, t, g.bones);
+        if (widePose) {
+          const footprints = soleFootprints(widePose, solved.matrices, soles, drySurface, size);
+          for (const [i, foot] of footprints.entries()) {
+            const slot = 4 * g.wide + i;
+            if (foot) ctx.rig.setDisc(heelShade, slot, foot.x, foot.z, foot.radius, foot.strength, 1.28, foot.yaw);
+            else ctx.rig.setDisc(heelShade, slot, 0, 0, 0, 0);
+          }
+        }
         if (mats) matsRelease(d, t, g.bones);
         if (g.index < 4 || unseen) g.flex.set(...neckFlex(g.bones));
         if (unseen) g.pose.z = wetAt(solved.muzzle[0], solved.muzzle[2]) ? 1 : 0;
@@ -852,6 +878,8 @@ export function create(ctx: Context): Piece {
     dispose: () => {
       cards.dispose();
       drips.dispose();
+      heelShade.removeFromParent();
+      heelShade.dispose();
       shore.dispose();
       rear.dispose();
       mid.dispose();
