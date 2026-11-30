@@ -854,7 +854,23 @@ export function scatterRocks(ctx: HeartContext, shared: Record<string, THREE.IUn
     while (r > -7 && landHeight(-510.5 + 0.788 * a + 0.616 * r, 215.5 - 0.616 * a + 0.788 * r) < 0.15) r -= 0.05;
     const size = (a < 5 ? 0.3 : 0.42) * Math.pow(1.9, rng.next());
     r -= size * (i % 2 ? rng.range(0.9, 1.7) : rng.range(0.25, 0.5));
-    put(kinds.angular, -510.5 + 0.788 * a + 0.616 * r, 215.5 - 0.616 * a + 0.788 * r, size, { sink: rng.range(0.2, 0.26), flat: rng.range(0.6, 0.9), tone: rng.range(0.5, 0.8), stand: true });
+    const x = -510.5 + 0.788 * a + 0.616 * r;
+    const z = 215.5 - 0.616 * a + 0.788 * r;
+    const dealt = rocks.length;
+    put(kinds.angular, x, z, size, { sink: rng.range(0.2, 0.26), flat: rng.range(0.6, 0.9), tone: rng.range(0.5, 0.8), stand: true });
+    if (rocks.length === dealt || a < 3.42 || a > 5.68) continue;
+    // Leave the feet and the grit in place. The nearer buried blocks show low, uneven crowns, not a standing row across the vent.
+    const clearVent = Math.min(1, Math.max(0, (Math.hypot(x - CRACK_FOOT[0], z - CRACK_FOOT[1]) - 0.78) / 0.25));
+    if (clearVent <= 0) continue;
+    const high = Math.min(1, Math.max(0, (size - 0.26) / 0.36));
+    const flatten = 1 - clearVent * (0.18 + 0.32 * high);
+    const block = rocks[dealt] as Rock;
+    const e = block.m.elements;
+    const bed = block.seed[2];
+    e[1] *= flatten;
+    e[5] *= flatten;
+    e[9] *= flatten;
+    e[13] = bed + ((e[13] as number) - bed) * flatten - 0.027 * clearVent;
   }
 
   // Rock on the exterior apron follows the slumped surface in the far view. The same scatter elsewhere remains in its original place.
