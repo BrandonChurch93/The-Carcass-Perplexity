@@ -85,3 +85,43 @@ export function roam(plan: Plan, b: Build, seconds: number, sunk: boolean, out: 
   }
   return out;
 }
+
+// In order of the established herd: fore load, lateral load, head angle, glance, settling depth in rest metres.
+const WIDE_STANCE: readonly (readonly [number, number, number, number, number])[] = [
+  [0.34, -0.22, 0.13, -0.05, 0.035],
+  [-0.20, 0.31, -0.11, 0.20, 0.018],
+  [0.26, -0.18, 0.10, 0.15, 0.040],
+  [-0.42, -0.21, -0.19, -0.10, 0.020],
+  [0.22, -0.33, 0.075, -0.21, 0.044],
+  [0, 0, 0, 0, 0],
+  [0.12, 0.40, -0.13, 0.22, 0.056],
+  [-0.24, 0.15, -0.09, 0.09, 0.042],
+  [0.42, 0.16, 0.16, -0.18, 0.066],
+  [0.19, -0.26, -0.09, -0.17, 0.057],
+];
+
+/** A brace above the existing gait, on the wide shot only. Sinks into the load, not into a new foot target. */
+export function settleWide(index: number, b: Build, seconds: number, sunk: boolean, out: Drive): void {
+  const rest = WIDE_STANCE[index];
+  if (!rest) return;
+  const [bias, sideBias, head, glance, depth] = rest;
+  const { k, seed } = b;
+  const airborne = Math.max(...out.feet.map((f) => f[1])) / k;
+  const poised = 1 - ease(0.032, 0.17, airborne);
+  const period = (3.1 + 2.4 * hash(seed * 5.1)) / (1 + 0.24 * b.young);
+  const turn = seconds / period + hash(seed * 2.7);
+  const phase = turn - Math.floor(turn);
+  const load = pulse(0.05, 0.79, phase);
+  const follow = pulse(0.14, 0.93, phase);
+  const fore = poised * (bias + 0.30 * load * (bias >= 0 ? 1 : -1) - 0.12 * follow);
+  const side = poised * (sideBias + 0.17 * Math.sin(phase * 6.2831853 - 0.8) + 0.09 * load);
+  const ribs = poised * (0.21 * out.breath + 0.24 * follow);
+  const carry = 0.35 + 0.65 * poised;
+  out.bob -= k * depth * carry * (0.66 + 0.34 * load);
+  out.pitch += 0.083 * fore;
+  out.roll += 0.054 * side;
+  out.bend += 0.035 * side;
+  out.headPitch += carry * (head + 0.13 * (follow - 0.42 * load) * (bias >= 0 ? 1 : -1));
+  out.headYaw += carry * (glance * (0.65 + 0.35 * follow) - 0.10 * side);
+  if (!sunk) out.support = { fore, side, ribs, trail: 0.46 * poised * (follow - load) };
+}
