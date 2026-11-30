@@ -598,6 +598,7 @@ export interface CoatOptions {
   broad?: number;
   /** 0 to 1: how far the coat hangs by its own weight instead of lying combed toward the tail. */
   droop?: number;
+  surfaceFrame?: boolean;
 }
 
 export interface Coat {
@@ -606,10 +607,32 @@ export interface Coat {
   tip: Float32Array;
   card: Float32Array;
   bones: Float32Array;
+  frame?: Float32Array;
   count: number;
 }
 
 const LENGTH = [0.2, 0.18, 0.15, 0.14, 0.06, 0, 0, 0.09];
+
+function rimeField(p: V3, scale: V3, salt: number): number {
+  const x = p[0] * scale[0];
+  const y = p[1] * scale[1];
+  const z = p[2] * scale[2];
+  const X = Math.floor(x);
+  const Y = Math.floor(y);
+  const Z = Math.floor(z);
+  const smooth = (n: number): number => n * n * (3 - 2 * n);
+  const u = smooth(x - X);
+  const v = smooth(y - Y);
+  const w = smooth(z - Z);
+  const hash = (a: number, b: number, c: number): number => {
+    let n = Math.imul(X + a, 73856093) ^ Math.imul(Y + b, 19349663) ^ Math.imul(Z + c, 83492791) ^ salt;
+    n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
+    n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  };
+  const row = (b: number, c: number): number => (1 - u) * hash(0, b, c) + u * hash(1, b, c);
+  return (1 - w) * ((1 - v) * row(0, 0) + v * row(1, 0)) + w * ((1 - v) * row(0, 1) + v * row(1, 1));
+}
 
 /** The coat: locks in clumps. The locks of a clump are rooted round one place and their ends are drawn together to one point, as wet hair
  * mats. Each hangs: it leaves the skin along its normal, is laid back by the wind, and falls. */
@@ -620,6 +643,7 @@ export function coat(body: Skin, rng: Rng, o: CoatOptions): Coat {
   const tip = new Float32Array(most * 3);
   const card = new Float32Array(most * 4);
   const bones = new Float32Array(most * 4);
+  const frame = o.surfaceFrame ? new Float32Array(most * 4) : undefined;
   let count = 0;
   // How far a place is from the middle of the burn, in the burn's own reach: narrow along the body, long round it.
   const burnAt = (p: V3 | number[]): number => {
@@ -714,10 +738,11 @@ export function coat(body: Skin, rng: Rng, o: CoatOptions): Coat {
       tip.set(e, count * 3);
       card.set([long * 0.115 * (o.broad ?? 1) * rng.range(0.85, 1.3) * (0.6 + 0.4 * singe), rng.next(), spike ? 2.2 : frost, spike ? 1 : singe * (0.4 + 0.6 * Math.min(1, Math.max(0, (burned - 0.7) / 1.4)))], count * 4);
       bones.set([at.bones[0], at.bones[1], at.bones[2], at.kind], count * 4);
+      if (frame) frame.set([...n, 0.64 * rimeField(p, [8, 13, 10], 211) + 0.36 * rimeField(p, [29, 38, 24], 857)], count * 4);
       count++;
     }
   }
-  return { root, ctrl, tip, card, bones, count };
+  return { root, ctrl, tip, card, bones, frame, count };
 }
 
 // A lock as hairs: so many ribbons side by side in one drawing, each with its own numbers (which hair it is, where round the lock's
