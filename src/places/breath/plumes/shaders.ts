@@ -139,11 +139,7 @@ ${SWAY_GLSL}
 void main() {
   float s = position.x;
   vec3 tangent;
-  vec3 curve = aC.xyz;
-#ifdef LIP_GUST
-  curve.y += aTint.w * uLipGust;
-#endif
-  vec3 p = stripAt(aA.xyz, aB.xyz, curve, aSway, uBush, uTall, s, uSeconds, uSurge, tangent);
+  vec3 p = stripAt(aA.xyz, aB.xyz, aC.xyz, aSway, uBush, uTall, s, uSeconds, uSurge, tangent);
   tangent = normalize(tangent);
   vec3 toEye = cameraPosition - p;
   float far = length(toEye);
@@ -310,10 +306,6 @@ void main() {
   albedo = mix(albedo, vec3(0.2, 0.12, 0.07) * (0.6 + 0.8 * tone), dead);
   // A blade is flesh with blood in it, not a dark wire.
   albedo = mix(albedo, albedo * 1.7 + vec3(0.035, 0.0, 0.006), blade * (1.0 - dead));
-#ifdef LIP_GUST
-  float fibril = uLipGust * (1.0 - step(0.0, vTint.z));
-  albedo = mix(albedo, albedo * vec3(0.50, 0.45, 0.38), fibril);
-#endif
   // Far off a thread is drawn wider than it is and the gaps between threads are gone: what is seen there is the light among them,
   // and the dark between them is in it.
   float mass = clamp((vLight.z - 1.0) / 6.0, 0.0, 1.0);
@@ -328,9 +320,6 @@ void main() {
   float edge = across * across;
   // A blade is thin flesh over its whole width: lit from behind, all of it glows, and it glows deeper into the bush than a thread does.
   float through = (0.06 + 0.94 * against * against) * mix(sunLeft * sqrt(sunLeft), 0.16 + 0.84 * sunLeft, blade) * mix(0.35 + 0.65 * edge, 0.75 + 0.25 * edge, blade) * (1.0 - 0.85 * dead);
-#ifdef LIP_GUST
-  through *= 1.0 - 0.86 * fibril;
-#endif
   // Toward its end a lock is thin and the sun is through all of it: there it glows orange red.
   float thin = smoothstep(0.3, 1.0, s);
   vec3 blood = mix(mix(vec3(0.42, 0.008, 0.035), mix(vec3(0.8, 0.15, 0.045), vec3(0.8, 0.085, 0.06), blade), thin), vec3(0.9, 0.3, 0.26), 0.25 * end);
@@ -393,9 +382,6 @@ varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec4 vVane;
 varying vec4 vTint;
-#ifdef LIP_GUST
-varying float vRoot;
-#endif
 uniform vec4 uBush;
 uniform float uTall;
 ${SWAY_GLSL}
@@ -406,9 +392,6 @@ void main() {
   vNormal = normal;
   vVane = aVane;
   vTint = aTint;
-#ifdef LIP_GUST
-  vRoot = aSway.z;
-#endif
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 
@@ -419,10 +402,6 @@ varying vec3 vNormal;
 varying vec4 vVane;
 varying vec4 vTint;
 uniform float uShade;
-#ifdef LIP_GUST
-varying float vRoot;
-uniform float uLipGust;
-#endif
 ${NOISE_GLSL}
 ${RIG_GLSL}
 void main() {
@@ -439,10 +418,6 @@ void main() {
   vec3 fleshy = mix(vec3(0.16, 0.04, 0.045), vec3(0.56, 0.27, 0.25), strings * (0.35 + 0.65 * cords));
   fleshy = mix(fleshy, vec3(0.2, 0.035, 0.07), 0.5 * vein);
   vec3 albedo = mix(dark, fleshy, flesh * (0.55 + 0.45 * strings)) * (1.0 - 0.45 * knots);
-#ifdef LIP_GUST
-  float buried = uLipGust * max(vRoot, 0.75 * flesh * (1.0 - smoothstep(0.05, 0.23, vTint.z)));
-  albedo = mix(albedo, mix(vec3(0.036, 0.011, 0.015), vec3(0.11, 0.041, 0.031), strings) * (0.72 + 0.28 * cords), buried);
-#endif
   n = normalize(n + (0.25 * (strings - 0.5) + 0.3 * flesh * (cords - 0.5)) * cross(n, vec3(0.0, 1.0, 0.0)));
   float occ = mix(0.45, 1.0, vTint.y) * mix(0.55, 1.0, smoothstep(0.02, 0.3, vTint.z)) * (0.6 + 0.4 * strings) * (1.0 - 0.35 * flesh * (1.0 - cords));
   float lit = sunAt(vWorld + vec3(0.0, 0.3, 0.0)) * vTint.x;
@@ -456,11 +431,7 @@ void main() {
   float f = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
   vec3 r = reflect(-v, n);
   r.y = abs(r.y);
-#ifdef LIP_GUST
-  colour += f * min(skyRadiance(r), vec3(1.5)) * open * occ * mix(0.45, 0.15 + 0.14 * vein, buried) + uSunColour * ((f + 0.05) * sunLobe(n, v, mix(0.22, 0.48, buried)) * nl * lit * occ * (1.0 - 0.65 * buried));
-#else
   colour += f * min(skyRadiance(r), vec3(1.5)) * open * occ * 0.45 + uSunColour * ((f + 0.05) * sunLobe(n, v, 0.22) * nl * lit * occ);
-#endif
   // Wet flesh is not opaque: against the low sun the light comes through its edges, pink.
   float against = clamp(dot(v, -uSunDir), 0.0, 1.0);
   colour += mix(vec3(0.7, 0.08, 0.07), vec3(0.8, 0.14, 0.1), flesh) * uSunColour * (against * against * (0.045 * pow(1.0 - nv, 1.5) * lit + 0.16 * flesh * sunAt(vWorld + vec3(0.0, 0.3, 0.0)) * (0.35 + 0.65 * vTint.x)) * smoothstep(0.1, 0.4, vTint.z));
