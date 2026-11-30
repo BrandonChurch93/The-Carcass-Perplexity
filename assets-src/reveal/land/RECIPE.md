@@ -10,6 +10,15 @@ Command: `python3 assets-src/reveal/land/make_talus.py`.
 Why: split-flow downslope accumulation into eight neighbours and erodibility-dependent cutting give the lower slopes their own structure separately from the painted ridge lines. The shader blends these slopes with the existing relief; the original maps still own crests, height, shore, and the night and orbital body. Red and green encode the two normal gradients, and blue, runoff. No colour is baked in. JPEG uses no chroma subsampling.
 Date: 2026-11-30.
 
+## `public/assets/reveal/land/provinces.png`
+
+Made by: `assets-src/reveal/land/body/make_provinces.py` on Python 3 with NumPy, SciPy and Pillow.
+From: the orbital `body-relief.jpg` elevation, `shore-a.png`, and the fixed Heart and Breath anchors in the widest key.
+Command: `python3 assets-src/reveal/land/body/make_provinces.py`. The fixed 1024 × 714 footprint is (1480, 1000, 1190, 830) master px.
+Takes: one computed recipe with fixed seed 149; repeated bakes match byte for byte.
+Why: lava fronts advance down dry terrain, pool in low country and attenuate as they cool; the Breath's carbonate collects on benches rather than across the throat's steep walls. Red is basalt coverage, green the younger flow fronts, and blue limestone abundance. The PNG encodes data, not rendered colour or light. The existing lake bathymetry also carries into the orbital ground treatment without changing the shoreline.
+Date: 2026-11-30.
+
 ## `public/assets/reveal/land/bathymetry.jpg`
 
 Made by: `assets-src/reveal/land/lake/make_bathymetry.py` on Python 3 with NumPy, SciPy and Pillow.
