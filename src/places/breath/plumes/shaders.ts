@@ -186,11 +186,29 @@ void main() {
   float shown = sqrt(cw * cw + k * k * cn * cn);
   float lance = (0.45 + 0.55 * smoothstep(0.0, 0.22, s)) * (1.0 - 0.94 * s * s);
   float thin = k < 0.99 ? lance : 1.0 - 0.8 * s * sqrt(s);
-  float wide = max(aA.w * thin * shown, least);
+  float stripWidth = aA.w;
+  float strandLength = max(length(aB.xyz), 1e-4);
+#ifdef LIP_GUST
+  if (uLipGust > 0.5 && k < 0.99) {
+    // Different locks leave a branch at different widths. Narrower ones show the fine branching behind them instead of a row of teeth.
+    float family = fract(aC.w * 13.73);
+    float bend = fract(aC.w * 7.91 + 0.3);
+    float heavy = smoothstep(0.32, 0.89, family);
+    float left = 1.0 - s;
+    float crown = 0.32 + 0.68 * smoothstep(0.0, 0.18 + 0.22 * bend, s);
+    float tail = mix(left * left, sqrt(left), 0.12 + 0.78 * bend);
+    thin = mix(crown * (0.034 + 0.966 * tail), lance, 0.32 * heavy);
+    stripWidth *= 0.46 + 0.65 * heavy;
+    // The blade bows alongside its neighbours without moving either its attachment or the point where a drop gathers.
+    float bow = strandLength * s * left * (0.61 + 1.38 * s);
+    p += bow * (broad * (0.22 * bend - 0.11) + flat_ * (0.12 * family - 0.06));
+  }
+#endif
+  float wide = max(stripWidth * thin * shown, least);
   p += side * (position.y * wide);
   vec3 d = toEye / far;
   vFace = vec4(normalize(broad * (dot(d, broad) * k * k) + flat_ * dot(d, flat_) + d * 1e-3), k);
-  vBead = wide / max(length(aB.xyz), 1e-4);
+  vBead = wide / strandLength;
   vAlong = tangent;
   vSide = side;
 #endif
