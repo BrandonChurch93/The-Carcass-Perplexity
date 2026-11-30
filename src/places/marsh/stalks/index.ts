@@ -686,6 +686,7 @@ export function create(ctx: Context): Piece {
   const own = ctx.rng('stalks-close');
   const closeSet = new THREE.Group();
   const closeFar = new THREE.Group();
+  let shadeGrip: ((w: Wild, p: [number, number, number], width: number) => void) | undefined;
   // They are built whole: a trunk fine enough to carry its ledges and its crust in relief, and a plume of blades, each one a mesh.
   {
     const closeW: Wild[] = [];
@@ -714,7 +715,16 @@ export function create(ctx: Context): Piece {
       plumeDrawn(w, own);
       plumeOf(blades, beads, w, ctx.rng('stalks-plume-' + closeW.length), (s.kind === 0 ? 0.52 : s.kind === 3 ? 0.46 : 0.6) * s.size * (0.75 + 0.5 * ((seed * 71.3) % 1)), comb);
     }
-    closeSet.add(stemMesh(ctx, growth, closeW.length, lines(closeW), 150, 28, 2, false, 'colony'), frondMesh(ctx, growth, blades, 24, { wet: 1 }), dropMesh(ctx, growth, beads));
+    // A few insects touch each of these trunks. Contacts belong to their own stem, not the rest of the stand.
+    const closeLines = lines(closeW);
+    const grips = Array.from({ length: 3 }, (_, i) => closeLines['aGrip' + i] = new Float32Array(closeW.length * 4));
+    const rowOf = new Map(closeW.map((w, i) => [w, i * 4]));
+    shadeGrip = (w, p, width) => {
+      const row = rowOf.get(w);
+      if (row === undefined) return;
+      grips.find((grip) => grip[row + 3] === 0)?.set([...p, width], row);
+    };
+    closeSet.add(stemMesh(ctx, growth, closeW.length, closeLines, 150, 28, 2, false, 'colony'), frondMesh(ctx, growth, blades, 24, { wet: 1 }), dropMesh(ctx, growth, beads));
     // Seen from the other shots they are far off, and are made as the far ones are.
     const plain = new Fronds();
     const less = ctx.rng('stalks-close-far');
@@ -778,6 +788,12 @@ export function create(ctx: Context): Piece {
       home.set([at[0] + ((o[0] as number) / ol) * off, at[1] + ((o[1] as number) / ol) * off, at[2] + ((o[2] as number) / ol) * off, 0], i * 4);
       rate.set([(o[0] as number) / ol, (o[1] as number) / ol, (o[2] as number) / ol, 1], i * 4);
       phase.set([swarm.range(0, TAU), swarm.range(0, TAU), swarm.range(0, TAU), swarm.range(1, 1.45)], i * 4);
+      const r = off - 0.006;
+      shadeGrip?.(w, [
+        at[0] + ((o[0] as number) / ol) * r,
+        at[1] + ((o[1] as number) / ol) * r,
+        at[2] + ((o[2] as number) / ol) * r,
+      ], 0.011 * (phase[i * 4 + 3] as number));
       continue;
     }
     if (i < 56 && nearPerches.length > 0) {

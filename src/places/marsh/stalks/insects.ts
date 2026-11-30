@@ -44,14 +44,19 @@ varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vUv;
 varying float vPiece;
+varying vec2 vLife;
 void main() {
   vec3 at = pathAt(uSeconds);
   // It heads the way it goes, and hangs tail down, the way a mayfly does.
   vec3 heading = pathAt(uSeconds + 0.06) - pathAt(uSeconds - 0.06);
   vec3 fwd = normalize(vec3(heading.x, 0.0, heading.z) + vec3(1e-4, 0.0, 0.0));
-  fwd = normalize(fwd + vec3(0.0, 0.35, 0.0));
+  float own = fract(dot(aPhase.xyz, vec3(0.618, 0.341, 0.733)));
+  fwd = normalize(fwd + vec3(0.0, 0.17 + 0.40 * own + 0.15 * sin(3.2 * uSeconds + aPhase.z), 0.0));
   vec3 right = normalize(cross(fwd, vec3(0.0, 1.0, 0.0)));
   vec3 up = cross(right, fwd);
+  float bank = 0.36 * sin(uSeconds * (2.6 + own) + aPhase.z);
+  right = right * cos(bank) + up * sin(bank);
+  up = cross(right, fwd);
   float perched = aRate.w;
   if (perched > 0.5) {
     // Settled on the bark: it does not travel, its back is to the air, and it has turned a little off the line of the trunk.
@@ -59,9 +64,10 @@ void main() {
     up = normalize(aRate.xyz);
     vec3 climb = normalize(vec3(0.0, 1.0, 0.0) - up * up.y);
     vec3 across = cross(climb, up);
-    float turn = 0.7 * sin(aPhase.x);
+    float turn = mix(-1.6, 1.4, own) + 0.19 * sin(aPhase.x);
     fwd = climb * cos(turn) + across * sin(turn);
     right = cross(fwd, up);
+    at += up * (0.001 + 0.002 * own);
   }
   vec3 local = position;
   vec3 nl = normal;
@@ -70,90 +76,95 @@ void main() {
     // A wing: position.x is how far along it from its hinge, position.y where along the body, and it turns about the body's line.
     float side = sign(aPiece);
     float hind = step(1.5, abs(aPiece));
-    float beat = sin(uSeconds * (38.0 + 14.0 * fract(aPhase.x)) + aPhase.y - 0.7 * hind);
-    float ang = 0.3 + 0.85 * beat - 0.15 * hind;
-    // At rest the wings stand up together and open a little now and then, slowly, each insect in its own time.
-    float fan = smoothstep(0.6, 1.0, sin(uSeconds * (0.9 + 0.6 * fract(aPhase.z)) + aPhase.y));
-    if (perched > 0.5) ang = 1.36 - 0.5 * fan - 0.2 * hind;
+    float beat = sin(uSeconds * (38.0 + 14.0 * fract(aPhase.x)) + aPhase.y - 0.7 * hind + side * (0.16 + 0.35 * own));
+    float ang = 0.27 + 0.85 * beat - 0.18 * hind + side * 0.16 * sin(uSeconds * 4.3 + aPhase.x);
+    // At rest one wing can fold farther back than the other. The small rear pair lies inside the front pair.
+    float fan = smoothstep(0.77, 0.99, sin(uSeconds * (0.73 + 0.85 * own) + aPhase.y + 0.4 * side));
+    if (perched > 0.5) ang = mix(0.63, 1.53, own) - (0.22 + 0.21 * own) * fan - 0.17 * hind + side * (0.14 + 0.18 * sin(aPhase.y));
     float span = abs(position.x);
     // It is not a board: it cups a little along its length as it beats.
     float cup = ang + 0.25 * span * beat * (1.0 - perched);
-    local = vec3(side * (0.035 + span * cos(cup)), position.y, 0.05 + span * sin(cup));
+    float swept = (0.07 + 0.24 * own + 0.07 * hind) * perched + 0.09 * beat * (1.0 - perched);
+    local = vec3(side * (0.035 + span * cos(cup)), position.y - span * swept, 0.05 + span * sin(cup));
     nl = vec3(-side * sin(cup), 0.0, cos(cup));
+  } else if (abs(aPiece) > 2.5 && position.z < 0.0) {
+    // Reaching legs and hooked toes; the feet bear on the bark instead of keeping a flying shape.
+    float toe = smoothstep(0.035, 0.25, -position.z);
+    local.y += toe * perched * (0.23 * (own - 0.5) + 0.10 * sign(position.x) * sin(aPhase.x));
+    local.x *= 1.0 + toe * (perched * (0.20 + 0.18 * sin(aPhase.z + sign(position.x))) - 0.21 * (1.0 - perched));
+    local.z -= (0.075 + 0.055 * own) * toe * perched;
   }
   float size = 0.03 * aPhase.w;
   vWorld = at + (right * local.x + fwd * local.y + up * local.z) * size;
   vNormal = normalize(right * nl.x + fwd * nl.y + up * nl.z);
   vUv = uv;
   vPiece = aPiece;
+  vLife = vec2(own, perched);
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }`;
 
-/** What of a wing is there: its veins, and most of the panes of skin between them; the rest of the panes are clear and let the lens through. */
-const INSECT_PANES = /* glsl */ `
-  float isWing = step(0.5, abs(vPiece)) * step(abs(vPiece), 2.5);
-  // Veins run out from the root and fork; short ones cross between them, each row set off from the next.
-  float lanes = 6.0 + 3.0 * smoothstep(0.35, 0.8, vUv.x);
-  float lane = vUv.y * lanes + 0.12 * sin(vUv.x * 9.0);
-  float along = abs(fract(lane) - 0.5);
-  float rung = vUv.x * 11.0 + 0.37 * floor(lane) + 0.15 * sin(floor(lane) * 3.1);
-  float across = abs(fract(rung) - 0.5);
-  float vein = max(smoothstep(0.36, 0.46, along), 0.8 * smoothstep(0.39, 0.47, across));
-  vein = max(vein, 1.0 - smoothstep(0.03, 0.07, vUv.y));
-  float cell = fract(sin(dot(vec2(floor(lane), floor(rung)), vec2(127.1, 311.7))) * 43758.5453);
-  float clear = step(cell, 0.3) * (1.0 - step(0.5, vein)) * isWing;
-  if (clear > 0.5) discard;
-`;
-
-export const INSECT_BODY_FRAGMENT = /* glsl */ `
+const INSECT_BODY_FRAGMENT = /* glsl */ `
 precision highp float;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vUv;
 varying float vPiece;
+varying vec2 vLife;
 ${RIG_GLSL}
 void main() {
-${INSECT_PANES}
   vec3 v = normalize(cameraPosition - vWorld);
   vec3 n = normalize(vNormal);
   if (dot(n, v) < 0.0) n = -n;
-  vec3 c;
-  if (isWing > 0.5) {
-    // A clear skin on pale veins: the sky comes through it, so it is lit from both sides, and it glints where it turns to the sky.
-    vec3 skin = mix(vec3(0.27, 0.26, 0.24), vec3(0.36, 0.32, 0.26), cell) * (0.7 + 0.3 * smoothstep(0.0, 0.5, vUv.x));
-    vec3 rib = vec3(0.1, 0.06, 0.035);
-    vec3 albedo = mix(skin, rib, vein);
-    c = rigShade(vWorld, n, v, albedo, mix(0.25, 0.6, vein), 1.0);
-    c += (1.0 - 0.6 * vein) * 0.75 * rigShade(vWorld, -n, v, skin * vec3(1.0, 0.9, 0.75), 0.9, 1.0);
-    vec3 r = reflect(-v, n);
-    c += (1.0 - vein) * skyRadiance(vec3(r.x, abs(r.y), r.z)) * (0.04 + 0.5 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 4.0));
-  } else {
-    // Amber and brown, darker on the back than beneath, with a dark seam where one segment meets the next; legs and tails are darker still.
-    float seam = smoothstep(0.66, 0.94, abs(fract(vUv.x) - 0.5) * 2.0);
-    float back = smoothstep(-0.3, 0.6, vUv.y);
-    vec3 albedo = mix(vec3(0.3, 0.17, 0.06), vec3(0.11, 0.05, 0.02), back);
-    albedo = mix(albedo, vec3(0.2, 0.09, 0.03), 0.5 * step(8.5, vUv.x));
-    albedo *= 1.0 - 0.55 * seam;
-    float thin = step(2.5, abs(vPiece));
-    albedo = mix(albedo, vec3(0.07, 0.04, 0.02), thin);
-    c = rigShade(vWorld, n, v, albedo, mix(0.42, 0.7, thin), 1.0);
-  }
-  gl_FragColor = vec4(rigOut(c), 1.0);
+  // Chitin, lighter across the bellies and darker down the seam and under a body held against the bark.
+  float seam = smoothstep(0.66, 0.94, abs(fract(vUv.x) - 0.5) * 2.0);
+  float back = smoothstep(-0.3, 0.6, vUv.y);
+  vec3 amber = mix(vec3(0.19, 0.092, 0.035), vec3(0.37, 0.22, 0.09), vLife.x);
+  vec3 albedo = mix(amber, amber * vec3(0.34, 0.30, 0.26), back);
+  albedo = mix(albedo, vec3(0.20, 0.09, 0.03), 0.5 * step(8.5, vUv.x));
+  albedo *= 1.0 - 0.50 * seam;
+  float thin = step(2.5, abs(vPiece));
+  albedo = mix(albedo, vec3(0.065, 0.042, 0.027), thin);
+  float occ = 1.0 - 0.38 * vLife.y * (1.0 - back);
+  gl_FragColor = vec4(rigOut(rigShade(vWorld, n, v, albedo, mix(0.49, 0.68, thin), occ)), 1.0);
 }`;
 
-export const INSECT_BODY_DEPTH = /* glsl */ `
+const INSECT_WING_FRAGMENT = /* glsl */ `
 precision highp float;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vUv;
 varying float vPiece;
+varying vec2 vLife;
+${RIG_GLSL}
+float threadLine(float x, float width, float spread) {
+  return (1.0 - smoothstep(width, width + spread, x)) * min(1.0, 2.0 * width / spread);
+}
 void main() {
-${INSECT_PANES}
-  gl_FragColor = vec4(0.0);
+  // Long narrow fibres from the stem and finer, offset cross veins. Filter each line over its width.
+  float hind = step(1.5, abs(vPiece));
+  float handed = sign(vPiece) * (0.08 + 0.14 * vLife.x);
+  float lane = vUv.y * mix(5.6, 4.0, vUv.x) + 0.14 * sin(vUv.x * 6.6 + vLife.x * 1.4 + handed);
+  float rung = vUv.x * mix(8.5, 6.0, hind) + 0.44 * vUv.y + 0.19 * sin(lane * 3.1 + vLife.x) + handed * 0.63;
+  float fibre = threadLine(abs(fract(lane) - 0.5), 0.036, max(0.016, fwidth(lane)));
+  float rungLine = threadLine(abs(fract(rung) - 0.5), 0.026, max(0.016, fwidth(rung)));
+  float lead = threadLine(vUv.y, 0.014, max(0.011, fwidth(vUv.y)));
+  float vein = max(lead, max(fibre * (1.0 - 0.38 * vUv.x), 0.48 * rungLine));
+  vec3 n = normalize(vNormal);
+  vec3 v = normalize(cameraPosition - vWorld);
+  if (dot(n, v) < 0.0) n = -n;
+  float edge = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.4);
+  float tint = clamp(0.27 + 0.45 * vLife.x + 0.15 * sin(lane * 0.9 + rung * 0.74), 0.0, 1.0);
+  vec3 albedo = mix(vec3(0.27, 0.24, 0.22), vec3(0.36, 0.31, 0.25), tint);
+  vec3 c = rigShade(vWorld, n, v, mix(albedo, vec3(0.16, 0.09, 0.045), vein), 0.68, 1.0);
+  vec3 r = reflect(-v, n);
+  c += (1.0 - 0.72 * vein) * skyRadiance(vec3(r.x, abs(r.y), r.z)) * (0.035 + 0.30 * edge);
+  float skin = mix(0.10, 0.20, fract(3.4 * vLife.x + 0.29 * handed));
+  float opacity = (skin + 0.24 * edge + 0.29 * vein) * (1.0 - 0.23 * hind);
+  gl_FragColor = vec4(rigOut(c), opacity);
 }`;
 
 /** One insect, in lengths of its own body: x to its right, y the way it heads, z up from its back. */
-function insectGeometry(): THREE.BufferGeometry {
+function insectGeometry(): { base: THREE.BufferGeometry; firstWing: number } {
   const pos: number[] = [];
   const nor: number[] = [];
   const uvs: number[] = [];
@@ -231,10 +242,11 @@ function insectGeometry(): THREE.BufferGeometry {
     thin([side * 0.025, 0.43, 0.015], [side * 0.075, 0.56, 0.05], 0.004, 0.0015);
   }
   // Two pairs of wings: the fore pair as long as the body, the hind pair small behind it. x is the distance from the hinge.
+  const firstWing = index.length;
   const S = [0, 0.1, 0.25, 0.42, 0.6, 0.78, 0.92, 1];
   const LEAD = [0.015, 0.06, 0.1, 0.115, 0.11, 0.085, 0.045, 0.0];
   const TRAIL = [-0.015, -0.1, -0.22, -0.275, -0.25, -0.17, -0.08, 0.0];
-  for (const [kind, long, wide, hinge] of [[1, 0.98, 1, 0.15], [2, 0.42, 0.9, 0.02]] as [number, number, number, number][]) {
+  for (const [kind, long, wide, hinge] of [[1, 1.02, 0.84, 0.15], [2, 0.38, 0.75, 0.02]] as [number, number, number, number][]) {
     for (const side of [-1, 1]) {
       const start = pos.length / 3;
       S.forEach((s, i) => {
@@ -253,30 +265,31 @@ function insectGeometry(): THREE.BufferGeometry {
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   g.setAttribute('aPiece', new THREE.Float32BufferAttribute(piece, 1));
   g.setIndex(index);
-  return g;
+  return { base: g, firstWing };
 }
 
 /** The insects the lens of the colony is among, `count` of them, each given where it lives, how it moves and the trunk it keeps clear of. */
-export function insectMesh(ctx: Context, uSeconds: { value: number }, count: number, home: Float32Array, rate: Float32Array, phase: Float32Array, perch: Float32Array, perch2: Float32Array, lean: Float32Array): THREE.Mesh {
-  const base = insectGeometry();
-  const g = new THREE.InstancedBufferGeometry();
-  g.index = base.index;
-  for (const name of ['position', 'normal', 'uv', 'aPiece']) g.setAttribute(name, base.getAttribute(name));
-  g.setAttribute('aHome', new THREE.InstancedBufferAttribute(home, 4));
-  g.setAttribute('aRate', new THREE.InstancedBufferAttribute(rate, 4));
-  g.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 4));
-  g.setAttribute('aPerch', new THREE.InstancedBufferAttribute(perch, 4));
-  g.setAttribute('aPerch2', new THREE.InstancedBufferAttribute(perch2, 4));
-  g.setAttribute('aLean', new THREE.InstancedBufferAttribute(lean, 4));
-  g.instanceCount = count;
-  const material = new THREE.ShaderMaterial({
-    uniforms: { ...ctx.rig.uniforms, uSeconds },
-    vertexShader: INSECT_BODY_VERTEX,
-    fragmentShader: INSECT_BODY_FRAGMENT,
-    side: THREE.DoubleSide,
-  });
-  material.userData.depthFragment = INSECT_BODY_DEPTH;
-  const mesh = new THREE.Mesh(g, material);
-  mesh.frustumCulled = false;
-  return mesh;
+export function insectMesh(ctx: Context, uSeconds: { value: number }, count: number, home: Float32Array, rate: Float32Array, phase: Float32Array, perch: Float32Array, perch2: Float32Array, lean: Float32Array): THREE.Group {
+  const { base, firstWing } = insectGeometry();
+  const attributes = Object.entries({ aHome: home, aRate: rate, aPhase: phase, aPerch: perch, aPerch2: perch2, aLean: lean })
+    .map(([name, data]) => [name, new THREE.InstancedBufferAttribute(data, 4)] as const);
+  const uniforms = { ...ctx.rig.uniforms, uSeconds };
+  const layer = (start: number, end: number, fragmentShader: string, membrane: boolean): THREE.Mesh => {
+    const g = new THREE.InstancedBufferGeometry();
+    g.index = base.index;
+    for (const name of ['position', 'normal', 'uv', 'aPiece']) g.setAttribute(name, base.getAttribute(name));
+    for (const [name, attr] of attributes) g.setAttribute(name, attr);
+    g.setDrawRange(start, end - start);
+    g.instanceCount = count;
+    const material = new THREE.ShaderMaterial({
+      uniforms, vertexShader: INSECT_BODY_VERTEX, fragmentShader, side: THREE.DoubleSide,
+      transparent: membrane, depthWrite: !membrane, forceSinglePass: true,
+    });
+    const mesh = new THREE.Mesh(g, material);
+    mesh.frustumCulled = false;
+    return mesh;
+  };
+  const insect = new THREE.Group();
+  insect.add(layer(0, firstWing, INSECT_BODY_FRAGMENT, false), layer(firstWing, base.index?.count ?? firstWing, INSECT_WING_FRAGMENT, true));
+  return insect;
 }
