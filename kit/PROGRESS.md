@@ -24,13 +24,14 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 316, 2026-11-30 00:25 UTC:
+Status 317, 2026-11-30 00:50 UTC:
 
-Private Stills 586 and 587 are new sheets from the released Preview 11, not fresh renders. Independent sampled motion review found no sustained hold or reversal in either requested sequence. Preserve both animal edits; exact paw contact and odd-frame cadence are not established by the 30 fps preview. Marsh optics unchanged after the contact follow-up. The isolated writer-retention helper passed six synthetic tests independently on pinned Node 22.23.5, with no integration or Windows proof. No new full preview, picture freeze, desktop start or sound calls.
+Private Stills 588 and 589 are new sheets from released Preview 11, not fresh renders. Retained the Reveal timing and dusk after comparing the continent-first rise, the final visible body and the separate earlier exact native f11743 receipt. The regular Heart rails remain an open visual problem without a supported change. Custody rehearsal verifies the inventory and 34 pinned originals, not a formal pack or score. A scratch pure-data check for fresh capture limits is next, with no integration or desktop work. No new full preview, picture freeze, desktop start or sound calls.
 
-- Still 586, asset `a84762d5-3a2c-4407-ba91-9ad0eaabd109`: The two lead flyers separate through six samples from 1.60 to 3.00 s.
-- Still 587, asset `dc936a67-92c6-46d2-8367-ee6f4fa0c083`: The cave walker, 2:15.07 to 2:17.33, including decoded pair f8160/f8162 across the old snap.
+- Still 588, asset `120f3fbf-f7f1-4195-ad92-f47e1564c027`: Cloud aperture to terrain and the first connection of skull and ribs, f9538–9724.
+- Still 589, asset `ef604d3e-a485-44cb-a17f-27d44167fed0`: Orbital body through dusk and the first intended black, f11480–11744.
 
+Status 316, 2026-11-30 00:25 UTC, showed: private Stills 586 and 587 (opening flyers and cave walker); six scratch writer-retention tests replayed without integration.
 Status 315, 2026-11-30 00:21 UTC, showed: private Stills 584 and 585 (Marsh wave runout and source-pixel bank).
 Status 314, 2026-11-30 00:12 UTC, showed: private Stills 582 and 583 (mouth comparison and depth bands).
 Status 313, 2026-11-29 23:58 UTC, showed: private Stills 580 and 581 (native seam attribution and whole-frame change map).
@@ -41,11 +42,11 @@ Status 312, 2026-11-29 23:51 UTC, showed: no picture.
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-30T00:25:56Z
-phase 6: 10.18 h used of 24.00 h
-build: 10.18 h used of 24.00 h
+2026-11-30T00:50:53Z
+phase 6: 10.60 h used of 24.00 h
+build: 10.60 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 4
+minutes since the last status: 25
 ```
 
 ## Phases
@@ -2646,6 +2647,8 @@ Decided by Brandon on 2026-11-26 (note 17) and off this list: the script. It is 
 ## Running agents
 
 Each reports by message to the Builder.
+
+At 00:50 UTC: the held exact Preview 11 Reveal endpoint, Heart/Spine scout and separate in-memory custody rehearsal are logged in the Round 32 preflight. `assembler_capacity_probe` has up to 10 minutes for a standalone scratch-only pure-data, single-chunk fresh-canary limits prototype against synthetic inputs. No integration, desktop, filesystem paths, media or Partner contact. Owner and real desktop preflight disposition unchanged.
 
 The 2026-11-29 22:15–22:28 UTC P11 preflight sequence remains unfrozen. `p11_eye_native_exit_prover` returned verified held/stock f80–85; `opening_native_verifier` returned f86–91 and is assembling both returned packages at actual 60 fps without new draws. Their render brief was 20 working minutes; compare custody, native lines and true cadence, not a merge. `p10_eye_aperture_layer_prover` is capturing only new stock f5250–5257 (22-minute limit), with current f5250–5252 received above a fully opaque guard. `p10_low_veil_optics_critic` was asked for stock f9500–9507 only (23-minute limit), the earlier Eye aperture, not a second cut experiment. `p10_reveal_handoff_scout` is reviewing the alternative for the separate shared cloud deck seam without edits (5 min). `p11_eye_draft_exit_prover` found no frozen-proof input for a narrow D6 registration; scratch integration stopped, explicit interface alternative pending (12 min; exact R2 unchanged). `p10_review_host_recovery_planner` returned the read-only final Watch checklist without a deploy.
 
