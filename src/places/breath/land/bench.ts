@@ -96,6 +96,7 @@ export function benchRelief(x: number, z: number, base: number, blend: number): 
   // partly bridges those cuts; the highs are not a field of separate, round protrusions.
   const cut = smooth((0.51 - skin) / 0.27);
   let lip = 0;
+  let paving = 0;
   if (z > -3.9 && z < 5.5 && x > -35) {
     // Two short faults split the west lip into unequal, slanting pieces. Only the face of
     // the tread breaks: both seams feather out long before the roots or the pit silhouette.
@@ -107,5 +108,21 @@ export function benchRelief(x: number, z: number, base: number, blend: number): 
       throwM * (smooth((d + 0.12) / 0.23) - smooth((d - 0.32) / 0.81) - 0.43 * (1 - smooth(Math.abs(d) / 0.14)));
     lip = along * (joint(a, 0.10) + joint(b, 0.076));
   }
-  return blend * dry * clearance * (lip - 0.057 * cut * (1 - 0.66 * sediment) + 0.032 * (skin - 0.48) + 0.039 * (stones - 0.44) * sediment);
+  let rounds = 1;
+  if (-33.1 < x && x < -30.45 && -3.33 < z && z < 0.95) {
+    // The surface beneath the near plume cracked across the old courses. The breaks run in two directions, end
+    // within the same plate, and have a grit-filled floor rather than a groove carried across the whole bench.
+    const flat = smooth((x + 33.1) / 0.7) * smooth((-30.45 - x) / 0.55) * smooth((z + 3.33) / 0.57) * smooth((0.95 - z) / 0.60);
+    const run = (u: number, v: number, reach: number): number => {
+      const along = 1 - smooth((Math.abs(u) - reach * 0.62) / (reach * 0.38));
+      const low = 1 - smooth(Math.abs(v) / 0.14);
+      const slat = smooth((v + 0.02) / 0.14) * (1 - smooth((v - 0.19) / 0.37));
+      return along * (0.047 * slat - low * (0.047 - 0.022 * sediment));
+    };
+    const u = x + 31.83, v = z + 1.24;
+    paving = flat * (run(u + 0.29 * v, v - 0.46 * u + 0.051 * Math.sin(8.4 * u + 2.2 * v), 1.12)
+      + run(v - 0.41 * u + 0.59, u + 0.32 * v - 0.31 + 0.055 * Math.sin(6.4 * v), 0.96));
+    rounds -= 0.67 * flat;
+  }
+  return blend * dry * clearance * (lip + paving + rounds * (-0.057 * cut * (1 - 0.66 * sediment) + 0.032 * (skin - 0.48)) + 0.039 * (stones - 0.44) * sediment);
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PLATE_DATA, PLATE_HEIGHT, PLATE_METRES, PLATE_WIDTH } from './land/plate';
 import { makeWestTreads } from './land/west-treads';
+import { makeEastShoulder } from './land/east-shoulder';
 
 export const RAD = Math.PI / 180;
 export const SEA = -0.4;
@@ -376,9 +377,10 @@ export function stockGround(x: number, z: number): number {
 }
 
 export const westTreads = makeWestTreads(SEA, channelX, stockGround, noise2);
+export const eastShoulder = makeEastShoulder(SEA, channelX, stockGround, noise2);
 /** The shared surface used by the rig, water, and anything that stands on the ground. */
 export function ground(x: number, z: number): number {
-  return westTreads.height(x, z, stockGround(x, z));
+  return eastShoulder.height(x, z, westTreads.height(x, z, stockGround(x, z)));
 }
 
 export function nearLand(cells: number): THREE.BufferGeometry {

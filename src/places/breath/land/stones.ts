@@ -3,7 +3,7 @@
 // throws a shadow down the shelf has to be a thing, and these are.
 import * as THREE from 'three';
 import type { Rng } from '../../../core/rng';
-import { RAD, SEA, rimRadius, bearingOf, westTreads } from '../land';
+import { RAD, SEA, rimRadius, bearingOf, eastShoulder, westTreads } from '../land';
 import { bushAt } from '../shared/anchors';
 import { BENCH_AREAS, benchClearance, benchCoverage, benchDustAt } from './bench';
 
@@ -55,7 +55,7 @@ export function scatter(
     if (old < SEA + (bedded ? 0.24 : 0.12)) return;
     // Not on an edge: a stone there hangs in the air on one side.
     if (Math.abs(support(x + 0.3, z) - support(x - 0.3, z)) + Math.abs(support(x, z + 0.3) - support(x, z - 0.3)) > 0.22) return;
-    const y0 = !bedded && (cover > 0 || westTreads.coverage(x, z) > 0) ? heightAt(x, z) : old;
+    const y0 = !bedded && (cover > 0 || westTreads.coverage(x, z) > 0 || eastShoulder.coverage(x, z) > 0) ? heightAt(x, z) : old;
     // A chip is a flat thing: as wide as it is long or a little less, a third to a half as thick. It is what a few breaks leave.
     const wide = long * rng.range(0.6, 0.95);
     const thick = long * rng.range(0.3, 0.55);
@@ -132,7 +132,9 @@ export function scatter(
         normal.push(mx / ml, my / ml, mz / ml);
         uv.push((at[j] as number) + 3.7 * long, (at[j + 2] as number) + yy);
         // Where it meets the rock it is in its own shade and holds the damp.
-        occ.push(0.72 + 0.28 * Math.min(1, Math.max(0, (yy - y0) / (0.6 * thick))));
+        const cleft = bedded && -33.1 < x && x < -30.45 && -3.33 < z && z < 0.95;
+        const grain = 0.5 + 0.5 * Math.sin(37.1 * x + 12.3 * z);
+        occ.push((cleft ? 0.69 + 0.31 * grain : 1) * (0.72 + 0.28 * Math.min(1, Math.max(0, (yy - y0) / (0.6 * thick)))));
       }
     }
     if (long > 0.07) shades.push([x, z, 0.5 * wide, thick - sink]);

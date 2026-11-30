@@ -359,8 +359,13 @@ void main() {
     float gs = max(1.0, 2.1 / (1024.0 * max(max(length(gdx), length(gdy)), 1e-5)));
     vec3 cn = textureGrad(tCrustN, cq, cdx * cs, cdy * cs).rgb;
     vec3 gv = textureGrad(tGravelN, gq, gdx * gs, gdy * gs).rgb;
+    float plume = smoothstep(-33.1, -32.4, p.x) * (1.0 - smoothstep(-31.0, -30.45, p.x))
+      * smoothstep(-3.33, -2.76, p.z) * (1.0 - smoothstep(0.35, 0.95, p.z));
+    float shoulder = smoothstep(-34.30, -33.15, p.x) * (1.0 - smoothstep(-28.0, -26.0, p.x))
+      * smoothstep(21.0, 24.3, p.z) * (1.0 - smoothstep(32.6, 36.0, p.z)) * (1.0 - smoothstep(0.27, 0.68, over));
     float sediment = benchDust(p.xz, cn.b) + 0.36 * max(0.0, 0.5 - field.b);
     benchDustMask = smoothstep(0.17, 0.77, sediment + 0.58 * (gv.b - cn.b));
+    benchDustMask = mix(benchDustMask, smoothstep(0.09, 0.75, sediment + 0.95 * (0.52 - field.b) + 0.16 * gv.b), plume);
     vec3 ca = textureGrad(tCrust, cq, cdx, cdy).rgb;
     vec3 ga = textureGrad(tGravel, gq, gdx, gdy).rgb;
     benchColour = mix(ca, ga * vec3(0.94, 0.9, 0.86), benchDustMask);
@@ -369,6 +374,9 @@ void main() {
     benchColour *= mix(1.0, grains, 0.51 * mix(near, 1.0, close));
     vec2 cLean = transpose(ct) * vec2(0.5 - cn.r, cn.g - 0.5);
     vec2 gLean = transpose(gt) * vec2(0.5 - gv.r, gv.g - 0.5);
+    // The flat faces retain scattered pores without repeating the old aligned relief in every joint.
+    benchColour = mix(benchColour, benchColour * vec3(0.84, 0.92, 0.93), shoulder * (0.39 + 0.40 * benchDustMask));
+    cLean *= 1.0 - 0.60 * plume;
     crust = mix(crust, benchColour, porous);
     crustLean = mix(crustLean, mix(0.65 * cLean, 0.86 * gLean, benchDustMask), porous);
     crustHigh = mix(crustHigh, mix(cn.b, gv.b, benchDustMask), porous);

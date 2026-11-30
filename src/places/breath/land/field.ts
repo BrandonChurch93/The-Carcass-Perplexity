@@ -5,7 +5,8 @@
 // tNearS: r, g the slope on x and z, b 1 where water stands, a close porous crust (+) or west treads (-).
 import * as THREE from 'three';
 import type { Rng } from '../../../core/rng';
-import { DEPTH, FINE, POOL, RELIEF, bearingOf, inFine, noise2, plateAt, rimRadius, smooth, smoothGround, padAt, stockGround, westTreads } from '../land';
+import { DEPTH, FINE, POOL, RELIEF, bearingOf, eastShoulder, inFine, noise2, plateAt, rimRadius, smooth, smoothGround, padAt, stockGround, westTreads } from '../land';
+import { EAST_BELT } from './east-shoulder';
 import { SEA_LEVEL, SHADOW_RUN, SUN_DIR } from '../shared/anchors';
 import { BENCH_AREAS, benchClearance, benchCoverage, benchRelief } from './bench';
 import { refineBench } from './refine-bench';
@@ -195,6 +196,22 @@ export function bakeNear(rng: Rng): NearMap {
         const flatten = w * benchClearance(x, z) * smooth((base - SEA_LEVEL - 0.17) / 0.27);
         h[k] = base + flatten * (soften - 0.75 * oldRounds * (stone[k] ? 0.30 : 1)) + benchRelief(x, z, base, w);
       }
+    }
+  }
+
+  // Share the dryward cut with the rig and preserve any grain already in the stamped surface.
+  for (let j = Math.floor((EAST_BELT.minZ - FINE.minZ) / cell); j <= Math.ceil((EAST_BELT.maxZ - FINE.minZ) / cell); j++) {
+    const z = FINE.minZ + (j + 0.5) * cell;
+    for (let i = Math.floor((EAST_BELT.minX - FINE.minX) / cell); i <= Math.ceil((EAST_BELT.maxX - FINE.minX) / cell); i++) {
+      const x = FINE.minX + (i + 0.5) * cell;
+      const k = j * n + i;
+      if (hole[k]) continue;
+      const w = eastShoulder.coverage(x, z);
+      if (!w) continue;
+      const laid = stockGround(x, z);
+      if (laid <= SEA_LEVEL + 0.020) continue;
+      h[k] = Math.max(SEA_LEVEL + 0.016, h[k]! + eastShoulder.height(x, z, laid) - laid);
+      bench[k] = Math.max(bench[k]!, Math.round(255 * w));
     }
   }
 
