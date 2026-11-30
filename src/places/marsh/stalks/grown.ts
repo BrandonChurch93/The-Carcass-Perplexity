@@ -106,7 +106,7 @@ vec3 spine(float t, out vec3 T) {
   float s = sin(t * 4.7);
   T = normalize(A + 2.0 * bow * t + sway * (s + 4.7 * t * cos(t * 4.7)) + kink * smoothstep(aBend.z - 0.03, aBend.z + 0.03, t));
   vec3 p = aBase.xyz + aFork.xyz * (h / aBase.w) + h * (A * t + bow * t * t + sway * s * t + kink * past);
-#ifndef COLONY_BARK
+#if !defined(COLONY_BARK) && !defined(WIDE_STANDS)
   p += swayOf(aBase.xz, h, t, aLook.w, aMore.w, aKind.y);
 #endif
   return p;
@@ -304,6 +304,14 @@ void main() {
   vec3 pale = vec3(0.6, 0.5, 0.455) * (0.8 + 0.3 * fract(seed * 17.3)) * mix(vec3(1.0), vec3(0.88, 0.66, 0.6), smoothstep(0.3, 0.75, rusty) * (0.5 + 0.5 * fract(seed * 61.3)));
   pale *= 1.0 - segK * (0.42 * smoothstep(0.8, 0.93, segF) - 0.1 * (1.0 - smoothstep(0.0, 0.2, segF)));
   albedo = mix(albedo, pale, 0.8 * smoothstep(8.0, 26.0, distance(cameraPosition, vWorld)) * (1.0 - step(1.5, uLedgeF)));
+#ifdef WIDE_STANDS
+  // The frost of silica builds up on mature stems, but leaves young horn and thin, stained spans showing through.
+  float oldGlass = smoothstep(0.18, 0.72, 0.62 * age + 0.58 * fract(seed * 73.7));
+  float film = smoothstep(0.31, 0.76, 0.6 * patchy + 0.4 * zone + 0.43 * (oldGlass - 0.5));
+  vec3 hornDry = mix(vec3(0.26, 0.17, 0.13), vec3(0.45, 0.35, 0.29), film);
+  vec3 silver = mix(vec3(0.36, 0.34, 0.33), vec3(0.63, 0.61, 0.59), film);
+  albedo = mix(albedo, mix(hornDry, silver, oldGlass), (0.55 + 0.21 * film) * (1.0 - deadStem));
+#endif
   albedo = mix(albedo, albedo * vec3(0.5, 0.42, 0.37) + vec3(0.012, 0.008, 0.006), deadStem);
   // By the lens the mouth of a living trunk is its husk: brown and fibrous, ragged where the crust begins under it.
   float under = (1.0 - vUv.w) * vKind.y;
@@ -389,7 +397,7 @@ void main() {
   float g = mix(1.0, uGrove.x, low);
   float h = aTop.w * g;
   vec3 top = aRoot.xyz + (aTop.xyz - aRoot.xyz) * g;
-#ifndef FILAMENT
+#if !defined(FILAMENT) && !defined(STILL_CANOPY)
   top += swayOf(aRoot.xz, h, 1.0, aFr3.z, aFr3.w, aAim.w);
 #endif
   vec3 T = normalize(mix(aAim.xyz, UP, 0.55 * up));
@@ -398,12 +406,16 @@ void main() {
   float from = floor(aFr2.z) * 0.001;
   // What is spent hangs and stays: it does not draw in with the living head.
   // A head opens strap by strap: half open, some of its straps are out and the rest still stand shut in the bundle.
+#ifdef STILL_CANOPY
+  float open = 1.0;
+#else
 #ifdef FILAMENT
   float head = aFr3.x < 0.5 ? 1.0 : aFr3.x > 2.5 ? 0.55 : 0.0;
 #else
   float head = plumeOpen(aFr3.x, aAim.w, aFr3.y);
 #endif
   float open = mix(clamp((head * 1.3 - fract(seed * 5.3) - 0.15) / 0.15, 0.0, 1.0), 1.0, step(0.5, spent));
+#endif
   float len = aFr.z * uHead * (low > 0.5 && uGrove.y > 1.01 ? 0.5 : 1.0) * mix(0.42, 1.0, open);
   float half0 = aFr.w * mix(2.4, 1.0, open);
   // Far off a strap is thinner than a pixel. It is drawn a pixel wide and the head keeps fewer of them, in the measure that each is wider.
@@ -424,10 +436,15 @@ void main() {
   O1 = normalize(O1 - A1 * dot(O1, A1) + vec3(1e-4, 0.0, 0.0));
   float bend0 = mix(e0, acos(clamp(d0.y, -1.0, 1.0)), open);
   // A strand of a mop (its fall is given past ten) goes over early and hangs by most of its length, each at its own place along it.
+#ifdef STILL_CANOPY
+  // A young mop can have a negative fall; ground leaves still occupy the unmarked range below eight.
+  float mop = step(8.0, aFr2.y);
+#else
   float mop = step(10.0, aFr2.y);
+#endif
   float heart = step(30.0, aFr2.y);
   float fall = mix(-3.0 * e1, aFr2.y - 10.0 * mop - 20.0 * heart, open);
-#ifndef FILAMENT
+#if !defined(FILAMENT) && !defined(STILL_CANOPY)
   // The air is still, but nothing thin and wet holds still: every strap gives slowly on its own time, and the whole head with it on its plant's.
   float headTime = uSeconds * (0.5 + 0.45 * fract(aFr3.y * 5.1)) + aAim.w;
   float slow = sin(uSeconds * (0.8 + 0.7 * fract(seed * 7.7)) + seed * 40.0) + 0.7 * sin(headTime);
@@ -468,7 +485,7 @@ void main() {
   p += len * open * (b * (0.013 * sin(s * (14.0 + 9.0 * fract(seed * 9.1)) + seed * 43.0) * s * s)
     + b * (aFibre.z * strandS * strandS)
     - UP * (aFibre.w * strandS * strandS));
-#else
+#elif !defined(STILL_CANOPY)
   // The air leans on it, most at its end; each strap also swings by itself, slowly, because it is wet, and the swing runs out along it to the end.
   float own = seed * 40.0;
   float rate = 1.5 + 1.7 * fract(seed * 7.7);
@@ -684,7 +701,7 @@ export function trunkOf(w: Wild): number {
  * with (index.ts and stands.ts) say which way the fan is swept, how big it is, and how much of it is ragged or spent.
  * `hung` is the old leaf that hangs down a stem. `fine` is how many straps a card is worth, by how near a lens ever comes.
  */
-export function crownOf(list: Fronds, w: Wild, rng: Rng, fine: number, broad: number, hung: boolean, swept = 0): void {
+export function crownOf(list: Fronds, w: Wild, rng: Rng, fine: number, broad: number, hung: boolean, swept = 0, staged = false): void {
   if (w.cards.length === 0) return;
   const { end, aim } = endOf(w);
   if (!hung) {
@@ -718,16 +735,65 @@ export function crownOf(list: Fronds, w: Wild, rng: Rng, fine: number, broad: nu
       locks.push([az, 0.25 + 0.7 * Math.pow(rng.next(), 1.2), rng.range(0.6, 1.1) * (with_ ? 1 : 0.62)]);
     }
     const heart = 0.18 + 0.5 * u * u;
+    const habit = w.crown ?? (w.kind === 1 ? 4 : spent > 0.57 ? 2 : w.h < 1.45 && w.age < 0.27 ? 3 : ragged > 0.58 || q < 0.28 ? 1 : 0);
     for (let k = 0; k < strands; k++) {
       const sp = k > 0 && rng.next() < skirt ? 1 : 0;
       const up = !sp && rng.next() < heart;
       const lock = locks[rng.int(locks.length)] as [number, number, number];
-      const az = up ? rng.range(0, TAU) : lock[0] + rng.normal() * 0.3;
-      const leave = sp ? rng.range(1.5, 2.4) : up ? 0.04 + 0.5 * Math.pow(rng.next(), 1.4) : Math.max(0.1, lock[1] + rng.normal() * 0.14);
-      const fall = sp ? rng.range(0.4, 1.2) : up ? 20 + rng.range(0.5, 1.7) : 2.75 - leave + rng.range(-0.3, 0.3);
-      const length = long * (sp ? rng.range(0.4, 0.9) : up ? rng.range(0.28, 0.5 + 0.3 * u) : lock[2] * (rng.next() < 0.18 ? rng.range(0.15, 0.45) : rng.range(0.45, 1.2))) * (1 - ragged * rng.range(0, 0.5));
+      let az = up ? rng.range(0, TAU) : lock[0] + rng.normal() * 0.3;
+      let leave = sp ? rng.range(1.5, 2.4) : up ? 0.04 + 0.5 * Math.pow(rng.next(), 1.4) : Math.max(0.1, lock[1] + rng.normal() * 0.14);
+      let fall = sp ? rng.range(0.4, 1.2) : up ? 20 + rng.range(0.5, 1.7) : 2.75 - leave + rng.range(-0.3, 0.3);
+      let length = long * (sp ? rng.range(0.4, 0.9) : up ? rng.range(0.28, 0.5 + 0.3 * u) : lock[2] * (rng.next() < 0.18 ? rng.range(0.15, 0.45) : rng.range(0.45, 1.2))) * (1 - ragged * rng.range(0, 0.5));
+      let half = Math.min(0.03, Math.max(0.005, length * rng.range(0.012, 0.04))) * broad * (fine >= 5 ? 1 : fine >= 3 ? 1.15 : 1.3);
+      const strand = rng.next();
       // The first strand of a head is the last to go when the head is thinned for distance: no head thins to nothing.
-      list.add(w, end, aim, az, leave, length, Math.min(0.03, Math.max(0.005, length * rng.range(0.012, 0.04))) * broad * (fine >= 5 ? 1 : fine >= 3 ? 1.15 : 1.3), rng.next(), fall + 10, sp, k === 0 ? 0 : 0.75 * rng.next(), !w.bare, w.seed);
+      const rank = k === 0 ? 0 : 0.75 * rng.next();
+      let spentStrand = sp;
+      if (staged) {
+        // Keep the draws above in their old order. The habit changes the architecture, not its neighbours or the stand's count.
+        const turn = c0[0] as number;
+        const side = Math.atan2(Math.sin(az - turn), Math.cos(az - turn));
+        if (habit === 0 && !sp) {
+          // Mature: a short heart, two heavy locks with room to see between them, and a few long, loose strands.
+          const heavy = k % 7 < 5;
+          az = turn + (heavy ? (u - 0.5) * 1.2 + (k % 2 ? -0.55 : 0.74) + side * 0.16 : side * 0.83);
+          leave = heavy ? 0.41 + 0.74 * strand : leave;
+          fall = heavy ? 2.30 - 0.6 * strand : fall;
+          length = heavy ? Math.max(length, long * (0.53 + 0.40 * strand)) : length * 1.02;
+          half *= heavy ? 1.12 : 0.98;
+        } else if (habit === 1 && !sp) {
+          // Ragged: two unequal pieces of head, one torn short; the longer piece sags well to the side.
+          const short = k % 5 < 2;
+          az = turn + (short ? -0.7 - 0.5 * v : 0.42 + 0.65 * v) + side * 0.20;
+          leave = short ? 0.25 + 0.7 * strand : 0.83 + 0.46 * strand;
+          fall = short ? 1.5 + 0.4 * strand : 1.7 + 0.65 * strand;
+          length = short ? long * (0.15 + 0.28 * strand) : Math.max(length * 0.94, long * (0.42 + 0.29 * strand));
+          half *= 0.90;
+        } else if (habit === 2) {
+          // Spent: the broken cap is knots of old strand hanging low, interrupted by a few living red fibres.
+          spentStrand = k % 9 < 8 ? 1 : 0;
+          az = turn + side * 0.75;
+          leave = 1.62 + 0.65 * strand;
+          fall = 0.75 + 0.42 * (1 - strand);
+          length = Math.min(long * (0.54 + 0.18 * strand), 0.19 + 0.17 * w.h);
+          half *= 0.86;
+        } else if (habit === 5 && k % 5 < 2 && !sp) {
+          // Half out: the sheath still stands while one lock has worked its way loose.
+          az = turn + 0.45 * side;
+          leave = 0.27 + 0.4 * strand;
+          fall = 1.81 + 0.34 * strand;
+          length = long * (0.55 + 0.26 * strand);
+        } else if (habit >= 3) {
+          // New: tight sheaths at two sizes, curved in toward the tip rather than radiating in spikes.
+          az = turn + side;
+          spentStrand = 0;
+          leave = 0.18 + 0.42 * strand;
+          fall = -0.74 + 0.26 * strand;
+          length = long * (habit === 4 ? 0.31 + 0.12 * strand : 0.38 + 0.22 * strand);
+          half *= habit === 4 ? 1.44 : 1.22;
+        }
+      }
+      list.add(w, end, aim, az, leave, length, half, strand, fall + 10, spentStrand, rank, !w.bare, w.seed);
     }
     return;
   }
@@ -966,6 +1032,7 @@ export interface FrondLook {
   wet?: number;
   small?: boolean;
   low?: boolean;
+  still?: boolean;
 }
 
 function frondGeometry(base: THREE.BufferGeometry, list: Fronds): THREE.InstancedBufferGeometry {
@@ -981,7 +1048,7 @@ function frondGeometry(base: THREE.BufferGeometry, list: Fronds): THREE.Instance
 export function frondMesh(ctx: Context, u: GrowthUniforms, list: Fronds, segments: number, look: FrondLook = {}): THREE.Mesh {
   const material = new THREE.ShaderMaterial({
     uniforms: { ...ctx.rig.uniforms, ...u, uDry: { value: look.dry ? 1 : 0 }, uWet: { value: look.wet ?? 0 }, uLowly: { value: look.low ? 1 : 0 } },
-    defines: list.fibre ? { FILAMENT: 1 } : {},
+    defines: list.fibre ? { FILAMENT: 1 } : look.still ? { STILL_CANOPY: 1 } : {},
     vertexShader: FROND_VERTEX,
     fragmentShader: FROND_FRAGMENT,
     side: THREE.DoubleSide,
@@ -1014,14 +1081,14 @@ export function dropMesh(ctx: Context, u: GrowthUniforms, list: Fronds): THREE.M
  * The tubes of the stems: `lines` is what index.ts gives every line. `ledges` is 1 where the mesh is fine enough to carry the ledges of the nodes,
  * and 2 by the lens, where it carries the relief of the crust as well.
  */
-export function stemMesh(ctx: Context, u: GrowthUniforms, count: number, lines: Record<string, Float32Array>, rings: number, sides: number, ledges: number, small = false, colony = false): THREE.Mesh {
+export function stemMesh(ctx: Context, u: GrowthUniforms, count: number, lines: Record<string, Float32Array>, rings: number, sides: number, ledges: number, small = false, skin: 'stock' | 'colony' | 'wide' = 'stock'): THREE.Mesh {
   const material = new THREE.ShaderMaterial({
     uniforms: {
       ...ctx.rig.uniforms, ...u, uLedge: { value: ledges }, uLedgeF: { value: ledges }, uCrowned: { value: 1 },
       tBark: { value: ctx.assets.texture('growth/stalk.jpg', { kind: 'colour', anisotropy: 4 }) },
       tBarkNh: { value: ctx.assets.texture('growth/stalk-nh.jpg', { kind: 'data', anisotropy: 4 }) },
     },
-    defines: colony ? { COLONY_BARK: 1 } : {},
+    defines: skin === 'colony' ? { COLONY_BARK: 1 } : skin === 'wide' ? { WIDE_STANDS: 1 } : {},
     vertexShader: STEM_VERTEX,
     fragmentShader: STEM_FRAGMENT,
   });
