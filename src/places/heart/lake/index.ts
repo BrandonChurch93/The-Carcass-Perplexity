@@ -7,6 +7,7 @@ import type { HeartContext, HeartPiece } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
 import { secondsInPlace, shotById } from '../../../film/cut';
 import { LINE, SEAMS, SUNK, UNIT } from '../shared/anchors';
+import { stagedSeconds } from '../shared/stage';
 import { LINE_BEND_GLSL, NET, NET_FINE, POOL, RIDGES, bakeNet } from './net';
 import { createFoundering } from './founder';
 import { HEAT_GLSL } from './heat';
@@ -20,6 +21,15 @@ export const PARTS: readonly string[] = ['crust', 'lava', 'foundering'];
  *  The walkers fill it in their setTime, each sample; the crust sags, cracks and darkens under each. Sixteen at most, all nought by default. */
 export const PAD_DENTS: THREE.Vector4[] = Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 0, 0));
 
+const CHANNEL_WALL_GLSL = /* glsl */ `
+uniform float uChannelProfile;
+// Fine crust in the reach under the line camera. Fixed in the bank's rest frame.
+float lineWallAt(vec2 q, float cell) {
+  if (abs(uChannelProfile - 1.0) > 0.25 || cell >= 0.16) return 0.0;
+  return (1.0 - smoothstep(5.0, 8.2, length(q - vec2(-505.3, 212.6)))) * (1.0 - smoothstep(0.07, 0.16, cell));
+}
+`;
+
 // The height of the crust in metres, one function for every cell of the sheet. `c` is the size of the cells that carry it there:
 // every part of the relief fades out before the cells get too coarse to hold it, so nothing swims and nothing pops.
 // A billow, broad lobes poured on each other, festoons of cords where the skin was gathered, then the lips, the gaps cut down
@@ -30,6 +40,7 @@ uniform vec4 uHill;
 uniform vec4 uRidge[2];
 uniform vec2 uRidgeSize[2];
 uniform vec4 uGroupSeam;
+${CHANNEL_WALL_GLSL}
 // The photographed crust (rope-nh: r, g the slope of its height, b the height), laid without a repeat. The lake is cut into
 // three-cornered patches a third of the sheet across; each corner reads the sheet turned and shifted its own way, and where
 // they meet the higher lies on the lower, as one toe of lava on the next. It is laid at three sizes, metres to the long side
@@ -751,6 +762,19 @@ float heightAt(vec2 q, float c) {
     // Where the cells are fine the brim is a broken edge: scallops a hand or two deep where a piece of the skin stands out
     // over the melt, never a bite into the bank.
     wallRough += (0.13 * smoothstep(0.38, 0.7, vnoise(q / 0.37 + 9.0)) + 0.05 * vnoise(q / 0.11 + 5.0)) * (1.0 - smoothstep(0.02, 0.06, c)) * named;
+    float folded = lineWallAt(q, c) * onLine;
+    if (folded > 0.0 && abs(bank) < 0.8) {
+      // The hot wall is not a single extruded contour. Some of the skin has folded down; thinner
+      // toes project into the trench, with their roots still built into the coiled sheet above them.
+      vec2 across = vec2(0.68, 0.73);
+      vec2 along = vec2(0.73, -0.68);
+      vec2 local = q - vec2(-505.3, 212.6);
+      vec2 wall = vec2(dot(local, along), dot(local, across));
+      float split = smoothstep(0.34, 0.72, vnoise(wall * vec2(3.9, 1.2) + 33.0));
+      float bend = vnoise(wall * vec2(1.7, 3.1) + 65.0);
+      wallRough += folded * ((0.075 + 0.085 * bend) * (split - 0.78) + 0.037 * (vnoise(wall * 10.0 + 9.0) - 0.5));
+      h += folded * (bend - 0.52) * 0.095 * exp(-abs(bank - 0.09) / 0.2);
+    }
     // Its top and its foot are rounded over a cell and a half: a sharp crease askew to the lattice stands as a saw.
     float cut = smoothstep(0.0, 1.0, (wallTop - bank - wallRough) / wallWide) * min(1.0, 2.0 * gape / max(1.5 * c, 1e-3));
     // An island in the stream is a raft of thin crust: it floats a hand above the melt, it does not stand as high as the banks.
@@ -824,7 +848,9 @@ varying vec2 vQ;
 varying vec3 vNormalG;
 varying vec3 vAux;
 varying vec2 vAway;
+${NOISE_GLSL}
 ${RIG_GLSL}
+${CHANNEL_WALL_GLSL}
 void main() {
   vec2 q = uRing.xy + position.xz * uRing.z;
   float c = cellAt(q);
@@ -853,9 +879,17 @@ void main() {
   vAway = vec2((atX.b - here.b) * float(sx.x), (atZ.b - here.b) * float(sz.y)) / uRing.z;
   vec2 dl = q - uLens.xy;
   vAux = vec3(max(c, uLens.w * (dot(dl, dl) + uLens.z * uLens.z) / uLens.z), c, here.b);
+  vec2 shape = q;
+  float folded = lineWallAt(q, c);
+  if (folded > 0.0 && abs(here.b) < 0.6 && high > -0.16 && high < 0.20) {
+    float lip = (0.05 + 0.10 * smoothstep(0.32, 0.7, vnoise(q * 3.2 + 25.0)));
+    lip *= smoothstep(-0.16, -0.075, high) * (1.0 - smoothstep(0.08, 0.20, high));
+    lip *= 1.0 - smoothstep(0.03, 0.55, abs(here.b));
+    shape -= folded * lip * vAway / max(length(vAway), 0.3);
+  }
   float dt = uTime - uFlowT0;
-  vec2 p = q + flowVelocity(q) * dt;
-  p = q + flowVelocity(p) * dt;
+  vec2 p = shape + flowVelocity(shape) * dt;
+  p = shape + flowVelocity(p) * dt;
   vWorld = vec3(p.x, high, p.y);
   vQ = q;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
@@ -1043,6 +1077,7 @@ export function create(ctx: HeartContext): HeartPiece {
     uRidge: { value: RIDGES.map((r) => new THREE.Vector4(r.from[0], r.from[1], r.to[0], r.to[1])) },
     uRidgeSize: { value: RIDGES.map((r) => new THREE.Vector2(r.tall, r.reach)) },
     uGroupSeam: { value: new THREE.Vector4(-458.8, 221.3, -326.8, 179.3) },
+    uChannelProfile: { value: 0 },
     uLineSeam: { value: new THREE.Vector4(SEAMS.line!.from[0], SEAMS.line!.from[1], SEAMS.line!.to[0], SEAMS.line!.to[1]) },
     // The middle of the mound of the one that sank, as its owner gives it, and the radius the crust keeps flat under it.
     uMound: { value: new THREE.Vector3(SUNK[0] - 1.48, SUNK[2] - 3.2, 5) },
@@ -1120,6 +1155,9 @@ export function create(ctx: HeartContext): HeartPiece {
   const floorShot = shotById('heart-02');
   const floorFrom = secondsInPlace(UNIT, floorShot.first) - 0.3 / 60;
   const floorTo = secondsInPlace(UNIT, floorShot.last) + 0.7 / 60;
+  const lineShot = shotById('heart-03');
+  const lineFrom = secondsInPlace(UNIT, lineShot.first) - 0.3 / 60;
+  const lineTo = secondsInPlace(UNIT, lineShot.last) + 0.7 / 60;
   const frustum = new THREE.Frustum();
   const matrix = new THREE.Matrix4();
   const box = new THREE.Box3();
@@ -1245,6 +1283,10 @@ export function create(ctx: HeartContext): HeartPiece {
   return {
     setTime: (seconds) => {
       now = seconds;
+      const staged = stagedSeconds();
+      const line = staged >= lineFrom && staged <= lineTo;
+      const feeding = staged >= floorFrom && staged <= floorTo;
+      shared.uChannelProfile.value = line ? 1 : feeding ? 2 : 0;
       shared.uHill.value.z = seconds >= hillFrom && seconds <= hillTo ? 1 : 0;
       foundering.setTime(seconds);
       molten.setTime(seconds);

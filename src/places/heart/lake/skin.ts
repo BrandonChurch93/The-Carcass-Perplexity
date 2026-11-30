@@ -103,6 +103,10 @@ void main() {
   float bank = vAux.z;
   float young = heat.w;
   float calm = calmAt(q);
+  float foldedWall = lineWallAt(q, cell) * shown * (1.0 - smoothstep(0.01, 0.05, net.g - 2.0));
+  foldedWall *= 1.0 - smoothstep(0.10, 0.44, abs(bank));
+  vec3 localFace = cross(dFdx(vWorld), dFdy(vWorld));
+  vec3 lipNormal = localFace * inversesqrt(max(dot(localFace, localFace), 1e-12));
 
   // Heaps at the shore, and out on the lake the crust broken into slabs: a slab is a plate of skin with a tilt of its own,
   // and between two slabs lies a gap with rubble in it.
@@ -153,6 +157,7 @@ void main() {
   age += 0.4 * (vnoise((q + ride) / 11.0 + 17.0) - 0.5) + 0.7 * plateAge;
 
   vec3 n = normalize(vNormalG);
+  n = normalize(mix(n, lipNormal, 0.48 * foldedWall * smoothstep(0.2, 0.8, dot(n, lipNormal))));
   // A face that stands (the wall of a trench, the side of a slab) is a fracture: no fold, toe or cord is drawn on it, and
   // the grain is laid on it by its height, so that nothing runs down it in stripes.
   float steep = 1.0 - smoothstep(0.7, 0.85, n.y);
@@ -299,6 +304,15 @@ void main() {
   fine += clamp(onCrust(vec2(dFdx(gritTall), dFdy(gritTall)), qx, qy, det), -1.0, 1.0);
   tone *= (1.0 + 0.6 * chip + 0.4 * speck + 0.55 * mottle) * (1.0 - 0.65 * vesicle);
   float faceTone = 1.0;
+  // Inclined vesicular bands cross the fracture face. Their pores are seen only where the
+  // pixel holds them; the broad oxide between folds is not part of the source light.
+  float wallDetail = foldedWall * (1.0 - smoothstep(0.018, 0.095, fpG)) * max(steep, 0.50);
+  float lamina = 0.5;
+  if (wallDetail > 0.0) {
+    vec2 wallUV = vec2(dot(q - vec2(-505.3, 212.6), vec2(0.71, -0.71)), vWorld.y);
+    float buckle = 0.023 * (vnoise(wallUV * vec2(5.4, 12.0) + 29.0) - 0.5);
+    lamina = vnoise(vec2(wallUV.x / 0.16, (wallUV.y + buckle + wallUV.x * 0.056) / 0.032) + 13.0);
+  }
   // A standing face is the broken edge of the skin: its layers show, a finger thick, and it is rough.
   tone *= mix(1.0, 0.55 + 0.9 * vnoise(vec2(dot(q, vec2(0.71, 0.71)) / 0.07, vWorld.y / 0.012)), steep * (1.0 - smoothstep(0.014, 0.04, fpG)));
   crease *= (1.0 - 0.5 * vesicle) * (1.0 - 0.35 * crackle);
@@ -320,6 +334,7 @@ void main() {
     n = normalize(n + faceOn * 3.6 * ((b0 - bA) * vec3(run.x, 0.0, run.y) + (b0 - bU) * vec3(0.0, 1.0, 0.0)));
     faceTone = mix(1.0, 0.3 + 1.3 * b0, faceOn);
   }
+  faceTone *= mix(1.0, 0.58 + 0.54 * lamina, wallDetail);
 
   // Ash: pale dust lies in the hollows of the billow, in grooves and pits, and thick on old plates.
   float hollow = 1.0 - smoothstep(0.2, 0.42, vnoise(q / 2.6 + 1.0));
@@ -415,11 +430,14 @@ void main() {
   float wallOn = max(steep, shown * (1.0 - smoothstep(-0.03, 0.03, bank)) * smoothstep(0.0, 0.06, vWorld.y - meltLevel(net))) * live * (1.0 - smoothstep(0.1, 0.4, fresh));
   float faceAt = q.x / 0.23 + q.y / 0.31;
   float face = smoothstep(0.35, 0.65, vnoise(vec2(faceAt + 31.0, vWorld.y / 0.1 + 7.0 * floor(faceAt / 2.3))));
+  // Only the fire that reaches the wall is masked under a raised toe. The volume and the glow map keep their sources.
+  float lipShadow = exp(-max(0.0, vWorld.y - meltLevel(net)) / 0.095);
+  float wash = mix(1.0, 0.34 + 0.54 * lipShadow + 0.12 * lamina, foldedWall * wallOn);
   // The grey of the crust at the line is what it shows under the sky. Of the fire it takes what the dark skin took: the
   // plate stays grey and is warm only at the brim.
   vec3 fireTone = mix(vec3(1.0), vec3(0.66, 0.6, 0.59) / vec3(3.2, 2.9, 3.05), coil * (1.0 - coilMound) * (1.0 - fresh));
   fireTone = mix(fireTone, vec3(1.0), max(steep, 0.8 * wallOn));
-  light = skyLight + fireTone * light * mix(1.0, (0.1 + 1.4 * exp(-max(vWorld.y - meltLevel(net), 0.0) / 0.25)) * mix(0.12, 1.3, face), wallOn);
+  light = skyLight + fireTone * light * wash * mix(1.0, (0.1 + 1.4 * exp(-max(vWorld.y - meltLevel(net), 0.0) / 0.25)) * mix(0.12, 1.3, face), wallOn);
   // A broken face is duller and browner than the skin.
   albedo = mix(albedo, vec3(0.042, 0.038, 0.036) * clamp(0.75 + 0.5 * skinD.z + 0.6 * grainA + 0.5 * (skinL.z - 0.5), 0.4, 1.7), max(steep, 0.8 * wallOn));
   vec3 c = albedo * light / 3.14159;
