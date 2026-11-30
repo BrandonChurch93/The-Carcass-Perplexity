@@ -50,6 +50,15 @@ Takes: not generated. Five passes of the numbers at the top of the script (the s
 Why this one: the second wave's relief was the slope of an enlarged 1672 px painted height, so every level was soft and the only fine structure was the colour map's combed strokes. Here each level is worked at 3072 x 1728: the height is made uneven at sizes that are a few texels to a few hundred texels of that level and anchored in the world (so two levels agree where they overlap), the pools of `basins.png` are sunk as bowls with a low rim, water is traced down it (pits closed, eight neighbours, the count of cells that drain through each) and the land is cut where water gathers, deeper where more gathers and less on the crests. The slopes are then taken as before: red and green the slope on x and y (0.5 is level), blue over 0.3 the height of the land, blue under 0.25 water and how shallow. Stored as JPEG at quality 86 with no chroma subsampling: 3.4 MB for the four against 10.3 MB for the PNGs, and at that quality the coast code in blue shows no speckle (looked at on 9675 and 10027 at uhd).
 Date: 2026-11-28
 
+## `public/assets/reveal/land/body-watersheds.jpg`
+
+Made by: `assets-src/reveal/land/body/make_body.py` with numpy, scipy, Pillow and numba.
+From: the existing orbital height in `body-relief.jpg`, albedo in `body-colour.jpg` and dry terrain mask in `shore-a.png`. Same footprint and registration.
+Prompt or command: `STAGE=watersheds python3 assets-src/reveal/land/body/make_body.py`.
+Takes: computed from deterministic seed 5193.
+Why this one: three geomorphic scales separate resistant spurs, broad ridges and floodplains. The left pane packs new normals and a three-ray, multiscale directional horizon that retains coherent cast shade without making each short side cut equally dark. The right pane packs albedo by exposed stone and alluvium; a spill-filled height field partitions discharge across adjacent downhill directions to connect tributaries, floodplains and mouth deposits. Both panes have mip gutters. It changes the daylight interior only as the camera reaches orbit; the original coast, water and night body remain the sources.
+Date: 2026-11-30
+
 ## `public/assets/reveal/land/basins.png`
 
 Made by: `assets-src/reveal/land/basins/make_basins.py` on Python 3 with numpy, scipy and Pillow.

@@ -13,6 +13,7 @@ uniform sampler2D uBodyLight;
 #endif
 #ifdef BODYONLY
 uniform sampler2D uBodyProvinces;
+uniform sampler2D uBodyWatersheds;
 uniform vec4 uProvinceRect;
 #endif
 // How strongly the relief of the body is lit from orbit, how long its ranges' shadows are drawn, and how much finer it is read.
@@ -79,6 +80,23 @@ export const BODY_GROUND = /* glsl */ `
 #ifdef BODY
   ground = mix(ground, body, joined);
   float bodyForm = joined * inWide * smoothstep(960.0, 1310.0, uViewKm);
+  float highCountry = 0.0;
+  vec3 mappedRock = vec3(0.5, 0.5, 0.0);
+#ifdef BODYONLY
+  // Fade the day geology in after the map crossover; the night uses the original body fields.
+  float daylight = 1.0 - smoothstep(0.14, 0.66, uDusk);
+  float inland = smoothstep(-1330.0, -925.0, xz.x) * smoothstep(0.8, 10.0, coastKm);
+  highCountry = smoothstep(1380.0, 1408.0, uViewKm) * inWide * daylight * inland * land;
+  if (highCountry > 0.0) {
+    // Two registered fields, each with its own eight-texel gutter.
+    vec2 at = vec2((clamp(uvWide.x, 0.0, 1.0) * 2032.0 + 8.0) / 4096.0, clamp(uvWide.y, 0.0, 1.0));
+    float lod = max(0.0, wideLevel + log2(2032.0));
+    mappedRock = textureLod(uBodyWatersheds, at, lod).rgb;
+    vec3 encoded = textureLod(uBodyWatersheds, at + vec2(0.5, 0.0), lod).rgb;
+    vec3 albedo = mix(encoded / 12.92, pow((encoded + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), encoded));
+    ground = mix(ground, albedo, highCountry);
+  }
+#endif
   // (By night the bones are broad pale ranges under the moon, each in its whole body, as the high ground stands: not their crest lines alone.)
   float boneBody = joined * land * smoothstep(0.25, 0.45, height) * smoothstep(0.14, 0.32, dot(coarseGround, vec3(0.3, 0.55, 0.15)));
 #ifdef BODYONLY
@@ -170,7 +188,7 @@ export const BODY_LIGHT = /* glsl */ `
   // Keep the land displaced only in its shading, not in the scene or through the low vapour.
   // Light the actual mass of each range, not both borders of a narrow painted stroke.
   float bodyCavity = 0.0;
-  if (bodyForm > 0.0 && land > 0.0) {
+  if (bodyForm > 0.0 && land > 0.0 && highCountry < 1.0) {
     float stepKm = max(9.0, 2.8 * pixelKm);
     vec2 stepUv = uRectWide.zw * stepKm;
     vec2 bdX = vec2(stepUv.x, 0.0);
@@ -199,6 +217,7 @@ export const BODY_LIGHT = /* glsl */ `
     vec2 hillNormal = hills * mix(mix(1.0, 1.83, rangeMass), 0.63, night) + rockGrain * mix(0.26, 0.12, night);
     slope = mix(slope, hillNormal, 0.82 * coupled);
   }
+  slope = mix(slope, (mappedRock.rg - 0.5) * (1.0 / 0.32), highCountry);
 #endif
 `;
 
@@ -206,6 +225,7 @@ export const BODY_LIGHT = /* glsl */ `
 export const BODY_CAST = /* glsl */ `
 #ifdef BODY
   castKm *= mix(1.0, uBodyRelief2.y, joined);
+  castKm = mix(castKm, mappedRock.b * mappedRock.b * 2.0 * RELIEF_DRAWN, highCountry);
 #endif
 `;
 

@@ -1565,6 +1565,7 @@ export function create(ctx: Context): Piece {
   uniforms.uBodyRelief = { value: bodyRelief };
   uniforms.uBodyLight = { value: bodyLight };
   uniforms.uBodyProvinces = { value: ctx.assets.texture('land/provinces.png', { kind: 'data', repeat: false }) };
+  uniforms.uBodyWatersheds = { value: ctx.assets.texture('land/body-watersheds.jpg', { kind: 'data', repeat: false }) };
   uniforms.uProvinceRect = { value: new THREE.Vector4(X(PROVINCES.x), Z(PROVINCES.y), 1 / (PROVINCES.w * KM), 1 / (PROVINCES.h * KM)) };
   uniforms.uBodyRelief2 = { value: new THREE.Vector4(BODY_RELIEF, BODY_SHADOW, BODY_FINE, BODY_NIGHT) };
   const crossing = new THREE.ShaderMaterial({ uniforms, vertexShader: RIG_VERTEX, fragmentShader: FRAGMENT, defines: { ORBIT: 1, BODY: 1 } });
