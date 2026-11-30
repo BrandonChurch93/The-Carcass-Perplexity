@@ -23,11 +23,13 @@ import { BONES, Bodies, HEAD_REST, WaderWater, bodyMaterials, headInPlace, pose 
 import type { Pose } from './body';
 import { CONTACTS, MAX_CONTACTS } from './contacts';
 import type { Contact } from './contacts';
+import { perchAction, perchWeight } from './colony-action';
 import { FEED_PULLS, weightFeed } from './feeding';
 import { FEEDER_C, FLIERS, Figures, PERCHED, figureMaterials, placed } from './figure';
 import type { Placed } from './figure';
 import { Flight, flierMaterials, flying } from './flier';
 import { STANDS, footAt, ramp, wayAt } from './gait';
+import { perchContacts, rockFoot, rockTop, type RockFoot } from './ledge';
 import { SEAT, roostPose } from './roost';
 import { Thrown } from './water';
 import { nestMats } from './nest';
@@ -888,6 +890,8 @@ export function create(ctx: Context): Piece {
 
   // The colony's own shot: those nearest its lens are bodies that sit, lie and stand on the ledge's own rows.
   const colonySpan = shotSpan('ribs-03');
+  const ledges = ctx.parts.byId('ribs/ledges')?.objects[0];
+  const contactRock = ledges instanceof THREE.Mesh ? rockTop(ledges.geometry, COLONY.x, COLONY.z) : null;
   /** The top of the rock under a place of the crag, looked for from `from` down: the mesh's own rows. */
   const ledgeUnder = (x: number, z: number, from: number): number => {
     const angle = Math.atan2(z - COLONY.z, x - COLONY.x);
@@ -896,7 +900,7 @@ export function create(ctx: Context): Piece {
     return from - 3;
   };
   const roostOrder = sitters.map((s, i) => ({ i, d: s.d % 1000 })).sort((a, b) => a.d - b.d).slice(0, ROOSTING);
-  const seated = (sx: number, sy: number, sz: number, size: number, seed: number, stance: Stance): Roosting => {
+  const seated = (sx: number, sy: number, sz: number, size: number, seed: number, stance: Stance): Roosting | null => {
     const k = (seed * 977) % 1;
     // Staged for the colony's lens: it stands side on to it, one way or the other, turned up to a third of a quarter toward it or away.
     // One that stands breast on to the lens is a pale post.
@@ -907,32 +911,52 @@ export function create(ctx: Context): Piece {
     const fz = Math.cos(turned);
     const yaw = Math.atan2(fx, fz);
     const seat = SEAT[stance] as (typeof SEAT)[number];
-    const y = ledgeUnder(sx, sz, sy);
-    const feet = [0, 1].map((leg) => {
-      const left = (leg === 0 ? 0.19 : -0.19) * size;
-      // A foot is set ahead on the same ledge; where the ledge ends before it, nearer the body.
-      for (const part of [1, 0.6, 0.25, 0]) {
-        const ahead = (seat.ahead + (stance === 2 ? (leg === 0 ? 0.16 : -0.12) : 0.08 * (leg === 0 ? k : 1 - k))) * size * part;
-        const x = sx + fx * ahead - fz * left;
-        const z = sz + fz * ahead + fx * left;
-        const rock = ledgeUnder(x, z, y);
-        if (Math.abs(rock - y) < 0.12 * size || part === 0) return [x, part === 0 ? y : rock, z] as [number, number, number];
-      }
-      return [sx, y, sz] as [number, number, number];
-    }) as [[number, number, number], [number, number, number]];
-    return { x: sx, y, z: sz, yaw, size, seed, stance, feet };
+    if (!contactRock) return null;
+    const r = Math.hypot(sx - COLONY.x, sz - COLONY.z) || 1;
+    const rx = (sx - COLONY.x) / r;
+    const rz = (sz - COLONY.z) / r;
+    const toes: [number, number] = [yaw - 0.22 + 0.5 * (((seed * 17.31) % 1) - 0.5), yaw + 0.22 + 0.5 * (((seed * 17.31) % 1) - 0.5)];
+    // Search only this ledge. A shallower/pigeon stance or a tiny radial correction beats
+    // making an unsupported ankle at hip height, which made the old roosts look pinned on.
+    for (const [radial, along] of [[0, 0], [-0.19, 0], [0.18, 0], [-0.35, 0], [0.34, 0], [-0.49, 0], [-0.15, 0.38], [-0.15, -0.38], [0.20, 0.4], [0.20, -0.4]] as const) {
+      const x = sx + size * (rx * radial - rz * along);
+      const z = sz + size * (rz * radial + rx * along);
+      const y = contactRock(x, z, sy + 0.44, 1.02);
+      if (y === null || Math.abs(y - sy) > 0.52 || !apart(x, y, z, size)) continue;
+      const placeFoot = (leg: 0 | 1): RockFoot | null => {
+        const left = (leg === 0 ? 1 : -1) * (0.152 + 0.070 * k) * size;
+        const ahead = (seat.ahead + (stance === 2 ? (leg === 0 ? 0.21 : -0.18) : 0.16 * (leg === 0 ? k : 1 - k))) * size;
+        for (const part of [1, 0.73, 0.44, 0.26, 0.05, -0.17]) {
+          const foot = rockFoot(contactRock, x + fx * ahead * part - fz * left, z + fz * ahead * part + fx * left, y, toes[leg], size);
+          if (foot) return foot;
+        }
+        return null;
+      };
+      const a = placeFoot(0);
+      const b = placeFoot(1);
+      if (a && b) return { x, y, z, yaw, size, seed, stance, feet: [a, b], toes };
+    }
+    return null;
   };
   // No two stand in one another: where the sheets were set close as a clump, one body takes the place of both.
   const apart = (x: number, y: number, z: number, size: number): boolean => !roosts.some((o) => Math.hypot(o.x - x, o.z - z) < 1.3 * (o.size + size) + 0.3 && Math.abs(o.y - y) < 1.9);
   const roosts: Roosting[] = [];
+  const roosting = new Set<number>();
   for (const { i } of roostOrder) {
     const s = sitters[i] as Sitter;
     const k = (s.seed * 977) % 1;
     const size = s.size * (LARGE.includes(i) ? 0.7 : 0.42 + 0.3 * ((s.seed * 389) % 1));
-    if (!apart(s.x, s.y, s.z, size)) continue;
+    if (!apart(s.x, s.y, s.z, size)) {
+      roosting.add(i);
+      continue;
+    }
     // Most stand hunched with the neck arched over; some are down on the ledge with the neck up; a few stand tall with their sails part open.
     const stance: Stance = LARGE.includes(i) ? (i % 2 === 0 ? 2 : 0) : k < 0.32 ? 0 : k < 0.86 ? 1 : 2;
-    roosts.push(seated(s.x, s.y, s.z, size, s.seed, stance));
+    const found = seated(s.x, s.y, s.z, size, s.seed, stance);
+    if (found) {
+      roosting.add(i);
+      roosts.push(found);
+    }
   }
   // The ledges nearest the colony's lens are packed: beside each sitter others stand, and on the ledges over it and under it, and beside
   // those in their turn.
@@ -960,7 +984,8 @@ export function create(ctx: Context): Piece {
         if (!open) continue;
         const x = COLONY.x + Math.cos(a2) * r;
         const z = COLONY.z + Math.sin(a2) * r;
-        if (apart(x, y, z, size)) roosts.push(seated(x, y, z, size, seed, stance));
+        const found = seated(x, y, z, size, seed, stance);
+        if (found) roosts.push(found);
         break;
       }
     }
@@ -978,8 +1003,11 @@ export function create(ctx: Context): Piece {
       .map((r) => ({ x: r.x + Math.sin(r.yaw) * 0.38 * r.size, y: r.y, z: r.z + Math.cos(r.yaw) * 0.38 * r.size, size: r.size * (r.stance === 1 ? 1.15 : 1), seed: r.seed })),
     ledgeUnder,
   );
-  const roostBodies = new Bodies(bodyMaterials(ctx, LEVELS.pool, 0.3, 'feeder-a', undefined, 0.12), ROOSTING + MATES);
-  const roosting = new Set(roostOrder.map((o) => o.i));
+  const roostMaterials = bodyMaterials(ctx, LEVELS.pool, 0.3, 'feeder-a', undefined, 0.12);
+  roostMaterials.body.defines = { ...roostMaterials.body.defines, PERCH_DETAIL: 1 };
+  const roostBodies = new Bodies(roostMaterials, ROOSTING + MATES);
+  const roostContacts = perchContacts(roosts, contactRock);
+  const sheetFloor = sitters.map((s) => contactRock?.(s.x, s.z, s.y + 0.40, 0.9) ?? s.y);
   const R: Pose = pose();
   /** Which of the six a sitter is: most sit hunched or crouched, some stand, a few hold a sail out or both open. */
   const cellOf = (s: Sitter, rank: number): number => {
@@ -989,7 +1017,7 @@ export function create(ctx: Context): Piece {
     if (s.low) return k < 0.4 ? 5 : k < 0.7 ? 0 : k < 0.86 ? 4 : 1;
     return k < 0.24 ? 5 : k < 0.44 ? 0 : k < 0.57 ? 4 : k < 0.7 ? 1 : k < 0.86 ? 2 : 3;
   };
-  const sitterAt = (s: Sitter, rank: number, t: number): void => {
+  const sitterAt = (s: Sitter, rank: number, t: number, onLedge: boolean): void => {
     Object.assign(fig, placed());
     const cell = cellOf(s, rank);
     fig.cell = cell;
@@ -1008,6 +1036,18 @@ export function create(ctx: Context): Piece {
     const row = smooth(0.55, 0.75, heldAt(t, 2.3, s.seed + 0.6, 0.3));
     fig.limbs[1] = (cell === 3 ? -1 : 1) * (0.1 * wave(t, 1.9, s.seed * 17) + row * 0.3 * wave(t, 9, s.seed * 9));
     fig.limbs[2] = 0.1 * wave(t, 1.7, s.seed * 12) + row * 0.3 * wave(t, 9, s.seed * 9, 0.5);
+    if (onLedge) {
+      // Far LOD: shear above the pivot while the foot remains at its own rock contact.
+      const time = t - colonySpan.from;
+      const sign = (s.seed * 51) % 1 < 0.5 ? 1 : -1;
+      fig.x = s.x;
+      fig.z = s.z;
+      fig.y = (sheetFloor[rank] as number) - 0.014;
+      fig.sway += sign * (0.14 + 0.08 * s.seed) * perchAction(time, s.seed);
+      fig.limbs[0] += sign * 0.33 * perchAction(time, s.seed, 0.12);
+      fig.limbs[1] = 0.55 * fig.limbs[1] - sign * 0.36 * perchAction(time, s.seed, 0.17);
+      fig.limbs[2] = 0.55 * fig.limbs[2] + sign * 0.21 * perchAction(time, s.seed, 0.31);
+    }
     // Weathered each to its own grey, and one in three in the shade of the rock over it.
     fig.tone = 0.74 + 0.36 * ((s.seed * 13.7) % 1);
     fig.shade = (s.seed * 7.3) % 1 < 0.3 ? 0.4 + 0.25 * ((s.seed * 3.1) % 1) : 0;
@@ -1758,7 +1798,7 @@ export function create(ctx: Context): Piece {
     // Seen from under, against the bright of the sky, it is dark.
     fig.tone = 0.5 + 0.1 * hash(i, 9);
   };
-  group.add(mats.mesh, roostBodies.mesh, colonyFigures.mesh, standers.mesh, flockFigures.mesh, skeinFigures.mesh, swoopFigures.mesh);
+  group.add(mats.mesh, roostContacts, roostBodies.mesh, colonyFigures.mesh, standers.mesh, flockFigures.mesh, skeinFigures.mesh, swoopFigures.mesh);
   if (colonyFigures.shade) group.add(colonyFigures.shade);
   ctx.scene.add(ctx.parts.built('kite-wings', group, splash.mesh, thrown.mesh), splash.mesh, thrown.mesh);
 
@@ -1875,21 +1915,24 @@ export function create(ctx: Context): Piece {
         }
         flight.commit();
       }
-      const roost = ROOSTED && lp === null && seconds >= colonySpan.from && seconds <= colonySpan.to;
+      const staged = stagedSeconds();
+      const roost = ROOSTED && lp === null && staged >= colonySpan.from && staged <= colonySpan.to;
       for (let i = 0; i < sitters.length; i++) {
         if (roost && roosting.has(i)) {
           colonyFigures.hide(i);
           continue;
         }
-        sitterAt(sitters[i] as Sitter, i, seconds);
+        sitterAt(sitters[i] as Sitter, i, seconds, roost);
         colonyFigures.put(i, fig);
       }
       roostBodies.draw(roost ? roosts.length : 0);
+      roostContacts.geometry.setDrawRange(0, roost ? roostContacts.geometry.index?.count ?? 0 : 0);
       // The nest mats are not drawn until they read as nests.
       mats.draw(false);
       if (roost) {
         for (let i = 0; i < roosts.length; i++) {
           roostPose(R, roosts[i] as Roosting, seconds, { wave, held: heldAt }, WIND.to);
+          perchWeight(R, (roosts[i] as Roosting).stance, seconds - colonySpan.from);
           roostBodies.put(i, R);
         }
         roostBodies.commit();
@@ -2084,6 +2127,10 @@ export function create(ctx: Context): Piece {
       bodies.dispose();
       for (const figures of [runners, colonyFigures, standers, flockFigures, skeinFigures, swoopFigures]) figures.dispose();
       roostBodies.dispose();
+      roostMaterials.body.dispose();
+      roostMaterials.mirror.dispose();
+      roostContacts.geometry.dispose();
+      roostContacts.material.dispose();
       mats.dispose();
       splash.dispose();
       thrown.dispose();

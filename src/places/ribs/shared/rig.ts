@@ -53,12 +53,13 @@ interface BreakCue {
   deck?: number;
   warm?: number;
   keyShare?: number;
+  silver?: number;
 }
 const BREAK_BY_SHOT: readonly BreakCue[] = [
   { shot: 'ribs-03', key: 'ribs-3', x: 196, z: -500, radius: 380, yaw: 10, pitch: 18, bounce: 1.6, sky: 0.6, shade: 0.57, deck: 0.5, warm: -0.7, keyShare: 0.34 },
   { shot: 'ribs-04', key: 'ribs-2', x: -40, z: -500, radius: 380, yaw: 23, pitch: 6.6, sky: 0.81, deck: 0.25, warm: 0.82, keyShare: 0.37 },
   { shot: 'ribs-05', key: 'ribs-1', x: -60, z: -420, radius: 220, yaw: 41, pitch: 14.5, shaft: 3.1, shade: 1.06, deck: 0.1, warm: 0.45, keyShare: 0.42 },
-  { shot: 'ribs-06', key: 'ribs-4', x: 120, z: -1440, radius: 260, yaw: 20.5, pitch: 20.3, sky: 0.66, heads: 0.4, deck: 0.2, keyShare: 0.5 },
+  { shot: 'ribs-06', key: 'ribs-4', x: 120, z: -1440, radius: 260, yaw: 20.5, pitch: 20.3, sky: 0.66, heads: 0.4, deck: 0.2, keyShare: 0.5, silver: 0.34 },
 ];
 /** Where the break stands in the sky at the establishing key, degrees right of north: upper right of the strait's frame, left of the sun that burns through its edge. */
 const BREAK_YAW = 42;
@@ -471,6 +472,7 @@ export function createRig(): Rig {
   const deckEdge = new THREE.Vector3(DECK.from, DECK.to, DECK.dome);
   const skyBreak = new THREE.Vector3();
   const skyTurn = new THREE.Vector4(0, 0, 0, 0);
+  const mirrorAperture = new THREE.Vector2(0, 0);
   const dome = new THREE.Vector4(DOME.gain, DOME.veil, DOME.lift, DOME.shut);
   const straitSpan = shotSpan('ribs-02');
   const staging = BREAK_BY_SHOT.map((b) => ({ ...b, span: shotSpan(b.shot), at: keySeconds(b.key) }));
@@ -574,6 +576,8 @@ export function createRig(): Rig {
     uSkyBreak: { value: skyBreak },
     // The picture of the storm sky (the air folder loads it); how far it has turned round the dome (radians), how far its lumps have worked, its gain.
     uSkyTurn: { value: skyTurn },
+    // The window reflected in wet stone or water: tightness of its lit rim and strength of the silver lane under the gate.
+    uMirrorAperture: { value: mirrorAperture },
     // The picture on the dome (the air folder loads it) and what it is given: DOME.
     tDome: { value: null },
     uDome: { value: dome },
@@ -693,6 +697,7 @@ export function createRig(): Rig {
       const rise = round === null && staged < straitSpan.to ? Math.min(1, Math.max(0, (staged - 14.5) / 5.1)) : 0;
       const clearing = rise * rise * (3 - 2 * rise);
       skyTurn.w = own.keyShare === undefined ? clearing : 1;
+      mirrorAperture.set(0.86 * clearing, own.silver ?? 0);
       breakToward(sky, seconds, clearing);
       const wide = wideBreak(sky);
       breakAt.x = wide[0];
