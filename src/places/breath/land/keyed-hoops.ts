@@ -20,7 +20,7 @@ const PROFILES = [
   [[-0.98, 0.07], [-0.94, 0.42], [-0.74, 0.73], [-0.20, 0.98], [0.47, 0.95], [1.0, 0.56], [1.09, -0.11], [0.71, -0.53], [0.24, -0.86], [-0.20, -1.0], [-0.57, -0.8], [-0.92, -0.48]],
 ] as const;
 
-interface Seat { degree: number; centre: number; radius: number; out: number; half: number; laid: number; seed: number }
+interface Seat { degree: number; centre: number; radius: number; out: number; half: number; laid: number; seed: number; socket: number }
 const high = [1.24, 1.17, 1.29, 1.19, 1.26, 1.33] as const;
 const wide = [2.06, 1.86, 1.89, 1.57, 1.38, 1.25] as const;
 
@@ -40,10 +40,16 @@ function seatAt(tier: number, cut: Cut, degree: number): Seat {
   // Different portions are still keyed into hanging blocks of wall, rather than projecting the same amount all the way round.
   const key = smooth((noise3(s * 0.108 + 5, arc.seed * 1.7, 14.3) + 0.16) / 0.9);
   const hollow = smooth((noise3(s * 0.24, arc.seed, 19.4) - 0.36) / 0.41);
-  const out = wide[tier]! * cut[2] * (0.84 + 0.26 * drift - 0.27 * key - 0.14 * hollow) * laid;
+  // The two beds meeting the rising northeast buttress have roots that pass behind its face. A different bed catches each one,
+  // so neither finishes in a blunt cap perched in front of the wall. Between the roots the broken mineral still stands proud.
+  const keyed = (tier === 1 && cut[1] === 429) || (tier === 2 && cut[1] === 427);
+  const terminal = keyed ? smooth(1 - (cut[1] - d) / (tier === 1 ? 6.1 : 5.0)) : 0;
+  const pocket = keyed ? smooth(1 - Math.abs(d - (tier === 1 ? 415.8 : 419.6)) / (tier === 1 ? 2.1 : 1.8)) : 0;
+  const socket = terminal + 0.57 * pocket;
+  const out = wide[tier]! * cut[2] * (0.84 + 0.26 * drift - 0.27 * key - 0.14 * hollow) * laid * (1 - 0.43 * socket);
   const half = high[tier]! * cut[3] * (0.87 + 0.2 * noise3(s * 0.18, seed, 4.6) + 0.12 * key);
-  const radius = shaftRadius(d * RAD, centre) + 0.40 + 1.12 * (1 - laid) + 0.32 * key;
-  return { degree: d, centre, radius, out, half, laid, seed };
+  const radius = shaftRadius(d * RAD, centre) + 0.40 + 1.12 * (1 - laid) + 0.32 * key + 0.54 * socket;
+  return { degree: d, centre, radius, out, half, laid, seed, socket };
 }
 
 const wrapped = (d: number): number => d < 150 ? d + 360 : d;
@@ -141,8 +147,10 @@ export function buildKeyedHoop(tier: number): THREE.BufferGeometry {
         const narrow = 1 - 0.12 * nearEnd;
         const rr = q.radius + (w < 0 ? q.out : 2.19) * w * narrow + 0.13 * silt + 0.055 * splinter;
         const climb = rise * Math.max(0, h) * (0.44 + 0.56 * smooth((w + 0.82) / 1.5));
-        const y = q.centre + (h + 0.07 * spanShape * w) * q.half * narrow + climb + 0.13 * silt + 0.08 * splinter;
-        const shear = nearEnd * (sign * 0.13 + cut[5] * (0.37 * h + 0.29 * w) + 0.17 * silt);
+        // One crown runs up into a higher seam while its underside thins; the lower join dips along its own shear plane.
+        const step = q.socket * ((tier === 1 ? 0.24 : -0.21) + 0.23 * Math.max(0, -h) + 0.16 * splinter);
+        const y = q.centre + (h + 0.07 * spanShape * w) * q.half * narrow + climb + 0.13 * silt + 0.08 * splinter + step;
+        const shear = nearEnd * (sign * 0.13 + cut[5] * (0.37 * h + 0.29 * w) + 0.17 * silt) + q.socket * (0.18 * h + 0.14 * splinter);
         const bearing = q.degree * RAD + shear / Math.max(8, rr);
         position.push(Math.sin(bearing) * rr, y, -Math.cos(bearing) * rr);
         // The second coordinate measures burial, not height: mineral on a wet root differs from the exposed fresh face.
