@@ -220,8 +220,9 @@ const vec2 RISE_S = vec2(${(-F[1]).toFixed(5)}, ${F[0].toFixed(5)});
 const vec2 RISE_SIZE = vec2(${(ROCK.half[0] * 2).toFixed(2)}, ${(ROCK.half[1] * 2).toFixed(2)});
 const float RISE_SPAN = ${ROCK.span.toFixed(2)};
 vec2 riseUv(vec2 xz) { return vec2(dot(xz - RISE_AT, RISE_F), dot(xz - RISE_AT, RISE_S)) / RISE_SIZE + 0.5; }
+float riseInset(vec2 uv) { return min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)); }
 // (The sheet is the rock's: it dies out where the ground comes down to the flats, and at the sheet's own rim.)
-float riseOn(vec2 uv, float y0) { return smoothstep(0.1, 0.9, y0) * smoothstep(0.0, 0.02, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y))); }
+float riseOn(vec2 uv, float y0) { return smoothstep(0.1, 0.9, y0) * smoothstep(0.0, 0.02, riseInset(uv)); }
 `;
 
 export const LAND_VERTEX = /* glsl */ `
@@ -600,6 +601,7 @@ void main() {
     vec2 rux = vec2(dot(px, RISE_F), dot(px, RISE_S)) / RISE_SIZE;
     vec2 ruy = vec2(dot(py, RISE_F), dot(py, RISE_S)) / RISE_SIZE;
     float onR = riseOn(ru, vBase);
+    float onRise = smoothstep(0.0, 0.04, riseInset(ru));
     float slopeGrain = onR * (1.0 - smoothstep(0.37, 0.8, faceUp));
     float riseLevel = levelOf(tRiseN, rux, ruy);
     vec2 lie = (textureLod(tRiseN, ru, max(riseLevel, 2.3 * slopeGrain)).rg - 0.5) * 2.0;
@@ -648,6 +650,11 @@ void main() {
       patS = mix(textureLod(tRockS, uZ, levelOf(tRockSN, uZx, uZy)).rgb, textureLod(tRockS, uX, levelOf(tRockSN, uXx, uXy)).rgb, ax);
       pitS = mix(nZ.b, nX.b, ax);
       bendS = mix(vec3(nZ.r - 0.5, nZ.g - 0.5, 0.0), vec3(0.0, nX.g - 0.5, nX.r - 0.5), ax) * 2.6;
+      // The massive beds still show above the eroded toe; down there the
+      // baked breaks carry the shape, not the little ribs in the side tile.
+      float broken = onRise * smoothstep(0.275, 0.685, ru.y) * (1.0 - smoothstep(2.08, 4.85, vBase));
+      bendS *= 1.0 - 0.48 * broken;
+      patS = mix(patS, vec3(0.31), 0.27 * broken);
       float grains = slopeGrain * close;
       if (grains > 0.0) {
         vec4 gX = textureLod(tKnobN, uX * 7.2 + 0.19, levelSkim(tKnobN, uXx * 7.2, uXy * 7.2, 2.0));
@@ -669,12 +676,14 @@ void main() {
     float run = smoothstep(0.09, 0.73, rm.g);
     stone = mix(stone, vec3(0.28, 0.119, 0.075) * (0.65 + 0.47 * grainL), run * 0.83);
     stone *= 1.0 - 0.26 * smoothstep(0.55, 1.0, run);
-    // Salt has dried pale on what is proud and level, in drifts and streaks, never a coat.
+    // Salt stays in some hollows and on some level ledges, never a coat.
     float salt = max(smoothstep(0.07, 0.53, rm.b), up * smoothstep(0.28, 0.0, cleft) * smoothstep(0.56, 0.77, 0.58 * pitT + 0.42 * fine.b) * smoothstep(0.49, 0.68, mid.r) * 0.58);
     stone = mix(stone, vec3(0.48, 0.436, 0.397) * (0.73 + 0.43 * pitT), salt * 0.78);
-    // The foot of the rise is wet and red where the brine has wicked up it.
-    float wick = smoothstep(0.62, 0.3, vBase + (mid.r - 0.5) * 0.3);
-    stone = mix(stone, stone * vec3(0.5, 0.3, 0.26), wick * 0.7);
+    // Just above the brine there is a short, ragged capillary stain.
+    float wick = mix(smoothstep(0.62, 0.3, vBase + (mid.r - 0.5) * 0.3),
+      (1.0 - smoothstep(0.035, 0.225, p.y + 0.069 * (fine.g - 0.5))) * (0.72 + 0.28 * run), onRise);
+    vec3 wetStone = mix(vec3(0.5, 0.3, 0.26), vec3(0.48, 0.34, 0.29), onRise);
+    stone = mix(stone, stone * wetStone, wick * mix(0.7, 0.73, onRise));
     vec2 tm = p.xz - vec2(${rel(...WIDE_MOUND.at).map((q) => q.toFixed(3)).join(', ')});
     float onMound = smoothstep(1.09, 0.81, length(vec2(dot(tm, RISE_F) / 20.0, dot(tm, RISE_S) / 15.0)));
     float skirt = onMound * smoothstep(1.66, 0.46, vBase + (mid.b - 0.5) * 1.1) * smoothstep(0.18, 0.7, fine.r * 0.76 + mid.g * 0.24);
@@ -684,6 +693,16 @@ void main() {
     rough = mix(rough, 0.97 - 0.28 * max(run, wick * 0.72), rock);
     bend *= 1.0 - rock;
     hgt = mix(hgt, 1.0, rock);
+  }
+
+  // Where the rock gives way to the salt shelf, continue the wet foot across
+  // that join at its actual world height. The water surface is not raised.
+  if (dist < 38.0 && vBase < 0.55 && p.y < 0.28 && s > -0.015 && s < 1.4 && k < 0.2) {
+    float inFoot = smoothstep(0.014, 0.073, riseInset(riseUv(p.xz))) * (1.0 - rock);
+    float dampToe = inFoot * smoothstep(0.025, 0.086, vBase) * smoothstep(-0.015, 0.035, s)
+      * (1.0 - smoothstep(0.30, 1.25, t)) * (1.0 - smoothstep(0.025, 0.191, p.y + 0.069 * (fine.g - 0.5)));
+    colour *= mix(vec3(1.0), vec3(0.62, 0.49, 0.42), dampToe * 0.81);
+    rough = mix(rough, 0.74, dampToe * 0.69);
   }
 
   // At the lens a plate is softer than the eye: the grain of a hand's breadth is laid over it, granular salt on what is dry and high, the
