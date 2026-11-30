@@ -162,6 +162,7 @@ precision highp float;
 #define BANK_RISE ${f(BANKS.rise)}
 #define NEAR_CLEAR_A ${f(NEAR_CLEAR[0])}
 #define NEAR_CLEAR_B ${f(NEAR_CLEAR[1])}
+#define WIDE_END ${f(CLEAR_FROM.colony[0])}
 precision highp sampler3D;
 uniform highp sampler2D tDepth;
 uniform mat4 uInvProjection;
@@ -351,7 +352,7 @@ void main() {
   viewRay(ro, rd, far, open);
   vec3 airLight = uAirColour;
   // The far air greys with the sky as the rain comes on.
-  float dusk = duskAt(uTime);
+  float dusk = duskAt(uShotTime);
   vec3 sum = vec3(0.0);
   float trans = 1.0;
 
@@ -562,7 +563,7 @@ void main() {
   // (Low over the flats the far air takes the warm light of the low air: the flats fade into pink grey, not into white.)
   // (The first lens stands high and looks over kilometres of flat: from there the far air is the sky's, cool and grey, and the warm
   // light of the low air is seen only near. The far flats lie in plainer stretches of light and shade under it.)
-  float first = step(uTime, ${f((5833 - 5618) / 60)});
+  float first = step(uShotTime, WIDE_END);
   float farCool = first * smoothstep(120.0, 500.0, far);
   vec3 farLight = mix(airLight, LOW_LIGHT * 1.18, 0.55 * (1.0 - 0.6 * first) * exp(-abs(elev) / 0.03)) * airLit;
 
@@ -571,7 +572,7 @@ void main() {
   // into stretches that lengthen with distance, and each reads the fields no finer than its own length (the noise's smaller copies):
   // a near bank has its lumps, a far one is the mean of what the stretch crosses, and nothing in it can flicker.
   vec3 weather = vec3(0.0, 1.0, 2.0);
-${BANKS.shots.map((shot) => `  weather = mix(weather, vec3(${f(shot.amount)}, ${f(shot.start[0])}, ${f(shot.start[1])}), step(${f(shot.from)}, uTime));`).join('\n')}
+${BANKS.shots.map((shot) => `  weather = mix(weather, vec3(${f(shot.amount)}, ${f(shot.start[0])}, ${f(shot.start[1])}), step(${f(shot.from)}, uShotTime));`).join('\n')}
   float ta = BANK_NEAR;
   // (Over the sky the banks are marched to their own far end: they stand in front of the far picture and take its hills.)
   float tb = min(mix(reach, BANK_FAR, open), BANK_FAR);
@@ -646,7 +647,7 @@ ${BANKS.shots.map((shot) => `  weather = mix(weather, vec3(${f(shot.amount)}, ${
   }
   // The low air lies over all of it: the foot of the rain and the last of the flats go out in it, and the horizon has no line.
   float low = lowBetween(ro, rd, 0.0, mix(far, LOW_OVER_SKY, open)) * mix(LOW_NEAR, 1.0, smoothstep(LOW_WHOLE_A, LOW_WHOLE_B, far)) * smoothstep(NEAR_CLEAR_A, NEAR_CLEAR_B, far) * mix(1.0, LOW_SKY_SHARE, open) * airBody;
-  low += VEIL_SHARE * step(VEIL_FROM, uTime) * step(uTime, VEIL_TO) * (1.0 - exp(-far * 0.4));
+  low += VEIL_SHARE * step(VEIL_FROM, uShotTime) * step(uShotTime, VEIL_TO) * (1.0 - exp(-far * 0.4));
   // (The low air lies far off for the most part, and a bank that stands before it hides it as it hides the flat.)
   float lowTaken = (1.0 - exp(-low)) * show * mix(0.2, 1.0, past);
   sum = sum * (1.0 - lowTaken) + mix(LOW_LIGHT, airLight * 0.86, 0.55 * farCool) * airLit * mix(1.0, dusk, LOW_DUSK) * lowTaken;
