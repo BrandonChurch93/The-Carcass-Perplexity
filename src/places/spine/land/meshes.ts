@@ -7,7 +7,7 @@ import { SHEETS, type SheetData } from '../shared/sheets';
 import { CARCASS, trail } from '../shared/anchors';
 import { FIELD_FROM, FIELD_TO, FIELD_WIDE, driftAt } from './drift';
 import { height, heightAt, landAt, slab, vnoise } from './height';
-import { TOE_SHARDS, bedEase, canalBed, canalToe } from './canal-bed';
+import { bedEase, canalBed, canalToe } from './canal-bed';
 
 interface Extra {
   normals?: number[];
@@ -816,68 +816,6 @@ export function canalFloor(): THREE.BufferGeometry {
         tri(p, q, r);
         tri(q, s, r);
       }
-    }
-  }
-  // Seat these broken faces in the actual refined bed, including the hollow
-  // beneath them. Each base follows the bed; a crown spans it as one rock.
-  const toeFaces: number[] = [];
-  for (let i = 0; i < refined.length; i += 3) {
-    const k = (refined[i] as number) * 2;
-    if ((uv[k + 1] as number) > 198.65 && (uv[k + 1] as number) < 204.35
-      && (uv[k] as number) > 0.11 && (uv[k] as number) < 0.69) toeFaces.push(i);
-  }
-  type ShardPoint = [number, number, number, number, number, number, number];
-  const seat = (d: number, l: number, h: number, shade: number): ShardPoint => {
-    const w = 0.79 * flare(d) + 0.6, u = l / w;
-    for (const i of toeFaces) {
-      const [a, b, c] = [refined[i] as number, refined[i + 1] as number, refined[i + 2] as number];
-      const x = (uv[a * 2] as number), y = (uv[a * 2 + 1] as number);
-      const bx = (uv[b * 2] as number) - x, by = (uv[b * 2 + 1] as number) - y;
-      const cx = (uv[c * 2] as number) - x, cy = (uv[c * 2 + 1] as number) - y;
-      const det = bx * cy - by * cx;
-      if (Math.abs(det) < 1e-8) continue;
-      const wb = ((u - x) * cy - (d - y) * cx) / det;
-      const wc = (bx * (d - y) - by * (u - x)) / det;
-      const wa = 1 - wb - wc;
-      if (wa < -1e-7 || wb < -1e-7 || wc < -1e-7) continue;
-      const xyz = (k: number): number => wa * (pos[a * 3 + k] as number)
-        + wb * (pos[b * 3 + k] as number) + wc * (pos[c * 3 + k] as number);
-      return [xyz(0), xyz(1) + h, xyz(2), u, d, w, shade];
-    }
-    const f = canalFloorFrame(d), t = canalL(d) + l;
-    return [f.x + f.nx * t, FLOOR + 0.03 + floorRise(l, d, w) + h, f.z + f.nz * t, u, d, w, shade];
-  };
-  const shards = [[-0.9, -0.35], [-0.61, 0.76], [0.21, 0.91], [1.0, 0.26], [0.69, -0.64], [-0.24, -0.87]] as const;
-  const stoneFace = (a: ShardPoint, b: ShardPoint, c: ShardPoint): void => {
-    for (const [x, y, z, u, d, w, shade] of [a, b, c]) {
-      refined.push(pos.length / 3);
-      pos.push(x, y, z);
-      uv.push(u, d);
-      half.push(w);
-      material.push(1.36, shade);
-    }
-  };
-  for (const [d, l, a, b, h, angle] of TOE_SHARDS) {
-    const cx = Math.cos(angle), sx = Math.sin(angle);
-    const point = (s: number, t: number, y: number, shade: number): ShardPoint =>
-      seat(d + s * a * cx - t * b * sx, l + s * a * sx + t * b * cx, y, shade);
-    const scuff = shards.map((_, i) => 0.73 + 0.37 * vnoise(3.6 * d + 5.4 * i, 14.7 * l));
-    const base = shards.map(([s, t], i) => point(s * (scuff[i] as number), t * (scuff[i] as number), -0.014, 0.67));
-    const edge = shards.map(([s, t], i) => point(0.86 * s * (scuff[i] as number), 0.88 * t * (scuff[i] as number),
-      (0.21 + 0.085 * (i % 4)) * h, 0.34));
-    const rim = shards.map(([s, t], i) => point((0.58 * s + 0.10) * (scuff[i] as number), (0.51 * t + 0.14) * (scuff[i] as number),
-      (0.62 + 0.055 * (i % 4)) * h, 0.09 + 0.043 * (i % 3)));
-    const top = point(0.12, 0.15, h, 0.12);
-    for (let i = 0; i < shards.length; i++) {
-      const j = (i + 1) % shards.length;
-      const p = base[i] as ShardPoint, q = base[j] as ShardPoint;
-      const e = edge[i] as ShardPoint, f = edge[j] as ShardPoint;
-      const r = rim[i] as ShardPoint, s = rim[j] as ShardPoint;
-      stoneFace(p, q, e);
-      stoneFace(q, f, e);
-      stoneFace(e, f, r);
-      stoneFace(f, s, r);
-      stoneFace(r, s, top);
     }
   }
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

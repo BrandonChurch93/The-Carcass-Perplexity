@@ -5,21 +5,6 @@ export const bedEase = (lo: number, hi: number, x: number): number => {
   return u * u * (3 - 2 * u);
 };
 
-// Small outcrops of the right toe: (d, l), half-spans, exposed height, strike.
-// Scattered in clumps; the walk and the amber run remain open to their left.
-export const TOE_SHARDS = [
-  [199.33, 1.11, 0.088, 0.053, 0.022, -0.48],
-  [199.59, 1.35, 0.20, 0.115, 0.055, 0.46],
-  [199.87, 1.17, 0.063, 0.034, 0.014, -0.78],
-  [200.26, 1.59, 0.30, 0.17, 0.076, -0.36],
-  [200.43, 1.31, 0.079, 0.061, 0.027, 0.82],
-  [200.68, 1.63, 0.064, 0.036, 0.017, 0.51],
-  [201.37, 1.82, 0.21, 0.13, 0.052, -0.93],
-  [201.52, 1.61, 0.081, 0.051, 0.021, 0.12],
-  [202.20, 2.01, 0.29, 0.16, 0.077, 0.41],
-  [202.62, 1.73, 0.09, 0.055, 0.025, -0.69],
-] as const;
-
 // Metres along/across the canal, the two half-spans, rise and strike of a
 // splinter. The stone crowns are just above the pack, not a row of loose props.
 const SPLINTERS: ReadonlyArray<readonly [number, number, number, number, number, number]> = [
@@ -96,13 +81,6 @@ export function canalBed(d: number, l: number, w: number, rise: number): readonl
       exposed = face * bedEase(0.018, 0.08, stone);
     }
     pocket = Math.max(pocket, bedEase(0.76, 1.07, edge) * (1 - bedEase(1.07, 1.46, edge)) * (0.53 - 0.34 * u - 0.25 * v));
-  }
-  for (const [sd, sl, a, b, , az] of TOE_SHARDS) {
-    const x = d - sd, y = l - sl;
-    if (Math.abs(x) > a + b + 0.18 || Math.abs(y) > a + b + 0.18) continue;
-    const c = Math.cos(az), s = Math.sin(az);
-    const edge = Math.hypot((c * x + s * y) / (a + 0.12), (c * y - s * x) / (b + 0.094));
-    pocket = Math.max(pocket, 0.92 * (1 - bedEase(0.45, 1.0, edge)));
   }
   const r = bank * bedEase(0.0, 0.32, 1 - Math.abs(l) / w);
   return [r * (pack + stone - 0.062 * pocket), r * exposed, r * Math.max(pocket, lee * 0.43, 0.30 * apron * bedEase(0.49, 0.22, gravel))];

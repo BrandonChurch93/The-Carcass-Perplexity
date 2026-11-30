@@ -1144,11 +1144,10 @@ void main() {
   float bank = max(smoothstep(0.34, 0.74, abs(m.x) / max(vHalf, 1.0) + 0.3 * (vnoise(m * 0.35) - 0.5)), smoothstep(3.3, 3.95, abs(m.x)));
   // Where the floor stands over the ice it is the drift itself: its snow, and its own lean from the mesh.
   float raised = smoothstep(0.03, 0.14, vWorld.y - CANAL_FLOOR - 0.03);
-  float fracture = smoothstep(1.03, 1.28, vBed.x);
   bank = max(bank * step(m.x, 0.0), raised);
   run *= 1.0 - raised;
   snow = max(snow * (1.0 - run), bank);
-  vec3 up = normalize(mix(vec3(0.0, 1.0, 0.0), normalize(vNormal), max(raised, fracture)));
+  vec3 up = normalize(mix(vec3(0.0, 1.0, 0.0), normalize(vNormal), raised));
   vec3 n = normalize(up - (side * du + along * dv) * mix(0.035, 0.12, snow) * (1.0 - 0.85 * run) * (1.0 - bank)
     - bank * 0.25 * vec3(vnoise(m * 1.3) - 0.5, 0.0, vnoise(m * 1.3 + 5.1) - 0.5));
   vec3 ice = min(plate * 4.2 + 0.26, vec3(0.7)) * mix(1.0, 0.3, run);
@@ -1160,9 +1159,10 @@ void main() {
   float wet = 1.0;
   float grainGlare = 0.0;
   float toeCatch = 0.0;
+  float flatWet = 0.0;
   if (uUnder > 1.5) {
     float reach = smoothstep(177.0, 192.0, m.y) * (1.0 - smoothstep(222.0, 231.0, m.y));
-    broken = reach * (1.0 - bank) * (1.0 - 0.82 * snow) * (1.0 - fracture);
+    broken = reach * (1.0 - bank) * (1.0 - 0.82 * snow);
     float focus = 1.0 - smoothstep(0.068, 0.32, grainWidth);
     if (broken > 0.004 && focus > 0.0) {
       const mat2 turn = mat2(0.78, 0.63, -0.63, 0.78);
@@ -1199,6 +1199,10 @@ void main() {
       float wash = smoothstep(-0.32, 0.78, m.x) * (1.0 - smoothstep(1.85, 2.7, m.x));
       float sites = smoothstep(0.33, 0.75, 0.57 * wear + 0.43 * vnoise(at * 1.7 - 41.7));
       toeCatch = wash * sites * broken * focus * (0.96 * beads + 0.18 * cracks * wallward * crust);
+      // The flatter islands at the toe still take the low warm sky. Their
+      // shoulders and clefts stay rough, so the reflection can break between them.
+      float intact = smoothstep(0.30, 0.69, 0.54 * basin + 0.32 * cell.w + 0.14 * wear);
+      flatWet = wash * broken * focus * intact * belly * (1.0 - 0.82 * cleft);
       vec2 tip = (0.14 + 0.17 * chipped) * tilt + (0.08 + 0.19 * mute) * gran
         + 0.15 * cracks * jointDir * (2.0 * wallward - 0.80);
       grainGlare = broken * focus * (0.39 * cracks * wallward * crust + 0.63 * beads * (0.38 + 0.62 * wear));
@@ -1212,6 +1216,7 @@ void main() {
       occ *= 1.0 - broken * focus * (0.23 * cleft + 0.12 * (1.0 - wallward) * cracks);
       wet = mix(1.0, (0.46 + 0.53 * smoothstep(0.14, 0.84, 0.48 * cell.w + 0.52 * basin)) * (1.0 - 0.32 * cleft),
         broken * focus);
+      wet *= 1.0 - 0.24 * wash * broken * focus * (1.0 - 0.55 * sites);
     }
     if (raised > 0.02 || vBed.x > 0.02) {
       vec2 packAt = vWorld.xz / vec2(4.5, 3.0);
@@ -1235,13 +1240,11 @@ void main() {
         float lod = bedLod(tCrop, dwX.xz / 2.45, dwY.xz / 2.45);
         vec3 chips = textureLod(tCropNh, stoneAt, lod).rgb;
         vec3 rockC = textureLod(tCrop, stoneAt, lod).rgb;
-        vec3 stone = max(rockC * vec3(1.15, 1.16, 1.19), mix(vec3(0.135, 0.14, 0.155), vec3(0.205, 0.21, 0.225), fracture));
-        float frostedSkirt = fracture * smoothstep(0.32, 0.63, vBed.y) * smoothstep(0.25, 0.66, pack.b);
-        albedo = mix(albedo, stone, rock * mix(0.86, 0.53, frostedSkirt));
-        n = normalize(n - vec3(chips.r - 0.5, 0.0, 0.5 - chips.g) * rock * mix(0.78, 0.44, fracture));
-        snow = mix(snow, mix(0.87, 0.98, fracture), rock);
+        albedo = mix(albedo, max(rockC * vec3(1.15, 1.16, 1.19), vec3(0.135, 0.14, 0.155)), rock * 0.86);
+        n = normalize(n - vec3(chips.r - 0.5, 0.0, 0.5 - chips.g) * rock * 0.78);
+        snow = mix(snow, 0.87, rock);
       }
-      occ *= 1.0 - vBed.y * mix(0.37, 0.52, fracture);
+      occ *= 1.0 - vBed.y * 0.37;
     }
     float toe = smoothstep(203.1, 205.1, m.y) * (1.0 - smoothstep(209.3, 214.25, m.y))
       * (1.0 - smoothstep(-2.83, -2.39, m.x)) * raised;
@@ -1266,8 +1269,10 @@ void main() {
   vec3 c = rigShade(vWorld, n, v, albedo, 1.0, occ) + albedo * mouthLight * occ * 5.0 / 3.14159;
   // A plate that looks into the far mouth shows its light; one that looks
   // away shows a dim wall, not another bright sheet.
-  vec3 nm = normalize(vec3(0.0, 1.0, 0.0) - (side * du + along * dv) * 0.02 * (1.0 - 0.8 * run) * (1.0 - 0.82 * broken)
-    + 0.012 * vec3(vnoise(vWorld.xz * 0.7) - 0.5, 0.0, vnoise(vWorld.xz * 0.7 + 7.3) - 0.5) + heave);
+  vec3 level = vec3(0.0, 1.0, 0.0)
+    + 0.012 * vec3(vnoise(vWorld.xz * 0.7) - 0.5, 0.0, vnoise(vWorld.xz * 0.7 + 7.3) - 0.5);
+  vec3 smallSlope = -(side * du + along * dv) * (0.02 * (1.0 - 0.8 * run));
+  vec3 nm = normalize(level + smallSlope * (1.0 - 0.82 * broken) + heave);
   vec3 r = reflect(-v, nm);
   r.y = abs(r.y);
   float nv = clamp(dot(nm, v), 0.0, 1.0);
@@ -1278,6 +1283,18 @@ void main() {
   vec3 skySeen = windowSky(r, 1.0 + 3.0 * snow + (1.0 - wet) * 2.5 + frost);
   vec3 seen = skySeen * open + wallSeen * (1.0 - open) * (1.0 - 0.51 * broken);
   c += seen * fres * wet * (1.0 - 0.92 * snow) * (0.75 + 0.25 * smoothstep(0.2, 0.05, lum));
+  if (flatWet > 0.012) {
+    vec3 laid = normalize(level + smallSlope);
+    vec3 low = reflect(-v, laid);
+    low.y = abs(low.y);
+    float mouth = throughExit(vWorld, low);
+    if (mouth > 0.01) {
+      vec3 dusk = windowSky(low, 2.4 + 2.8 * snow);
+      float duskChroma = max(0.0, dusk.r - dusk.b);
+      float graze = 1.0 - clamp(dot(laid, v), 0.0, 1.0);
+      c += vec3(1.0, 0.47, 0.12) * duskChroma * (2.1 * flatWet * mouth * graze * graze * graze * (1.0 - 0.68 * snow));
+    }
+  }
   vec3 catches = mix(wallSeen * 0.43, skySeen, open);
   c += vec3(0.88, 0.98, 1.14) * dot(catches, vec3(0.30, 0.5, 0.20)) * (fres * grainGlare * 7.4);
   c += vec3(0.86, 0.96, 1.08) * dot(mouthLight, vec3(0.30, 0.5, 0.20)) * toeCatch * wet * (1.08 + fres);
