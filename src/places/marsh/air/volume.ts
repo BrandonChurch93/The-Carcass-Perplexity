@@ -688,17 +688,10 @@ void main() {
   // from two widely spaced places, interrupts the straight salt-to-sky boundary without drawing another layer over the hills.
   float foldShade = 0.0;
   float foldGlow = 0.0;
-  if (uShotTime >= ${cutAt(CLEAR_FROM.wallow)} && show > 0.5 && far > 120.0 && abs(elev) < 0.10) {
+  if (uShotTime >= ${cutAt(CLEAR_FROM.wallow)} && uShotTime < ${cutAt(DRY_FROM)} && show > 0.5 && far > 120.0 && abs(elev) < 0.10) {
     vec3 drift = vec3(-0.47, 0.0, -0.13) * uTime;
-    vec2 nearFold;
-    vec2 deepFold;
-    if (uShotTime >= ${cutAt(DRY_FROM)}) {
-      nearFold = farFold(ro, rd, far, vec3(-109.0, 4.0, -158.0) + drift, vec3(37.0, 6.0, 48.0), 0.009);
-      deepFold = farFold(ro, rd, far, vec3(7.0, 5.2, -258.0) + drift, vec3(75.0, 8.4, 65.0), 0.011);
-    } else {
-      nearFold = farFold(ro, rd, far, vec3(150.0, 3.4, -192.0) + drift, vec3(57.0, 6.8, 43.0), 0.010);
-      deepFold = farFold(ro, rd, far, vec3(274.0, 5.8, -120.0) + drift, vec3(57.0, 8.3, 37.0), 0.009);
-    }
+    vec2 nearFold = farFold(ro, rd, far, vec3(150.0, 3.4, -192.0) + drift, vec3(57.0, 6.8, 43.0), 0.010);
+    vec2 deepFold = farFold(ro, rd, far, vec3(274.0, 5.8, -120.0) + drift, vec3(57.0, 8.3, 37.0), 0.009);
     float shadow = nearFold.x * (1.0 - 0.64 * nearFold.y) + deepFold.x * (1.0 - 0.64 * deepFold.y);
     foldShade = 1.0 - exp(-1.75 * shadow);
     foldGlow = (1.0 - exp(-1.55 * (nearFold.x + deepFold.x))) * smoothstep(210.0, 1200.0, far);
@@ -828,5 +821,23 @@ ${BANKS.shots.map((shot) => `  weather = mix(weather, vec3(${f(shot.amount)}, ${
   // So is the slow shade of the cloud that crosses the flats.
   // (And the far flats stand in the same lit and shaded stretches as the air over them: a white flat in shade is grey, and has distance.)
   if (open < 0.5) trans *= closedIn(2 * here) * mix(rigCloud((ro + rd * far).xz), 1.0, smoothstep(2000.0, 6000.0, far)) * mix(1.0, 0.52 + 0.6 * lightField, farShare) * mix(1.0, 0.64 + 0.62 * strata, first * smoothstep(100.0, 400.0, far)) * (1.0 - 0.35 * foldShade);
+  // Past the last stalks of the thin crust view, pale light comes back off shallow, staggered reaches of the north flat.
+  // This is receiver light, not opacity: the upper escarpment, brine before the flat and all near silhouettes keep their air.
+  if (uShotTime >= ${cutAt(DRY_FROM)} && show > 0.5 && open < 0.5 && far > 145.0 && far < 480.0) {
+    vec3 p = ro + rd * far;
+    if (p.x > -44.0 && p.x < 115.0 && p.z < -130.0 && p.z > -422.0 && abs(p.y) < 0.58) {
+      vec2 drift = uTime * vec2(-0.23, -0.085);
+      vec4 shape = textureLod(tNoise, vec3((p.xz - drift) / vec2(115.0, 140.0) + vec2(0.33, 0.61), 0.37), 1.25);
+      float low = (1.0 - smoothstep(0.16, 0.58, abs(p.y))) * smoothstep(145.0, 172.0, far) * (1.0 - smoothstep(440.0, 480.0, far));
+      float across = smoothstep(-44.0, -9.0, p.x) * (1.0 - smoothstep(68.0, 115.0, p.x));
+      float margin = -221.0 + 37.0 * (shape.r - 0.5) + 23.0 * (shape.a - 0.5);
+      float bankA = 1.0 - smoothstep(5.0, 24.0, abs(p.x - 7.0 - 8.0 * (shape.b - 0.5)));
+      float bankB = 1.0 - smoothstep(7.0, 27.0, abs(p.x - 48.0 + 7.0 * (shape.g - 0.5)));
+      float lit = (1.0 - smoothstep(8.0, 48.0 + 9.0 * shape.g, abs(p.z - margin))) * (0.76 + 0.30 * max(bankA, bankB));
+      float away = 1.0 - smoothstep(12.0, 56.0 + 13.0 * shape.b, abs(p.z - margin + 99.0));
+      sum += trans * 0.38 * airLight * lit * across * low;
+      trans *= 1.0 - 0.115 * away * across * low;
+    }
+  }
   gl_FragColor = vec4(sum, trans);
 }`;
