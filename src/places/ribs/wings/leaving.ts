@@ -1,6 +1,6 @@
-// One that leaves the flats before the wall: it stands with its sails drawn in, dips and leans ahead as it opens them, pushes off both
-// legs on the first down stroke, and trails its legs once it is a wing's length up. A pose of the flier's body from the time alone.
-import type { Flying } from './flier';
+// One that leaves the flats before the wall: it dips, shifts off one foot, then levers out of its last toe print on the first downstroke.
+// Both its body and the separate timing of the feet are poses from the time alone.
+import type { Flying, LaunchFeet } from './flier';
 import { footOf } from './flier';
 
 export interface Leaver {
@@ -11,10 +11,12 @@ export interface Leaver {
   /** The way it leaves (0 along z) and the speed it comes to, metres a second. */
   yaw: number;
   speed: number;
-  /** When its feet leave the ground, seconds of the place. */
+  /** The launch cue in seconds of the place. The last toe leaves at cue + PUSH. */
   t: number;
   size: number;
   seed: number;
+  /** A brief offset for the two middle silhouettes crossing in the lens. */
+  sailSettle: number;
 }
 
 const smooth = (a: number, b: number, x: number): number => {
@@ -28,14 +30,14 @@ const OFF = 1.5;
 /** The push: the legs go straight under it in this long, and only then do the feet leave. */
 const PUSH = 0.14;
 
-/** Metres gone along its way, `tau` seconds after its feet left. */
+/** Metres gone along its way, `tau` seconds from the launch cue. */
 export const gone = (l: Leaver, tau: number): number => {
   if (tau <= 0) return 0;
   const full = (l.speed - OFF) / GATHER;
   return tau < full ? OFF * tau + 0.5 * GATHER * tau * tau : OFF * full + 0.5 * GATHER * full * full + l.speed * (tau - full);
 };
 
-/** The pose of a leaver at `seconds`, into `out`. Returns the seconds since its feet left (negative while it stands). */
+/** The pose of a leaver at `seconds`, into `out`. Returns the time from its launch cue. */
 export const leaving = (l: Leaver, seconds: number, out: Flying): number => {
   const tau = seconds - l.t;
   // The dip before the lift, and the lean ahead with it.
@@ -70,3 +72,42 @@ export const leaving = (l: Leaver, seconds: number, out: Flying): number => {
   out.legs = tau < PUSH ? legsDown(tau) : 1.1 * (1 - smooth(PUSH, 0.75 + 0.3 * l.seed, tau));
   return tau;
 };
+
+/** Once only, find both toe prints on the very bed on which the flyer stands. */
+export function launchPrints(l: Leaver, bed: (x: number, z: number) => number): LaunchFeet {
+  const sy = Math.sin(l.yaw);
+  const cy = Math.cos(l.yaw);
+  const foot = (leg: number): LaunchFeet[number] => {
+    const bears = leg === (l.seed < 0.5 ? 0 : 1);
+    const left = (leg === 0 ? 1 : -1) * (0.172 + 0.024 * l.seed) * l.size;
+    const ahead = (-0.215 + (bears ? 0.025 : -0.095) + 0.046 * (l.seed - 0.5)) * l.size;
+    const x = l.x + sy * ahead - cy * left;
+    const z = l.z + cy * ahead + sy * left;
+    return { print: [x, bed(x, z), z], hold: 1, heel: 0.11, legs: 1, splay: 0, trail: 0 };
+  };
+  return [foot(0), foot(1)];
+}
+
+/** Hold the last toe until the original lift cue; the unloaded side has already started its fold. */
+export function launchLegs(l: Leaver, tau: number, legs: number, feet: LaunchFeet): LaunchFeet | undefined {
+  if (tau >= 1.12) return undefined;
+  for (let i = 0; i < feet.length; i++) {
+    const foot = feet[i] as LaunchFeet[number];
+    const bears = i === (l.seed < 0.5 ? 0 : 1);
+    const release = bears ? PUSH : -0.030 + 0.042 * l.seed;
+    foot.hold = 1 - smooth(release, release + (bears ? 0.112 : 0.147), tau);
+    foot.heel = 0.11 + (bears ? 0.48 : 0.36) * smooth(release - 0.18, release + 0.018, tau);
+    const flying = 1 - smooth(0.69, 1.12, tau);
+    const fold = smooth(release - (bears ? 0.012 : 0.028), release + (bears ? 0.25 : 0.17) + 0.064 * l.seed, tau) * flying;
+    const trail = bears ? 0.64 + 0.10 * l.seed : 0.36 + 0.12 * l.seed;
+    foot.legs = legs + (trail - legs) * fold;
+    foot.trail = (bears ? 0.57 : 0.79) * smooth(release + 0.01, release + (bears ? 0.25 : 0.17), tau) * flying;
+    foot.splay = (bears ? 0.038 : 0.053) * flying;
+  }
+  return feet;
+}
+
+/** Separate first strokes after the set without changing the trajectory or the body ride. */
+export const launchSails = (l: Leaver, tau: number): number =>
+  (l.seed < 0.32 ? -1.03 - 0.48 * l.seed : 0.31 + 0.52 * l.seed) * smooth(0.025, 0.18, tau) * (1 - smooth(0.47, 1.18, tau))
+  + l.sailSettle * smooth(0.46, 0.97, tau) * (1 - smooth(1.72, 2.30, tau));

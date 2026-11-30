@@ -247,10 +247,8 @@ void main() {
   gl_FragColor = vec4(rigOut(lit), 1.0);
 }`;
 
-// The colony's crag. Its rock is one generated sheet of thin level beds broken by upright joints (land/strata.jpg, with its slopes),
-// laid on each face by the level way across it and the height, and on each top by the floor's plan, at two sizes, so that a texel is
-// about a pixel where the lens stands by it and nothing is drawn out. Lichen is a second sheet (land/lichen.jpg): its crusts are the
-// patches' own shapes. White lies on the tops and hangs in short strings from the lips of the ledges. What hangs over is never black.
+// The crag's risers blend two world-meter wall projections; caps and undercuts take the horizontal plan.
+// Dampness and mineral deposits descend from the modelled overhangs, not from repeated texture rows.
 export const COLONY_FRAGMENT = /* glsl */ `
 ${HEAD}
 varying vec4 vBlade;
@@ -265,95 +263,153 @@ uniform float uTide;
 uniform float uKelp;
 uniform float uStrataMean;
 // The bedded stone at one place of a face: its colour over the sheet's mean, its slopes (along the face, up it) and its height.
-vec3 bedded(vec2 at, float foot, out vec2 slopes, out float hgt) {
-  const float FINE = 6.4;
-  const float WIDE = 23.0;
-  vec2 uf = at / vec2(FINE, FINE * 0.5625);
-  // Each course of the sheet is shifted along from the one under it: the seam between two courses is a bed, and no joint runs up the crag.
-  uf.x += 0.37 * floor(uf.y);
-  vec2 uw = at / vec2(WIDE, WIDE * 0.5625) + vec2(0.37, 0.61);
-  uw.x += 0.41 * floor(uw.y);
-  float lf = log2(max(foot * 1536.0 / FINE, 1e-6));
-  float lw = log2(max(foot * 1536.0 / WIDE, 1e-6));
+vec3 bedded(vec2 at, vec2 dx, vec2 dy, out vec2 slopes, out float hgt) {
+  const float FINE = 4.7;
+  const float WIDE = 19.4;
+  vec2 fine = vec2(FINE, FINE * 0.5625);
+  vec2 wide = vec2(WIDE, WIDE * 0.5625);
+  vec2 uf = at / fine;
+  // The wider beds dip independently of the thin rock cleavages, without a discontinuous shift at a repeat boundary.
+  mat2 tilt = mat2(1.0, -0.094, 0.17, 1.0);
+  vec2 uw = (tilt * at) / wide + vec2(0.37, 0.61);
+  float lf = footLevel(tStrata, dx / fine, dy / fine, 2.5);
+  float lw = footLevel(tStrata, (tilt * dx) / wide, (tilt * dy) / wide, 2.5);
   vec3 cf = textureLod(tStrata, uf, lf).rgb;
   vec3 df = textureLod(tStrataN, uf, lf).rgb;
   vec3 cw = textureLod(tStrata, uw, lw).rgb;
   vec3 dw = textureLod(tStrataN, uw, lw).rgb;
-  slopes = (df.xy - 0.5) * 1.5 + (dw.xy - 0.5) * 1.1;
-  hgt = mix(dw.z, df.z, 0.5);
-  return (cf / uStrataMean) * (0.4 + 0.6 * dot(cw, vec3(0.333)) / uStrataMean);
+  slopes = (df.xy - 0.5) * 1.14 + (dw.xy - 0.5) * 0.83;
+  hgt = 0.39 * dw.z + 0.61 * df.z;
+  return mix(vec3(1.0), cf / uStrataMean, 0.77) * (0.52 + 0.48 * dot(cw, vec3(0.333)) / uStrataMean);
 }
 void main() {
   vec3 n0 = normalize(vNormal);
   vec3 v = normalize(cameraPosition - vWorld);
   // A ledge is narrow: its top and its riser are told apart by the face itself, not by the rounded normal between them.
-  vec3 ng = normalize(cross(dFdx(vWorld), dFdy(vWorld)) + vec3(0.0, 1e-9, 0.0));
+  vec3 dpX = dFdx(vWorld), dpY = dFdy(vWorld);
+  vec3 ng = normalize(cross(dpX, dpY) + vec3(0.0, 1e-9, 0.0));
   ng *= sign(dot(ng, v) + 1e-6);
-  vec3 nf = normalize(mix(n0, ng, 0.5) + vec3(0.0, 1e-6, 0.0));
-  float foot = max(length(dFdx(vWorld)), length(dFdy(vWorld)));
+  vec3 nf = normalize(mix(n0, ng, 0.35) + vec3(0.0, 1e-6, 0.0));
+  float foot = max(length(dpX), length(dpY));
   float y = vWorld.y;
-  float top = smoothstep(0.45, 0.8, nf.y);
-  // A face is laid by the level way across it: by z where it looks along x, by x where it looks along z, so that no wall is drawn out.
-  float facing = smoothstep(0.35, 0.65, n0.x * n0.x / (n0.x * n0.x + n0.z * n0.z + 1e-5));
-  float arc = facing > 0.5 ? vWorld.z : vWorld.x;
-  vec3 wayAcross = facing > 0.5 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
-  vec3 round0 = normalize(cross(vec3(0.0, 1.0, 0.0), n0) + vec3(1e-6, 0.0, 0.0));
-  vec3 rise = normalize(cross(n0, round0));
-  vec2 slopes;
-  float hgt;
-  vec3 stone;
-  vec3 lean;
+  float top = smoothstep(0.37, 0.83, nf.y);
+  float cap = smoothstep(0.43, 0.86, abs(nf.y));
+  float arc = vBlade.y * 0.84;
   vec2 at = vec2(arc, y);
-  if (top > 0.5) {
-    at = vWorld.xz;
-    stone = bedded(at, foot, slopes, hgt);
-    lean = vec3(1.0, 0.0, 0.0) * slopes.x - vec3(0.0, 0.0, 1.0) * slopes.y;
-  } else {
-    stone = bedded(at, foot, slopes, hgt);
-    // Where a face turns from one way to the other the two layings cross over each other.
-    if (facing > 0.02 && facing < 0.98) {
-      vec2 s2;
-      float h2;
-      vec3 other = bedded(vec2(facing > 0.5 ? vWorld.x : vWorld.z, y), foot, s2, h2);
-      float k = facing > 0.5 ? 1.0 - facing : facing;
-      stone = mix(stone, other, k);
+  float macro = 0.63 * vnoise(vWorld.xz * 0.07 + y * 0.046) + 0.37 * vnoise(at * 0.16 + 5.0);
+  // A radial edge has a constant arc but is a face of its own, not a stripe that shares one texel. Use the arc only for runoff.
+  float undulate = 0.71 * (macro - 0.5);
+  vec2 wallX = vec2(vWorld.z, y - 0.15 * vWorld.x + undulate) + vec2(1.7, 2.9);
+  vec2 wallZ = vec2(vWorld.x, y - 0.15 * vWorld.x + undulate);
+  vec2 plan = vWorld.xz + vec2(vWorld.y * 0.23, -vWorld.y * 0.07);
+  vec2 wxX = dFdx(wallX), wxY = dFdy(wallX);
+  vec2 wzX = dFdx(wallZ), wzY = dFdy(wallZ);
+  vec2 planX = dFdx(plan), planY = dFdy(plan);
+  vec2 h = nf.xz * nf.xz;
+  float crossWall = smoothstep(0.19, 0.81, h.x / max(h.x + h.y, 1e-6));
+  vec3 stone = vec3(1.0), n = n0;
+  float hgt = 0.5;
+  if (cap < 0.999) {
+    vec3 cx = vec3(1.0), cz = vec3(1.0), nx = n0, nz = n0;
+    float hx = 0.5, hz = 0.5;
+    vec2 slope;
+    if (crossWall > 0.0) {
+      cx = bedded(wallX, wxX, wxY, slope, hx);
+      nx = bumpD(n0, dpX, dpY, wxX, wxY, slope);
     }
-    lean = wayAcross * slopes.x - rise * slopes.y;
+    if (crossWall < 1.0) {
+      cz = bedded(wallZ, wzX, wzY, slope, hz);
+      nz = bumpD(n0, dpX, dpY, wzX, wzY, slope);
+    }
+    stone = mix(cz, cx, crossWall);
+    n = normalize(mix(nz, nx, crossWall));
+    hgt = mix(hz, hx, crossWall);
   }
-  lean -= n0 * dot(lean, n0);
-  vec3 n = normalize(n0 + lean);
-  float macro = vnoise(vWorld.xz * 0.05 + y * 0.04) * 0.6 + vnoise(vec2(arc, y) * 0.13 + 5.0) * 0.4;
+  if (cap > 0.001) {
+    vec2 slope;
+    float hc;
+    vec3 cc = bedded(plan + vec2(8.4, 1.7), planX, planY, slope, hc);
+    stone = mix(stone, cc, cap);
+    n = normalize(mix(n, bumpD(n0, dpX, dpY, planX, planY, slope * 0.84), cap));
+    hgt = mix(hgt, hc, cap);
+  }
   float grain = clamp(dot(stone, vec3(0.333)), 0.3, 1.9);
   // Dry broken grey rock: darker on its faces, pale and dusted on its tops.
   // The crag is no one grey: whole masses of it, some ledges high, stand darker or paler than their neighbours.
   float mass = smoothstep(0.3, 0.7, vnoise(vec2(arc * 0.045, y * 0.06) + 31.0) * 0.6 + vnoise(vec2(arc * 0.12, y * 0.17) + 3.0) * 0.4);
-  vec3 albedo = mix(vec3(0.265, 0.255, 0.24), vec3(0.35, 0.345, 0.325), top) * mix(vec3(grain), stone, 0.7) * (0.6 + 0.36 * macro + 0.44 * mass);
+  vec3 albedo = mix(vec3(0.277, 0.267, 0.248), vec3(0.355, 0.343, 0.321), top) * mix(vec3(grain), stone, 0.66) * (0.57 + 0.39 * macro + 0.45 * mass);
   // Water seeps out of its faces across the beds: dark damp patches a ledge or two high, in a few places and not in others. No run of
   // it is long: a long one is a picture drawn out.
   float seep = smoothstep(0.52, 0.7, vnoise(vec2(arc * 0.3, y * 0.13) + 17.0) * 0.65 + vnoise(vec2(arc * 1.1, y * 0.5)) * 0.35) * smoothstep(0.35, 0.6, vnoise(vec2(arc * 0.07, y * 0.09) + 9.0)) * (1.0 - top);
-  albedo *= 1.0 - 0.5 * seep;
+  albedo *= mix(vec3(1.0), vec3(0.61, 0.66, 0.65), seep);
   // A seam of the sheet is a dark crack; the joints and bed lines stand at more than their own strength.
-  albedo *= 0.62 + 0.38 * smoothstep(0.12, 0.5, hgt);
+  albedo *= 0.65 + 0.35 * smoothstep(0.15, 0.57, hgt);
   // Lichen: rust and ochre crusts in patches some strides across, their edges the sheet's own, on faces and tops alike.
-  vec2 ul = at / vec2(3.6, 2.4) + 0.23;
-  vec3 crust = textureLod(tLichen, ul, log2(max(foot * 1536.0 / 3.6, 1e-6))).rgb;
+  vec2 lichenScale = vec2(3.8, 2.4);
+  float lichenLod = log2(max(foot * 1536.0 / 3.6, 1e-6));
+  vec3 crust = mix(textureLod(tLichen, wallZ / lichenScale + 0.23, lichenLod).rgb,
+    textureLod(tLichen, wallX / lichenScale + 0.23, lichenLod).rgb, crossWall);
+  crust = mix(crust, textureLod(tLichen, plan / lichenScale + 0.63, lichenLod).rgb, cap);
   float crusted = smoothstep(0.04, 0.2, crust.r - crust.b);
   float field = vnoise(at * 0.31 + 13.0) * 0.55 + vnoise(at * 0.9 + 4.0) * 0.3 + 0.15 * vnoise(vWorld.xz * 0.11 + y * 0.07);
-  float patchL = smoothstep(0.575, 0.635, field + 0.1 * (crusted - 0.5) + 0.05 * top) * crusted;
-  // White on the tops where the colony stands, in splashes; never one sheet of it.
-  float splash = smoothstep(0.42, 0.58, vnoise(vWorld.xz * 0.45 + 3.0) * 0.5 + vnoise(vWorld.xz * 1.7) * 0.3 + 0.2 * hgt + 0.1 * grain);
-  // The white hangs from the lip of a ledge deep enough to hold a roost: a rim at the lip and thin strings of unlike length under it.
-  float lip = smoothstep(0.55, 0.9, vLay.y);
-  // Each string has its own length, and is a finger wide: bars of one width and one length are a fence.
-  float reach = (0.4 + 3.4 * pow(vnoise(vec2(arc * 1.9, 3.5)), 2.0)) * (0.35 + 1.3 * vnoise(vec2(arc * 14.0, 1.5)));
-  float strings = smoothstep(0.5, 0.6, vnoise(vec2(arc * 15.0, y * 0.3 + 7.0)) * 0.6 + vnoise(vec2(arc * 37.0, y * 0.8)) * 0.4 + 0.3 * smoothstep(0.35, 0.0, vLay.x));
-  float drip = lip * strings * smoothstep(reach, 0.35 * reach, vLay.x) * smoothstep(0.22, 0.42, vnoise(vec2(arc * 0.6, 11.5))) * (1.0 - top);
-  float roost = smoothstep(0.34, 0.56, vnoise(vWorld.xz * 0.17 + y * 0.13 + 7.0));
-  // The strings hang where the colony stands thick, and long stretches of lip have none.
-  float flock = smoothstep(0.38, 0.6, vnoise(vec2(arc * 0.11, y * 0.16) + 44.0));
-  float white = max(0.8 * splash * top * (0.4 + 0.6 * roost), 0.9 * drip * (0.12 + 0.88 * flock) * (0.5 + 0.5 * roost));
-  albedo = mix(albedo, mix(crust, vec3(0.4, 0.26, 0.07), 0.45) * vec3(0.8, 0.78, 0.7) * (0.75 + 0.25 * grain), 0.9 * patchL * (1.0 - white));
-  albedo = mix(albedo, vec3(0.68, 0.675, 0.64) * (0.7 + 0.3 * grain), white);
+  float patchL = smoothstep(0.53, 0.66, field + 0.13 * (crusted - 0.5) + 0.035 * top) * crusted;
+  // Each run starts at an occupied pocket on its own ledge, widens through one seam, and thins in the shadow below.
+  float below = clamp(vLay.x, 0.0, 6.0);
+  float lipY = y + vLay.x;
+  vec2 root = vec2(arc, lipY);
+  float pocket = smoothstep(0.48, 0.68, vnoise(root * vec2(0.32, 0.67) + 3.4));
+  float lip = smoothstep(0.65, 1.34, vLay.y);
+  float reach = 0.38 + 2.25 * vnoise(root * vec2(0.64, 1.17) + 21.3);
+#ifdef COLONY_CLOSE_DETAIL
+  // Preserve the ledge and occupied pocket as the roots. Let each face and side return break the run in metres, not in arc rows.
+  float veer = below * (0.24 + 0.38 * (macro - 0.5));
+  float sx = vnoise(vec2(vWorld.z - veer, y) * vec2(8.2, 0.91) + vec2(6.4, 11.8));
+  float sz = vnoise(vec2(vWorld.x + veer, y) * vec2(7.6, 1.08) + vec2(11.8, 6.4));
+  float grit = vnoise(vWorld.xz * 9.8 + y * vec2(1.1, -0.93) + 3.1);
+  float deposit = 0.60 * mix(sz, sx, crossWall) + 0.30 * grit + 0.10 * hgt;
+  float fan = smoothstep(0.52, 0.73, deposit);
+  float stockDrip = lip * pocket * fan * (1.0 - smoothstep(0.12 * reach, 0.76 * reach, below)) * (1.0 - top);
+  // Only the occupied central risers gather these narrow mineral threads; the lower lip keeps its established finish.
+  float riser = (1.0 - smoothstep(7.5, 14.5, abs(arc - 165.69))) * smoothstep(48.0, 52.8, y) * (1.0 - smoothstep(64.2, 67.5, y));
+  // Mineral collects at scattered fractures under the lip, not in a pale band at the boundary between projections.
+  float live = vnoise(root * vec2(0.48, 0.63) + vec2(9.3, 2.4));
+  float seepTurn = below * (0.018 + 0.19 * (live - 0.5)) + 0.095 * (hgt - 0.5);
+  float track = (arc + seepTurn) * 2.65;
+  vec2 lot = vec2(floor(track), floor(lipY * 1.71 + 0.33 * live));
+  vec2 own = hash22(lot + 21.64);
+  float slit = abs(fract(track) - (0.22 + 0.56 * own.x));
+  float width = (0.029 + 0.17 * own.y * own.y) * (0.58 + 0.68 * vnoise(vec2(arc * 3.1, y * 2.4) + 77.1));
+  float drawn = 1.0 - smoothstep(0.065, 0.31, foot * 2.65);
+  float broken = smoothstep(0.24, 0.58, vnoise(vec2(arc * 6.2, y * 4.1) + 31.5) * 0.74 + 0.26 * hgt);
+  float skin = (0.42 + 0.58 * smoothstep(0.28, 0.68, hgt)) * (1.0 - smoothstep(0.35, 0.80, abs(ng.y)));
+  float length_ = (0.45 + 1.72 * own.y * own.y) * (0.86 + 0.52 * live);
+  float vein = (1.0 - smoothstep(width, width + 0.048, slit)) * (1.0 - smoothstep(0.35 * length_, length_, below));
+  float veinDrip = min(1.0, 1.33 * lip * max(pocket, 0.88 * smoothstep(0.32, 0.61, live)) * drawn * broken * skin * smoothstep(0.23, 0.50, own.x) * vein);
+  // The central buttress drains down one of its mapped joints. Two thin, offset channels lose pigment at the fissures.
+  float cleft = arc - 165.69 + 0.088 * below + 0.10 * (vnoise(vec2(arc * 2.4, y * 2.2)) - 0.5);
+  float source = (1.0 - smoothstep(0.14, 0.71, abs(lipY - 56.10))) * lip * skin * drawn;
+  float runA = (1.0 - smoothstep(0.018, 0.076, abs(cleft))) * (1.0 - smoothstep(0.62, 1.68, below));
+  float runB = (1.0 - smoothstep(0.009, 0.045, abs(cleft + 0.17 + 0.025 * below))) * (1.0 - smoothstep(0.37, 1.1, below));
+  float returnStain = source * broken * max(runA, 0.52 * runB);
+  veinDrip = max(veinDrip, 0.87 * returnStain);
+  albedo *= 1.0 - 0.30 * riser * source * (1.0 - smoothstep(0.013, 0.31, abs(cleft + 0.034))) * (1.0 - smoothstep(0.86, 2.21, below));
+  float drip = mix(stockDrip, veinDrip, riser);
+  float dripPigment = mix(0.73, 0.89, riser);
+#else
+  float bend = below * (0.42 * (macro - 0.5) + 0.36 * (vnoise(root * vec2(0.7, 0.5)) - 0.5));
+  float turn = arc + bend + 0.11 * (vnoise(at * vec2(1.7, 2.8) + 8.0) - 0.5);
+  vec2 channel = vec2(turn, lipY);
+  float split = 0.58 * vnoise(channel * vec2(3.6, 1.9) + 6.0) + 0.42 * vnoise(channel * vec2(8.4, 2.3) + below * vec2(1.3, 0.1));
+  float fan = smoothstep(0.54, 0.73, split + 0.08 * (hgt - 0.5));
+  float drip = lip * pocket * fan * (1.0 - smoothstep(0.22 * reach, reach, below)) * (1.0 - top);
+  const float dripPigment = 0.87;
+#endif
+  float splash = smoothstep(0.49, 0.72, 0.67 * vnoise(plan * 0.68 + 3.0) + 0.23 * vnoise(plan * 3.6) + 0.1 * hgt);
+  float chip = vnoise(vWorld.xz * 1.43 + y * vec2(0.19, 0.07));
+  float white = max(0.54 * splash * top * (0.46 + 0.54 * pocket), dripPigment * drip * (0.63 + 0.37 * chip));
+  albedo *= 1.0 - 0.17 * lip * pocket * (1.0 - top) * (1.0 - smoothstep(0.22, 1.42 * reach, below));
+  albedo = mix(albedo, mix(crust, vec3(0.34, 0.22, 0.085), 0.54) * (0.74 + 0.26 * grain), 0.68 * patchL * (1.0 - white));
+  albedo = mix(albedo, vec3(0.68, 0.635, 0.56) * (0.73 + 0.27 * grain), white);
   float tide = uTide - 4.0 + 7.0 * (vnoise(vWorld.xz / 13.0) - 0.5) + 3.0 * (vnoise(vWorld.xz / 2.7) - 0.5) + 3.0 * (hgt - 0.5);
   float band = smoothstep(tide + 5.0, tide + 0.5, y);
   // Wet and darker low down: the spray of every tide stands in it.
@@ -362,22 +418,48 @@ void main() {
   // The weed: the picture's own hanks hang from the weed line, and under them the dark weed of the shore.
   float line = uKelp + 8.0 * (vnoise(vec2(arc / 9.0, 4.5)) - 0.5) + 3.0 * (vnoise(vec2(arc / 1.7, 9.5)) - 0.5);
   float down = line - y;
-  // The weed is the Builder's own sheet of hanging wrack, laid by the face at its own size (3.2 m): limp straps, olive black, a few amber.
-  vec2 uk = top > 0.5 ? vWorld.xz / 3.2 : vec2(arc, y) / 3.2;
-  vec3 wk = textureLod(tWeed, uk, log2(max(foot * 1024.0 / 3.2, 1e-6))).rgb;
+  // The wrack hangs in world metres. Radial shelf returns carry their own vertical sheet instead of stretching the row below a lip.
+  float clump = vnoise(vWorld.xz * 0.52 + y * vec2(0.25, -0.34));
+  vec2 ux = vec2(vWorld.z + 0.37 * (clump - 0.5), y) / 3.2 + vec2(0.63, 0.17);
+  vec2 uz = vec2(vWorld.x + 0.37 * (clump - 0.5), y) / 3.2;
+  vec2 wx0 = dFdx(ux), wx1 = dFdy(ux), wz0 = dFdx(uz), wz1 = dFdy(uz);
+  vec3 wkx = textureLod(tWeed, ux, footLevel(tWeed, wx0, wx1, 2.5) + 0.35).rgb;
+  vec3 wkz = textureLod(tWeed, uz, footLevel(tWeed, wz0, wz1, 2.5) + 0.35).rgb;
+  vec3 wk = mix(wkz, wkx, crossWall);
   float wl = dot(wk, vec3(0.333));
-  vec3 kelp = wk * 1.5 + vec3(0.05, 0.034, 0.008) * smoothstep(0.03, 0.09, wl);
+  vec3 kelp = wk * (0.83 + 0.6 * clump) + vec3(0.035, 0.029, 0.013) * smoothstep(0.025, 0.078, wl);
   // Its upper edge is ragged by the hank: a hank hangs lower or higher than its neighbour, and its tips are the sheet's own.
-  float weed = smoothstep(-0.25, 0.35, down + 1.1 * (vnoise(vec2(arc * 2.9, 2.5 + y * 0.15)) - 0.5) + 6.0 * (wl - 0.05));
+  float spall = smoothstep(0.13, 0.76, clump * 0.81 + 0.19 * chip);
+  float weed = smoothstep(-0.54, 0.73, down + 2.1 * (clump - 0.5) + 3.3 * (wl - 0.05));
+  weed *= 1.0 - max(0.78 * cap, (1.0 - spall) * 0.74);
   albedo = mix(albedo, kelp, weed);
   // The weed is no mirror of the rock: it lies over the stone's cracks, and its straps catch the sky each its own way.
-  n = normalize(mix(n, n0 + (round0 * (wk.g - wk.r) + rise * (wl - 0.06)) * 3.0, weed));
-  float rough = mix(mix(mix(0.74, 0.88, top), 0.6, max(max(band, 0.7 * low), 0.6 * seep)), 0.56, weed);
+  vec3 weedX = bumpD(n0, dpX, dpY, wx0, wx1, (wkx.gr - 0.06) * vec2(0.92, -0.55));
+  vec3 weedZ = bumpD(n0, dpX, dpY, wz0, wz1, (wkz.gr - 0.06) * vec2(0.92, -0.55));
+  n = normalize(mix(n, mix(weedZ, weedX, crossWall), weed));
+#ifdef COLONY_CLOSE_DETAIL
+  // Immediately under an overhang a near-vertical face should not inherit the cap's upward normal. Keep its small rock slopes.
+  float edge = 1.0 - smoothstep(0.06, 0.64, abs(vLay.x));
+  // Keep the smoothed normal on distant returns, where individual faces aren't resolved.
+  float nearLip = 1.0 - smoothstep(29.0, 37.0, length(cameraPosition - vWorld));
+  float ledgeTurn = smoothstep(0.09, 0.43, n0.y - ng.y) * edge * lip * nearLip;
+  if (ledgeTurn > 0.001) {
+    vec3 faceLight = normalize(ng + (n - n0) + vec3(0.0, 1e-6, 0.0));
+    n = normalize(mix(n, faceLight, 0.85 * ledgeTurn));
+  }
+#endif
+  float rough = mix(mix(mix(0.76, 0.88, top), 0.68, max(max(band, 0.7 * low), 0.6 * seep)), 0.67, weed);
   // Ledges of unequal depth: here and there, for some strides along the crag, a ledge overhangs deep and the face under its lip stands in its shade.
   float hang = vnoise(vec2(arc * 0.09, y * 0.19) + 21.0);
-  float deep = smoothstep(0.36, 0.56, hang) * (1.0 - top) * smoothstep(1.2 + 4.0 * hang, 0.2, vLay.x) * (1.0 - white);
-  albedo *= 1.0 - 0.5 * deep;
-  float occ = (0.5 + 0.5 * smoothstep(0.2, 0.6, hgt)) * mix(1.0, 0.6, weed) * max(vShade, 0.4) * (1.0 - 0.6 * deep);
+  float deep = smoothstep(0.58, 1.65, vLay.y) * (1.0 - top) * (1.0 - smoothstep(0.1, 0.6 + 2.1 * hang, below)) * (1.0 - white);
+#ifdef COLONY_CLOSE_DETAIL
+  // The overhang shelters this central fracture. Keep the cap and its perch surface alone.
+  float crack = smoothstep(0.58, 1.45, vLay.y) * smoothstep(0.02, 0.17, below) * (1.0 - smoothstep(0.23, 0.84, below));
+  crack *= (1.0 - smoothstep(-0.28, 0.27, ng.y)) * (0.55 + 0.45 * vnoise(root * vec2(1.65, 2.9)));
+  deep = max(deep, riser * crack);
+#endif
+  albedo *= 1.0 - 0.32 * deep;
+  float occ = (0.63 + 0.37 * smoothstep(0.19, 0.57, hgt)) * mix(1.0, 0.68, weed) * max(vShade, 0.4) * (1.0 - 0.48 * deep);
   vec3 lit = rigShade(vWorld, n, v, albedo, rough, occ);
   // Under a ledge the rock still takes the sky and the bounce of the wet floor: no shade here is black.
   vec3 fill = albedo * (skyIrradiance(vec3(0.0, 1.0, 0.0)) + 0.5 * vec3(dot(uSunColour, vec3(0.36, 0.36, 0.28))) * rigGap) * (0.3 / 3.14159) * (0.75 + 0.25 * occ);
@@ -588,10 +670,29 @@ void main() {
   gl_FragColor = vec4(rigOut(c), 1.0);
 }`;
 
+// The ripple trains live in the sediment, not the standing water. They run into one another, go slack, and fade under the pixel foot.
+// xy is the slope on the bed and z is the tone of the drained crest or dark trough.
+const SILT_GLSL = /* glsl */ `
+vec3 siltRills(vec2 p, vec2 dx, vec2 dy) {
+  vec2 a = vec2(0.36, 0.92) / 0.29;
+  vec2 b = vec2(-0.58, 0.81) / 0.42;
+  float curl = 2.1 * vnoise(p * 0.72 + 7.9) + 0.43 * vnoise(p * 3.0 + 2.1);
+  vec2 theta = 6.283185 * vec2(dot(p, a) + curl, dot(p, b) - 1.35 * curl + 0.43);
+  vec2 foot = abs(vec2(dot(dx, a), dot(dx, b))) + abs(vec2(dot(dy, a), dot(dy, b)));
+  float fan = smoothstep(0.33, 0.69, vnoise(p * 0.79 + 31.1));
+  float scraps = smoothstep(0.39, 0.72, 0.7 * vnoise(p * vec2(1.02, 1.95) + 2.8) + 0.3 * vnoise(p * 5.1));
+  vec2 present = (1.0 - smoothstep(vec2(0.18), vec2(0.66), foot)) * vec2(1.0 - fan, fan) * scraps;
+  vec2 wave = sin(theta);
+  vec2 bank = (0.38 + 0.62 * smoothstep(vec2(-0.37), vec2(0.65), wave)) * cos(theta) * present;
+  return vec3(-0.047 * (a * bank.x + b * bank.y), dot(wave, present));
+}
+`;
+
 // The floor: wet shingle and cobbles on what stands highest, coarse dark sand in the hollows, a film of water that mirrors the sky on what is
 // just over the pools, dark drifts of wrack. The bed is the mesh, 0.14 m low, plus the rig's fine relief: the sheets of water end where that bed meets them.
 export const GROUND_FRAGMENT = /* glsl */ `
 ${HEAD}
+${SILT_GLSL}
 uniform sampler2D tPlate;
 uniform sampler2D tPlateN;
 uniform sampler2D tShingle;
@@ -766,7 +867,13 @@ void main() {
   rough = mix(rough, 0.95, gateNear * (1.0 - film));
   vec2 g = mix((nh.xy - 0.5) * 2.2 * max(bar, 0.1 * close) * mix(1.0, 0.05, wet), (nearN.xy - 0.5) * 1.7 * (1.0 - 0.9 * filmN) * (1.0 - 0.8 * siltN), nearBy);
   g = mix(g, (wkn.xy - 0.5) * 0.55, castWeed);
-  vec3 n = normalize(vNormal + vec3(ps.x, 0.0, ps.y) * 2.6 * (1.0 - 0.85 * film) * (1.0 - 0.7 * close) * (1.0 - 0.8 * under) * (1.0 - 0.6 * nearBy) + vec3(g.x, 0.0, -g.y));
+  // Fine ridges belong to bare silt and braided edges, not to the established stone and wrack drifts or to a deep pool.
+  float bareSilt = close * (1.0 - castWeed) * (1.0 - 0.86 * nearBy) * (1.0 - bar) * (1.0 - 0.85 * under);
+  vec3 rills = vec3(0.0);
+  if (bareSilt > 0.01) rills = siltRills(xz, 2.0 * udx, 2.0 * udy) * bareSilt;
+  albedo *= 1.0 + 0.23 * rills.z;
+  rough = clamp(rough + (0.045 * rills.z + 0.17 * length(rills.xy)) * film, 0.06, 0.95);
+  vec3 n = normalize(vNormal + vec3(ps.x, 0.0, ps.y) * 2.6 * (1.0 - 0.85 * film) * (1.0 - 0.7 * close) * (1.0 - 0.8 * under) * (1.0 - 0.6 * nearBy) + vec3(g.x + rills.x, 0.0, -g.y + rills.y));
   float cavity = 0.55 + 0.45 * smoothstep(0.08, 0.4, ps.z);
   float occ = mix(cavity * (0.5 + 0.5 * smoothstep(0.1, 0.55, nh.z)), 1.0, wet);
   occ = mix(occ, mix(0.4 + 0.6 * smoothstep(0.1, 0.55, nearN.z), 1.0, filmN), nearBy);
@@ -834,6 +941,44 @@ void main() {
   if (wet < 0.01) discard;
 }`;
 
+// The instanced rocks are often squashed into slabs, not scaled uniformly. Keep the true normal of each broken face.
+export const SHORE_VERTEX = /* glsl */ `
+varying vec3 vWorld;
+varying vec3 vNormal;
+void main() {
+  vec4 p = vec4(position, 1.0);
+  vec3 n = normal;
+  #ifdef USE_INSTANCING
+  mat3 axes = mat3(instanceMatrix);
+  vec3 scale2 = vec3(dot(axes[0], axes[0]), dot(axes[1], axes[1]), dot(axes[2], axes[2]));
+  n = axes * (n / max(scale2, vec3(1e-8)));
+  p = instanceMatrix * p;
+  #endif
+  vec4 w = modelMatrix * p;
+  vWorld = w.xyz;
+  vNormal = normalize(mat3(modelMatrix) * n);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+export const WRACK_FRAGMENT = /* glsl */ `
+${HEAD}
+varying vec2 vUv;
+varying float vShade;
+uniform sampler2D tWeed;
+uniform float uPool;
+void main() {
+  vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
+  vec3 v = normalize(cameraPosition - vWorld);
+  vec2 at = vec2(vUv.x * 0.041 + vShade * 2.0, vUv.y * 0.76 + vShade * 1.7);
+  vec3 leaf = texture2D(tWeed, at).rgb;
+  float vein = 1.0 - smoothstep(0.08, 0.56, abs(vUv.x));
+  float damp = 1.0 - smoothstep(-0.013, 0.085, vWorld.y - uPool);
+  float pulp = smoothstep(0.25, 0.83, vShade);
+  vec3 albedo = mix(vec3(0.048, 0.048, 0.018), vec3(0.18, 0.100, 0.026), pulp);
+  albedo *= (0.75 + 1.9 * leaf.g + 0.17 * vein) * mix(1.0, 0.67, damp);
+  gl_FragColor = vec4(rigOut(rigShade(vWorld, n, v, albedo, mix(0.55, 0.36, damp), 0.74 + 0.14 * vein)), 1.0);
+}`;
+
 // Loose rock on the floor: dark and wet, weed on what faces up.
 export const BOULDER_FRAGMENT = /* glsl */ `
 ${HEAD}
@@ -890,9 +1035,12 @@ void main() {
   // Weed is no mirror: wet straps, matt in the mass, bright only in small glints.
   float rough = mix(mix(mix(0.3, 0.66, uDry), 0.45, uWeedy), 0.72 - 0.34 * smoothstep(0.62, 0.8, wn.z), cover);
   // What stands in the pool or just out of it is soaked: near black and bright where it turns to the sky.
-  float soak = smoothstep(uPool + mix(0.75, 0.035, uDry), uPool + mix(0.15, 0.004, uDry), vWorld.y + mix(0.3, 0.02, uDry) * (vnoise(vWorld.xz * mix(1.7, 11.0, uDry)) - 0.5));
-  albedo *= mix(1.0, mix(0.58, 0.7, uWeedy) * mix(1.0, 0.55, uDry), soak);
-  rough = mix(rough, 0.2, soak * (1.0 - cover));
+  float tide = vWorld.y - uPool + mix(0.18, 0.025, uDry) * (vnoise(vWorld.xz * mix(1.7, 11.0, uDry)) - 0.5);
+  float soak = 1.0 - smoothstep(mix(0.08, -0.012, uDry), mix(0.57, 0.066, uDry), tide);
+  float wetFoot = (1.0 - smoothstep(-0.017, mix(0.065, 0.04, uDry), tide)) * (1.0 - 0.28 * cover);
+  albedo *= mix(vec3(1.0), mix(vec3(0.51, 0.56, 0.58), vec3(0.64, 0.60, 0.52), uWeedy), soak);
+  albedo *= 1.0 - mix(0.21, 0.39, uDry) * wetFoot;
+  rough = mix(rough, mix(0.34, 0.28, wetFoot), soak * (1.0 - cover));
   float occ = 0.5 + 0.5 * smoothstep(0.2, 0.6, nh.z);
   n = normalize(mix(n, bump(n0, vWorld, ut, (wn.xy - 0.5) * mix(1.3, 0.5, warm)), cover));
   occ = mix(occ, 0.3 + 0.7 * smoothstep(0.15, 0.6, wn.z), cover);
@@ -933,38 +1081,38 @@ export const MIRROR_LOOP_FRAGMENT = loopText(MIRROR_FRAGMENT, [
 // on it. Warm wet sand, pale where a crest has drained.
 export const SANDBAR_FRAGMENT = /* glsl */ `
 ${HEAD}
+${SILT_GLSL}
 uniform sampler2D tSand;
 uniform sampler2D tShingle;
 uniform sampler2D tShingleN;
 uniform float uPool;
+uniform float uGravel;
 void main() {
   vec3 n0 = normalize(vNormal);
   vec3 v = normalize(cameraPosition - vWorld);
   vec2 xz = vWorld.xz;
-  float near = smoothstep(110.0, 35.0, length(cameraPosition - vWorld));
-  // The marks wander and fork: two sets of unlike spacing, each bent by the lie of the bar, one or the other by the stride.
-  float bend = 2.4 * vnoise(xz / 2.3 + 3.0) + 0.8 * vnoise(xz / 0.53 + 9.0);
-  float pa = 6.2832 * ((xz.y + 0.22 * xz.x) / 0.14 + bend);
-  float pb = 6.2832 * ((xz.y - 0.3 * xz.x) / 0.19 + 1.3 * bend + 0.37);
-  float which = smoothstep(0.4, 0.6, vnoise(xz / 1.1 + 21.0));
-  float wave = mix(sin(pa), sin(pb), which);
-  float lean = mix(cos(pa) / 0.14, cos(pb) / 0.19, which);
-  float crest = smoothstep(-0.3, 0.8, wave);
+  vec2 dx = dFdx(xz);
+  vec2 dy = dFdy(xz);
+  float near = 1.0 - smoothstep(35.0, 110.0, length(cameraPosition - vWorld));
   vec2 us = vec2(xz.y, -xz.x) / 4.0 + 0.37;
   vec2 ud = xz / 2.0;
   vec3 sand = texture2D(tSand, us).rgb / 0.128;
   vec3 det = texture2D(tShingle, ud).rgb / 0.122;
   vec3 nh = texture2D(tShingleN, ud).rgb;
   // Shingle lies in drifts on the bar, thick toward its crown.
-  float strewn = smoothstep(0.6, 0.7, 0.6 * vnoise(xz / 0.9 + 5.0) + 0.4 * vnoise(xz / 0.21 + 1.0));
-  vec3 n = normalize(n0 + vec3(0.22, 0.0, 1.0) * (-0.02 * lean * near * (1.0 - strewn)));
+  float strewn = smoothstep(0.6, 0.7, 0.6 * vnoise(xz / 0.9 + 5.0) + 0.4 * vnoise(xz / 0.21 + 1.0) + 0.24 * uGravel);
+  // Let the actual shoulder turn into the film. The very fine marks run only over the nearly flat silt above it.
+  vec3 marks = siltRills(xz, dx, dy) * near * (1.0 - strewn) * smoothstep(0.7, 0.98, n0.y);
+  vec3 n = normalize(n0 + vec3(marks.x, 0.0, marks.y) * 0.62);
   n = normalize(mix(n, bump(n0, vWorld, ud, (nh.xy - 0.5) * 1.4), strewn * near));
-  vec3 albedo = vec3(0.135, 0.103, 0.07) * mix(vec3(1.0), sand, 0.6) * (0.62 + 0.7 * crest * near);
-  albedo = mix(albedo, vec3(0.062, 0.06, 0.058) * det * (0.5 + 1.1 * vnoise(xz * 2.3 + 0.5)), strewn);
+  vec3 albedo = vec3(0.127, 0.104, 0.078) * mix(vec3(1.0), sand, 0.65) * (0.94 + 0.19 * marks.z);
+  vec3 gravel = mix(vec3(0.062, 0.06, 0.058), vec3(0.128, 0.116, 0.096), uGravel);
+  albedo = mix(albedo, gravel * det * (0.5 + 1.1 * vnoise(xz * 2.3 + 0.5)), strewn);
   // What lies at the film is soaked and dark; a trough holds water.
-  float wet = smoothstep(uPool + 0.022, uPool + 0.004, vWorld.y + 0.012 * (vnoise(xz / 0.6) - 0.5) + 0.006 * wave * near);
-  albedo *= mix(1.0, 0.55, wet);
-  float rough = mix(mix(mix(0.2, 0.62, crest), 0.55, strewn), 0.07, wet);
-  float occ = mix(0.7 + 0.3 * crest, 0.5 + 0.5 * smoothstep(0.2, 0.6, nh.z), strewn);
+  float hem = vWorld.y - uPool + 0.023 * (vnoise(xz / 0.64 + 7.1) - 0.5) + 0.004 * marks.z;
+  float wet = 1.0 - smoothstep(-0.024, 0.043, hem);
+  albedo *= mix(1.0, 0.64, wet);
+  float rough = mix(0.47 + 0.08 * marks.z + 0.07 * strewn, 0.23, wet);
+  float occ = mix(0.84 + 0.09 * marks.z, 0.55 + 0.45 * smoothstep(0.2, 0.6, nh.z), strewn);
   gl_FragColor = vec4(rigOut(rigShade(vWorld, n, v, albedo, rough, occ)), 1.0);
 }`;

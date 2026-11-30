@@ -46,6 +46,7 @@ uniform vec3 uSunColour;
 uniform vec3 uHaze;
 uniform vec3 uBounce;
 uniform vec3 uSkyBreak;
+uniform vec2 uMirrorAperture;
 uniform vec4 uSkyTurn;
 uniform sampler2D tDome;
 uniform vec4 uDome;`;
@@ -62,6 +63,13 @@ vec3 skyRadiance(vec3 d) {
   float s = max(dot(d, uSkyBreak), 0.0);
   float s2 = s * s;
   return c * (1.0 + 0.9 * s2 * s2 + 3.2 * pow(s2, 24.0)) * smoothstep(-0.25, 0.0, up) + c * smoothstep(0.0, -0.25, up);
+}
+
+float weatherAperture(vec3 d, float blur) {
+  vec2 across = vec2(-uSkyBreak.z, uSkyBreak.x);
+  vec2 q = vec2(dot(d.xz, across), d.y - uSkyBreak.y);
+  q /= vec2(0.232, 0.125) + blur * vec2(0.080, 0.073);
+  return exp2(-2.0 * dot(q, q)) * smoothstep(0.46, 0.85, dot(d, uSkyBreak));
 }
 
 // Irradiance from the whole sky on a face with normal n, before anything hides the sky. An upright face takes 0.6 of a level one, a face that
@@ -156,7 +164,7 @@ float cloudShade(vec3 p) {
 // lays the air over it, thick at the horizon and thin overhead, so that the dome, the far sea and the last blades end in one colour.
 // uDome: x the shot's gain of the whole sky, y the depth of air straight up (the veil at a height is 1 - exp(-y / sin)), z what the
 // break is given, w how far the white is shut away from the break.
-vec3 domeTone(vec3 c, vec3 d, float el, float mirror) {
+vec3 domeTone(vec3 c, vec3 d, float el, float mirror, float lift) {
   float grey = dot(c, vec3(0.3, 0.5, 0.2));
   c = mix(vec3(grey), c, 0.8);
   c *= 0.18 + 0.72 * smoothstep(0.1, 0.6, grey);
@@ -173,7 +181,7 @@ vec3 domeTone(vec3 c, vec3 d, float el, float mirror) {
   // The dome itself is the deck seen from under: its white is shut further than a mirror's (uDeckEdge.z more, where the lens looks at
   // the sky and not at water), so the heads away from the break stand as slate with their shapes kept.
   float shut = min(uDome.w * (1.0 - 0.2 * mirror) + uDeckEdge.z * max(1.0 - mirror / 0.6, 0.0), 0.92);
-  c *= mix(1.0 - shut * smoothstep(0.2, 0.7, grey), 1.0 + uDome.z, near);
+  c *= mix(1.0 - shut * smoothstep(0.2, 0.7, grey), 1.0 + lift, near);
   // The break is where the low sun comes through: the cloud round it and the air under it take the sun's warmth, widely and
   // faintly, and the rest of the sky keeps its slate.
   float glow = s2 * s2 * s2 * s2;
@@ -188,18 +196,46 @@ vec2 domeAt(vec3 d, out float el) {
   // The picture's break lies 0.47 radians right of its middle; the rig turns it as if it lay 0.715 right (the first picture's place).
   return vec2(0.5 + (az - uSkyTurn.x - 0.245) / 2.62, 1.0 - 0.91 * exp(-el / 0.82));
 }
-vec3 skyCloud(vec3 from, vec3 d) {
+vec3 skyCloud(vec3 d) {
   float el;
   vec2 uv = domeAt(d, el);
+  float centre = 1.0 - 0.91 * exp(-asin(clamp(uSkyBreak.y, 0.0, 1.0)) / 0.82);
+  uv.y += (0.485 - centre) * smoothstep(0.0, 0.082, d.y);
   vec2 work = texture2D(tCloudShade, uv * vec2(1.3, 0.9) + uSkyTurn.yz).rg - 0.5;
-  return domeTone(texture2D(tDome, uv + 0.012 * work).rgb, d, el, 0.0);
+  return domeTone(texture2D(tDome, uv + 0.012 * work).rgb, d, el, 0.0, uDome.z);
 }
 // The same sky for a mirror that names the level of the picture it reads (a rippled sheet read by its own slopes costs several times
 // more): the cloud's slow working is left out, the ripples bend the picture far more than it does.
-vec3 skyMirror(vec3 d, float level) {
+#define RIBS_MATERIAL_MIRROR 1
+// The floor has already shaded its real normal and roughness when it reads the sky in its film.
+// A water shader can instead give the continuity of its still pool explicitly.
+float rigMirrorCoherence = 1.0;
+vec3 skyMirrorWet(vec3 d, float level, float coherence) {
   float el;
   vec2 uv = domeAt(d, el);
-  return domeTone(textureLod(tDome, uv, level).rgb, d, el, 0.6);
+  float broken = uMirrorAperture.x * (1.0 - clamp(coherence, 0.0, 1.0));
+  vec3 plate = textureLod(tDome, uv, level + 1.35 * broken).rgb;
+  float aperture = uSkyTurn.w > 0.0 ? weatherAperture(d, 0.32) : 0.0;
+  // Only the torn rim of the window throws a hard return in the strait: the body still mirrors the deck's grey.
+  float lift = uDome.z * (1.0 - uMirrorAperture.x * (1.0 - aperture * aperture));
+  vec3 c = domeTone(plate, d, el, 0.6 * (1.0 - 0.51 * uMirrorAperture.x), lift) * (1.0 - 0.73 * broken);
+  if (uSkyTurn.w > 0.0) {
+    float steep = smoothstep(0.105, 0.28, uSkyBreak.y);
+    float fleck = smoothstep(0.055, 0.38, dot(plate, vec3(0.25, 0.52, 0.23)));
+    float window = mix(aperture, aperture * aperture * (0.18 + 0.82 * fleck), uMirrorAperture.x);
+    c += vec3(0.39, 0.36, 0.30) * (uSkyTurn.w * window * steep * (1.0 - 0.90 * broken));
+    if (uMirrorAperture.y > 0.0) {
+      vec2 across = vec2(-uSkyBreak.z, uSkyBreak.x);
+      float off = dot(d.xz, across);
+      float lane = exp2(-72.0 * off * off) * smoothstep(0.55, 0.88, dot(d, uSkyBreak));
+      float low = 1.0 - smoothstep(0.07, 0.26, d.y);
+      c += vec3(0.95, 1.0, 1.05) * (uMirrorAperture.y * lane * low * (0.19 + 0.81 * fleck));
+    }
+  }
+  return c;
+}
+vec3 skyMirror(vec3 d, float level) {
+  return skyMirrorWet(d, level, rigMirrorCoherence);
 }
 
 // The dome itself: the same sky with the fine edges a picture laid round half the heaven has not at the lens's size (a texel of it is
@@ -241,7 +277,7 @@ vec3 skyDome(vec3 d) {
   // The grain is the cloud's, not the clear air's between the heads: it is given by how grey the place is.
   float grey = dot(c, vec3(0.3, 0.5, 0.2));
   c *= 1.0 + (0.09 * a.y + 0.08 * b.x) * smoothstep(0.75, 0.3, grey);
-  return domeTone(c, d, el, 0.0);
+  return domeTone(c, d, el, 0.0, uDome.z);
 }
 
 // How much of the sun reaches p through the blades and the land (baked once) and the cloud (drifting).
@@ -266,6 +302,11 @@ float skyOpen(vec3 p) {
 float rigGap = 1.0;
 // The shading every opaque surface uses. v points from the surface to the camera. occ is the surface's own small-scale occlusion, 1 for none.
 vec3 rigShade(vec3 p, vec3 n, vec3 v, vec3 albedo, float rough, float occ) {
+  if (uMirrorAperture.x > 0.0) {
+    float film = 1.0 - smoothstep(0.066, 0.24, rough);
+    float level = smoothstep(0.935, 0.997, n.y);
+    rigMirrorCoherence = film * (0.32 + 0.68 * level) * (0.45 + 0.55 * occ);
+  }
   // The baked land knows nothing finer than ten metres, and inside a blade's own foot it is dark: an upright face asks for the land in front of it.
   vec4 land = landAt(p.xz + n.xz * 14.0);
   float above = p.y - land.r;
@@ -277,21 +318,29 @@ vec3 rigShade(vec3 p, vec3 n, vec3 v, vec3 albedo, float rough, float occ) {
   // Under the shut deck the sky itself is the storm's: a surface takes uDeck.w of the sky's light there, and all of it where a gap
   // stands over it. This is what lays the lit patches beside real shade: the sky's even light was most of what a blade showed.
   float under = mix(uDeck.w, 1.0, (gap - uCloudShade.w) / (1.0 - uCloudShade.w));
-  // What stands high stands in the light of the break itself, which is wide: there the light goes round a blade past its edge
-  // (six tenths of the way), so its round shows from the lit side to the shade.
+  // In the clearing the direct lobe is narrower than the diffuse light of the cloud opening.
   float wide = 0.6 * smoothstep(uHeads.x, uHeads.y, p.y);
+  if (uSkyTurn.w > 0.0) wide *= 1.0 - 0.68 * uSkyTurn.w;
   float nl = max((dot(n, uSunDir) + wide) / (1.0 + wide), 0.0);
   // The lit flats throw the low sun back up: a face that looks down or stands upright over sunlit ground takes it warm, and the more of
   // it the higher it stands over its own shadow. This is what keeps a lee face from going to the sky's cold grey alone.
   vec3 bounce = uSunColour * uBounce * (uSunDir.y * (gap - uCloudShade.w) * (0.5 - 0.5 * n.y) * (0.3 + 0.7 * clamp(above / 90.0, 0.0, 1.0)));
   // No wall goes to nothing: wet ground and water all round it throw the sky back into its darkest fold (uHeads.w of the ground's light), but not under what stands on it.
   vec3 e = (skyIrradiance(n) * under + bounce) * open + 3.14159 * uSkyGround * (uHeads.w * occ * stood * (0.8 + 0.2 * under)) + uSunColour * (nl * sun);
+  if (uSkyTurn.w > 0.0) {
+    // Cloud lit from behind fills the sun-facing slopes; the hard beam still uses the baked cast shadows.
+    float toward = max(dot(n, uSkyBreak), 0.0);
+    float eye = 1.0 - clamp(dot(n, v), 0.0, 1.0);
+    float rim = eye * eye * eye * max(dot(-v, uSkyBreak), 0.0);
+    e += uSunColour * (uSkyTurn.w * (0.115 * toward + 0.032 * rim) * under * open);
+  }
   vec3 c = albedo * e / 3.14159;
   float nv = clamp(dot(n, v), 0.0, 1.0);
   float f = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * (1.0 - 0.8 * rough);
   vec3 r = reflect(-v, n);
   r.y = abs(r.y);
   vec3 env = mix(skyRadiance(r), skyIrradiance(n) / 3.14159, rough * rough);
+  if (uSkyTurn.w > 0.0) env *= mix(1.0, 0.49 + 0.51 * under, uSkyTurn.w * (1.0 - rough));
   // The sun's own glint on what is wet: a lobe as wide as the roughness.
   vec3 h = normalize(v + uSunDir);
   float gloss = 2.0 / max(rough * rough * rough * rough, 2e-4);
@@ -324,4 +373,3 @@ void main() {
   vNormal = normalize(mat3(modelMatrix) * n);
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
-

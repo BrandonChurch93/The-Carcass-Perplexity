@@ -4,13 +4,14 @@
 import * as THREE from 'three';
 import { QUAD_VERTEX, volumeUniforms } from '../../../core/engine';
 import { config } from '../../../config';
-import { T0, WIND, shotSpan } from '../shared/anchors';
+import { BORE, BORE_FRONT, COLONY, DROWNED, T0, WIND, shotSpan } from '../shared/anchors';
 import type { Context, Piece, SteamSource } from '../shared/context';
 import { partAtHeight, ribByName, surface } from '../layout';
 import { loopPhase, stagedSeconds } from '../shared/stage';
 import { STRIKE, strikeAge } from '../shared/opening';
 import { RIG_GLSL } from '../shared/glsl';
 import { variant } from '../shared/variant';
+import { VEILS_GLSL } from './veils';
 
 export const PARTS = ['sky', 'air', 'cloud'] as const;
 
@@ -24,13 +25,18 @@ const FOG_THICK = 0.011;
 /** The blades whose feet the opening's sea fog pools round and peels off: the two the lens opens on, and the two that stand out in the sea. */
 const FOG_FEET = ['L1', 'R1', 'OL', 'OR'] as const;
 const glslFloat = (x: number): string => (Number.isInteger(x) ? x.toFixed(1) : String(x));
+const drownedX = glslFloat(DROWNED.at()[0]);
 
 const SKY_VERTEX = /* glsl */ `
 varying vec3 vDir;
 void main() {
   vDir = position;
   vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
+#ifdef RIBS_STORM_LAYERS
+  gl_Position = vec4(p.xy, p.w * 0.999998, p.w);
+#else
   gl_Position = p.xyww;
+#endif
 }`;
 
 const SKY_FRAGMENT = /* glsl */ `
@@ -38,9 +44,82 @@ precision highp float;
 varying vec3 vDir;
 ${RIG_GLSL}
 uniform sampler2D tFar;
+
+#ifdef RIBS_STORM_LAYERS
+float cloudMip(vec2 uv) {
+  vec2 a = dFdx(uv);
+  vec2 b = dFdy(uv);
+  return clamp(0.5 * log2(max(dot(a, a), dot(b, b)) * 262144.0 + 1e-5), 0.0, 8.0);
+}
+
+vec4 stormBank(vec2 uv, float opening, float cutoff, float weight, float horizon) {
+  float level = cloudMip(uv);
+  vec3 mass = textureLod(tCloudShade, uv, level).rgb;
+  vec3 shred = textureLod(tCloudShade, uv * 2.31 + vec2(0.19, 0.52), level + 1.2).rgb;
+  float dense = 0.64 * (1.0 - mass.r) + 0.26 * mass.g + 0.10 * shred.b - 0.17 * opening;
+  float load = max(dense - cutoff, 0.0);
+  float cover = (1.0 - exp(-load * weight)) * horizon;
+  float relief = smoothstep(-0.28, 0.33, mass.b - shred.r + 0.07);
+  float thin = smoothstep(0.0, 0.06, load) * exp(-15.0 * load);
+  vec3 base = mix(uSkyZenith * 0.24, uSkyZenith * 0.68, relief);
+  vec3 edge = vec3(1.0, 0.91, 0.74) * (opening * thin) * (0.47 + 3.85 * relief);
+  return vec4(base + edge, cover);
+}
+
+vec3 stormSky(vec3 d) {
+  float opening = weatherAperture(d, 0.0);
+#ifdef RIBS_DROWN_SKY
+  // A second, small rent under the deck, beyond the last two hooks. Only the cloud edges read through it.
+  float lean = (d.y - 0.191) - 0.24 * (d.x - 0.259);
+  float rent = smoothstep(0.972, 0.998, dot(d, vec3(0.259, 0.191, -0.947))) * (1.0 - smoothstep(0.012, 0.108, abs(lean)));
+#endif
+#ifdef RIBS_BORE_SKY
+  // The lit edge is a tear above the blades, not a bank of white over the whole gate.
+  float broad = opening;
+  vec2 across = vec2(-uSkyBreak.z, uSkyBreak.x);
+  float below = smoothstep(0.006, 0.108, uSkyBreak.y - d.y);
+  float beside = smoothstep(0.038, 0.158, abs(dot(d.xz, across)));
+  opening *= (1.0 - 0.89 * below) * (1.0 - 0.74 * beside);
+#endif
+  // Oblique sections through deep banks, rather than looking along a flat sheet at the horizon.
+  vec3 a = cameraPosition + d * 8750.0;
+  vec3 b = cameraPosition + d * 3900.0;
+  vec2 deckAt = vec2(a.x + 0.21 * a.z, 1.21 * a.y - 0.12 * a.z) / 7800.0 - uCloudShade.xy;
+  vec2 scudAt = vec2(b.x - 0.31 * b.z, 1.45 * b.y + 0.16 * b.z) / 6100.0 + vec2(0.42, 0.21) - uScud.x * vec2(0.0023, 0.0051);
+#ifdef RIBS_DROWN_SKY
+  vec2 tearAt = deckAt * vec2(3.4, 4.1) + vec2(0.12, 0.38);
+  float tear = smoothstep(0.23, 0.69, textureLod(tCloudShade, tearAt, cloudMip(tearAt) + 0.65).g);
+  opening = max(opening, rent * (0.49 + 0.26 * tear));
+#endif
+  vec4 deck = stormBank(deckAt, opening, 0.37, 5.1, smoothstep(0.04, 0.19, d.y));
+  vec4 scud = stormBank(scudAt, opening, 0.51, 4.9, smoothstep(0.055, 0.19, d.y));
+  vec3 high = skyCloud(d);
+#ifdef RIBS_BORE_SKY
+  high *= 1.0 - 0.53 * smoothstep(0.11, 0.61, broad * (1.0 - opening));
+#endif
+  float bright = smoothstep(0.065, 0.24, dot(high, vec3(0.25, 0.52, 0.23)));
+  high *= mix(0.68, 1.42, opening);
+  float glancing = smoothstep(0.012, 0.16, uSkyBreak.y);
+  float gold = smoothstep(0.12, 0.26, uSkyBreak.y) * (1.0 - smoothstep(0.29, 0.35, uSkyBreak.y));
+  vec3 rim = mix(vec3(1.04, 1.01, 0.94), vec3(1.52, 1.20, 0.72), gold);
+#ifdef RIBS_DROWN_SKY
+  rim = mix(rim, vec3(0.87, 1.0, 1.14), 0.84 * rent);
+#endif
+  high += rim * (opening * opening * (0.10 + 1.27 * bright) * glancing * smoothstep(0.015, 0.067, d.y));
+  return mix(mix(high, deck.rgb, deck.a), scud.rgb, scud.a);
+}
+#endif
+
 void main() {
   vec3 d = normalize(vDir);
+#ifdef RIBS_STORM_LAYERS
+  vec3 c = stormSky(d);
+#ifdef RIBS_STORM_ENTRY
+  c = mix(skyDome(d), c, uSkyTurn.w);
+#endif
+#else
   vec3 c = skyDome(d);
+#endif
   // Beyond the last blades that are built, down the strait: the far pairs and the light at the end of them, a picture on the dome.
   float az = atan(d.x, -d.z);
   vec2 fu = vec2(0.5 + az / 0.41, 0.455 + asin(clamp(d.y, -1.0, 1.0)) / 0.2307);
@@ -72,6 +151,7 @@ uniform vec3 uFeet[${FOG_FEET.length}];
 uniform vec3 uFogHole;
 // The colony's shot: how many times thicker the haze stands past the colony's rock (0 elsewhere).
 uniform float uFarAir;
+uniform float uBoreEdge;
 uniform vec3 uDrift;
 ${RIG_GLSL}
 
@@ -147,6 +227,7 @@ float layerDepth(float y, float dy, float t, float h) {
   float ea = exp(-ya / h);
   return t * (abs(k) < 0.002 ? ea * (1.0 - 0.5 * k) : (ea - exp(-yb / h)) / k);
 }
+${VEILS_GLSL}
 // For the columns of spray: the air in a metre at a height.
 float thickness(float y) {
   float h = max(y, 0.0);
@@ -175,6 +256,11 @@ void main() {
   // The air takes the sun's own warmth only toward the sun: across its light and away from it the mist is the sky's cool silver.
   vec3 sunAir = mix(vec3(0.82, 0.93, 1.06) * dot(uSunColour, vec3(0.3, 0.5, 0.2)), uSunColour, 0.3 * smoothstep(0.8, 0.98, mu));
   vec3 sunlit = sunAir * (uScatter.y * phase) * uShowCloud;
+  if (uSkyTurn.w > 0.0) {
+    float window = uSkyTurn.w * weatherAperture(rd, 1.0);
+    ambient *= 1.0 - 0.13 * uSkyTurn.w + 0.10 * window;
+    sunlit += uSunColour * (0.046 * window * uShowCloud);
+  }
   vec3 sum = vec3(0.0);
   float trans = 1.0;
   float t0 = 0.0;
@@ -209,16 +295,86 @@ void main() {
       vec4 land = landAt(p.xz);
       float foot = smoothstep(${glslFloat(AIR.poolFrom)}, ${glslFloat(AIR.poolTo)}, land.g) * (0.3 + 0.7 * bank);
       float y0 = ro.y + rd.y * t0;
+      // Under the shut deck the air takes the storm's slate, in a gap it also takes the sun.
+      float gap = deckShade(p, clamp(log2(dt) - 4.4, 1.0, 8.0));
       // What stands within a stone's throw keeps its blacks: the low mist is thin round the lens.
-      float tau = uAir.x * (1.0 + uFarAir * smoothstep(140.0, 460.0, tm)) * layerDepth(y0, rd.y, dt, uAir.y)
+      float longAir = 1.0 + uFarAir * smoothstep(140.0, 460.0, tm);
+      vec3 fill = ambient * (0.7 + 0.5 * gap);
+      float lightThrough = 1.0;
+#ifdef RIBS_COLONY_VEIL
+      // The middle blade holds its dark planes. The final blades recede into successive banks, not one pale wall.
+      float distanceAir = smoothstep(150.0, 470.0, tm);
+      float middle = distanceAir * (1.0 - smoothstep(460.0, 730.0, tm));
+      float back = smoothstep(490.0, 1060.0, tm);
+      longAir = 1.0 + uFarAir * (0.34 * distanceAir + 0.27 * middle * bank + back * (0.65 + 0.58 * gusts));
+      // Only the furthest rock approaches the sky's neutral veil; its slate edge does not sit on a blue matte.
+      float recess = smoothstep(270.0, 970.0, reach);
+      vec3 slate = dot(fill, vec3(0.25, 0.52, 0.23)) * (0.76 + 0.20 * bank) * vec3(0.98, 1.0, 1.025);
+      fill = mix(fill, slate, (0.42 + 0.56 * back) * distanceAir * recess);
+      // One bank lies between the ledges and the lit blade, another runs down the far aisle. The deck shuts the sun out of both.
+      float along = ${glslFloat(COLONY.z)} - p.z + 0.21 * (p.x - ${glslFloat(COLONY.x)});
+      float entry = smoothstep(88.0, 167.0, along);
+      float flank = 1.0 - smoothstep(116.0, 331.0, abs(along - 292.0));
+      float aisle = 1.0 - smoothstep(150.0, 586.0, abs(along - 862.0));
+      float lifted = 0.72 + 0.60 * smoothstep(62.0, 202.0, p.y);
+      float rain = entry * 13.6 * flank * (0.61 + 0.39 * bank) * lifted;
+      float farScud = 6.9 * aisle * smoothstep(505.0, 705.0, along) * (0.67 + 0.33 * gusts);
+      float sheet = rain + farScud;
+      longAir += sheet;
+      float shadow = sheet / longAir;
+      float ivory = farScud / max(0.001, sheet);
+      vec3 shut = dot(ambient, vec3(0.25, 0.52, 0.23)) * mix(0.24 + 0.13 * bank, 1.32, ivory) * vec3(0.96, 1.0, 1.065);
+      fill = mix(fill, shut, shadow);
+      lightThrough = 1.0 - mix(0.96, 0.52, ivory) * shadow;
+#elif defined(RIBS_FEEDER_VEIL)
+      // Weather above the flat only. The front has a dark underside; past it the scud takes more light from the sky.
+      float across = -p.z - 545.0 + 0.18 * p.x;
+      float over = smoothstep(15.0, 53.0, p.y);
+      float first = smoothstep(12.0, 118.0, across) * (1.0 - smoothstep(184.0, 421.0, across));
+      float beyond = smoothstep(320.0, 567.0, across) * (1.0 - smoothstep(870.0, 1530.0, across));
+      float nearSheet = 8.4 * over * first * (0.65 + 0.35 * bank);
+      float farSheet = 4.6 * over * beyond * (0.61 + 0.39 * gusts);
+      float sheet = nearSheet + farSheet;
+      longAir += sheet;
+      float blend = sheet / longAir;
+      float pale = farSheet / max(0.001, sheet);
+      vec3 slate = dot(ambient, vec3(0.25, 0.52, 0.23)) * mix(0.26 + 0.22 * bank, 1.0, pale) * vec3(0.96, 1.0, 1.065);
+      fill = mix(fill, slate, blend);
+      lightThrough = 1.0 - mix(0.83, 0.56, pale) * blend;
+#elif defined(RIBS_DROWN_VEIL)
+      // A clear lane under the deck lets the nearer hooks stay solid. Beyond it, scud cuts obliquely between the distant pairs.
+      float along = -p.z + 0.19 * (p.x - (${drownedX}));
+      float lane = smoothstep(190.0, 420.0, along) * (1.0 - smoothstep(640.0, 1100.0, along));
+      float across = (p.x - (${drownedX}) - 0.23 * along) / 165.0;
+      float lee = exp2(-1.6 * across * across) * (1.0 - 0.40 * bank);
+      longAir *= 1.0 - 0.83 * lane * lee;
+      float beyond = smoothstep(826.0, 1110.0, along) * (1.0 - smoothstep(1550.0, 2290.0, along));
+      float billow = beyond * (0.98 + 3.18 * smoothstep(0.13, 0.73, bank));
+      longAir += billow;
+      float silver = billow / longAir;
+      vec3 skyScud = dot(fill, vec3(0.25, 0.52, 0.23)) * (0.84 + 0.43 * gusts) * vec3(0.98, 1.0, 1.055);
+      fill = mix(fill, skyScud, silver);
+      lightThrough = 1.0 - 0.61 * silver;
+#elif defined(RIBS_BORE_VEIL)
+      // The veils are behind the advancing front, not on the crest or between it and the lens.
+      float behind = uBoreEdge - p.z;
+      float wake = smoothstep(58.0, 190.0, behind);
+      float crosswind = behind - 0.18 * p.x;
+      float middle = 1.0 - smoothstep(78.0, 230.0, abs(crosswind - 300.0));
+      float further = 1.0 - smoothstep(110.0, 330.0, abs(crosswind - 780.0));
+      float belt = wake * (1.0 - smoothstep(34.0, 151.0 + 83.0 * further, p.y));
+      float sheet = belt * (0.25 + (2.0 * middle + 5.0 * further) * smoothstep(0.13, 0.71, bank));
+      longAir += sheet;
+      float silver = smoothstep(0.83, 0.992, dot(rd, uSkyBreak)) * smoothstep(0.16, 1.7, sheet);
+      fill *= mix(vec3(1.0), vec3(0.90, 0.97, 1.055), silver);
+#endif
+      float tau = uAir.x * longAir * layerDepth(y0, rd.y, dt, uAir.y)
         + uAir.z * (0.06 + 2.6 * bank * bank + ${glslFloat(AIR.pool)} * foot) * smoothstep(30.0, 380.0, tm) * layerDepth(y0, rd.y, dt, uAir.w * (0.4 + max(${glslFloat(AIR.bankHigh)} * bank * bank, ${glslFloat(AIR.poolHigh)} * foot)));
       float a = 1.0 - exp(-tau);
-      // Under the shut cloud the air is the storm's slate; where the break stands over it, it takes the sky's light and the sun.
-      float gap = deckShade(p, clamp(log2(dt) - 4.4, 1.0, 8.0));
       // A stride longer than a blade's shadow is wide takes the shadows' mean, not the one it happens to stand in, which would lay the
       // screen's weave over the air; and the shadow on the ground under a stride is only part of the shade in the air over it.
       float lit = mix(sunBaked(p, land), 0.55, max(0.6, smoothstep(30.0, 140.0, dt))) * gap;
-      sum += trans * a * (ambient * (0.7 + 0.5 * gap) + sunlit * lit);
+      sum += trans * a * (fill + sunlit * (lit * lightThrough));
       trans *= 1.0 - a;
       t0 = t1;
     }
@@ -230,6 +386,11 @@ void main() {
       trans *= 1.0 - a;
     }
   }
+
+#if defined(RIBS_COLONY_VEIL) || defined(RIBS_BORE_VEIL)
+  // The lifted banks are clipped at the same opaque depth the base air uses.
+  localVeils(sum, trans, ro, rd, span, ambient, sunlit);
+#endif
 
   // Spray and mist: each source is a soft column, lit by the sky and by the sun where the sun reaches its foot.
 #ifdef RIBS_SOURCES
@@ -320,6 +481,7 @@ export function create(ctx: Context): Piece {
     uniforms: { ...ctx.rig.uniforms, tFar: { value: ctx.assets.texture('mat/far.jpg', { repeat: false }) } },
     side: THREE.BackSide,
     depthTest: false,
+    depthFunc: THREE.LessDepth,
     depthWrite: false,
   });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), sky);
@@ -346,11 +508,15 @@ export function create(ctx: Context): Piece {
   });
   const fogHole = new THREE.Vector3(STRIKE.foot[0], STRIKE.foot[2], 2.4 * STRIKE.half);
   const farAir = { value: 0 };
+  const boreEdge = { value: BORE_FRONT.gateZ };
   const driftAt = new THREE.Vector3(0, 0, 0);
   const openingShot = shotSpan('ribs-01');
   // Staged for the colony's shot only: the air itself stands thicker, so that the blade behind the colony's rock is a pale shape far off
   // and the roosts read against it. (It was a column of mist round that blade, which read as a flat card.)
   const colonyShot = shotSpan('ribs-03');
+  const feedingShot = shotSpan('ribs-04');
+  const drownedShot = shotSpan('ribs-05');
+  const boreShot = shotSpan('ribs-06');
   const air = new THREE.Vector4(AIR.haze, AIR.high, AIR.mist, AIR.low);
   const volume = new THREE.ShaderMaterial({
     vertexShader: QUAD_VERTEX,
@@ -368,6 +534,7 @@ export function create(ctx: Context): Piece {
       uFeet: { value: feet },
       uFogHole: { value: fogHole },
       uFarAir: farAir,
+      uBoreEdge: boreEdge,
       uDrift: { value: driftAt },
       uSourceCount: count,
       uSourceA: { value: sourceA },
@@ -398,10 +565,14 @@ export function create(ctx: Context): Piece {
       fog.set(up ? FOG_THICK * fade * fade * (3 - 2 * fade) : 0, since, burst);
       fogHole.set(STRIKE.foot[0], STRIKE.foot[2], (2.4 + 1.2 * burst) * STRIKE.half);
       const thick = staged >= colonyShot.from && staged <= colonyShot.to;
+      const bore = staged >= boreShot.from && staged < boreShot.to;
       // In the card loop the mist between the blades thickens once and thins again.
       const phase = loopPhase();
+      const feeding = phase === null && staged >= feedingShot.from && staged < feedingShot.to;
+      const drowned = phase === null && staged >= drownedShot.from && staged < drownedShot.to;
       const mist = phase === null ? 1 : 1 + LOOP_MIST * (1 - Math.cos(phase * Math.PI * 2)) * 0.5;
       farAir.value = thick ? AIR.colony - 1 : 0;
+      boreEdge.value = BORE_FRONT.gateZ + (seconds - BORE) * BORE_FRONT.speed;
       if (phase === null) driftAt.set(seconds, 0, 0);
       else driftAt.set(T0 + LOOP_BANKS * config.deliver.cardLoop.seconds * phase, T0 + LOOP_BANKS * config.deliver.cardLoop.seconds * (phase - 1), phase);
       air.set(AIR.haze * mist, AIR.high, AIR.mist * mist, AIR.low);
@@ -420,9 +591,26 @@ export function create(ctx: Context): Piece {
         (sourceC[i] as THREE.Vector4).set(lit, s.kind === 'spray' ? 0.045 : 0.02, 0, 0);
       }
       count.value = n;
-      variant(volume, { RIBS_LOOP: driftAt.z > 0, RIBS_SOURCES: n > 0, RIBS_FOG: fog.x > 0 });
-      // The dome's second sheet of scud (shared/glsl.ts, skyDome) is the card loop's alone.
-      variant(sky, { RIBS_LOOP: (ctx.rig.uniforms.uScud as THREE.IUniform<THREE.Vector3>).value.z > 0 });
+      variant(volume, {
+        RIBS_LOOP: driftAt.z > 0,
+        RIBS_SOURCES: n > 0,
+        RIBS_FOG: fog.x > 0,
+        RIBS_COLONY_VEIL: thick,
+        RIBS_FEEDER_VEIL: feeding,
+        RIBS_DROWN_VEIL: drowned,
+        RIBS_BORE_VEIL: bore,
+      });
+      const clearing = (ctx.rig.uniforms.uSkyTurn as THREE.IUniform<THREE.Vector4>).value.w;
+      // The denser sky only shades uncovered pixels, before the transparent water and spray.
+      sky.depthTest = clearing > 0;
+      dome.renderOrder = clearing > 0 ? 8 : -10;
+      variant(sky, {
+        RIBS_LOOP: (ctx.rig.uniforms.uScud as THREE.IUniform<THREE.Vector3>).value.z > 0,
+        RIBS_STORM_LAYERS: clearing > 0,
+        RIBS_STORM_ENTRY: clearing > 0 && clearing < 1,
+        RIBS_DROWN_SKY: drowned,
+        RIBS_BORE_SKY: bore,
+      });
     },
     solo: (part) => {
       showAir.value = part === 'ribs/cloud' ? 0 : 1;
