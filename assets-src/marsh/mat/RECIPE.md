@@ -544,6 +544,6 @@ Date: 2026-11-26
 Made by: `assets-src/marsh/mat/make-rise.py` on Python 3.14.8 with Pillow 13.0.0 and NumPy 2.5.5. Deterministic procedural geology, seed 5725; no image model.
 From: the script only. Its local datum matches the existing rise in `src/places/marsh/land/field.ts` and `src/places/marsh/shared/anchors.ts`.
 Prompt or command: `python3 assets-src/marsh/mat/make-rise.py`
-Takes: 4 in wave 4; take 4 keeps the large bedded body from take 3 and erodes its continuous low ridges into individual wedges and shallow pits. The scatter uses a local NumPy substream derived from seed 5725 and take 4.
-Why this one: the 21.5 m by 16 m nonrepeating rise has actual bed displacement, interrupted faults and angular spalls. Larger bedding, fist-scale fractures and fine mineral grain are separate scales; the dry salt can settle in some sheltered hollows. `rise-nh.jpg` packs differential normal in red and green and displacement in blue (1.8 m full range) for the fine mesh. `rise-m.jpg` packs sky exposure, brine staining and dry salt nucleation.
+Takes: 5 in wave 4. Take 5 restores the original wave-start crown joints from seed 5725 while replacing periodic height benches with short joint shoulders. It blends onto take 4 above the wet foot; take 4's local wedge scatter still uses its seed-derived substream.
+Why this one: the 21.5 m by 16 m nonrepeating rise retains broad broken shoulders, deep crevices, and individual shallow pits at the toe, without carving horizontal steps across each shoulder. `rise-nh.jpg` packs differential normal in red and green and displacement in blue (1.8 m full range) for the fine mesh. `rise-m.jpg` packs sky exposure, brine staining and dry salt nucleation.
 Date: 2026-11-30

@@ -41,6 +41,63 @@ u = ((np.arange(W) + 0.5) / W - 0.5) * SU
 v = ((np.arange(H) + 0.5) / H - 0.5) * SV
 U, V = np.meshgrid(u.astype(np.float32), v.astype(np.float32))
 
+
+def crown_relief():
+    # The wave-start joint layout returns on the dry crown. The old uniform
+    # bench quantization is replaced by short lips on the joints themselves.
+    crown_rng = np.random.default_rng(5725)
+
+    def crown_noise(metres):
+        white = crown_rng.standard_normal((H, W)).astype(np.float32)
+        out = np.fft.ifft2(np.fft.fft2(white) * np.exp(-F2 * (metres * 1.2) ** 2)).real.astype(np.float32)
+        return (out - out.mean()) / out.std()
+
+    def ridge(metres):
+        return 1 - np.abs(np.tanh(crown_noise(metres) * 0.9))
+
+    size = 2.9
+    wu = U + 0.75 * crown_noise(2.2) + 0.12 * crown_noise(0.4)
+    wv = V + 0.75 * crown_noise(2.2) + 0.12 * crown_noise(0.4)
+    ci, cj = np.floor(wu / size).astype(np.int32), np.floor(wv / size).astype(np.int32)
+    table = crown_rng.random((64, 64, 5)).astype(np.float32)
+    d1 = np.full((H, W), 1e9, np.float32)
+    d2 = np.full((H, W), 1e9, np.float32)
+    c1 = np.zeros((H, W, 5), np.float32)
+    c2 = np.zeros((H, W, 5), np.float32)
+    for dj in (-1, 0, 1):
+        for di in (-1, 0, 1):
+            t = table[(cj + dj) % 64, (ci + di) % 64]
+            cx = (ci + di + 0.12 + 0.76 * t[..., 0]) * size
+            cy = (cj + dj + 0.12 + 0.76 * t[..., 1]) * size
+            dist = (wu - cx) ** 2 + (wv - cy) ** 2
+            cell = np.stack([cx, cy, t[..., 2], t[..., 3], t[..., 4]], axis=-1)
+            first = dist < d1
+            second = (~first) & (dist < d2)
+            d2 = np.where(first, d1, np.where(second, dist, d2))
+            c2 = np.where(first[..., None], c1, np.where(second[..., None], cell, c2))
+            d1 = np.where(first, dist, d1)
+            c1 = np.where(first[..., None], cell, c1)
+    edge = (d2 - d1) / (2 * np.maximum(1e-3, np.hypot(c2[..., 0] - c1[..., 0], c2[..., 1] - c1[..., 1])))
+
+    def body(c):
+        return 0.55 * (c[..., 2] - 0.5) + 0.22 * (c[..., 3] - 0.5) * (wu - c[..., 0]) + 0.22 * (c[..., 4] - 0.5) * (wv - c[..., 1])
+
+    own = body(c1)
+    form = own + (body(c2) - own) * 0.5 * smooth(0.3, 0.0, edge)
+    form -= 0.3 * (1 - smooth(0.0, 1.0, edge)) ** 2 + 0.2 * smooth(0.11, 0.0, edge)
+    form += 0.16 * (ridge(1.3) - 0.5) + 0.07 * (ridge(0.42) - 0.5)
+    # The joint shoulder retains a fractured rim, without a phase repeated at every height.
+    wob = crown_noise(3.0)
+    patches = crown_noise(0.5)
+    # Keep the following fine-grain draws aligned with the original seed stream.
+    crown_rng.random(64)
+    form += 0.092 * smooth(0.09, 0.19, edge) * smooth(0.55, 0.27, edge) * smooth(-0.4, 1.3, patches + 0.26 * wob)
+    form += 0.034 * (ridge(0.14) - 0.5) + 0.014 * (ridge(0.05) - 0.5)
+    form -= 0.05 * smooth(1.1, 2.1, crown_noise(0.16)) + 0.02 * smooth(1.0, 1.8, crown_noise(0.06))
+    form += 0.004 * crown_noise(0.022)
+    return form - float(np.median(form))
+
+
 # Sample the smooth rise in the same local datum as the mesh. The beds cut that
 # slope at their own dip, rather than following a bedded texture across it.
 d = U + 9.25
@@ -135,6 +192,8 @@ h += breaks - pits
 
 # It dies out toward the sheet's rim, where the plain ground takes over.
 rim = np.minimum(np.minimum(U + SU / 2, SU / 2 - U), np.minimum(V + SV / 2, SV / 2 - V))
+crown = smooth(0.60, 1.30, base) * smooth(0.35, 1.65, rim)
+h += (crown_relief() - h) * crown
 h *= smooth(0.1, 1.4, rim)
 h = np.clip(h, -0.49 * SPAN, 0.49 * SPAN)
 
@@ -164,6 +223,7 @@ lower = blur(h, 0.09) - h
 gather = smooth(0.016, 0.12, low + 0.6 * lower + 0.045 * fissure * intact + 0.018 * noise(0.67, 1.5))
 gather *= 0.55 + 0.45 * smooth(-0.6, 0.6, noise(1.6))
 gather = np.maximum(gather, smooth(0.70, 0.44, openness) * (0.45 + 0.42 * fissure))
+gather = np.maximum(gather, crown * smooth(0.61, 0.24, openness) * 0.88)
 sy, sx = np.gradient(blur(h, 0.05), SV / H, TEXEL)
 level = 1 / np.sqrt(sx * sx + sy * sy + 1)
 salt = smooth(-0.02, 0.05, -low + 0.017 * noise(0.34, 0.7)) * smooth(0.69, 0.91, level) * smooth(0.61, 0.86, openness)
