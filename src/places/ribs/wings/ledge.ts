@@ -1,5 +1,6 @@
 // Find the top of a real triangle under a perch. This is a CPU setup query, never a mesh or terrain change.
 import * as THREE from 'three';
+import { TOES, TOE_STEPS } from './body';
 import type { Roosting } from './roost';
 
 export type RockTop = (x: number, z: number, from: number, down: number) => number | null;
@@ -66,6 +67,37 @@ export function rockFoot(top: RockTop, x: number, z: number, bed: number, yaw: n
   const toe = top(x + Math.sin(yaw) * r, z + Math.cos(yaw) * r, y + 0.23 * size + 0.045, 0.46 * size + 0.09);
   if (toe === null || Math.abs(toe - y) > 0.12 * size + 0.022) return null;
   return [x, y, z, Math.max(-0.33, Math.min(0.33, Math.atan2(y - toe, r)))];
+}
+
+/** Fit the near toe pads to the same bed as their ankle. Shorten or turn a toe in before following a lip onto a lower bed. */
+export function rockPads(top: RockTop, ankle: RockFoot, yaw: number, size: number): ([number, number, number][] | null)[] {
+  const [x, y, z, pitch] = ankle;
+  const band = 0.12 * size + 0.023;
+  return TOES.map(([off, length], toe) => {
+    const reverse = toe === TOES.length - 1;
+    const drop = reverse ? -0.4 * pitch : pitch;
+    for (const shorten of [1, 0.88, 0.74, 0.62]) {
+      for (const turn of reverse ? [off] : [off, off + (off < 0 ? 0.18 : -0.18)]) {
+        const dx = Math.sin(yaw + turn);
+        const dz = Math.cos(yaw + turn);
+        const span = length * size * shorten * Math.cos(drop);
+        const hits: [number, number, number][] = [];
+        let last = y;
+        for (const part of [0.2, TOE_STEPS[1], 0.6, TOE_STEPS[2], TOE_STEPS[3]]) {
+          const ahead = span * part;
+          const xx = x + ahead * dx;
+          const zz = z + ahead * dz;
+          const bed = y - ahead * Math.tan(drop);
+          const hit = top(xx, zz, bed + band, 2 * band);
+          if (hit === null || Math.abs(hit - last) > 0.055 * size + 0.016) break;
+          if (part === TOE_STEPS[1] || part === TOE_STEPS[2] || part === TOE_STEPS[3]) hits.push([xx, hit, zz]);
+          last = hit;
+        }
+        if (hits.length === 3) return hits;
+      }
+    }
+    return null;
+  });
 }
 
 const CONTACT_VERTEX = /* glsl */ `
