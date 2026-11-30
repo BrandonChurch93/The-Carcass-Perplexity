@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { Rng } from '../../../core/rng';
 import { SUN_DIR, WIND } from '../shared/anchors';
 import { LOCK_SEGMENTS, wetLocks } from './locks';
+import { buildCrown, type CrownContact, type CrownKnot, type CrownStalk } from './crown';
 
 export type V3 = [number, number, number];
 
@@ -53,6 +54,7 @@ export interface Grown {
   count: number;
   solid: boolean;
   locked: boolean;
+  crown: CrownContact[];
   /** For the shaders: the root and the bush's own phase, and its height. */
   root: THREE.Vector4;
   tall: number;
@@ -137,7 +139,7 @@ function frond(segments: number, sides: number): { position: THREE.BufferAttribu
   return { position: new THREE.Float32BufferAttribute(position, 3), index };
 }
 
-export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => number, locking = false): Grown {
+export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => number, locking = false, crowning = false): Grown {
   let rng = stream;
   const { tall, lean, habit } = bush;
   const extent = tall * (bush.reach ?? 1);
@@ -163,6 +165,7 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
   const stemSway: number[] = [];
   const stemTint: number[] = [];
   const stemIndex: number[] = [];
+  const crownStalks: CrownStalk[] = [];
   let stemCount = 0;
 
   const reachOf = (p: V3): number => Math.hypot(p[0] - bush.x, p[1] - bush.y, p[2] - bush.z) / extent;
@@ -198,11 +201,15 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
   };
 
   /** The limb itself: a tube that thins toward its end. `flesh` is how pale and swollen it is at its root. */
-  const tube = (c: Path, thick: number, thin: number, flesh: number, phase: number, sides: number, still = false): void => {
+  const tube = (c: Path, thick: number, thin: number, flesh: number, phase: number, sides: number, still = false, foot = false): void => {
     const seed = rng.range(1, 90);
     const rings = c.points.length;
     const first = stemCount;
     let side = aside(c.tangents[0] as V3, rng.range(0, 6.283));
+    if (crowning && still) return;
+    const join = crowning && foot;
+    const base: CrownKnot[] | null = join ? [] : null;
+    const skip = join ? 2 : 0;
     let along = 0;
     for (let i = 0; i < rings; i++) {
       const v = i / (rings - 1);
@@ -214,29 +221,37 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
       const over = cross(t, side);
       if (i > 0) along += c.length / (rings - 1);
       const r = (thin + (thick - thin) * (1 - v) ** 1.6) * (1 + 0.14 * Math.sin(v * 23 + seed) + 0.08 * Math.sin(v * 61 + seed * 2)) * (1 + (still ? 0.7 : 2.1) * flesh * Math.exp(-v * 6));
+      if (base && i < 6) base.push({ p, radius: r, u: c.u[i] as number });
+      if (i < skip) continue;
+      const tuck = join ? (i === 2 ? 0.60 : i === 3 ? 0.84 : 1) : 1;
       for (let k = 0; k < sides; k++) {
         const a = (k / sides) * Math.PI * 2;
         const nx = side[0] * Math.cos(a) + over[0] * Math.sin(a);
         const ny = side[1] * Math.cos(a) + over[1] * Math.sin(a);
         const nz = side[2] * Math.cos(a) + over[2] * Math.sin(a);
         // A limb is not turned on a lathe: it is corded and a little flat.
-        const rr = r * (1 + 0.2 * Math.sin(a * 2 + seed + v * 4) + 0.1 * Math.sin(a * 3 + seed * 3));
+        const groove = 1 + 0.2 * Math.sin(a * 2 + seed + v * 4) + 0.1 * Math.sin(a * 3 + seed * 3);
+        const rr = r * groove * tuck;
         const q: V3 = [p[0] + nx * rr, p[1] + ny * rr, p[2] + nz * rr];
         stemPosition.push(q[0], q[1], q[2]);
-        stemNormal.push(nx, ny, nz);
+        if (join && v < 0.41) {
+          const turn = (0.4 * Math.cos(a * 2 + seed + v * 4) + 0.3 * Math.cos(a * 3 + seed * 3)) * (1 - smooth(0.18, 0.41, v)) / groove;
+          stemNormal.push(...unit([nx + turn * (side[0] * Math.sin(a) - over[0] * Math.cos(a)), ny + turn * (side[1] * Math.sin(a) - over[1] * Math.cos(a)), nz + turn * (side[2] * Math.sin(a) - over[2] * Math.cos(a))]));
+        } else stemNormal.push(nx, ny, nz);
         stemVane.push(along, k / sides, seed, flesh * (still ? 1 - 0.4 * smooth(0.4, 1, v) : 1 - smooth(0.03, 0.32, v)));
         stemSway.push(still ? 0 : (c.u[i] as number), 0, 0, phase);
         stemTint.push(1, 1, reachOf(q), extent);
       }
     }
-    for (let i = 0; i < rings - 1; i++) {
+    for (let i = 0; i < rings - 1 - skip; i++) {
       for (let k = 0; k < sides; k++) {
         const v0 = first + i * sides + k;
         const v1 = first + i * sides + ((k + 1) % sides);
         stemIndex.push(v0, v1, v0 + sides, v1, v1 + sides, v0 + sides);
       }
     }
-    stemCount += rings * sides;
+    if (base) crownStalks.push({ knots: base, phase, seed });
+    stemCount += (rings - skip) * sides;
   };
 
   /** One strip: it leaves `a` along `d0`, `long` metres of it, and has turned to `d1` by its end. Returns where its numbers start. */
@@ -486,7 +501,7 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
     const tone0 = rng.range(0.25, 0.75);
     const stalk = path(from, d0, d1, length, close ? 26 : middle ? 16 : 10, coral ? rng.range(1.0, 1.9) : habit === 'fountain' ? rng.range(0.9, 1.3) : weep ? rng.range(2.0, 3.0) * (skirtArch ? 0.63 : lowArch ? 0.68 : middleArch ? 0.82 : 1) : rng.range(2.4, 3.2), coral ? rng.range(0.15, 0.3) : rng.range(0.1, 0.22), 0, 1, true);
     const thick = tall * (coral ? 0.011 : 0.013) * (0.75 + 0.5 * (length / tall)) * rng.range(0.85, 1.15);
-    tube(stalk, thick, tall * 0.0012, coral ? 0.25 : habit === 'fountain' ? 0.35 : 0.6, phase, close ? 9 : middle ? 6 : 4);
+    tube(stalk, thick, tall * 0.0012, coral ? 0.25 : habit === 'fountain' ? 0.35 : 0.6, phase, crowning ? 16 : close ? 9 : middle ? 6 : 4, false, true);
     // Its branches: none on the bare foot of the stalk, the longest a third of the way up, shorter to the end, as a feather's.
     const bare = coral ? build.bare * rng.range(0.8, 1.2) : habit === 'hang' ? rng.range(0.32, 0.42) : rng.range(0.06, 0.11);
     const gap = (close ? 0.06 : middle ? 0.085 : 0.13) * (coral ? 1.3 * build.fork : habit === 'fountain' ? 1.3 : habit === 'hang' ? 0.7 : 1) * rng.range(0.85, 1.15);
@@ -560,7 +575,7 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
     tube(c, tall * (close ? rng.range(0.014, 0.026) : rng.range(0.012, 0.022)), tall * 0.002, 0.85, 0, close ? 10 : 7, true);
   }
   // By the lens the holdfast is fibrous: fine roots leave it all round, lie on the rock and go down into its cracks.
-  if (bladed && !weep) {
+  if (bladed && !weep && !crowning) {
     rng = bladeStream;
     for (let f = 0; f < 170; f++) {
       const az = rng.range(0, 6.283);
@@ -576,6 +591,23 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
       lay(from, d0, d1, long, tall * 0.0015 * rng.range(0.6, 1.8), rng.range(0.1, 0.9), 0, 0, -1, 0, 1);
     }
     rng = stream;
+  }
+
+  let crown: CrownContact[] = [];
+  if (crowning) {
+    // The crown has its own stream, keeping the bend, branching and wet ends above it intact.
+    const roots = new Rng(Math.floor(Math.abs(bush.x * 821 + bush.z * 15331 + tall * 789)) + 73);
+    const grown = buildCrown([bush.x, bush.y, bush.z], tall, crownStalks, floor, roots);
+    for (const i of grown.index) stemIndex.push(stemCount + i);
+    for (const point of grown.points) {
+      stemPosition.push(...point.p);
+      stemNormal.push(...point.n);
+      stemVane.push(...point.weave);
+      stemSway.push(point.u, 0, 0, point.phase);
+      stemTint.push(1, 1, reachOf(point.p), extent);
+    }
+    stemCount += grown.points.length;
+    crown = grown.contacts;
   }
 
   // The light inside the bush. Every strip is counted into the cell its middle lies in, as the area it shows; from that, what part of the
@@ -695,5 +727,5 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
   stems.setAttribute('aTint', new THREE.Float32BufferAttribute(stemTint, 4));
   stems.setIndex(stemIndex);
   stems.boundingSphere = sphere.clone();
-  return { threads, stems, tips, count, root: new THREE.Vector4(bush.x, bush.y, bush.z, bushPhase), tall: extent, solid: weep || locking, locked: locking };
+  return { threads, stems, tips, count, root: new THREE.Vector4(bush.x, bush.y, bush.z, bushPhase), tall: extent, solid: weep || locking, locked: locking, crown };
 }

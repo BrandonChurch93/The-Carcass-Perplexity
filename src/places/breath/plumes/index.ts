@@ -119,9 +119,7 @@ export function create(ctx: Context): Piece {
   for (const [x, z, tall] of SEEDLINGS) if (floor(x, z) > SEA_LEVEL + 0.03) bushes.push({ x, y: floor(x, z), z, tall: tall * 0.7, lean: Math.atan2(-x, z), detail: 0.5, habit: 'fountain', full: 0.45 });
 
   const grown: Grown[] = bushes.map((bush) => grow(bush, rng, floor));
-  // The close lens sees closed strands on the same stalks; every other shot retains its stock growth.
-  const heroRng = ctx.rng('gill-plumes');
-  const heroGrown = bushes.slice(0, 2).map((bush) => grow(bush, heroRng, floor, true));
+  let heroGrown: Grown[] = [];
 
   const rimRng = ctx.rng('gill-plume-rim');
   // The low ones on the plate are sprigs: a few stems. The tall ones are bushes of coral, each of its own build.
@@ -174,7 +172,10 @@ export function create(ctx: Context): Piece {
       defines: g.locked ? gust : g.solid ? { FROND_VOLUME: 1 } : veil ? { RIM_VEIL: 1 } : gust,
       side: g.solid ? THREE.FrontSide : THREE.DoubleSide,
     });
-    const stemMaterial = new THREE.ShaderMaterial({ vertexShader: STEM_VERTEX, fragmentShader: STEM_FRAGMENT, uniforms: own, defines: gust });
+    const stemMaterial = new THREE.ShaderMaterial({
+      vertexShader: STEM_VERTEX, fragmentShader: STEM_FRAGMENT, uniforms: own,
+      defines: g.crown.length ? { ...gust, CROWN_TISSUE: 1 } : gust,
+    });
     materials.push(threadMaterial, stemMaterial);
     into.add(new THREE.Mesh(g.threads, threadMaterial), new THREE.Mesh(g.stems, stemMaterial));
     return { glow: glowOf, shade: shadeOf };
@@ -205,7 +206,6 @@ export function create(ctx: Context): Piece {
   };
   const homeOf = (i: number): THREE.Group => (i < 2 ? heroGroup : i === SOUTH ? southGroup : WIDE_TUFTS.includes(i) || bySouth(i) ? group : lipGroup);
   grown.forEach((g, i) => meshes(g, i < 2 ? bladeGroup : homeOf(i), i < 2 ? 1.5 : i === 5 || i === SOUTH ? 0.4 : 1, i < 2 ? 1 : 0));
-  for (const g of heroGrown) meshes(g, lockGroup, 1.5, 1);
   const wideGroup = new THREE.Group();
   const massGlow = rimGrown.map((g) => meshes(g, wideGroup));
   coralGrown.forEach((g, i) => meshes(g, i >= RIM_GROWTH.length ? domeGroup : rimGroup, 0.77, 0, true));
@@ -235,7 +235,8 @@ export function create(ctx: Context): Piece {
     lumps.push(g);
     const m = new THREE.Mesh(g, holdfastMaterial);
     m.frustumCulled = false;
-    (hangBushes.includes(b) ? hangGroup : rimBushes.includes(b) ? (rimBushes.indexOf(b) >= RIM_GROWTH.length ? domeGroup : rimGroup) : homeOf(bushes.indexOf(b))).add(m);
+    const i = bushes.indexOf(b);
+    (i >= 0 && i < 2 ? bladeGroup : hangBushes.includes(b) ? hangGroup : rimBushes.includes(b) ? (rimBushes.indexOf(b) >= RIM_GROWTH.length ? domeGroup : rimGroup) : homeOf(i)).add(m);
   }
   lump.dispose();
 
@@ -294,7 +295,7 @@ export function create(ctx: Context): Piece {
   // Only the bushes a lens comes close to have drops that can be seen.
   const nearOnes = grown.filter((_g, i) => (bushes[i] as Bush).detail >= 1);
   const rimDrops = ctx.rng('gill-plume-rim-drops');
-  const dropGeometries = [dropsOf(nearOnes, 150), dropsOf(coralGrown.slice(0, 3), 7, rimDrops), dropsOf(hangGrown, 90), dropsOf(heroGrown, 91, ctx.rng('gill-lock-beads'), 0.81)];
+  const dropGeometries = [dropsOf(nearOnes, 150), dropsOf(coralGrown.slice(0, 3), 7, rimDrops), dropsOf(hangGrown, 90)];
   const dropMaterialOf = (stagger: number): THREE.ShaderMaterial => new THREE.ShaderMaterial({
     vertexShader: DROP_VERTEX,
     fragmentShader: DROP_FRAGMENT,
@@ -311,12 +312,13 @@ export function create(ctx: Context): Piece {
   });
   // The drops of the two tall ones leave limbs that move stalk by stalk, as those do.
   const dropMaterials = [dropMaterialOf(1), dropMaterialOf(0)];
-  [bladeGroup, rimGroup, hangGroup, lockGroup].forEach((into, i) => {
-    const dropMesh = new THREE.Mesh(dropGeometries[i] as THREE.BufferGeometry, dropMaterials[i === 0 || i === 3 ? 0 : 1] as THREE.ShaderMaterial);
+  const addDrops = (geometry: THREE.BufferGeometry, material: THREE.ShaderMaterial, into: THREE.Group): void => {
+    const dropMesh = new THREE.Mesh(geometry, material);
     dropMesh.frustumCulled = false;
     dropMesh.renderOrder = 20;
     into.add(dropMesh);
-  });
+  };
+  [bladeGroup, rimGroup, hangGroup].forEach((into, i) => addDrops(dropGeometries[i] as THREE.BufferGeometry, dropMaterials[i === 0 ? 0 : 1] as THREE.ShaderMaterial, into));
   ctx.scene.add(ctx.parts.built('gill-plumes', group));
 
   // Each bush stands in its own shade on the rock, and throws a long one away from the sun.
@@ -333,6 +335,20 @@ export function create(ctx: Context): Piece {
   const hangSpan = shotSpan('breath-02');
   const heroSpan = shotSpan('breath-03');
   const lipDiscs = rig.contactDiscs(4);
+  let crownDiscs: THREE.InstancedMesh | null = null;
+  const bringInHero = (): void => {
+    // A fresh stream produces the same mesh after a seek or in order. Only the near lens pays to build it.
+    const heroRng = ctx.rng('gill-plumes');
+    heroGrown = bushes.slice(0, 2).map((bush) => grow(bush, heroRng, floor, true, true));
+    for (const g of heroGrown) meshes(g, lockGroup, 1.5, 1);
+    const beads = dropsOf(heroGrown, 91, ctx.rng('gill-lock-beads'), 0.81);
+    dropGeometries.push(beads);
+    addDrops(beads, dropMaterials[0] as THREE.ShaderMaterial, lockGroup);
+    const marks = heroGrown.flatMap((g) => g.crown);
+    const projected = rig.contactDiscs(marks.length);
+    marks.forEach((c, i) => rig.setDisc(projected, i, c.x, c.z, c.radius, c.strength, c.stretch, c.yaw));
+    crownDiscs = projected;
+  };
 
   let height = 0;
   const size = new THREE.Vector2();
@@ -367,6 +383,8 @@ export function create(ctx: Context): Piece {
       heroGroup.visible = !low;
       lockGroup.visible = lipGust.value > 0.5;
       bladeGroup.visible = !lockGroup.visible;
+      if (lockGroup.visible && !crownDiscs) bringInHero();
+      if (crownDiscs) crownDiscs.visible = lockGroup.visible;
       domeGroup.visible = shown;
       for (let i = 0; i < 2; i++) {
         const b = bushes[i] as Bush;
@@ -406,6 +424,8 @@ export function create(ctx: Context): Piece {
       for (const g of dropGeometries) g.dispose();
       for (const m of dropMaterials) m.dispose();
       holdfastMaterial.dispose();
+      crownDiscs?.removeFromParent();
+      crownDiscs?.dispose();
       for (const g of lumps) g.dispose();
     },
   };
