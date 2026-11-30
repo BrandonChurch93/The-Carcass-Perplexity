@@ -24,6 +24,13 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
+Status 321, 2026-11-30 02:14 UTC (7:14 PM Mountain Time, rounded):
+
+Phase 6 step 1, Eye-03 targeted polish. REJECT the single native texture-footprint test: the blue face softens, the pale shelf edge stays, and the protected far mirror/waterline composite is not exact. A second owner tracked the pale edge across three existing native frames to within four source pixels of the stock depth boundary. The continuous-profile counterfactual moves the edge and changes protected optics; hold, not a beauty candidate. The independent Breath width replay also stays held: projected screen-floor area is much smaller at 4K, not a delivery-width fix. Preview 11 retained, picture still below bar; no freeze, desktop launch/contact, new film or sound calls. Next, bounded Heart topology handoff; the supervised native preflight remains separate from preparation. Stills below are private thread attachments, not new public Git media.
+
+- Still 597, asset `87427a35-2580-4537-8571-a30859829dc0`: current lake and rejected texture test at matched review size.
+- Still 598, asset `e9536462-7a09-45a9-a186-00cca93b6c09`: unscaled 4K crop, current and trial with amplified difference.
+
 Status 320, 2026-11-30 02:04 UTC (7:04 PM Mountain Time, rounded):
 
 Phase 6 step 1. Two fresh single-key Eye-03 R1 reviewers on exact P11 gave 5 and 4 out of 10, below 9, not unit or record scores. The isolated blue plume is gone from the working picture; the subtler traces still received a major match note. Hard reflection, striped shelf and skeleton mismatch remain. One isolated wall-texture attribution planned only if branch/footprint guards hold. The Breath frond still reads markedly denser than reference at 400; projected strip-floor contributions are large in preview but small at official 4K, not proof of visible coverage. No Breath patch, no new preview, no freeze, no desktop contact/launch, no sound calls. Preview 11 stays current, 5,037 of 17,000 ElevenLabs credits used and 3,000 held.
@@ -58,11 +65,11 @@ Status 312, 2026-11-29 23:51 UTC, showed: no picture.
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-30T02:03:56Z
-phase 6: 11.81 h used of 24.00 h
-build: 11.81 h used of 24.00 h
+2026-11-30T02:13:36Z
+phase 6: 11.97 h used of 24.00 h
+build: 11.97 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 9
+minutes since the last status: 10
 ```
 
 ## Phases
