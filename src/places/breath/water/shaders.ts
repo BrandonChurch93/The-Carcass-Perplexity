@@ -398,7 +398,11 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot, vec2 dx, ve
   vec3 transmit = exp(-extinction * path);
   float clear = dot(transmit, vec3(0.18, 0.65, 0.17));
   vec3 mineral = mix(vec3(0.145, 0.193, 0.183), vec3(0.113, 0.152, 0.147), sediment);
-  vec3 body = mineral * (skyUp * open + uSunColour * (0.06 * sunHere));
+  // A submerged column takes proportionally more from the overhead sky than the grazing sun.
+  // The thin film keeps its light, and the separate golden surface lobe never takes this path.
+  vec3 columnSky = mix(skyUp, 2.1 * uSkyZenith * uFill, inColumn);
+  float columnSun = 0.06 * sunHere / (1.0 + 9.0 * depth * sediment);
+  vec3 body = mineral * (columnSky * open + uSunColour * columnSun);
   vec3 colour = fresnel * mirror + (1.0 - fresnel) * (1.0 - transmit) * body;
 #else
   // What is in the water. It is clear: a hand deep the bed shows whole, knee deep the water's own colour has taken its place, and that
