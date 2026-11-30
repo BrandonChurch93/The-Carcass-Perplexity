@@ -2,10 +2,13 @@
 // seep pool (part `domes`), and the tearing of a dome: the drops its edge lets go, the mound the pool heaves up, and the rings they leave (part `burst`).
 // All of it is a function of the place's seconds: every dome has a period and a moment in it, and nothing is remembered between frames.
 import * as THREE from 'three';
-import { BEASTS, BURST, HERO_DOME, POOL_R, SMALL_BURST, SMALL_DOME, TAU, fract, keyTime, rel } from '../shared/anchors';
+import { secondsInPlace, shotById } from '../../../film/cut';
+import { BEASTS, BURST, HERO_DOME, POOL_R, SMALL_BURST, SMALL_DOME, TAU, UNIT, fract, keyTime, rel } from '../shared/anchors';
 import type { Context, Piece } from '../shared/context';
+import { stagedSeconds } from '../shared/stage';
 import { landShared } from '../land';
-import { BRINE_DEPTH, BRINE_FRAGMENT, BRINE_VERTEX, CROWN_FRAGMENT, CROWN_LIFE, CROWN_VERTEX, DOME_FRAGMENT, DOME_VERTEX, MAX_RINGS, MAX_SEEPS, MAX_STIR, TEAR } from './shaders';
+import { DOME_FRAGMENT } from './dome-film';
+import { BRINE_DEPTH, BRINE_FRAGMENT, BRINE_VERTEX, CROWN_FRAGMENT, CROWN_LIFE, CROWN_VERTEX, DOME_VERTEX, DROP_FRAGMENT, MAX_RINGS, MAX_SEEPS, MAX_STIR, TEAR } from './shaders';
 
 export const PARTS = ['brine', 'domes', 'burst'] as const;
 
@@ -29,6 +32,10 @@ const LIG_BEADS = 6;
 const LIG_LIFE = 1.7;
 const RING_LIFE = 5;
 const RING_SPEED = 0.9;
+const MACRO = shotById('marsh-03');
+const MACRO_START = secondsInPlace(UNIT, MACRO.first);
+const MACRO_END = secondsInPlace(UNIT, MACRO.last + 1);
+const reachedByTear = (cosine: number): number => TEAR * Math.sqrt(Math.max(0, (1 - cosine) * 0.5));
 
 export function create(ctx: Context): Piece {
   const { grain, field, plates } = landShared();
@@ -129,32 +136,49 @@ export function create(ctx: Context): Piece {
   water.frustumCulled = false;
   ctx.scene.add(ctx.parts.built('brine', water));
 
-  // The skin of a dome is a film, drawn after everything solid and twice: first what it lets through of what is behind it (the frame is
-  // multiplied by it), then the light it gives back itself (added).
-  const domeUniforms = { ...uniforms, tFroth: { value: frothSheet } };
-  const film = { vertexShader: DOME_VERTEX, fragmentShader: DOME_FRAGMENT, uniforms: domeUniforms, toneMapped: false, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } as const;
-  const skinThrough = new THREE.ShaderMaterial({ ...film, defines: { THROUGH: 1 }, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor });
-  const skin = new THREE.ShaderMaterial({ ...film, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
-  // The air is laid over the frame by depth. A skin that writes none takes the haze of whatever is behind it: over the far flats it
-  // was all but hazed away while over the pool it stood whole, a straight line across the dome at the far bank. So it is drawn a third
-  // time, for its depth alone.
-  const skinDepth = new THREE.ShaderMaterial({ ...film, defines: { THROUGH: 1 }, depthWrite: true, colorWrite: false, blending: THREE.NoBlending });
-  const dropSkin = new THREE.ShaderMaterial({ vertexShader: DOME_VERTEX, fragmentShader: DOME_FRAGMENT, uniforms: domeUniforms, defines: { DROP: 1 }, toneMapped: false });
+  const filmRect = new THREE.Vector4(0, 0, 1, 1);
+  const filmBend = { value: 0 };
+  const filmPlate: THREE.IUniform<THREE.Texture> = { value: blank };
+  const filmOrigin = new THREE.Vector2();
+  const heroPoint = new THREE.Vector3();
+  let backdrop: THREE.FramebufferTexture | undefined;
+  const skin = new THREE.ShaderMaterial({
+    vertexShader: DOME_VERTEX, fragmentShader: DOME_FRAGMENT,
+    uniforms: { ...uniforms, tFilmBackdrop: filmPlate, uFilmRect: { value: filmRect }, uFilmBend: filmBend },
+    toneMapped: false, transparent: true, depthWrite: true,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+  });
+  const dropSkin = new THREE.ShaderMaterial({ vertexShader: DOME_VERTEX, fragmentShader: DROP_FRAGMENT, uniforms, defines: { DROP: 1 }, toneMapped: false });
   const ball = new THREE.SphereGeometry(1, 96, 32, 0, TAU, 0, Math.PI / 2);
   const domeLife = new THREE.InstancedBufferAttribute(new Float32Array(domes.length * 4), 4);
   ball.setAttribute('aLife', domeLife);
-  const domeShade = new THREE.InstancedMesh(ball, skinThrough, domes.length);
-  domeShade.frustumCulled = false;
-  domeShade.renderOrder = 1;
   const domeMesh = new THREE.InstancedMesh(ball, skin, domes.length);
   domeMesh.frustumCulled = false;
   domeMesh.renderOrder = 2;
-  const domeGroup = new THREE.Group();
-  const domeDepth = new THREE.InstancedMesh(ball, skinDepth, domes.length);
-  domeDepth.frustumCulled = false;
-  domeDepth.renderOrder = 3;
-  domeGroup.add(domeShade, domeMesh, domeDepth);
-  ctx.scene.add(ctx.parts.built('domes', domeGroup));
+  domeMesh.onBeforeRender = (renderer, _scene, view) => {
+    filmBend.value = 0;
+    const stage = stagedSeconds();
+    const scene = renderer.getRenderTarget();
+    if (stage < MACRO_START || stage >= MACRO_END || !scene?.depthTexture || scene.texture.type !== THREE.HalfFloatType) return;
+    // The transparent film bends a copy of the opaque plate, never the render attachment it is writing into.
+    const height = Math.ceil(scene.height * 0.55);
+    if (!backdrop || backdrop.image.width !== scene.width || backdrop.image.height !== height) {
+      backdrop?.dispose();
+      backdrop = new THREE.FramebufferTexture(scene.width, height);
+      backdrop.type = THREE.HalfFloatType;
+      backdrop.magFilter = THREE.LinearFilter;
+      backdrop.minFilter = THREE.LinearFilter;
+      filmPlate.value = backdrop;
+    }
+    heroPoint.set(HERO_DOME[0], 0.24, HERO_DOME[1]).project(view);
+    const bottom = Math.max(0, Math.min(scene.height - height, Math.round((0.5 + 0.5 * heroPoint.y) * scene.height - 0.5 * height)));
+    filmOrigin.set(0, bottom);
+    renderer.copyFramebufferToTexture(backdrop, filmOrigin);
+    filmRect.set(0, bottom, 1 / scene.width, 1 / height);
+    filmBend.value = scene.height * 0.042;
+  };
+  ctx.scene.add(ctx.parts.built('domes', domeMesh));
 
   const dropCount = domes.reduce((n, d) => n + d.drops, 0);
   const bead = new THREE.SphereGeometry(1, 12, 8);
@@ -210,9 +234,7 @@ export function create(ctx: Context): Piece {
       const tall = r * (0.22 + 0.5 * full);
       m.makeScale(r, tall, r).setPosition(d.x, -0.01, d.z);
       domeMesh.setMatrixAt(i, m);
-      domeShade.setMatrixAt(i, m);
-      domeDepth.setMatrixAt(i, m);
-      domeLife.setXYZW(i, full, d.seed, d.size, age >= 0 && age < TEAR ? Math.max(tear, 0.04) : 0);
+      domeLife.setXYZW(i, full, d.seed, d.size, tear);
 
       // As the edge comes down on the pool the brine it gathered is thrown up in a wall of fingers.
       const back = age - TEAR * 0.2;
@@ -247,7 +269,7 @@ export function create(ctx: Context): Piece {
         const ux = Math.cos(az) * ur;
         const uz = Math.sin(az) * ur;
         const c = ux * fx + uy * fy + uz * fz;
-        let since = age < 0 ? -1 : age - ((-1.1 + Math.sqrt(1.21 + 3.6 * (1 - c))) / 1.8) * TEAR - 0.03 * own;
+        let since = age < 0 ? -1 : age - reachedByTear(c) - 0.03 * own;
         let tx = ux * c - fx;
         let ty = uy * c - fy;
         let tz = uz * c - fz;
@@ -347,7 +369,7 @@ export function create(ctx: Context): Piece {
         const own = thrown[drop * 5 + 4] as number;
         const size = (thrown[drop * 5 + 3] as number) * (0.6 + d.size);
         const c = ux * fx + uy * fy + uz * fz;
-        let fl = age < 0 ? -1 : age - ((-1.1 + Math.sqrt(1.21 + 3.6 * (1 - c))) / 1.8) * TEAR - 0.03 * own;
+        let fl = age < 0 ? -1 : age - reachedByTear(c) - 0.03 * own;
         let tx = ux * c - fx;
         let ty = uy * c - fy;
         let tz = uz * c - fz;
@@ -409,22 +431,23 @@ export function create(ctx: Context): Piece {
           const fade = Math.min(1, since * 6) * Math.pow(1 - since / RING_LIFE, 1.5) * (k === 0 ? 1 : 0.6);
           (rings[ring++] as THREE.Vector4).set(d.x, d.z, d.size * 0.9 + RING_SPEED * since, fade * (0.4 + d.size));
         }
-      } else if (ring < MAX_RINGS && swell > 0.5) {
-        // A swelling dome pushes a ripple ahead of its foot.
-        // (Its height is written below nothing: the pool's shader knows the foot ring by that, and lays the froth line there.)
-        (rings[ring++] as THREE.Vector4).set(d.x, d.z, r + 0.12, -0.65 * grow);
+      }
+      const spill = Math.max(age, 0);
+      if (ring < MAX_RINGS && (swell > 0.5 || age >= 0 && age < 0.65)) {
+        // The meniscus is already moving when the skin opens. Its footprint spreads and breaks, rather than switching off at the tear.
+        const foot = age < 0 ? r : d.size;
+        const keep = age < 0 ? grow : Math.pow(Math.max(0, 1 - spill / 0.65), 1.7);
+        (rings[ring++] as THREE.Vector4).set(d.x, d.z, foot + 0.12 + 0.44 * spill, -0.65 * keep);
         // And, round the three great ones (every pixel of the pool asks every ring), ring after ring leaves it as the skin heaves: each
         // runs out some strides and dies, the next already on its way.
         for (let k = 0; k < 3 && ring < MAX_RINGS && i < 3; k++) {
           const gone = fract(t * 0.42 + k / 3 + d.seed);
-          (rings[ring++] as THREE.Vector4).set(d.x, d.z, r + 0.25 + 2.3 * gone, 0.7 * grow * Math.min(1, gone * 7) * Math.pow(1 - gone, 1.4));
+          (rings[ring++] as THREE.Vector4).set(d.x, d.z, foot + 0.25 + 2.3 * gone, 0.7 * keep * Math.min(1, gone * 7) * Math.pow(1 - gone, 1.4));
         }
       }
     });
     ringCount.value = ring;
     domeMesh.instanceMatrix.needsUpdate = true;
-    domeShade.instanceMatrix.needsUpdate = true;
-    domeDepth.instanceMatrix.needsUpdate = true;
     domeLife.needsUpdate = true;
     crownMesh.instanceMatrix.needsUpdate = true;
     crownLife.needsUpdate = true;
@@ -467,14 +490,13 @@ export function create(ctx: Context): Piece {
     },
     dispose: () => {
       mirror.dispose();
+      backdrop?.dispose();
       plane.dispose();
       ball.dispose();
       bead.dispose();
       tube.dispose();
       surface.dispose();
       skin.dispose();
-      skinThrough.dispose();
-      skinDepth.dispose();
       dropSkin.dispose();
       crownMaterial.dispose();
     },
