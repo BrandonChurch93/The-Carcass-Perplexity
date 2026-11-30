@@ -136,7 +136,8 @@ export function create(ctx: Context): Piece {
     const carcass = role.act === 'dead';
     const groom = carcass ? { CARCASS_GROOM: 1 } : undefined;
     const resting = role.inside && (role.act === 'lie' || role.act === 'sit');
-    const pelt = resting ? { CAVE_TUFT_PELT: 1 } : groom;
+    const nearFeet = role.closePelt && role.act === 'lie';
+    const pelt = resting ? { CAVE_TUFT_PELT: 1, ...(nearFeet ? { CAVE_NEAR_FEET: 1 } : {}) } : groom;
     const canalWalker = role.inside && role.act === 'stand';
     const bones = Array.from({ length: BONES + (canalWalker ? 4 : 0) }, () => new THREE.Matrix4());
     const ground = new THREE.Vector4(0, 0, 0, 0);

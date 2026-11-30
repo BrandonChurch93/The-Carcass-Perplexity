@@ -112,6 +112,9 @@ varying vec3 vNormal;
 varying vec3 vRest;
 varying vec3 vRestNormal;
 flat varying float vKind;
+#ifdef CAVE_NEAR_FEET
+varying float vPawBlendMask;
+#endif
 void main() {
 #ifdef CANAL_WALKER
   mat4 bone = walkerBone(aBones, position, step(5.5, aKind) * (1.0 - step(6.5, aKind)));
@@ -139,6 +142,9 @@ void main() {
   vRest = position;
   vRestNormal = normal;
   vKind = aKind;
+#ifdef CAVE_NEAR_FEET
+  vPawBlendMask = step(4.5, aKind);
+#endif
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
@@ -164,6 +170,9 @@ varying vec3 vNormal;
 varying vec3 vRest;
 varying vec3 vRestNormal;
 flat varying float vKind;
+#ifdef CAVE_NEAR_FEET
+varying float vPawBlendMask;
+#endif
 const vec3 SHAG_MEAN = vec3(0.237, 0.215, 0.232);
 void main() {
   // Where the picture of the burn lies, and how fast that runs over the screen: worked out here, before any branch, so that the
@@ -210,11 +219,18 @@ void main() {
   float rough = 0.95;
   float occ = 0.55;
   vec3 pelt = albedo;
+#ifdef CAVE_NEAR_FEET
+  float footFur = 1.0 - smoothstep(0.23, 0.40, vRest.y);
+  float pawCoat = mix(step(4.5, vKind), smoothstep(0.13, 0.87, vPawBlendMask), footFur);
+  albedo = mix(albedo, mix(vec3(0.035, 0.03, 0.028), uTone.rgb * shag * 0.75, 0.55 + 0.3 * fine), pawCoat);
+  occ = mix(occ, 0.75, pawCoat);
+#else
   if (vKind > 4.5) {
     // The paw: a short close coat, wet and dark toward the pads.
     albedo = mix(vec3(0.035, 0.03, 0.028), uTone.rgb * shag * 0.75, 0.55 + 0.3 * fine);
     occ = 0.75;
   }
+#endif
   if (vKind > 5.5) {
     // A claw: dark horn, ridged along its length, worn pale at the tip, wet.
     albedo = mix(vec3(0.03, 0.026, 0.024), vec3(0.12, 0.1, 0.08), smoothstep(0.45, 0.9, grain) * 0.6);
@@ -239,16 +255,23 @@ void main() {
   if (uWhole > 0.5 && vKind > 6.5) rime *= 0.15;
 #ifdef CAVE_TUFT_PELT
   // Hoar binds the short wool of the huddled coats in connected patches, with dirt still showing through.
+#ifdef CAVE_NEAR_FEET
+  // No hard paw/shank cutoff: at the feet, only small grains remain between the fibers.
+  float pawRime = 0.22 * smoothstep(0.49, 0.73, fine) * smoothstep(0.08, 0.67, normalize(vRestNormal).y);
+  rime = mix(rime, pawRime, footFur);
+#else
+  const float footFur = 0.0;
+#endif
   if (vKind < 4.5) {
     float crustSeed = vnoise3(vRest * vec3(7.0, 13.0, 9.0) + uTone.w * 13.0);
     float crest = smoothstep(0.35, 0.72, normalize(vRestNormal).y + 0.96 * (crustSeed - 0.5));
     float grainSize = length(qDx) + length(qDy);
     float grit = mix(fine, 0.5, smoothstep(0.009, 0.029, grainSize));
-    float woolCrust = crest * smoothstep(0.28, 0.69, 0.57 * grit + 0.34 * grain + 0.17 * crustSeed);
-    n = normalize(mix(n, normalize(vNormal), 0.36 + 0.38 * woolCrust));
+    float woolCrust = (1.0 - footFur) * crest * smoothstep(0.28, 0.69, 0.57 * grit + 0.34 * grain + 0.17 * crustSeed);
+    n = normalize(mix(n, normalize(vNormal), (1.0 - footFur) * (0.36 + 0.38 * woolCrust)));
     albedo = mix(albedo, vec3(0.54, 0.58, 0.65) * (0.66 + 0.58 * grit), 0.85 * woolCrust);
     occ = mix(occ, 0.76, woolCrust);
-    rime = max(rime * 0.65, 0.61 * woolCrust);
+    rime = max(rime * mix(0.65, 1.0, footFur), 0.61 * woolCrust);
   }
 #endif
   // The dead one is seen close: what shows between its locks is the under-coat, pale and matted, with the rime in it in patches.
