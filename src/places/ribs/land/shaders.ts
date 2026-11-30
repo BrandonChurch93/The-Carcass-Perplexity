@@ -295,8 +295,6 @@ void main() {
   float top = smoothstep(0.37, 0.83, nf.y);
   float cap = smoothstep(0.43, 0.86, abs(nf.y));
   float arc = vBlade.y * 0.84;
-  vec3 round0 = normalize(cross(vec3(0.0, 1.0, 0.0), n0) + vec3(1e-6, 0.0, 0.0));
-  vec3 rise = normalize(cross(n0, round0));
   vec2 at = vec2(arc, y);
   float macro = 0.63 * vnoise(vWorld.xz * 0.07 + y * 0.046) + 0.37 * vnoise(at * 0.16 + 5.0);
   // A radial edge has a constant arc but is a face of its own, not a stripe that shares one texel. Use the arc only for runoff.
@@ -347,8 +345,11 @@ void main() {
   // A seam of the sheet is a dark crack; the joints and bed lines stand at more than their own strength.
   albedo *= 0.65 + 0.35 * smoothstep(0.15, 0.57, hgt);
   // Lichen: rust and ochre crusts in patches some strides across, their edges the sheet's own, on faces and tops alike.
-  vec2 ul = (at + vec2(0.0, 0.72 * vBlade.z)) / vec2(3.8, 2.4) + 0.23;
-  vec3 crust = textureLod(tLichen, ul, log2(max(foot * 1536.0 / 3.6, 1e-6))).rgb;
+  vec2 lichenScale = vec2(3.8, 2.4);
+  float lichenLod = log2(max(foot * 1536.0 / 3.6, 1e-6));
+  vec3 crust = mix(textureLod(tLichen, wallZ / lichenScale + 0.23, lichenLod).rgb,
+    textureLod(tLichen, wallX / lichenScale + 0.23, lichenLod).rgb, crossWall);
+  crust = mix(crust, textureLod(tLichen, plan / lichenScale + 0.63, lichenLod).rgb, cap);
   float crusted = smoothstep(0.04, 0.2, crust.r - crust.b);
   float field = vnoise(at * 0.31 + 13.0) * 0.55 + vnoise(at * 0.9 + 4.0) * 0.3 + 0.15 * vnoise(vWorld.xz * 0.11 + y * 0.07);
   float patchL = smoothstep(0.53, 0.66, field + 0.13 * (crusted - 0.5) + 0.035 * top) * crusted;
@@ -366,7 +367,8 @@ void main() {
   float fan = smoothstep(0.54, 0.73, split + 0.08 * (hgt - 0.5));
   float drip = lip * pocket * fan * (1.0 - smoothstep(0.22 * reach, reach, below)) * (1.0 - top);
   float splash = smoothstep(0.49, 0.72, 0.67 * vnoise(plan * 0.68 + 3.0) + 0.23 * vnoise(plan * 3.6) + 0.1 * hgt);
-  float white = max(0.68 * splash * top * (0.46 + 0.54 * pocket), 0.84 * drip);
+  float chip = vnoise(vWorld.xz * 1.43 + y * vec2(0.19, 0.07));
+  float white = max(0.54 * splash * top * (0.46 + 0.54 * pocket), 0.87 * drip * (0.63 + 0.37 * chip));
   albedo *= 1.0 - 0.17 * lip * pocket * (1.0 - top) * (1.0 - smoothstep(0.22, 1.42 * reach, below));
   albedo = mix(albedo, mix(crust, vec3(0.34, 0.22, 0.085), 0.54) * (0.74 + 0.26 * grain), 0.68 * patchL * (1.0 - white));
   albedo = mix(albedo, vec3(0.68, 0.635, 0.56) * (0.73 + 0.27 * grain), white);
@@ -378,17 +380,25 @@ void main() {
   // The weed: the picture's own hanks hang from the weed line, and under them the dark weed of the shore.
   float line = uKelp + 8.0 * (vnoise(vec2(arc / 9.0, 4.5)) - 0.5) + 3.0 * (vnoise(vec2(arc / 1.7, 9.5)) - 0.5);
   float down = line - y;
-  // The weed is the Builder's own sheet of hanging wrack, laid by the face at its own size (3.2 m): limp straps, olive black, a few amber.
-  float clump = vnoise((at + vec2(0.53 * vBlade.z, 0.0)) * vec2(0.51, 0.64));
-  vec2 uk = (at + vec2(0.63 * vBlade.z + 0.44 * (clump - 0.5), 0.43 * vBlade.z)) / 3.2;
-  vec3 wk = textureLod(tWeed, uk, footLevel(tWeed, dFdx(uk), dFdy(uk), 2.5) + 0.35).rgb;
+  // The wrack hangs in world metres. Radial shelf returns carry their own vertical sheet instead of stretching the row below a lip.
+  float clump = vnoise(vWorld.xz * 0.52 + y * vec2(0.25, -0.34));
+  vec2 ux = vec2(vWorld.z + 0.37 * (clump - 0.5), y) / 3.2 + vec2(0.63, 0.17);
+  vec2 uz = vec2(vWorld.x + 0.37 * (clump - 0.5), y) / 3.2;
+  vec2 wx0 = dFdx(ux), wx1 = dFdy(ux), wz0 = dFdx(uz), wz1 = dFdy(uz);
+  vec3 wkx = textureLod(tWeed, ux, footLevel(tWeed, wx0, wx1, 2.5) + 0.35).rgb;
+  vec3 wkz = textureLod(tWeed, uz, footLevel(tWeed, wz0, wz1, 2.5) + 0.35).rgb;
+  vec3 wk = mix(wkz, wkx, crossWall);
   float wl = dot(wk, vec3(0.333));
   vec3 kelp = wk * (0.83 + 0.6 * clump) + vec3(0.035, 0.029, 0.013) * smoothstep(0.025, 0.078, wl);
   // Its upper edge is ragged by the hank: a hank hangs lower or higher than its neighbour, and its tips are the sheet's own.
-  float weed = smoothstep(-0.5, 0.68, down + 2.0 * (clump - 0.5) + 4.0 * (wl - 0.05));
+  float spall = smoothstep(0.13, 0.76, clump * 0.81 + 0.19 * chip);
+  float weed = smoothstep(-0.54, 0.73, down + 2.1 * (clump - 0.5) + 3.3 * (wl - 0.05));
+  weed *= 1.0 - max(0.78 * cap, (1.0 - spall) * 0.74);
   albedo = mix(albedo, kelp, weed);
   // The weed is no mirror of the rock: it lies over the stone's cracks, and its straps catch the sky each its own way.
-  n = normalize(mix(n, n0 + (round0 * (wk.g - wk.r) + rise * (wl - 0.06)) * 3.0, weed));
+  vec3 weedX = bumpD(n0, dpX, dpY, wx0, wx1, (wkx.gr - 0.06) * vec2(0.92, -0.55));
+  vec3 weedZ = bumpD(n0, dpX, dpY, wz0, wz1, (wkz.gr - 0.06) * vec2(0.92, -0.55));
+  n = normalize(mix(n, mix(weedZ, weedX, crossWall), weed));
   float rough = mix(mix(mix(0.76, 0.88, top), 0.68, max(max(band, 0.7 * low), 0.6 * seep)), 0.67, weed);
   // Ledges of unequal depth: here and there, for some strides along the crag, a ledge overhangs deep and the face under its lip stands in its shade.
   float hang = vnoise(vec2(arc * 0.09, y * 0.19) + 21.0);
