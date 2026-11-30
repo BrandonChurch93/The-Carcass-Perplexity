@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import { BLUR_SPACING, DISC_GATHER, FINE_GATE, FINE_HANDOVER, FINE_SPACING, SHARP_PX, blurTaps, fineTaps, layerGrain, type Tap } from './focus';
+import { BLUR_SPACING, DISC_GATHER, FINE_GATE, FINE_HANDOVER, FINE_SPACING, SHARP_PX, blurTaps, discOnsetRange, fineTaps, layerGrain, type Tap } from './focus';
 import { halfFloatTarget, plainPass } from './post';
 
 // The blur by depth, laid once over the averaged samples in linear light. The alpha of the picture it is given holds the signed
@@ -109,6 +109,7 @@ type Kind = 'fine' | 'field' | 'near';
 // so that the fetch of the full-size pass takes blurred texels only.
 // The taps are written out one by one: an array of constants read in a loop costs this renderer several times the fetches themselves.
 function gatherFragment(taps: Tap[], spacing: number, kind: Kind, last: boolean, texel: number, grain: number, gate = 0.35, discs = false): string {
+  const [discLow, discHigh] = discOnsetRange(gate, last);
   const lines = taps
     .slice(1)
     .map(([x, y]) => `    tap(vec2(${x.toFixed(6)}, ${y.toFixed(6)}) * radius, ${Math.hypot(x, y).toFixed(6)} * radius);`)
@@ -134,7 +135,7 @@ function gatherFragment(taps: Tap[], spacing: number, kind: Kind, last: boolean,
   const radius = {
     fine: `  onset = clamp(abs(c.a) - ${SHARP_PX.toFixed(2)}, 0.0, 1.0);
   float radius = onset > 0.0 ? reach(c.a) : 0.0;
-  if (radius * ${spacing.toFixed(6)} >= ${(discs ? gate * DISC_GATHER.onset[0] : gate).toFixed(discs ? 6 : 2)} && texelFetch(tRadius, ivec2(gl_FragCoord.xy) >> 1, 0).a >= 0.6) radius = 0.0;`,
+  if (radius * ${spacing.toFixed(6)} >= ${(discs ? discLow : gate).toFixed(discs ? 6 : 2)} && texelFetch(tRadius, ivec2(gl_FragCoord.xy) >> 1, 0).a >= 0.6) radius = 0.0;`,
     field: `  float radius = reach(c.a);
   if (texture2D(tRadius, vUv).a >= 0.5) radius = 0.0;`,
     near: `  float radius = reach(texture2D(tRadius, vUv).r);`,
@@ -185,7 +186,7 @@ ${radius}
   sum = c;
   total = 1.0;
   centre = c.a;
-${discs ? `  tapOnset = smoothstep(${(gate * DISC_GATHER.onset[0]).toFixed(6)}, ${(gate * DISC_GATHER.onset[1]).toFixed(6)}, radius * ${spacing.toFixed(6)});
+${discs ? `  tapOnset = smoothstep(${discLow.toFixed(6)}, ${discHigh.toFixed(6)}, radius * ${spacing.toFixed(6)});
   bool gathered = tapOnset > 0.0;` : `  bool gathered = radius * ${spacing.toFixed(6)} >= ${gate.toFixed(2)};`}
   if (gathered) {
 ${kind === 'fine' ? '    sum.rgb = clean(c.rgb);\n' : ''}${lines}

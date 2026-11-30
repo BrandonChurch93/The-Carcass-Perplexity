@@ -49,11 +49,11 @@ describe('the optional fine focus discs', () => {
   it('fills the interval where widely spaced taps used to switch in as a step', () => {
     const ramp = (r: number): number => discOnset(r, FINE_SPACING[0], FINE_GATE[0]);
     expect(ramp(0.5)).toBe(0);
-    expect(ramp(2.6)).toBeGreaterThan(0.2);
-    expect(ramp(2.6)).toBeLessThan(ramp(3.15));
-    expect(ramp(3.15)).toBeLessThan(1);
-    expect(ramp(4)).toBe(1);
-    expect(ramp(2.601) - ramp(2.6)).toBeLessThan(0.002);
+    expect(ramp(1.8)).toBeGreaterThan(0.2);
+    expect(ramp(2.47)).toBeGreaterThan(0.9);
+    expect(ramp(2.6)).toBeLessThan(1);
+    expect(ramp(2.75)).toBe(1);
+    expect(ramp(2.001) - ramp(2)).toBeLessThan(0.002);
   });
 
   it('gives the disc a continuous rim and blocks far radiance behind the foreground', () => {
