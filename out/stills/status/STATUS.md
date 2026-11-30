@@ -1,8 +1,8 @@
-# Status 366
+# Status 367
 
-2026-11-30 18:34 UTC. Phase 6, polish and deliver.
+2026-11-30 18:57 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-742.jpg`: Breath dead wader at 1m31, the fallback beside the head of wave 5 as a blind eye drew them at 4K. Neither is in the film's main line. Below the bar
-- `02-the-carcass-still-743.jpg`: Breath red growth at 1m22, the fallback beside the head of wave 5 as a blind eye drew them at 4K. Neither is in the film's main line. Below the bar
-- `03-the-carcass-still-744.jpg`: Reveal in 24 frames from the cloud opening to the fade in the trial union of wave 5, a sweep sheet. A trial union, not in the film's main line. Below the bar
-- `04-the-carcass-still-745.jpg`: Spine and Eye in 12 frames each in the trial union of wave 5, two sweep sheets. A trial union, not in the film's main line. Below the bar
+- `01-the-carcass-still-746.jpg`: Spine resting animal at 2m13 at full 4K size, the head of wave 5 beside its first mend. Not in the film's main line. Below the bar
+- `02-the-carcass-still-747.jpg`: Breath wader feet at 1m27 at full 4K size, the join beside its mend. Not in the film's main line. Below the bar
+- `03-the-carcass-still-748.jpg`: Blood Marsh mud fall at 1m47 before and after its mend, the lead's own pair set one above the other. Not in the film's main line. Below the bar
+- `04-the-carcass-still-749.jpg`: Blood Marsh at 1m47 with its mend, the whole frame as its lead drew it at 4K and reduced. Not in the film's main line. Below the bar
