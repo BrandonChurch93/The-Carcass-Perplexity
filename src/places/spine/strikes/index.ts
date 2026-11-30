@@ -4,8 +4,9 @@
 import * as THREE from 'three';
 import type { Context, Piece, SteamSource } from '../shared/context';
 import { RIG_UNIFORMS_GLSL } from '../shared/glsl';
-import { breakdown, envelope, figure, restruck, timingOf, type Line, type Strokes } from './bolt';
+import { breakdown, closeBody, envelope, fallingFork, figure, restruck, timingOf, type Line, type Strokes } from './bolt';
 import { createChannel } from './channel';
+import { closeContact } from './contact';
 import { UNIT, WIND, WIND_SPEED, carcassBody, carcassView, step, strikeTip } from '../shared/anchors';
 import { cut, secondsInPlace } from '../../../film/cut';
 import { STRIKES, during, type StrikeSite } from './where';
@@ -64,9 +65,6 @@ const SPOT = 0.9;
 const HEART = new THREE.Vector3(0.78, 0.66, 1);
 /** The cloud about the root of a channel, lit from inside by it: how broad the lit cloud stands, metres, and its radiance at the
  * first stroke. It is a picture of lit cloud and of nothing else, laid where the channel enters the cloud: black where no light is. */
-/** The fume a stroke flashes off the watched tip: how broad it stands, metres, and its radiance in a stroke's light. */
-const FUME_WIDE = 30;
-const FUME_GLOW = 0.5;
 const ROOT_WIDE = 1500;
 const ROOT_GLOW = 1.1;
 /** A strike far off in the storm, which the lens beside the dead one sees over the saddle (key spine-1): it comes to ground beyond the
@@ -136,24 +134,47 @@ void main() {
   // A fragment of rock thrown from the tip: it flies, falls, is carried by the gale, and cools.
   // It leaves fast and the air stops it within a few tens of metres; then it only falls and drifts.
   // It is seen for some frames and no longer: under half a second, most of them for a fifth.
+#ifdef CLOSE_SCATTER
+  float life = 0.092 + 0.30 * aSeed.x * aSeed.x;
+  float t = max(uAge - 0.016 * aSeed.y * aSeed.y, 0.0);
+  float drag = exp(-t * 3.4);
+  vec3 p = uAt + aGo * ((1.0 - drag) / 3.4) + vec3(0.0, -11.0 * t * t, 0.0) + uGale * (t * t * 12.0);
+  vec3 v = aGo * drag + vec3(0.0, -22.0 * t, 0.0) + uGale * (t * 24.0);
+#else
   float life = 0.09 + 0.34 * aSeed.x * aSeed.x;
   float t = max(uAge - 0.01 * aSeed.y, 0.0);
   float drag = 1.0 - exp(-t * 1.5);
   vec3 p = uAt + aGo * (drag / 1.5) + vec3(0.0, -4.9 * t * t, 0.0) + uGale * (t * t * 6.0);
   vec3 v = aGo * exp(-t * 1.5) + vec3(0.0, -9.8 * t, 0.0) + uGale * (t * 12.0);
+#endif
   vec4 c = viewMatrix * vec4(p, 1.0);
   vec3 along = (viewMatrix * vec4(v, 0.0)).xyz;
   float far = -c.z;
+#ifdef CLOSE_SCATTER
+  float stone = 0.033 + 0.18 * pow(aSeed.z, 3.15);
+  float aa = 0.72 * uPixel * far;
+  float size = sqrt(stone * stone + aa * aa);
+#else
   float size = max(0.06 + 0.1 * aSeed.z, (0.7 + 0.7 * aSeed.z) * uPixel * far);
+#endif
   // A streak as long as the fragment flies while the shutter is open.
   vec2 dir = normalize(along.xy + vec2(1e-4));
   // (Short: drawn as long as they fly in a shutter they stood round the tip as pale dashes, a scribble.)
+#ifdef CLOSE_SCATTER
+  float reach = max(size, min(length(along.xy) * (0.0015 + 0.002 * aSeed.z), size * (2.5 + 2.7 * aSeed.w)));
+#else
   float reach = max(size, min(length(along.xy) * 0.0042, size * 3.0));
+#endif
   c.xy += dir * position.x * reach + vec2(-dir.y, dir.x) * position.y * size;
   vUv = position.xy;
   // A fragment far smaller than a pixel is not seen: from across the ridge the spray is no dot of light at the tip.
+#ifdef CLOSE_SCATTER
+  float seen = min(1.0, 1.7 * stone / max(size, 1e-5));
+  vHeat = t <= 0.0 ? 0.0 : seen * exp(-t / (0.76 * life)) * (1.0 - smoothstep(life * 0.69, life, t)) * (0.37 + 0.63 * aSeed.w) * min(1.0, 0.6 / (reach / size) + 0.57);
+#else
   float seen = clamp((0.05 + 0.09 * aSeed.z) / (uPixel * far) * 4.0 - 0.6, 0.0, 1.0);
   vHeat = (uAge <= 0.0 || t <= 0.0) ? 0.0 : seen * exp(-t / (0.5 * life)) * (1.0 - smoothstep(life * 0.8, life, t)) * (0.4 + 0.6 * aSeed.w) * min(1.0, 0.5 / (reach / size) + 0.5);
+#endif
   gl_Position = projectionMatrix * c;
 }`;
 
@@ -166,9 +187,14 @@ void main() {
   float r = length(vUv);
   float a = exp(-vUv.y * vUv.y * 3.0) * (1.0 - smoothstep(0.5, 1.0, abs(vUv.x))) * (1.0 - smoothstep(0.8, 1.0, r));
   // Hot rock: white at first, orange as it cools.
+#ifdef CLOSE_SCATTER
+  vec3 c = mix(vec3(1.0, 0.28, 0.045), vec3(1.0, 0.77, 0.48), smoothstep(0.18, 0.82, vHeat));
+  if (uGlow * vHeat * a < 0.18) discard;
+#else
   vec3 c = mix(vec3(1.0, 0.3, 0.05), vec3(1.0, 0.56, 0.2), smoothstep(0.45, 1.0, vHeat));
   // A fragment is there or it is not: no pattern of dots.
   if (uGlow * vHeat * a < 0.35) discard;
+#endif
   gl_FragColor = vec4(c * (uGlow * vHeat * a) * (1.0 - uSolo), 1.0);
 }`;
 
@@ -176,7 +202,11 @@ void main() {
 const BLOOM_PIXELS = 190;
 const BLOOM_GLARE = 0.03;
 const HALO_VERTEX = /* glsl */ `
+#ifdef CLOSE_CONTACT
+#define BLOOM_PIXELS 136.0
+#else
 #define BLOOM_PIXELS ${BLOOM_PIXELS.toFixed(1)}
+#endif
 uniform vec3 uAt;
 uniform vec2 uSize;
 uniform float uLens;
@@ -185,7 +215,12 @@ varying float vNear;
 void main() {
   vec4 c = viewMatrix * vec4(uAt, 1.0);
   // Brought toward the lens, so that the rock it sits on does not hide it and the glare lies over the top of the spire.
+#ifdef CLOSE_CONTACT
+  c.xy *= (c.z + 16.0) / c.z;
+  c.z += 16.0;
+#else
   c.z += 40.0;
+#endif
   // The bloom is the lens's: as wide in the frame whatever the lens, never smaller than the hot spot itself.
   // (At its widest only where the lens stands close on the tip, fifteen pixels of a 4K frame to the metre: from across the ridge it
   // is under half as wide and its glare a sixth, a spark and no orb.)
@@ -197,7 +232,11 @@ void main() {
 }`;
 
 const HALO_FRAGMENT = /* glsl */ `
+#ifdef CLOSE_CONTACT
+#define BLOOM_GLARE 0.021
+#else
 #define BLOOM_GLARE ${BLOOM_GLARE.toFixed(4)}
+#endif
 ${RIG_UNIFORMS_GLSL}
 uniform vec3 uColour;
 varying vec2 vUv;
@@ -208,7 +247,11 @@ void main() {
   // White where the channel lands, burning out the tip under it; round that the glare the lens makes of it, violet, falling to nothing
   // inside the card. It hides what is behind it only as far as it outshines it.
   // (Taller than wide and small: it is the foot of the channel swollen where it meets the rock. Round and larger it stood as a bead.)
+#ifdef CLOSE_CONTACT
+  float core = exp(-(vUv.x * vUv.x * 650.0 + vUv.y * vUv.y * 360.0));
+#else
   float core = exp(-(vUv.x * vUv.x * 900.0 + vUv.y * vUv.y * 560.0));
+#endif
   // And the arc's own rays where it meets the rock: a few short uneven spikes, thin as the channel, no disc.
   float rays = 0.0;
   for (int k = 0; k < 5; k++) {
@@ -241,9 +284,6 @@ interface Bolt {
   rootDie: THREE.Vector2;
   age: { value: number };
   spotGlow: THREE.Vector3;
-  fumeGlow: THREE.Vector3;
-  fumeDie: THREE.Vector2;
-  fumeAt: THREE.Vector3;
   top: THREE.Vector3;
   /** Where the flash is cast from: a point low on the channel. */
   cast: THREE.Vector3;
@@ -256,6 +296,7 @@ export function create(ctx: Context): Piece {
   const lens = { value: 0.0005 };
   const quad = new THREE.PlaneGeometry(2, 2);
   const wind = new THREE.Vector3(WIND[0], WIND[1], WIND[2]).multiplyScalar(WIND_SPEED / 26);
+  const contact = closeContact(ctx);
 
   const rootPicture = ctx.assets.texture('mat/litcloud.jpg', { kind: 'colour', repeat: false });
   // The far strike of key spine-1: a channel and the cloud about its head. It is drawn with the first strike's part.
@@ -284,6 +325,8 @@ export function create(ctx: Context): Piece {
     const rng = ctx.rng(`strikes/${site.id}`);
     const lines = figure(rng, site);
     const linesAgain = restruck(rng, site, lines);
+    const film = index === 3 ? 'close' : index === 1 ? 'wide' : undefined;
+    const tightContact = film === 'close';
     const group = new THREE.Group();
     const main = (lines[0] as Line).points;
     const topAt = main[0] as [number, number, number];
@@ -292,8 +335,10 @@ export function create(ctx: Context): Piece {
     const mid = new THREE.Vector3(midAt[0], midAt[1], midAt[2]);
     const tip = new THREE.Vector3(site.to[0], site.to[1], site.to[2]);
 
-    const firstChannel = createChannel(lines, ctx.rig.uniforms, lens, HEART, CORE, site.rise < 500 ? 8 : 1);
-    const againChannel = createChannel(linesAgain, ctx.rig.uniforms, lens, HEART, CORE, site.rise < 500 ? 8 : 1);
+    const coarse = site.rise < 500 ? (tightContact ? 4 : 8) : 1;
+    const firstChannel = createChannel(lines, ctx.rig.uniforms, lens, HEART, CORE, coarse, film, pixel);
+    const held = film === 'close' ? closeBody(linesAgain, site) : film === 'wide' ? fallingFork(linesAgain) : linesAgain;
+    const againChannel = createChannel(held, ctx.rig.uniforms, lens, HEART, CORE, coarse, film, pixel);
     group.add(firstChannel.group, againChannel.group);
 
     // The cloud about the root. It stands a little under the channel's top, where the channel comes out of the cloud.
@@ -307,34 +352,25 @@ export function create(ctx: Context): Piece {
 
     // The white-hot spot at the tip. The glow of the cloud round the channel is drawn by the air folder from the rig's lights.
     const spotGlow = new THREE.Vector3();
-    const spot = new THREE.Mesh(quad, new THREE.ShaderMaterial({ vertexShader: HALO_VERTEX, fragmentShader: HALO_FRAGMENT, uniforms: { ...ctx.rig.uniforms, uAt: { value: tip }, uSize: { value: new THREE.Vector2(SPOT, SPOT) }, uColour: { value: spotGlow }, uLens: lens }, side: THREE.DoubleSide, transparent: true, premultipliedAlpha: true, depthWrite: false }));
+    const spot = new THREE.Mesh(quad, new THREE.ShaderMaterial({ vertexShader: HALO_VERTEX, fragmentShader: HALO_FRAGMENT, defines: tightContact ? { CLOSE_CONTACT: '' } : {}, uniforms: { ...ctx.rig.uniforms, uAt: { value: tip }, uSize: { value: new THREE.Vector2(SPOT, SPOT) }, uColour: { value: spotGlow }, uLens: lens }, side: THREE.DoubleSide, transparent: true, premultipliedAlpha: true, depthWrite: false }));
     spot.renderOrder = 11;
     spot.frustumCulled = false;
     group.add(spot);
 
-    // The fume the stroke flashes off the rime of the tip the long lens watches, seen while the stroke lights it: a torn puff of lit
-    // vapour in the lee of the tip, a picture of lit cloud added over what is behind. What stays of it in the dark the air folder draws.
-    const fumeGlow = new THREE.Vector3();
-    const fumeDie = new THREE.Vector2();
-    const fumeAt = new THREE.Vector3();
-    if (Math.hypot(site.to[0] - strikeTip[0], site.to[2] - strikeTip[2]) < 1) {
-      const fume = new THREE.Mesh(quad, new THREE.ShaderMaterial({ vertexShader: ROOT_VERTEX, fragmentShader: ROOT_FRAGMENT, uniforms: { ...ctx.rig.uniforms, tRoot: { value: rootPicture }, uAt: { value: fumeAt }, uLay: { value: new THREE.Vector4(0.5 * FUME_WIDE, 0.3, 1, 0) }, uGlow: { value: fumeGlow }, uDie: { value: fumeDie } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }));
-      fume.renderOrder = 11;
-      fume.frustumCulled = false;
-      group.add(fume);
-    }
-
     // The spray of glowing fragments.
     const age = { value: -1 };
-    const seeds = new Float32Array(SPARKS * 4);
-    const go = new Float32Array(SPARKS * 3);
-    for (let i = 0; i < SPARKS; i++) {
+    const count = tightContact ? 224 : SPARKS;
+    const seeds = new Float32Array(count * 4);
+    const go = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
       seeds.set([rng.next(), rng.next(), rng.next(), rng.next()], i * 4);
       // No ring of them: most are thrown to the lee side and down the flank, a few go anywhere, and no two at one speed.
       const lee = Math.atan2(WIND[2], WIND[0]);
       const az = rng.next() < 0.45 ? lee + rng.range(-0.9, 0.9) : rng.range(0, Math.PI * 2);
       const up = rng.range(-0.55, 0.9);
-      const speed = rng.range(35, 210) * (rng.next() < 0.2 ? 1.6 : 1);
+      const speed = tightContact && i >= SPARKS
+        ? 14 + 206 * Math.pow(rng.next(), 1.9) * (rng.next() < 0.13 ? 1.4 : 1)
+        : rng.range(35, 210) * (rng.next() < 0.2 ? 1.6 : 1);
       const flat = Math.sqrt(Math.max(0, 1 - up * up));
       go.set([Math.cos(az) * flat * speed, up * speed, Math.sin(az) * flat * speed], i * 3);
     }
@@ -343,8 +379,8 @@ export function create(ctx: Context): Piece {
     sparkGeometry.setAttribute('position', quad.getAttribute('position'));
     sparkGeometry.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4));
     sparkGeometry.setAttribute('aGo', new THREE.InstancedBufferAttribute(go, 3));
-    sparkGeometry.instanceCount = SPARKS;
-    const sparks = new THREE.Mesh(sparkGeometry, new THREE.ShaderMaterial({ vertexShader: SPOT_VERTEX, fragmentShader: SPOT_FRAGMENT, uniforms: { ...ctx.rig.uniforms, uAt: { value: tip }, uAge: age, uPixel: pixel, uGale: { value: wind }, uGlow: { value: 9 } }, side: THREE.DoubleSide }));
+    sparkGeometry.instanceCount = count;
+    const sparks = new THREE.Mesh(sparkGeometry, new THREE.ShaderMaterial({ vertexShader: SPOT_VERTEX, fragmentShader: SPOT_FRAGMENT, defines: tightContact ? { CLOSE_SCATTER: '' } : {}, uniforms: { ...ctx.rig.uniforms, uAt: { value: tip }, uAge: age, uPixel: pixel, uGale: { value: wind }, uGlow: { value: 9 } }, side: THREE.DoubleSide }));
     sparks.frustumCulled = false;
     group.add(sparks);
 
@@ -355,7 +391,7 @@ export function create(ctx: Context): Piece {
     // off is lit from above as the lit cloud lights it and not grazed.
     const cast = new THREE.Vector3().lerpVectors(tip, top, 0.28);
     cast.y = Math.max(cast.y, tip.y + (CAST_UP[index % CAST_UP.length] as number));
-    return { site, group, first: firstChannel.env, again: againChannel.env, firstGroup: firstChannel.group, againGroup: againChannel.group, rootGlow, rootDie, age, spotGlow, fumeGlow, fumeDie, fumeAt, top, cast, mid, tip };
+    return { site, group, first: firstChannel.env, again: againChannel.env, firstGroup: firstChannel.group, againGroup: againChannel.group, rootGlow, rootDie, age, spotGlow, top, cast, mid, tip };
   });
 
   // Two lights of the rig: the channel over the struck tip, and the cloud lit from inside where the channel enters it.
@@ -437,6 +473,7 @@ export function create(ctx: Context): Piece {
       flashAt.set(0, 0, 0, 0);
       flashTip.set(0, 0, 0, 0);
       flashTop.set(0, 0, 0, 0);
+      contact.at.value.w = 0;
       bolts.forEach((b, index) => {
         const age = seconds - b.site.seconds;
         const live = age > -0.3 && age < 0.6;
@@ -459,11 +496,10 @@ export function create(ctx: Context): Piece {
         // What burns at the tip goes with the channel: the hot spot, the light on the rock close under it, the fume.
         const burn = Math.max(e.light, BURN_OF_CHANNEL * e.channel);
         b.spotGlow.set(1, 0.93, 1).multiplyScalar(Math.min(burn, 1) * 130);
-        // The fume leaves the tip down the gale, a little up, and is lit while the channel burns.
-        b.fumeAt.copy(b.tip).addScaledVector(wind, (0.42 + 0.9 * Math.max(age, 0)) * FUME_WIDE / (wind.length() || 1));
-        b.fumeAt.y += 0.2 * FUME_WIDE;
-        b.fumeGlow.set(0.8, 0.76, 1).multiplyScalar(FUME_GLOW * burn);
-        b.fumeDie.set(0, held ? 1 : 0);
+        if (index === 3) {
+          contact.at.value.set(b.tip.x, b.tip.y, b.tip.z, burn);
+          contact.age.value = age;
+        }
         const within = e.cloud;
         // The key and the fill of a strike: full on the stroke's frame, sinking after it, with one short rise in the cloud before it.
         const land = Math.max(e.land, (timing.swell ? SWELL_LAND : LAND_RISE) * e.rise);
@@ -478,7 +514,6 @@ export function create(ctx: Context): Piece {
           b.againGroup.visible = false;
           b.rootGlow.set(0, 0, 0);
           b.spotGlow.set(0, 0, 0);
-          b.fumeGlow.set(0, 0, 0);
         }
         if (within > 0 && e.light <= 0 && INNER_CLOUD * within > (CLOUD_OF[of] as number) * sky) {
           // A cloud lit from inside: its own glow and what of it comes in by the canal's mouth. No light with a shadow.
