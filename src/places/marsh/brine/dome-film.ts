@@ -39,6 +39,28 @@ float siltAt(vec3 p) {
   return mix(mix(slice.x, slice.y, f.x), mix(slice.z, slice.w, f.x), f.y);
 }
 
+// Sparse two-lobed inclusions, not the crests of the density noise. Each seed and its support stay
+// inside its cell; the transition is filtered in cell units before the projected size falls below a pixel.
+// Returns the body, its lit edge, and the seed used to distinguish rusty fines from mineral grains.
+vec3 sedimentFloc(vec3 p, float footprint) {
+  vec3 r = fract(floor(p) * vec3(0.1031, 0.11369, 0.13787));
+  r += dot(r, r.yzx + 28.73);
+  r = fract((r.xxy + r.yzz) * r.zyx);
+  float id = fract(dot(r, vec3(1.73, 4.27, 2.39)));
+  vec3 q = fract(p) - (0.5 + (r - 0.5) * 0.274);
+  q.x += (r.z - 0.5) * q.y * 0.37;
+  q.z += (r.y - 0.5) * q.x * 0.30;
+  float size = 0.084 + 0.104 * id * id;
+  float d = length(q * vec3(1.04 - 0.16 * r.x, 1.1 + 0.23 * r.y, 1.06));
+  vec3 side = (r - 0.5) * 0.145 + vec3(0.047, -0.021, 0.024);
+  d = min(d, length((q - side) * vec3(1.29, 1.75, 1.44)) + size * 0.20);
+  float aa = clamp(0.61 * footprint, 0.012, 0.115);
+  float kept = 1.0 - smoothstep(0.125, 0.43, footprint);
+  float c = (1.0 - smoothstep(size - aa, size + aa, d)) * kept * smoothstep(0.13, 0.33, r.y);
+  float rim = c * smoothstep(0.27 * size, size + aa, d) * smoothstep(-0.025, 0.085, dot(q, vec3(-0.39, 0.89, -0.24)));
+  return vec3(c, rim, id);
+}
+
 vec2 skinThickness(vec3 at, vec4 life) {
   vec2 meridian = at.xz / max(length(at.xz), 0.1);
   float lower = 1.0 - max(at.y, 0.0);
@@ -131,7 +153,9 @@ vec3 filmLight(vec3 ray, vec3 sharpRay, float detail, float runs, float glints, 
 
 void main() {
   float footprint = max(length(dFdx(vLocal)), length(dFdy(vLocal)));
-  vec3 faceRaw = cross(dFdx(vWorld), dFdy(vWorld));
+  vec3 worldDx = dFdx(vWorld);
+  vec3 worldDy = dFdy(vWorld);
+  vec3 faceRaw = cross(worldDx, worldDy);
   filmLod = log2(max(footprint * float(textureSize(tGrain, 0).x), 1.0));
 
   vec3 view = normalize(cameraPosition - vWorld);
@@ -157,14 +181,18 @@ void main() {
   front.x *= smoothstep(-0.02, 0.065, vLocal.y);
   kN.x *= 1.0 - 0.63 * front.z;
   kF.x *= 1.0 - max(0.49 * back.z, 0.43 * front.z);
-  float floc = 0.0;
   float glints = 0.5;
   vec3 wrinkle = vec3(0.0);
   vec3 facets = vec3(0.0);
+  vec3 chamberThrough = vec3(1.0);
+  vec3 pigment = vec3(0.0);
+  vec3 trapped = vec3(1.0);
+  float pins = 0.0;
+  float diffusion = 0.0;
   if (vIntact > 0.0) {
     float az = atan(nearAt.z, nearAt.x + 1e-7);
     float slack = 0.57 * sin(az * 3.0 + 0.45 + uTime * 0.78) + 0.43 * sin(az * 7.0 - 1.38 - uTime * 1.1);
-    // Sample the same slow, cloudy suspension at two depths in the skin; no flat projection stretches into marks.
+    // Keep the existing reflection geometry and the uneven skirt. These fields no longer do double duty as all of the pigment.
     vec3 drift = vWorld - vec3(0.016, 0.067, -0.019) * uTime;
     vec3 silt = drift * vec3(8.7, 9.6, 9.4) + vec3(11.17, 5.49, 0.57);
     float mass = 0.69 * siltAt(silt) + 0.31 * siltAt(silt - view * 0.82);
@@ -178,13 +206,45 @@ void main() {
     float cloudy = smoothstep(0.36, 0.71, 0.81 * mass + 0.19 * folds) * (0.38 + 0.62 * billow);
     float veins = (1.0 - smoothstep(0.012, 0.082, abs(folds - 0.42 + (mass - 0.5) * 0.32)))
       * smoothstep(0.33, 0.67, mass) * (0.30 + 0.70 * billow);
-    floc = smoothstep(0.68, 0.88, 0.48 * mass + 0.52 * spark) * (0.33 + 0.67 * billow);
-    kN.x += vIntact * (0.42 * cloudy + 0.13 * floc + 0.19 * veins - 0.059 * billow);
-    kF.x += vIntact * (0.087 * billow * dF.r);
+    float floc = smoothstep(0.68, 0.88, 0.48 * mass + 0.52 * spark) * (0.33 + 0.67 * billow);
     glints = 0.75 * spark + 0.25 * pepper;
     wrinkle = vIntact * (vec3(folds, 0.51 * mass + 0.245, 1.0 - folds) - 0.5) * 0.074;
     // Keep the broad reflection's original small folds; they do not bend transmitted light.
     facets = vIntact * (vec3(spark, 0.65 * pepper + 0.175, 0.7 * pepper + 0.3 * (1.0 - spark)) - 0.5) * (0.090 + 0.10 * floc);
+
+    // Two local skin deposits and a separate suspended load. The interior path uses the actual ellipsoid
+    // chord, clipped at the pool, so the cap and the tangent have no painted band of red at the silhouette.
+    float chord = length((exitAt - nearAt) * vec3(wide, tall, wide));
+    float exitToPool = vWorld.y / max(view.y, 0.01);
+    chord = mix(chord, min(chord, max(exitToPool, 0.0)), smoothstep(0.01, 0.05, view.y));
+    float width = max(length(worldDx), length(worldDy));
+    vec3 rear = drift - view * chord;
+    vec3 middle = drift - view * (0.38 * chord);
+    float stirred = siltAt(middle * vec3(6.6, 13.0, 7.2) + vec3(13.72, 9.33, 2.71));
+    float cloudMass = smoothstep(0.27, 0.75, 0.76 * stirred + 0.24 * mass);
+    float bodyPath = chord * billow * (0.12 + 0.81 * cloudMass);
+    float material = vIntact * smoothstep(0.048, 0.24, vLocal.y);
+    float stained = smoothstep(0.31, 0.74, 0.57 * mass + 0.30 * stirred + 0.13 * folds) * material * billow;
+    chamberThrough = exp(-vec3(2.68, 4.74, 5.49) * bodyPath * material - vec3(0.55, 1.57, 1.83) * stained);
+    // A suspended stain shorts the diffuse return from the back wall; the reflection off the near wet skin stays clean.
+    float diffuseReturn = mix(1.0, mix(0.49, 0.83, chamberThrough.g), material * billow);
+    trapped = diffuseReturn * mix(vec3(1.0), vec3(0.58, 0.41, 0.36), stained);
+    diffusion = material * (0.41 + 0.59 * smoothstep(0.007, 0.38, bodyPath));
+
+    vec3 surfFloc = sedimentFloc(drift * 21.8 + vec3(1.79, 4.31, 9.72), width * 21.8);
+    vec3 rearFloc = sedimentFloc(rear * 29.3 + vec3(7.51, 3.34, 1.81), width * 40.0);
+    vec3 fleckFloc = sedimentFloc(drift * 118.0 + vec3(2.73, 16.16, 13.17), width * 118.0);
+    float stria = mix(0.53, 1.0, smoothstep(0.26, 0.76, 0.66 * mass + 0.34 * folds));
+    float deposits = stria * (0.36 + 0.64 * billow);
+    float onRear = abovePool * smoothstep(0.06, 0.39, chord);
+    float skinStock = 0.42 * cloudy + 0.13 * floc + 0.19 * veins - 0.059 * billow;
+    float skinSilt = 0.24 * cloudy + 0.068 * veins + 0.084 * stained + deposits * (0.42 * surfFloc.x + 0.11 * fleckFloc.x);
+    kN.x += mix(vIntact * skinStock, vIntact * skinSilt, material);
+    kF.x += vIntact * (0.087 * billow * dF.r) + material * onRear * (0.046 * cloudMass + 0.21 * rearFloc.x);
+    pigment = mix(vIntact * vec3(0.093, 0.048, 0.032) * floc, vec3(0.031, 0.011, 0.007) * (1.0 - chamberThrough.g)
+      + deposits * vec3(0.36, 0.183, 0.079) * (surfFloc.y + 0.041 * surfFloc.x)
+      + deposits * vec3(0.091, 0.047, 0.025) * rearFloc.y * onRear * chamberThrough.g, material);
+    pins = material * fleckFloc.x * smoothstep(0.44, 0.93, fleckFloc.z) * stria;
   }
 
   vec3 nN = normalize(vNormal);
@@ -203,6 +263,7 @@ void main() {
   float fN = front.x * filmFresnel(nvN) * (1.0 - 0.45 * front.z);
   float fF = back.x * filmFresnel(nvF) * 0.72 * (1.0 - 0.57 * front.z);
   vec3 through = tN * tF * (1.0 - fN) * (1.0 - fF);
+  through *= chamberThrough;
 
   float open = skyOpen(vWorld);
   vec3 above = skyIrradiance(vec3(0.0, 1.0, 0.0)) * open / 3.14159;
@@ -217,9 +278,11 @@ void main() {
   if (vIntact > 0.0 && direct > 0.0) sharpN = reflect(-view, normalize(mix(nN, normalize(vNormal), 0.76)));
   vec3 lightN = filmLight(rayN, sharpN, dN.r, kN.y, glints, vIntact, direct) * fN;
   vec3 lightF = filmLight(rayF, rayF, dF.r, kF.y, flecks.g, vIntact, 0.0) * fF;
-  vec3 lit = (lightN + (1.0 - fN) * tN * lightF) * mix(0.58, 1.0, open);
-  lit += dirt * ((1.0 - tN.g) + tN.g * (1.0 - tF.g) * 0.52);
-  lit += vIntact * vec3(0.093, 0.048, 0.032) * above * floc * front.x;
+  vec3 lit = (lightN + (1.0 - fN) * tN * chamberThrough * lightF) * mix(0.58, 1.0, open);
+  lit += dirt * trapped * ((1.0 - tN.g) + tN.g * (1.0 - tF.g) * 0.52);
+  lit += pigment * above * front.x;
+  float pinKey = smoothstep(0.79, 0.987, dot(sharpN, FILM_KEY));
+  lit += vec3(0.86, 0.77, 0.66) * above * front.x * pins * (0.051 + 0.71 * pinKey * pinKey);
   vec4 runnels = vec4(0.5);
   float gather = 0.0;
   if (uFilmBend > 0.0) {
@@ -251,8 +314,9 @@ void main() {
     vec2 smears = (runnels.rb - 0.5) * vec2(0.19, 1.15);
     smears += vec2(dN.g - dF.b, 2.0 * (dN.b - dF.g)) * (0.085 * gather);
     smears *= waterline;
-    vec2 seen = uv + (shift + smears * uFilmRect.zw * uFilmBend) * inPlate;
-    vec2 scatter = vec2(0.56, 1.0) * uFilmRect.zw * uFilmBend * (0.05 + 0.55 * wall);
+    // Mud diffuses the transmitted bank before the wet front surface reflects it again; do not alter the sharp catch.
+    vec2 seen = uv + (shift + smears * uFilmRect.zw * uFilmBend) * inPlate * (1.0 - 0.68 * diffusion);
+    vec2 scatter = vec2(0.56, 1.0) * uFilmRect.zw * uFilmBend * (0.05 + 0.55 * wall + 0.33 * diffusion);
     vec3 incident = textureLod(tFilmBackdrop, clamp(seen, 0.0, 1.0), 0.0).rgb * 0.54;
     incident += textureLod(tFilmBackdrop, clamp(seen + scatter, 0.0, 1.0), 0.0).rgb * 0.23;
     incident += textureLod(tFilmBackdrop, clamp(seen - scatter, 0.0, 1.0), 0.0).rgb * 0.23;
@@ -266,7 +330,7 @@ void main() {
         + textureLod(tFilmBackdrop, clamp(seen - 2.0 * spread, 0.0, 1.0), 0.0).rgb) * 0.13;
       blurred += (textureLod(tFilmBackdrop, clamp(seen + 3.0 * spread, 0.0, 1.0), 0.0).rgb
         + textureLod(tFilmBackdrop, clamp(seen - 3.0 * spread, 0.0, 1.0), 0.0).rgb) * 0.09;
-      incident = mix(incident, blurred, 0.84 * waterline);
+      incident = mix(incident, blurred, 0.84 * waterline * (1.0 - 0.65 * diffusion));
     }
     gl_FragColor = vec4(reflection + max(incident, vec3(0.0)) * through * inPlate, mix(alpha, 1.0, inPlate));
   }
