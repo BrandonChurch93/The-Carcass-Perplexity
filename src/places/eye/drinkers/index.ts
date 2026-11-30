@@ -13,6 +13,7 @@ import { createCards } from './cards';
 import { createDrips, fallen } from './drips';
 import { CLOSE_COUNT, footfalls, herd, standPose, wadeOf, type Drinker } from './herd';
 import { neckFlex, shoreNeck } from './neckMesh';
+import { bakeShoreContacts, makeLipSlice, MUZZLE, shinAtSurface, shoreContactStrength, shoreLipStrength } from './shoreWater';
 import { BONES, solve, standing, type Pose, type Solved } from './skeleton';
 
 export const PARTS: readonly string[] = ['drinkers'];
@@ -33,11 +34,11 @@ void main() {
   // The head was made a wedge. It is a skull and a muzzle: full over the braincase, drawn in behind the jaw, and a blunt tube to the lips.
   float headed = 0.0;
   for (int k = 0; k < 4; k++) headed += abs(aBones[k] - 7.0) < 0.5 ? aWeights[k] : 0.0;
-  vec3 fromSkull = position - vec3(0.0, 3.6, 1.52);
-  vec3 muzzleWay = vec3(0.0, -0.1075, 0.9942);
-  float h = dot(fromSkull, muzzleWay) / 0.744;
+  vec3 fromSkull = position - vec3(${MUZZLE.origin[0].toFixed(1)}, ${MUZZLE.origin[1]}, ${MUZZLE.origin[2]});
+  vec3 muzzleWay = vec3(${MUZZLE.axis[0].toFixed(1)}, ${MUZZLE.axis[1]}, ${MUZZLE.axis[2]});
+  float h = dot(fromSkull, muzzleWay) / ${MUZZLE.length};
   float girthAt = 1.0 + 0.24 * exp(-pow((h - 0.12) / 0.24, 2.0)) - 0.08 * exp(-pow((h - 0.5) / 0.2, 2.0)) + 0.22 * smoothstep(0.6, 1.0, h);
-  p.xyz += headed * ((girthAt - 1.0) * (fromSkull - muzzleWay * dot(fromSkull, muzzleWay)) + muzzleWay * (0.16 * smoothstep(0.25, 1.0, h)));
+  p.xyz += headed * ((girthAt - 1.0) * (fromSkull - muzzleWay * dot(fromSkull, muzzleWay)) + muzzleWay * (${MUZZLE.forward} * smoothstep(0.25, 1.0, h)));
   // The blades of the shoulder and the points of the hip were made to stand under the hide of a flank seen side on. On the two seen from
   // behind and above they would stand on the back as horns: there they lie under the hide, and the back is round over them.
   vec3 fromBlade = (vec3(abs(position.x), position.yz) - vec3(0.25, 2.3, 0.7)) / vec3(0.14, 0.14, 0.24);
@@ -484,6 +485,9 @@ const CLOSE = CLOSE_COUNT;
 const MATS_NEAR = 6;
 const MATS_END = secondsInPlace('eye', shotById('eye-02').last);
 const MATS_RELEASE = 40 / FPS;
+const SHORE_START = secondsInPlace('eye', shotById('eye-04').first);
+const SHORE_END = secondsInPlace('eye', shotById('eye-04').last);
+const SHORE_SHINS = [2, 2, 0, 2] as const;
 
 export function create(ctx: Context): Piece {
   // The animals a close shot is about are bodies while their shot runs: the four of the shore and the three beyond the mats. The herd is
@@ -559,6 +563,9 @@ export function create(ctx: Context): Piece {
     return standPose(d, t, ground, 1 + (0.5 * (lo + hi) - 1) * on * on * (3 - 2 * on));
   };
   const poseAt = (d: Drinker, t: number, into: Float32Array): Solved => solve(d.build, poseFor(d, t, into), into);
+  // This slice is on the fully head-weighted cap. The shore-only shaft treatment ends before the cap.
+  const lipAt = makeLipSlice(mid);
+  const taps = bakeShoreContacts(animals.slice(0, 4), SHORE_START - 2.8, SHORE_END + 6, lipAt, (d, t) => poseAt(d, t, scratch), ground, wetAt);
 
   // The mats drinker starts to lift before the cut, then arrives at the same pose. Hooves and water cue times do not move.
   const matsRelease = (d: Drinker, t: number, into: Float32Array): Solved | undefined => {
@@ -578,17 +585,21 @@ export function create(ctx: Context): Piece {
     setTime: (t) => {
       const running = ['eye-01', 'eye-02', 'eye-04', 'eye-05'].find((id) => during(id));
       const isBody = (index: number): boolean => index < cast.length && shotOf(index) === running;
-      let lap = cards.setTime(t, isBody);
+      const shore = running === 'eye-04';
+      // A released packet's negative offset must never follow a normal slot into another time or shot.
+      ctx.laps.forEach((slot, i) => { slot.offset = i * 0.37; });
+      let lap = cards.setTime(t, isBody, !shore);
       drips.begin();
       // The two under the last camera stand with their legs under the frame's foot: the rings at them would be worked out over all the near
       // water and never seen.
       let unseen = false;
-      const ring = (x: number, z: number, strength: number, keepSlot = false): void => {
+      const ring = (x: number, z: number, strength: number, keepSlot = false, age?: number): void => {
         const slot = ctx.laps[lap];
         if (unseen || !slot || (strength <= 0 && !keepSlot)) return;
         slot.x = x;
         slot.z = z;
         slot.strength = strength;
+        if (age !== undefined) slot.offset = -1 - age;
         lap++;
       };
       for (const g of drawn) {
@@ -628,19 +639,27 @@ export function create(ctx: Context): Piece {
           continue;
         }
         // Rings where its mouth is in the water, and round a hoof that has just come down or is about to leave.
-        const low = d.down(t);
-        const beforeSip = d.shoreSip?.(t) ?? low;
-        const mouthWet = wetAt(solved.muzzle[0], solved.muzzle[2]);
-        const sipping = Math.min(1, Math.max(0, (low - 0.86) / 0.1));
-        // While the new sip clocks diverge, fade with the solved lip's clearance. A lifted lip keeps its previous slot silent,
-        // so the rings of the other mouths and hooves do not jump to a different phase when one animal swallows.
-        const ahead = beforeSip !== low;
-        const away = ahead ? Math.min(1, Math.max(0, (solved.muzzle[1] / size - 0.02) / 0.08)) : 0;
-        if (mouthWet) ring(solved.muzzle[0], solved.muzzle[2], 1.3 * sipping * (1 - away * away * (3 - 2 * away)), ahead && beforeSip > 0.86);
+        if (shore) {
+          if (d.shoreBeat !== 'watch') {
+            const lip = lipAt(g.bones);
+            if (lip && wetAt(lip.point[0], lip.point[2])) ring(lip.point[0], lip.point[2], shoreLipStrength(lip, size), true);
+            else ring(0, 0, 0, true);
+          }
+          const leg = SHORE_SHINS[g.index] ?? 2;
+          const foot = solved.hooves[leg];
+          const bed = foot ? Math.max(wadeOf(d), ground(foot[0], foot[2])) : 0;
+          const shin = foot && bed < -0.02 && foot[1] - bed < 0.025 * size ? shinAtSurface(g.bones, leg) : undefined;
+          if (shin && wetAt(shin[0], shin[2])) ring(shin[0], shin[2], 0.26, true);
+          else ring(0, 0, 0, true);
+        } else {
+          const low = d.down(t);
+          const sipping = Math.min(1, Math.max(0, (low - 0.86) / 0.1));
+          if (wetAt(solved.muzzle[0], solved.muzzle[2])) ring(solved.muzzle[0], solved.muzzle[2], 1.3 * sipping);
+        }
         // A hoof set down sends rings out for a second and a half after, each fainter than the last.
-        const was = poseAt(d, t - 0.45, scratch).hooves.map((h) => h[1]);
-        const earlier = poseAt(d, t - 0.95, scratch).hooves.map((h) => h[1]);
-        const oldest = poseAt(d, t - 1.5, scratch).hooves.map((h) => h[1]);
+        const was = shore ? [] : poseAt(d, t - 0.45, scratch).hooves.map((h) => h[1]);
+        const earlier = shore ? [] : poseAt(d, t - 0.95, scratch).hooves.map((h) => h[1]);
+        const oldest = shore ? [] : poseAt(d, t - 1.5, scratch).hooves.map((h) => h[1]);
         if (g.near.x > 0) {
           // The water it carries falls from it. Drops leave at moments of their own; each is where its fall from where it left has brought it.
           const every = 0.11;
@@ -699,7 +718,7 @@ export function create(ctx: Context): Piece {
             }
           }
         }
-        for (let pair = 0; pair < 2; pair++) {
+        for (let pair = 0; !shore && pair < 2; pair++) {
           const a = solved.hooves[pair * 2] as [number, number, number];
           const b = solved.hooves[pair * 2 + 1] as [number, number, number];
           const stir = Math.max(a[1], b[1]) - g.own.z;
@@ -713,9 +732,16 @@ export function create(ctx: Context): Piece {
       }
       unseen = false;
       drips.end();
+      if (shore) {
+        for (const tap of taps) {
+          const age = t - tap.time;
+          if (age >= 0 && age < tap.span) ring(tap.x, tap.z, shoreContactStrength(tap, age), false, age);
+          if (lap >= ctx.laps.length) break;
+        }
+      }
       // And a faint ring round every leg that stands in the lake: the animal breathes and shifts, and the water at its legs is never quite still.
       for (const g of drawn) {
-        if (!g.mesh.visible || g.own.z > -0.02 || g.index >= CLOSE || g.animal.level !== undefined) continue;
+        if (shore || !g.mesh.visible || g.own.z > -0.02 || g.index >= CLOSE || g.animal.level !== undefined) continue;
         for (const h of g.solved.hooves) if (wetAt(h[0], h[2]) && h[1] - g.own.z < 0.02) ring(h[0], h[2], 0.3);
       }
       for (; lap < ctx.laps.length; lap++) {
