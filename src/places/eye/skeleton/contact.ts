@@ -1,7 +1,9 @@
 import type * as THREE from 'three';
 import { dryMineralGeometry } from '../land/dryMineral';
 import { lipAt } from '../land/height';
+import { foldDryRib } from './foldRibs';
 import { SCALE, type Seat } from './place';
+import { ribGrowth, type CrustScale } from './ribGrowth';
 
 type Point = [number, number, number];
 export type Lock = { points: Point[]; radius: number };
@@ -61,7 +63,7 @@ function surface(geometry: THREE.BufferGeometry, local: (x: number, y: number, z
   };
 }
 
-export function settleDryBones(geometry: THREE.BufferGeometry, seat: Seat, sunk: number): Lock[] {
+export function settleDryBones(geometry: THREE.BufferGeometry, seat: Seat, sunk: number): { locks: Lock[]; scales: CrustScale[] } {
   const dryRock = dryMineralGeometry();
   const floorAt = surface(dryRock, (x, y, z) => [
     ((x - seat.x) * seat.along[0] + (z - seat.z) * seat.along[1]) / SCALE,
@@ -77,6 +79,7 @@ export function settleDryBones(geometry: THREE.BufferGeometry, seat: Seat, sunk:
   const p = geometry.getAttribute('position') as THREE.BufferAttribute;
   const ix = geometry.getIndex() as THREE.BufferAttribute;
   const parent = Uint16Array.from({ length: p.count }, (_, i) => i);
+  const a = geometry.getAttribute('aBone') as THREE.BufferAttribute;
   const root = (i: number): number => {
     while (parent[i] !== i) {
       parent[i] = parent[parent[i]!]!;
@@ -96,6 +99,7 @@ export function settleDryBones(geometry: THREE.BufferGeometry, seat: Seat, sunk:
     if (m) m.push(i);
     else members.set(k, [i]);
   }
+  const deposits: Point[] = [];
   for (const [id, part] of members) {
     let x0 = 2, x1 = -2, z0 = 2, z1 = -2, ymax = -1, ymin = 2;
     for (const i of part) {
@@ -105,13 +109,15 @@ export function settleDryBones(geometry: THREE.BufferGeometry, seat: Seat, sunk:
     }
     const mx = 0.5 * (x0 + x1);
     const rib = mx > -0.34 && mx < 0.52 && z0 < -0.095 && z1 - z0 > 0.19 && ymax > 0.15;
+    const brokenRib = part.length >= 44 && part.length < 184 && (part.length - 2) % 7 === 0
+      && mx > -0.34 && mx < 0.52 && z0 < -0.072 && z1 - z0 > 0.058 && ymax > 0.148;
     const shoulder = mx > -0.24 && mx < -0.15 && z0 > -0.11 && z1 > 0.06 && ymax > 0.18;
     const low = ymax < 0.096 && ymin < 0.041;
-    if (!rib && !shoulder && !low) continue;
+    if (!rib && !brokenRib && !shoulder && !low) continue;
     // The ribs wander individually. Their feet sink before the crown; keep the spine and backward ends still.
     const slump = 0.24 + 0.22 * hash(id, 3, 8);
     const lean = (hash(id, 4, 7) - 0.47) * 0.12;
-    for (const i of part) {
+    if (rib || shoulder || low) for (const i of part) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
       const inside = blend(0.79, 1.17, margin(x, z));
       if (inside <= 0) continue;
@@ -127,6 +133,16 @@ export function settleDryBones(geometry: THREE.BufferGeometry, seat: Seat, sunk:
       } else {
         const sink = (0.009 + 0.009 * hash(id, 2, 4)) * inside;
         p.setY(i, y - sink * (0.65 + 0.35 * blend(0, 0.026, rock - sunk)));
+      }
+    }
+    if (rib) deposits.push(...foldDryRib(p, part, floorAt, margin, sunk));
+    if (rib || brokenRib) {
+      for (const i of part) {
+        const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        const dry = blend(1.22, 1.62, margin(x, z));
+        // The shafts weather on land. Keep the colour and shade at the waterward cut.
+        const contact = 1.0 - blend(0.010, 0.091, y - Math.max(sunk, floorAt(x, z, 1)));
+        a.setW(i, dry * (0.74 + 0.26 * contact));
       }
     }
   }
@@ -168,5 +184,6 @@ export function settleDryBones(geometry: THREE.BufferGeometry, seat: Seat, sunk:
       }
     }
   }
-  return locks;
+  const growth = ribGrowth(deposits, floorAt, boneAt, margin, sunk);
+  return { locks: locks.concat(growth.roots), scales: growth.scales };
 }

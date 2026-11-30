@@ -2,15 +2,16 @@
 // here: ribs bent from the spine, some fallen, vertebrae, a small skull, the long bones of the limbs trailing along the lip. They lie
 // half in the crust, stained and cracked, with the weed of the shelf drawn over them strand by strand.
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lipAt } from '../land/height';
 import { during } from '../shared/anchors';
-import { vnoise } from '../shared/noise';
 import type { Context, Piece } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
 import { WARM_GLSL } from '../land/lod';
+import { calciteGeometry } from './calcite';
 import { settleDryBones, type Lock } from './contact';
 import { SCALE, bonesSeat, type Seat } from './place';
+import type { CrustScale } from './ribGrowth';
 import { SCULPT } from './sculpt';
 
 export const PARTS: readonly string[] = ['skeleton'];
@@ -18,12 +19,12 @@ export const PARTS: readonly string[] = ['skeleton'];
 /** Where it lies: on the lip, ahead and to the right of the camera of the edge shot, and the bearing its spine lies along. */
 
 const VERTEX = /* glsl */ `
-// aBone: the tone of the bone (below nothing: a strand of weed), how near its end the point is, and how much of the sky it sees.
-attribute vec3 aBone;
+// aBone: tone/material flag, distance along the feature, the sky it sees, and weather exposure on dry ribs.
+attribute vec4 aBone;
 varying vec3 vWorld;
 varying vec3 vLocal;
 varying vec3 vNormal;
-varying vec3 vBone;
+varying vec4 vBone;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vWorld = w.xyz;
@@ -37,7 +38,7 @@ const FRAGMENT = /* glsl */ `
 varying vec3 vWorld;
 varying vec3 vLocal;
 varying vec3 vNormal;
-varying vec3 vBone;
+varying vec4 vBone;
 ${NOISE_GLSL}
 ${RIG_GLSL}
 ${WARM_GLSL}
@@ -64,7 +65,15 @@ void main() {
   float glint;
   // Weed and bone part only in what they are made of: the rig is asked once, after the branch, since it reads its maps and a read
   // under a branch a pixel decides is not the same twice.
-  if (vBone.x < 0.0) {
+  if (vBone.x < -2.5) {
+    // A fractured skin of lime dust held by the roots. Dark foot, earthy shoulders, younger chips above.
+    float mottled = 0.48 * h + 0.52 * vnoise(q.xz * 72.0 + q.y * 58.0);
+    vec3 clay = mix(vec3(0.31, 0.257, 0.193), vec3(0.57, 0.524, 0.443), vBone.y);
+    albedo = clay * (0.69 + 0.45 * mottled + 0.15 * smoothstep(0.73, 1.0, vBone.z));
+    rough = 0.89;
+    occ = 0.64 + 0.28 * vBone.z;
+    glint = 0.0;
+  } else if (vBone.x < 0.0) {
     // Weed: the dark amber of the mats, wet where it lies in the water.
     vec3 weed = mix(vec3(0.2, 0.1, 0.035), vec3(0.56, 0.27, 0.07), fract(vBone.y * 7.31) * (0.5 + 0.5 * vnoise(q.xz * 9.0))) * (0.75 + 0.5 * vnoise(q.xz * 160.0 + q.y * 90.0));
     float wet = smoothstep(0.05, 0.0, lift);
@@ -85,7 +94,7 @@ void main() {
   float det = dot(dx, r1);
   vec3 lean = sign(det) * (hLie.x * r1 + hLie.y * r2);
   // Only where a pixel is finer than the grain: on a rib a few pixels wide the lie across the screen is the rib's edge, not its grain.
-  n = normalize(abs(det) * n - 0.0045 * smoothstep(0.012, 0.003, length(dx) + length(dy)) * lean);
+  n = normalize(abs(det) * n - (0.0045 + 0.0028 * vBone.w) * smoothstep(0.012, 0.003, length(dx) + length(dy)) * lean);
 
   // Old bone: ivory where the air has had it, bleached on what looks up, yellow and brown where it has lain.
   float tone = vBone.x;
@@ -99,8 +108,31 @@ void main() {
   float porous = vBone.y * smoothstep(0.45, 0.6, vnoise(q.xz * 130.0 + q.y * 105.0));
   bone *= 1.0 - 0.32 * porous;
   float split = smoothstep(0.03, 0.0, abs(vnoise(q.xz * 33.0 + q.y * 27.0 + 5.0) - 0.5)) * smoothstep(0.25, 0.5, vnoise(q.xz * 6.0 + 3.0 + tone * 9.0));
-  bone *= 1.0 - 0.8 * split;
-  bone *= 0.9 + 0.2 * h;
+  if (vBone.w > 0.0) {
+    // Wide weathered sections surround exposed ivory grain. Fine dark pores fade when a pixel spans them.
+    float weatherCell = 0.57 * vnoise(q.xz * 15.0 + q.y * 18.0 + tone * 17.0)
+                      + 0.43 * vnoise(q.xy * 48.0 + q.z * 24.0);
+    float fine = 1.0 - smoothstep(0.003, 0.010, length(dx) + length(dy));
+    // The old planar contour made an ink line across a shaft. In exposed sections it gives way
+    // to short, branched erosions whose ends taper apart in the cortical grain.
+    float exposure = smoothstep(0.22, 0.69, vBone.w) * smoothstep(0.055, 0.110, q.y);
+    vec2 furrow = vec2(q.x * 55.0 + q.z * 34.0, q.z * 65.0 - q.y * 31.0);
+    float twist = vnoise(q.xy * 99.0 + vec2(57.0, 19.0) * q.z);
+    furrow += vec2(0.7 * twist, 1.3 * weatherCell);
+    float chip = abs(vnoise(furrow + vec2(9.0, 4.0)) - 0.48);
+    float hold = smoothstep(0.47, 0.70, vnoise(furrow * 0.54 + vec2(17.4, 9.3) * tone));
+    float erosion = (1.0 - smoothstep(0.017, 0.095, chip)) * hold * (0.19 + 0.11 * fine);
+    bone *= 1.0 - mix(0.8 * split, erosion, exposure);
+    bone *= 0.9 + 0.2 * h;
+    float caught = smoothstep(0.30, 0.67, weatherCell + 0.08 * (1.0 - n.y));
+    vec3 ash = mix(vec3(0.51, 0.421, 0.309), vec3(0.75, 0.665, 0.515), h);
+    bone = mix(bone, ash, vBone.w * (0.25 + 0.51 * caught));
+    float pits = smoothstep(0.58, 0.75, vnoise(q.xz * 153.0 + q.y * 197.0));
+    bone *= 1.0 - vBone.w * (0.16 * pits * fine + 0.10 * porous);
+  } else {
+    bone *= 1.0 - 0.8 * split;
+    bone *= 0.9 + 0.2 * h;
+  }
   // Where it lies in the floor the floor has taken it: a pale crust of lime up its sides, and the rust of the mats on it below that.
   float crusted = smoothstep(0.06, 0.015, lift + 0.07 * (vnoise(q.xz * 19.0 + 2.0) - 0.5)) * smoothstep(0.35, 0.55, vnoise(q.xz * 43.0 + q.y * 31.0 + 8.0) + 0.25 * (0.05 - lift) / 0.05);
   bone = mix(bone, vec3(0.7, 0.67, 0.58) * (0.75 + 0.5 * h), 0.7 * crusted);
@@ -283,7 +315,7 @@ function strand(points: V3[], radius: number, seed: number, grounded = false): T
   g.deleteAttribute('uv');
   const position = g.getAttribute('position') as THREE.BufferAttribute;
   const count = position.count;
-  const a = new Float32Array(count * 3);
+  const a = new Float32Array(count * 4);
   const centre = new THREE.Vector3();
   for (let i = 0; i < count; i++) {
     const t = Math.floor(i / 5) / cuts;
@@ -291,11 +323,11 @@ function strand(points: V3[], radius: number, seed: number, grounded = false): T
     const wide = Math.pow(Math.max(0, 1 - t), 0.6) * (0.55 + 0.45 * Math.min(1, t * 6)) * (0.8 + 0.4 * hash(seed, Math.floor(t * 9), 5));
     const thickness = grounded ? 0.27 + 0.23 * hash(seed, Math.floor(t * 7), 16) : 0.4;
     position.setXYZ(i, centre.x + (position.getX(i) - centre.x) * wide, centre.y + (position.getY(i) - centre.y) * wide * thickness, centre.z + (position.getZ(i) - centre.z) * wide);
-    a[i * 3] = grounded ? -2 : -1;
-    a[i * 3 + 1] = hash(seed, 2, 9);
-    a[i * 3 + 2] = grounded ? Math.min(1, t * 5.0) : 1;
+    a[i * 4] = grounded ? -2 : -1;
+    a[i * 4 + 1] = hash(seed, 2, 9);
+    a[i * 4 + 2] = grounded ? Math.min(1, t * 5.0) : 1;
   }
-  g.setAttribute('aBone', new THREE.BufferAttribute(a, 3));
+  g.setAttribute('aBone', new THREE.BufferAttribute(a, 4));
   g.computeVertexNormals();
   return g.toNonIndexed();
 }
@@ -303,32 +335,33 @@ function strand(points: V3[], radius: number, seed: number, grounded = false): T
 /** The bones as they were sculpted (assets-src/eye/skeleton/make_bones.py), in their own frame: x along the spine from the skull
  * (negative) to the hind feet, y up from the floor, z toward the camera of the edge shot. It lies on its side, come apart, its back
  * to the deep and its belly to that camera. */
-function sculpted(seat: Seat): { mesh: THREE.BufferGeometry; original: THREE.BufferGeometry; locks: Lock[] } {
+function sculpted(seat: Seat): { mesh: THREE.BufferGeometry; original: THREE.BufferGeometry; locks: Lock[]; scales: CrustScale[] } {
   const bytes = (text: string): Uint8Array => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
   const at = new Uint16Array(bytes(SCULPT.position).buffer);
   const marks = bytes(SCULPT.bone);
   const position = new Float32Array(SCULPT.corners * 3);
-  const bone = new Float32Array(SCULPT.corners * 3);
+  const bone = new Float32Array(SCULPT.corners * 4);
   for (let i = 0; i < position.length; i++) {
     const low = SCULPT.low[i % 3] as number;
     position[i] = low + ((at[i] as number) / 65535) * ((SCULPT.high[i % 3] as number) - low);
-    bone[i] = (marks[i] as number) / 255;
+    bone[Math.floor(i / 3) * 4 + i % 3] = (marks[i] as number) / 255;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(position, 3));
-  g.setAttribute('aBone', new THREE.BufferAttribute(bone, 3));
+  g.setAttribute('aBone', new THREE.BufferAttribute(bone, 4));
   g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(SCULPT.index).buffer), 1));
   const original = g.toNonIndexed();
-  const locks = settleDryBones(g, seat, SUNK);
+  const { locks, scales } = settleDryBones(g, seat, SUNK);
   g.computeVertexNormals();
   const mesh = g.toNonIndexed();
   g.dispose();
-  return { mesh, original, locks };
+  return { mesh, original, locks, scales };
 }
 
 function bones(next: () => number, seat: Seat): { parts: THREE.BufferGeometry[]; original: THREE.BufferGeometry } {
-  const { mesh, original, locks } = sculpted(seat);
+  const { mesh, original, locks, scales } = sculpted(seat);
   const out: THREE.BufferGeometry[] = [mesh];
+  if (scales.length) out.push(calciteGeometry(scales));
   const range = (a: number, b: number): number => a + (b - a) * next();
   // The weed of the shelf has grown over it in tufts: each a root with a handful of short blades that lie where the water left
   // them, most of them on the side the water comes from, some across the limbs, the fallen ribs and the low bones.
