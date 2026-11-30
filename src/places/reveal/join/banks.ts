@@ -73,21 +73,30 @@ vec2 bankHeads(vec2 p, float lod, bool fine, float soft) {
 
 // How much of the banks stands at a place of the deck, 0 to 1, for a lens at a height. The open places of the photographs are open air
 // and only their banks stand. As the lens sees more of the deck at once the open places widen.
-float bankStands(vec2 p, float n, float camA) {
+float bankStands(vec2 p, float n, float camA, float opening) {
   float above = camA - BANK_TOP;
   // About the first open place the banks are few; farther out more of them stand, and thin with the height like the rest.
   float first = mix(0.5, 0.3, smoothstep(1.0, 2.2, length(p / (BANK_LAKE * uBankWater.w * (1.0 - BANK_TOP)))));
-  float open = mix(first, 0.95, smoothstep(0.15, 0.7, above));
+  float open = mix(first, 0.95, smoothstep(0.15, 0.7, above)) + opening;
   // The edge of a bank is a soft one, softer from far over it.
   float feather = smoothstep(0.12, 0.3, above);
   float cloud = smoothstep(open - 0.12 - 0.08 * feather, open + 0.18 + 0.2 * feather, n);
   return cloud;
 }
 
+// The shallow layer loses its thin bridges first over the socket. The gap stays in the bank's world plane,
+// following the open air beside the climb, while the outer folds still pass beneath the lens.
+float bankSocketAir(vec2 p, float camA) {
+  if (camA <= 1.044) return 0.0;
+  vec2 socket = (p - vec2(0.155, 0.055)) / vec2(0.25, 0.22);
+  float core = 1.0 - smoothstep(0.43, 2.65, dot(socket, socket));
+  return core * smoothstep(1.044, 1.106, camA);
+}
+
 // Retire the bank on both the view and shadow paths by thinning optical depth, not by shrinking one selected cloud.
-float bankColumn(float opacity, float camA) {
-  if (camA <= 1.20) return opacity;
-  float mass = 1.0 - smoothstep(1.20, ${G(BANK_GONE)}, camA);
+float bankColumn(float opacity, float camA, float air) {
+  if (camA <= 1.20 && air == 0.0) return opacity;
+  float mass = (1.0 - smoothstep(1.20, ${G(BANK_GONE)}, camA)) * (1.0 - 0.35 * air);
   return 1.0 - pow(max(1.0 - opacity, 1e-4), mass);
 }
 
@@ -145,7 +154,7 @@ vec4 banksOver(vec3 ro, vec3 rd, float far) {
     vec2 h = bankHeads(q, lod, true, soft);
     q = from - lean * (above + BANK_RELIEF * (1.0 - h.y));
     h = bankHeads(q, lod, true, soft);
-    float alpha = bankStands(q, h.x, camA);
+    float alpha = bankStands(q, h.x, camA, 0.0);
     if (alpha > 0.0) {
       // One low sun: a head is lit where the cloud a little way toward the sun stands no higher, and in its own shade on the other side.
       // How far toward the sun the eye compares: by how much of the deck it sees, so a head has a lit and a shaded side at any height.
@@ -165,7 +174,7 @@ vec4 banksOver(vec3 ro, vec3 rd, float far) {
       // A bank is lit on its side toward the sun and in its own shade on the other, and so is the edge of the deck.
       lit += 0.8 * clamp(h.x - hs.x, -0.3, 0.3) + 0.55 * clamp(h.x - hb.x, -0.3, 0.3);
       // The edge of an open place is a side of cloud: lit where it faces the sun, in shade where it faces away.
-      lit += 0.5 * clamp(alpha - bankStands(q + sunSide * 0.02 * span, hs.x, camA), -1.0, 1.0);
+      lit += 0.5 * clamp(alpha - bankStands(q + sunSide * 0.02 * span, hs.x, camA, 0.0), -1.0, 1.0);
       // What is left at the last is thin and in shade.
       float late = smoothstep(0.35, 0.8, above);
       lit *= 1.0 - 0.55 * late;
@@ -185,9 +194,11 @@ vec4 banksOver(vec3 ro, vec3 rd, float far) {
         colour = mix(colour, transport, smoothstep(1.065, 1.11, camA));
       }
       // The banks come as the mist over them goes: thin at first, whole by the time the mist is gone.
+      float air = bankSocketAir(q, camA);
+      if (air > 0.0) alpha = bankStands(q, h.x, camA, 0.29 * air);
       alpha *= come;
       alpha *= 1.0 - 0.6 * late;
-      alpha = bankColumn(alpha, camA);
+      alpha = bankColumn(alpha, camA, air);
       sum = alpha * colour;
       tr = 1.0 - alpha;
     }
@@ -199,8 +210,9 @@ vec4 banksOver(vec3 ro, vec3 rd, float far) {
     vec2 q = g + sunSide * 0.42 * (BANK_TOP - floorA);
     float lod = log2(max(reach * (camA - floorA) * BANK_TILE, 1.0));
     vec2 h = bankHeads(q, lod + 2.6, false, 1.0);
-    float shadow = bankStands(q, h.x, camA) * (1.0 - 0.6 * smoothstep(0.35, 0.8, above));
-    tr *= 1.0 - 0.62 * shadeIn * bankColumn(shadow, camA);
+    float air = bankSocketAir(q, camA);
+    float shadow = bankStands(q, h.x, camA, 0.29 * air) * (1.0 - 0.6 * smoothstep(0.35, 0.8, above));
+    tr *= 1.0 - 0.62 * shadeIn * bankColumn(shadow, camA, air);
   }
   return vec4(sum, tr);
 }`;
