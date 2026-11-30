@@ -1,0 +1,46 @@
+{
+  "round": 32,
+  "scope": "Targeted single key, no unit score and not a record round",
+  "unit": "eye",
+  "key": "eye-3",
+  "sourceFrame": 8761,
+  "pin": "f3acbf9865d8710feb5193a4ee99f0ad5554f8aa",
+  "sourcePngSha256": "a2bbbc2a7ea4e5060ba4f4f9003b3c4b06258d6bc1e36287bc42d86114add5f5",
+  "custodySha256": "84b6cc82aedcc80680ab6b938313e44c3e574bfda5ed73e3c36d4fc29dcd3f06",
+  "packProvenanceSha256": "597515faa15e7c0903b7542dc92ba226f239ff3ee6ab2d941c4d92afec5df9d6",
+  "minimumSingleKeyScore": 4,
+  "pass": false,
+  "answers": [
+    {
+      "family": "gpt",
+      "answer": {
+        "critic": "R1",
+        "score": 5,
+        "pass": false,
+        "issues": [
+          {"severity":"severe","file":"set-A-01-b.png","where":"Foreground shoreline, center-left through lower-right","what":"The shelf reaches much farther back into the lake and cuts diagonally across the shot; its submerged face is a long, smooth, striped chute rather than the target's irregular near ledge and localized, blocky near-vertical drop at left-center.","fix":"Pull the shelf forward, flatten the center-right rim into a broken, roughly lateral edge, and concentrate visible fractured cliff faces on the left, fading into dark depth toward the center."},
+          {"severity":"severe","file":"set-A-01-b.png","where":"Lake surface, especially left and far right","what":"The saturated orange left reflection spreads over the near shelf, and the sharp black upside-down cliffs form a hard edge on the right. The target's lake is cool smoky blue, with much softer, lower-contrast reflections and legible broad concentric rings across the middle distance.","fix":"Confine the warm reflection to the far-left and mid-distance, soften and mute the reflected cliff edges, restore a blue-gray surface transition, and add several broad, gentle ripple arcs without undoing intended motion blur."},
+          {"severity":"severe","file":"set-A-01-b.png","where":"Skeleton on the near rim","what":"The skeleton sits substantially higher and farther left, with tall upright ribs and scattered right-hand fragments. In the target it lies lower and farther right, the rib cage is lower in profile, and a long articulated limb leads toward the lower right.","fix":"Shift the rib cage down and right, lower the ribs into a collapsed profile, and restore the long connected limb resting diagonally toward the lower-right corner."},
+          {"severity":"major","file":"set-A-01-b.png","where":"Far shoreline and cliffs","what":"Distant rock and cave textures stay too crisp, with a hard boundary at the waterline; the target reads as a softer, hazier backdrop with less distinct detail and darker right-side recesses.","fix":"Soften the far rock in depth, feather a thin veil of mist across the waterline and reflections, and keep the shaded right recesses cool and subdued."},
+          {"severity":"major","file":"set-A-01-b.png","where":"Near shelf around and left of the bones","what":"The ground reads as a broadly glossy copper sheet with fine uniform patterning, rather than pale broken rock interspersed with dark wet patches and distinct rusty strands.","fix":"Break up the glossy wash with exposed gray-beige rock, discrete wet pools, and separated amber-brown growth filaments gathered along the rough lip and around the bones."},
+          {"severity":"major","file":"set-A-01-b.png","where":"Deep water behind and to the right of the skeleton","what":"Only two comparatively pale curling shapes are legible on the right; the target has more faint, vertically hanging silhouettes spaced from center to right.","fix":"Restore the faint center silhouettes, spread the group farther left, and make the shapes more upright and dimmer so they recede into the blue-green depth."}
+        ]
+      }
+    },
+    {
+      "family": "claude",
+      "answer": {
+        "critic": "R1",
+        "score": 4,
+        "pass": false,
+        "issues": [
+          {"severity":"severe","file":"set-A-01-b.png","where":"Water surface and drop-off, right half","what":"The reflection is jagged and blocky, with orange and teal glare, and a smeared teal streaky 'waterfall' band along the shelf edge. In -a the water is calm and glassy, the reflection is clean, and the submerged cliff wall is visible in deep teal. The ripple rings are missing.","fix":"Make the water calm and mirror-like with a clean, soft reflection. Remove the streak band. Show the submerged rock wall fading into dark teal. Add the faint concentric ripple rings."},
+          {"severity":"severe","file":"set-A-01-b.png","where":"Skeleton, centre","what":"The skeleton is a scattered tangle of thin, stick-like bones. The ribs are upright and spidery, and the skull is missing. In -a it is a compact, intact skeleton lying on its side, with a skull and a clear spine and ribcage, in warm light.","fix":"Rebuild it as a single articulated skeleton with a skull, a ribcage and long limb bones, lying along the ledge edge. Make it larger and more solid, with similar warm side light."},
+          {"severity":"major","file":"set-A-01-b.png","where":"Camera and composition","what":"The camera is higher and the lens is wide. The shore looks flat and the whole frame is in focus. In -a the camera is low with a shallow depth of field, a blurred soft foreground, and a distant haze-softened cliff.","fix":"Lower the camera, use a longer lens, and add foreground and background defocus with the skeleton as the focal plane."},
+          {"severity":"major","file":"set-A-01-b.png","where":"Left foreground, shallow water over the ledge","what":"There is a pale pink, washed-out sheen. The algae is a fine, even mat. In -a the algae is thick, rust-orange strands lying over the cream rock, with the rock texture visible.","fix":"Remove the pink glare. Add coarser rust-orange algae strands over a cream rocky ledge with more contrast."},
+          {"severity":"minor","file":"set-A-01-b.png","where":"Far cliffs and haze","what":"The cliffs are slightly sharper, more saturated and more pink, and the low mist band is thinner than in -a.","fix":"Add a little more haze and desaturate the cliffs slightly toward the warmer tan of -a."}
+        ]
+      }
+    }
+  ]
+}
