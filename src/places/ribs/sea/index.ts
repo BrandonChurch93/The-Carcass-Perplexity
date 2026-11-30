@@ -11,7 +11,7 @@ import { loopPhase, stagedSeconds } from '../shared/stage';
 import { chopTexture, feetTexture, foamTexture } from './chop';
 import { createBore, type BoreSite } from './bore';
 import { contactRings } from './contacts';
-import { POOL_FRAGMENT, POOL_LOOP_FRAGMENT, POOL_VERTEX, SEA_FRAGMENT, SEA_OPENING_FRAGMENT, SEA_OPENING_VERTEX, SEA_VERTEX } from './shaders';
+import { POOL_FRAGMENT, POOL_LOOP_FRAGMENT, POOL_VERTEX, SEA_FRAGMENT, SEA_OPENING_FRAGMENT, SEA_OPENING_VERTEX, SEA_VERTEX, SLAM_RETURN_FRAGMENT, SLAM_RETURN_VERTEX } from './shaders';
 import { Spray, rand } from './spray';
 import { Spindrift } from './spindrift';
 import { Burst, STRIKE_CARDS, type Strike } from './strike';
@@ -135,14 +135,39 @@ export function create(ctx: Context): Piece {
   const openGlint = { value: 0 };
   // The white water a strike leaves on the sea round the foot: x, z of its middle, its reach in metres, how white.
   const wash = [new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0), new THREE.Vector4(0, 0, 1, 0)];
+  const slamFoot = new THREE.Vector4();
+  const slamRun = new THREE.Vector2(1, 6);
+  const openingUniforms = { ...seaUniforms, uOpenSea: { value: openSea }, uOpenGlint: openGlint, uWash: { value: wash }, uSlamFoot: { value: slamFoot }, uSlamRun: { value: slamRun } };
   const seaOpening = new THREE.ShaderMaterial({
     vertexShader: SEA_OPENING_VERTEX,
     fragmentShader: SEA_OPENING_FRAGMENT,
-    uniforms: { ...seaUniforms, uOpenSea: { value: openSea }, uOpenGlint: openGlint, uWash: { value: wash } },
+    uniforms: openingUniforms,
   });
   const sea = new THREE.Mesh(seaDisc(), seaMaterial);
   sea.frustumCulled = false;
   ctx.scene.add(ctx.parts.built('sea', sea));
+  const slamSeen: { value: THREE.Texture | null } = { value: null };
+  const slamSeenOn = { value: 0 };
+  const slamFilmMaterial = new THREE.ShaderMaterial({
+    vertexShader: SLAM_RETURN_VERTEX,
+    fragmentShader: SLAM_RETURN_FRAGMENT,
+    uniforms: { ...openingUniforms, tSlamSeen: slamSeen, uSlamSeen: slamSeenOn },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    forceSinglePass: true,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+  });
+  const slamFilm = new THREE.Mesh(new THREE.PlaneGeometry(2, 1, 84, 12), slamFilmMaterial);
+  slamFilm.renderOrder = 4.7;
+  slamFilm.frustumCulled = false;
+  slamFilm.visible = false;
+  slamFilm.onBeforeRender = () => {
+    slamSeen.value = slamFilmMaterial.uniforms.tSeen?.value ?? null;
+    slamSeenOn.value = slamSeen.value ? Number(slamFilmMaterial.uniforms.uSeen?.value ?? 0) : 0;
+  };
 
   const tracks: [number, number][] = [];
   for (const [id, path] of Object.entries(shots)) {
@@ -232,7 +257,7 @@ export function create(ctx: Context): Piece {
   // And the spindrift off the crests of the approach's gale.
   const spindrift = new Spindrift(3600, { ...rig.uniforms, ...shared, uOpenSea: { value: openSea } });
   spindrift.mesh.visible = false;
-  ctx.scene.add(ctx.parts.built('surf', surf.mesh, breaker.mesh, spindrift.mesh), breaker.mesh, spindrift.mesh);
+  ctx.scene.add(ctx.parts.built('surf', surf.mesh, breaker.mesh, spindrift.mesh, slamFilm), breaker.mesh, spindrift.mesh, slamFilm);
   // The surf's own haze is not handed to the air: at a blade's foot it stood as a grey column with straight sides.
 
   // Where the bore breaks on a blade or a stack it bursts up white; the two cliffs of the gate stand close to the last shot's lens.
@@ -331,6 +356,8 @@ export function create(ctx: Context): Piece {
   };
   // The opening's strikes: the place, the times and the height are the opening's own (shared/opening.ts), read here and not copied.
   const strikes: Strike[] = STRIKES.map((s, n) => strikeOn(RIBS.find((r) => r.name === s.blade) as Rib, s.time, s.height, s.half * 2, n + 1, [s.foot[0], s.foot[2]], s.out, n === 0, s.lean));
+  const slam = strikes[0] as Strike;
+  slamFoot.set(slam.x, slam.z, slam.out[0], slam.out[1]);
   // The sea that broke on the breaker's blade before the film opens: its white water still lies at that foot and runs off the stone.
   strikes.push({ ...strikeOn(RIBS.find((r) => r.name === STRIKE.blade) as Rib, STRIKE.times[0], STRIKE.height, STRIKE.half * 2, 3, [STRIKE.foot[0], STRIKE.foot[2]], [0, 1]), wash: true });
   const windTo: [number, number] = [WIND.to[0] * WIND.speed, WIND.to[1] * WIND.speed];
@@ -396,6 +423,9 @@ export function create(ctx: Context): Piece {
       openSea.w = 1 + SEA_OPEN.swell * openingWeight(seconds);
       breaker.mesh.visible = inOpening();
       if (breaker.mesh.visible) breaker.setTime(seconds, strikes, windTo);
+      const slamAge = seconds - slam.seconds;
+      slamRun.set(slam.width, slamAge);
+      slamFilm.visible = breaker.mesh.visible && slamAge > 1.12 && slamAge < 3.68;
       strikes.forEach((s, n) => {
         const a = seconds - s.seconds;
         const reach = 0.5 * s.width * (0.75 + 0.1 * Math.max(a, 0)) + 7 * Math.max(a, 0);
@@ -421,6 +451,8 @@ export function create(ctx: Context): Piece {
       sea.geometry.dispose();
       seaMaterial.dispose();
       seaOpening.dispose();
+      slamFilm.geometry.dispose();
+      slamFilmMaterial.dispose();
       pools.geometry.dispose();
       poolMaterial.dispose();
       poolLoop.dispose();
