@@ -1,0 +1,35 @@
+{
+  "round": 32,
+  "unit": "film",
+  "pack": "R7-2",
+  "family": "gemini",
+  "answered": "2026-11-30 22:41 UTC",
+  "answer": {
+    "critic": "R7",
+    "score": 8,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "major",
+        "file": "set-B-06.png",
+        "where": "the brown and peach dusk clouds directly below the bottom edge of the lavender ribbon and along the top of the grey-blue horizon band",
+        "what": "blocky compression smearing and soft vertical smudges break up the crisp horizontal cloud striations and bleed faintly into the blue-grey strip above the horizon",
+        "fix": "increase video bitrate (lower CRF) and tune adaptive quantization so moving ribbon edges do not leave blocky smear residuals across layered clouds"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-06.png",
+        "where": "the surface of the pale lavender ribbon along the top left and center",
+        "what": "the fine rippled surface texture turns softly smeared and patchy compared to the uncompressed frame",
+        "fix": "lower CRF or reduce in-loop deblocking to preserve fine surface texture on moving translucent ribbons"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-04.png",
+        "where": "the lower-left gap between the tapered tip of the dark rod and the pointed tip of the pale ribbon in the top panel",
+        "what": "the faint hairline filament connecting the dark rod tip to the ribbon tip is smoothed away into the grey cloud background",
+        "fix": "reduce deblocking strength or raise bitrate slightly to retain thin low-contrast filaments against clouds"
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "round": 32,
+  "unit": "film",
+  "pack": "R7-3",
+  "family": "claude",
+  "answered": "2026-11-30 22:39 UTC",
+  "answer": {
+    "critic": "R7",
+    "score": 8,
+    "pass": true,
+    "issues": [
+      {
+        "severity": "minor",
+        "file": "set-C-02.png",
+        "where": "the red water just below the far shore, left third (-b, x 0 to 33%, y 0 to 33%, near the bottom of the crop)",
+        "what": "a thin straight light line runs across the water in -b that reads as a codec edge more than a ripple; it is faint and hard to see in -a",
+        "fix": "raise bitrate or lower quantiser for the water band below the horizon, or add light grain/dither so the edge does not lock into a straight line"
+      },
+      {
+        "severity": "minor",
+        "file": "set-C-02.png",
+        "where": "the upper face of the dome where the trees refract through it (-b, x 33 to 67%, y 0 to 33%)",
+        "what": "the fine wavy refraction ripples on the dome are smoothed into soft smeared bands; they still read as ripples",
+        "fix": "give the dome region more bits, or use a slower preset or psy-rd tuning to keep the fine ripple detail"
+      },
+      {
+        "severity": "minor",
+        "file": "set-C-03.png",
+        "where": "the mid water ripples left and right of the dome base (-b, y 33 to 67%)",
+        "what": "ripple edges and small foam flecks are slightly softened and a little blotchy in the flat red areas, with no visible blocking or banding",
+        "fix": "no action needed at delivery size; add a small amount of grain if you want to keep the texture"
+      }
+    ]
+  }
+}

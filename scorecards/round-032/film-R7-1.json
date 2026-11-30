@@ -1,0 +1,35 @@
+{
+  "round": 32,
+  "unit": "film",
+  "pack": "R7-1",
+  "family": "claude",
+  "answered": "2026-11-30 22:39 UTC",
+  "answer": {
+    "critic": "R7",
+    "score": 8,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "the dark hazy cliff face at upper right (x 67 to 100%, y 0 to 33%), mid crop",
+        "what": "the smooth dark haze over the rock breaks into soft blotchy patches and faint block edges; the gentle gradient of the fume turns mottled where the source is even",
+        "fix": "give the dark low-contrast haze more bitrate (lower CRF or adaptive quantisation and psy tuning for dark flat areas), or add fine grain/dither before encoding"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-03.png",
+        "where": "the fume drifting across the dark right slope (x 67 to 100%, y 33 to 67%)",
+        "what": "the soft vapour is smoothed into flatter, slightly smeared patches with less internal variation than the source; no hard steps",
+        "fix": "raise bitrate for dark flat regions or add light dither so the vapour gradient keeps its variation"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-05.png",
+        "where": "the dark molten-lit water bands below the lava shore (y 67 to 100%)",
+        "what": "the reflected glow streaks are a little softer and smudged at their edges; no banding into steps and the glow still reads",
+        "fix": "no action needed beyond the general bitrate increase for dark areas"
+      }
+    ]
+  }
+}

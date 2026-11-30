@@ -1,0 +1,13 @@
+{
+  "round": 32,
+  "unit": "film",
+  "pack": "R7-4",
+  "family": "gemini",
+  "answered": "2026-11-30 22:40 UTC",
+  "answer": {
+    "critic": "R7",
+    "score": 10,
+    "pass": true,
+    "issues": []
+  }
+}
