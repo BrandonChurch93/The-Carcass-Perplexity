@@ -130,14 +130,14 @@ export function create(ctx: Context): Piece {
     { part: 'fog', shelf: true, at: [-27, 1.05, -69], size: [18, 2.25, 8.5], turn: downwind + 0.13, lean: WIND, dense: 0.083, repeat: 29, open: 0.46, climb: 0.19, sun: 0.95 },
     { part: 'fog', shelf: true, at: [40, 1.85, -156], size: [41, 3.8, 16], turn: downwind + 0.21, lean: WIND, dense: 0.019, repeat: 61, open: 0.63, climb: 0.24, sun: 0.53 },
   );
-  // Leave open water and bare rock between the banks. The wakes sit at different distances, not in one line below the cliff.
+  // Discrete wakes over the outer flats. The stagger in depth leaves visible wet rock between them.
   const wakes: Body[] = [
-    { part: 'fog', wake: true, at: [72, 1.95, -120], size: [23, 4.2, 9.6], turn: downwind + 0.27, lean: WIND, dense: 0.075, repeat: 24, open: 0.49, climb: 0.18, sun: 0.65 },
-    { part: 'fog', wake: true, at: [193, 3.0, -233], size: [41, 6.45, 24], turn: downwind - 0.24, lean: WIND, dense: 0.047, repeat: 43, open: 0.57, climb: 0.27, sun: 0.46 },
-    { part: 'fog', wake: true, at: [142, 3.85, -443], size: [56, 7.9, 30], turn: downwind + 0.37, lean: WIND, dense: 0.031, repeat: 56, open: 0.67, climb: 0.28, sun: 0.34 },
+    { part: 'fog', wake: true, at: [34, 1.7, -146], size: [34, 3.0, 9.5], turn: downwind + 0.24, lean: [-1.2, 0.44], dense: 0.066, repeat: 24, open: 0.44, climb: 0.16, sun: 0.73 },
+    { part: 'fog', wake: true, at: [163, 4.2, -356], size: [82, 6.8, 26], turn: downwind - 0.17, lean: [-1.4, 0.47], dense: 0.031, repeat: 57, open: 0.53, climb: 0.24, sun: 0.60 },
+    { part: 'fog', wake: true, at: [428, 10.8, -795], size: [191, 15.0, 54], turn: downwind + 0.13, lean: [-1.8, 0.59], dense: 0.014, repeat: 114, open: 0.65, climb: 0.37, sun: 0.46 },
     { part: 'vapour', cavity: true, at: [4.9, -12.7, -14], size: [4.7, 1.65, 2.25], turn: downwind + 0.18, lean: [-0.68, 0.25], dense: 0.178, repeat: 9.5, open: 0.43, climb: 0.26, sun: 0 },
   ];
-  const bounded = wakes.map((body, i) => ({ body, index: bodies.length + i, bounds: bodyBounds(body) }));
+  const bounded = [...bodies, ...wakes].map((body, index) => ({ body, index, bounds: bodyBounds(body) }));
   const frustum = new THREE.Frustum();
   const viewProjection = new THREE.Matrix4();
 
@@ -167,7 +167,7 @@ export function create(ctx: Context): Piece {
       uSpent: spent,
       uPacketMix: packetMix,
       uPackets: { value: packets },
-      uHaze: { value: new THREE.Vector4(1.6e-3, 6, 4.8e-4, 25) },
+      uHaze: { value: new THREE.Vector4(7.8e-4, 6, 4.8e-4, 25) },
       uBodyCount: count,
       uBodyA: { value: bodyA },
       uBodyB: { value: bodyB },
@@ -181,7 +181,6 @@ export function create(ctx: Context): Piece {
   });
 
   const order: { body: Body; index: number; far: number }[] = [];
-  let breathing: Body[] = [];
 
   return {
     volume,
@@ -197,13 +196,9 @@ export function create(ctx: Context): Piece {
         const along = WIND[0] * x + WIND[1] * z + speed * run;
         packets[i]?.set(along, across, strength, 1 / (1 + 0.28 * smooth(run / 4)));
       });
-      // The breath is the marched vapour's own dome now (volume.ts): no separate bodies are laid for it.
-      breathing = [];
     },
     beforeSample: (_renderer, camera) => {
-      // The bodies are read every sample, since a folder may push its own sources, and laid nearest first.
       order.length = 0;
-      bodies.forEach((body, index) => order.push({ body, index, far: Math.hypot(body.at[0] - camera.position.x, body.at[1] - camera.position.y, body.at[2] - camera.position.z) }));
       frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       // During the breath the small shadowed fold is taken up into the main wake. It returns as the pool settles.
       const calm = (1 - smooth(breath.y / 0.15)) * (1 - smooth(spent.value / 0.20));
@@ -212,7 +207,6 @@ export function create(ctx: Context): Piece {
           order.push({ body, index, far: Math.hypot(body.at[0] - camera.position.x, body.at[1] - camera.position.y, body.at[2] - camera.position.z) });
         }
       }
-      breathing.forEach((body, i) => order.push({ body, index: 40 + i, far: Math.hypot(body.at[0] - camera.position.x, body.at[1] - camera.position.y, body.at[2] - camera.position.z) }));
       ctx.sources.steam.forEach((s, i) => {
         if (s.strength <= 0 || s.rise <= 0) return;
         const heavy = s.kind === 'heavy';
