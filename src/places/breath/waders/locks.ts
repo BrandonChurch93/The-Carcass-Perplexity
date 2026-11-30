@@ -5,6 +5,31 @@ const hash = (n: number): number => {
   return p - Math.floor(p);
 };
 
+/** A suspended lock has a curve of its own: some lay over the crown, others hang in short, heavier bends. */
+export function liftedLock(seed: number, lock: number, phase: number, root: boolean) {
+  const key = seed + lock * 21.34;
+  const end = hash(key + phase * 19.7);
+  const loose = hash(key + 1.7) * 0.65 + end * 0.35 > 0.66;
+  return {
+    apex: 0.20 + 0.21 * hash(key + 5.2) + 0.13 * end,
+    arc: (root ? 0.64 + 0.28 * end : 0.14 + 0.24 * end) * (loose ? 1 : 0.43),
+    turn: (hash(key + 9.7) < 0.5 ? -1 : 1) * (0.6 + 0.46 * end),
+    phase: hash(key + 16.7) * 2.8,
+    loose,
+  };
+}
+
+/** Interpolate a visible arc between the fixed strand stations, without feeding its subdivisions back to the solve. */
+export function lockArc(path: Float32Array, count: number, at: number, axis: number): number {
+  const i = Math.min(count - 2, Math.floor(at));
+  const t = at - i;
+  const a = path[Math.max(0, i - 1) * 6 + axis] as number;
+  const b = path[i * 6 + axis] as number;
+  const c = path[(i + 1) * 6 + axis] as number;
+  const d = path[Math.min(count - 1, i + 2) * 6 + axis] as number;
+  return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+}
+
 interface LockGuide {
   angle: number;
   out: number;
