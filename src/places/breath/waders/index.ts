@@ -40,6 +40,8 @@ export function create(ctx: Context): Piece {
   const pixel = { value: 0.001 };
   // Staged: in the view of the plumes the sun breaks through the vapour on the one far off. Where it stands, and whether.
   const veiled = { value: new THREE.Vector4(0, 0, 0, NEAR_WADERS.length) };
+  // Live upper hide in the two close views: channel trio, then the rim animal. The water's mirror keeps its original material response.
+  const hideFinish = { value: new THREE.Vector2() };
   const pictures = {
     tHide: { value: ctx.assets.texture('waders/hide.jpg') },
     tHideNh: { value: ctx.assets.texture('waders/hide-nh.png', { kind: 'data' }) },
@@ -50,7 +52,7 @@ export function create(ctx: Context): Piece {
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
-    uniforms: { ...rig.uniforms, ...pictures, uPixel: pixel, uSea: { value: SEA_LEVEL }, uDead: { value: 0 }, uMirror: { value: 0 }, uVeiled: veiled },
+    uniforms: { ...rig.uniforms, ...pictures, uPixel: pixel, uSea: { value: SEA_LEVEL }, uDead: { value: 0 }, uMirror: { value: 0 }, uVeiled: veiled, uHideFinish: hideFinish },
   });
   material.userData.depthFragment = DEPTH_FRAGMENT;
   const mesh = new THREE.Mesh(geometry, material);
@@ -70,7 +72,7 @@ export function create(ctx: Context): Piece {
   const mirrored = new THREE.ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
-    uniforms: { ...rig.uniforms, ...pictures, uPixel: pixel, uSea: { value: SEA_LEVEL }, uDead: { value: 0 }, uMirror: { value: 1 }, uVeiled: veiled },
+    uniforms: { ...rig.uniforms, ...pictures, uPixel: pixel, uSea: { value: SEA_LEVEL }, uDead: { value: 0 }, uMirror: { value: 1 }, uVeiled: veiled, uHideFinish: { value: new THREE.Vector2() } },
     side: THREE.DoubleSide,
   });
   const image = new THREE.Mesh(geometry, mirrored);
@@ -157,6 +159,7 @@ export function create(ctx: Context): Piece {
       rim.plan.stepsRef = nearRim ? RIM_KEY : WIDE_KEY;
       rim.plan.rimFeedAt = nearRim ? RIM_KEY : undefined;
       veiled.value.set(MIST.x, MIST.z, misted ? 1 : 0, NEAR_WADERS.length);
+      hideFinish.value.set(inChannel ? 0.74 : 0, nearRim ? 1 : 0);
       // On the rim the skin at the root of the one hind leg folds over on itself: drawn from both sides there, the fold is skin and not a hole.
       material.side = nearRim ? THREE.DoubleSide : THREE.FrontSide;
       const out = inWide ? 1.5 : 1;
