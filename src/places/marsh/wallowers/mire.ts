@@ -23,6 +23,7 @@ const CLOD_LOD = 5.6;
 const CHURN_GLSL = /* glsl */ `
 // x, z: where the leg stands in the sheet. z: how hard it works, 0 to 1. w: its half thickness at the sheet, metres.
 uniform vec4 uLegs[${MIRE_LEGS}];
+uniform float uPressure[${MIRE_LEGS}];
 float churnCut(vec2 p, float edge, float depth) {
   float broad = vnoise(p * 0.9 + 3.3);
   float inside = smoothstep(0.0, 0.07, depth) * smoothstep(0.2, 0.5, edge + 0.14 * (broad - 0.5));
@@ -32,8 +33,9 @@ float churnCut(vec2 p, float edge, float depth) {
 float churnCollar(vec2 p) {
   float up = 0.0;
   for (int i = 0; i < ${MIRE_LEGS}; i++) {
-    float off = (length(p - uLegs[i].xy) - uLegs[i].w - 0.035) / 0.05;
-    up = max(up, exp(-off * off));
+    float load = uPressure[i];
+    float off = (length(p - uLegs[i].xy) - uLegs[i].w - 0.035 - 0.022 * load) / (0.05 + 0.022 * load);
+    up = max(up, (1.0 + 0.20 * load) * exp(-off * off));
   }
   return 0.3 * up;
 }
@@ -131,20 +133,23 @@ void main() {
   // What the legs and the lips do to the brine: a ring leaves each, slow, and is gone within two hands; it stands dark against the leg.
   vec2 lean = vec2(0.0);
   float sleeve = 0.0;
+  float meniscus = 0.0;
   float churn = 0.0;
   // What stands over the sheet: the belly between the four legs of each. The brine under it shows the belly and not the sky.
   float shade = 0.0;
   for (int i = 0; i < ${MIRE_LEGS}; i++) {
     vec4 leg = uLegs[i];
+    float load = uPressure[i];
     vec2 d = p - leg.xy;
     float r = length(d);
     vec2 out2 = d / max(r, 1e-4);
-    float off = max(r - leg.w, 0.0);
-    float climb = exp(-off / 0.04);
-    lean -= out2 * 0.5 * climb;
+    float off = max(r - leg.w - 0.026 * load, 0.0);
+    float climb = exp(-off / (0.04 + 0.024 * load));
+    lean -= out2 * (0.5 + 0.15 * load) * climb;
     sleeve = max(sleeve, climb);
+    meniscus = max(meniscus, load * climb * (1.0 - climb));
     float ring = cos(off * 30.0 - uSeconds * 3.1 + float(i) * 1.9) * exp(-off / 0.3) * smoothstep(0.0, 0.04, off);
-    lean += out2 * (0.12 + 0.14 * leg.z) * ring;
+    lean += out2 * (0.12 + 0.14 * leg.z) * ring * (1.0 - 0.38 * load);
     churn = max(churn, (0.3 + 0.7 * leg.z) * exp(-off / 0.35));
     shade += exp(-r * r / (22.0 * leg.w * leg.w));
   }
@@ -206,6 +211,8 @@ void main() {
   cWet = cWet * (1.0 - share) + share * seen * (1.0 - uMirror);
   // The dark wet line where it stands against a leg.
   cWet *= 1.0 - 0.4 * sleeve;
+  // A wide, weak return off the curling line of liquid, immediately beyond its dark interior.
+  cWet += above * (0.016 * meniscus * (1.0 - nv));
 
   vec3 c = mix(cMud, cWet, liquid);
   // Its edge thins out over the bed clod by clod: no line anywhere.
@@ -223,7 +230,9 @@ export class Mire {
   readonly far: THREE.Mesh;
   readonly level: number;
   private readonly centre: THREE.Vector3;
+  private readonly inside: (x: number, z: number) => boolean;
   private readonly legs: THREE.Vector4[] = Array.from({ length: MIRE_LEGS }, () => new THREE.Vector4(0, 0, 0, 0.1));
+  private readonly pressure = new Float32Array(MIRE_LEGS);
   private readonly snouts: THREE.Vector4[] = [new THREE.Vector4(0, 0, 0, 0.1), new THREE.Vector4(0, 0, 0, 0.1)];
   private readonly uSeconds = { value: 0 };
   private readonly uShown = { value: 1 };
@@ -235,11 +244,24 @@ export class Mire {
     this.level = level;
     this.centre = new THREE.Vector3(x, level, z);
     const wobble = Array.from({ length: 9 }, () => [rng.range(0.03, 0.1), rng.range(0, Math.PI * 2)] as [number, number]);
-    const place = (u: number, a: number): [number, number] => {
+    const contour = (a: number): number => {
       let reach = 1;
       wobble.forEach((w, n) => {
         reach += w[0] * Math.sin(a * (n + 2) + w[1]);
       });
+      return reach;
+    };
+    this.inside = (px, pz) => {
+      const dx = px - x;
+      const dz = pz - z;
+      const along = (dx * dir[0] + dz * dir[1]) / long;
+      const across = (-dx * dir[1] + dz * dir[0]) / wide;
+      const r = Math.hypot(along, across) / contour(Math.atan2(across, along));
+      // Only the level interior receives rings. The earthen lip falls off toward the bank, and the sheet never spills into the brine.
+      return r < 0.70 && ctx.rig.land.shore(px, pz) > 0.29 && ctx.rig.land.height(px, pz) + 0.025 <= level;
+    };
+    const place = (u: number, a: number): [number, number] => {
+      const reach = contour(a);
       const along = Math.cos(a) * long * reach * u;
       const across = Math.sin(a) * wide * reach * u;
       return [x + dir[0] * along - dir[1] * across, z + dir[1] * along + dir[0] * across];
@@ -248,6 +270,7 @@ export class Mire {
       uniforms: {
         ...ctx.rig.uniforms,
         uLegs: { value: this.legs },
+        uPressure: { value: this.pressure },
         uSnouts: { value: this.snouts },
         uSeconds: this.uSeconds,
         uShown: this.uShown,
@@ -358,9 +381,15 @@ export class Mire {
     this.far.visible = !this.mesh.visible;
   }
 
+  /** Still liquid plane at (x, z), or no sheet at the landward lip or seaward edge. Relief clods can occlude that plane. */
+  waterAt(x: number, z: number): number | undefined {
+    return this.inside(x, z) ? this.level : undefined;
+  }
+
   /** Leg `i` stands at (x, z), `half` metres thick, and works the mud `work` hard (0 to 1). */
-  leg(i: number, x: number, z: number, work: number, half: number): void {
+  leg(i: number, x: number, z: number, work: number, half: number, pressure = 0): void {
     (this.legs[i] as THREE.Vector4).set(x, z, Math.min(1, Math.max(0, work)), half);
+    this.pressure[i] = pressure;
   }
 
   /** Muzzle `i` works the sheet at (x, z). */
