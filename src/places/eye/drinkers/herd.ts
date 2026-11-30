@@ -63,6 +63,13 @@ export interface Move {
 /** Seconds into the place at the keys of the shore shot (frame 9003) and of the mats shot (frame 8600), at 60 frames a second. */
 const SHORE_KEY = (9003 - 8305) / 60;
 const MATS_KEY = (8600 - 8305) / 60;
+const shoreFrame = (frame: number): number => SHORE_KEY + (frame - 9003) / 60;
+const FORE_LOAD = shoreFrame(8846);
+const FORE_STEP = shoreFrame(8916);
+const FORE_LAND = shoreFrame(8952);
+const FORE_RESET = shoreFrame(8963);
+const FORE_PLANT = shoreFrame(8990);
+const FORE_SETTLED = shoreFrame(9001);
 /** And at the key of the wide shot (frame 8412). */
 const WIDE_KEY = (8412 - 8305) / 60;
 /** The first of the list are the animals the close shots are about; the herd of the wide shot follows them. */
@@ -323,8 +330,12 @@ export interface Ground {
   (x: number, z: number): number;
 }
 
+export function foreTransferAt(d: Drinker, t: number): boolean {
+  return d.shoreBeat === 'near' && t > FORE_LOAD && t < FORE_SETTLED;
+}
+
 /** The pose of one that stands: it breathes, shifts its weight off a leg before it moves it, drinks, swallows, looks about. */
-export function standPose(d: Drinker, t: number, ground: Ground, reach: number): Pose {
+export function standPose(d: Drinker, t: number, ground: Ground, reach: number, transferFore = false): Pose {
   const b = d.build;
   const s = b.size;
   const o = d.own;
@@ -362,7 +373,8 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
   for (let k = 0; k < 4; k++) {
     const every = d.stepEvery * (0.75 + 0.6 * hash(o * 17 + k));
     const standby = d.wideRole === 'scout' && k === WIDE_REPLANT.leg ? WIDE_KEY : t;
-    const u = (standby - d.key) / every + 0.22 + 0.56 * hash(o * 31 + k * 3.7);
+    const phase = 0.56 * hash(o * 31 + k * 3.7);
+    const u = (standby - d.key) / every + 0.22 + phase;
     const m = Math.floor(u);
     const since = (u - m) * every;
     const until = every - since;
@@ -376,6 +388,18 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
     let hz = rest[2] + a[1] + (c[1] - a[1]) * e + (d.stance?.[k] ?? 0) * s;
     let arcUp = Math.sin(Math.PI * e);
     let weight = Math.max(ease(1.0, 0.2, until), 1 - ease(swing * 0.6, swing + 0.7, since));
+    if (transferFore && k === 2) {
+      // Do not lift both forefeet for the written step across the brisket. Keep the ordinary correction, but make it low and late.
+      const step = Math.floor((FORE_STEP - d.key) / every + 0.22 + phase);
+      const planted = offset(step - 1);
+      const next = offset(step);
+      const recovery = ease(FORE_RESET, FORE_PLANT, t);
+      hx = rest[0] + planted[0] + (next[0] - planted[0]) * recovery;
+      hz = rest[2] + planted[1] + (next[1] - planted[1]) * recovery + (d.stance?.[k] ?? 0) * s;
+      arcUp = 0.26 * Math.sin(Math.PI * recovery);
+      const off = ease(FORE_LAND + 1 / 60, FORE_RESET, t) * (1 - ease(FORE_PLANT - 4 / 60, FORE_SETTLED, t));
+      weight += 0.62 * (0.52 * off - weight);
+    }
     // A hoof it moves at a moment of its own: the weight comes off the leg, the hoof is lifted and set down further on, and the trunk follows
     // it there. It has made the move by its key if the move is before the key, so it stands at the key as it was placed.
     for (const move of d.moves ?? []) {
@@ -479,6 +503,19 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
   shift[2] += s * (0.038 * w - 0.043 * m + 0.084 * n);
   roll += 0.025 * n;
   tip += 0.018 * n - 0.012 * m;
+  let forePitch = 0;
+  let foreTurn = 0;
+  if (transferFore) {
+    // The rib cage arrives over the standing forefoot before the step, then follows through over the replant.
+    const support = bell([shoreFrame(8859), shoreFrame(8915), shoreFrame(8940), shoreFrame(8958)], t);
+    const catchStep = bell([shoreFrame(8934), shoreFrame(8954), FORE_RESET, shoreFrame(8986)], t);
+    shift[0] += 0.020 * s * support;
+    shift[1] -= s * (0.012 * support + 0.009 * catchStep);
+    shift[2] += s * (0.014 * support + 0.022 * catchStep);
+    tip += 0.010 * support + 0.013 * catchStep;
+    forePitch = 0.014 * support + 0.018 * catchStep;
+    foreTurn = 0.020 * support - 0.010 * catchStep;
+  }
   // The neck: each joint follows the one below it a little late, the head last.
   // Seen close, the head leads: it levels before the neck lifts it, and tips before the neck lets it down.
   const drive = (i: number): number => (d.close ? d.down(i === 4 ? t + 0.16 : t - 0.02 * i) : d.down(t - 0.075 * i));
@@ -561,6 +598,11 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
   shift[0] += 0.012 * s * Math.sin(t * 0.47 + o * 12);
   shift[2] += 0.01 * s * Math.sin(t * 0.31 + o * 25) + 0.07 * s * low;
   shift[1] += 0.004 * s * Math.sin((t / breathEvery + o) * Math.PI * 2) - 0.045 * s * low - 0.02 * s;
+  const chest: [number, number] = [0.04 * neckTurn * free - 0.05 * pace * Math.sin(round * Math.PI * 2 + 0.9) + dorsal, 0.03 * low];
+  if (transferFore) {
+    chest[0] += foreTurn;
+    chest[1] += forePitch;
+  }
   return {
     x: px,
     y,
@@ -571,7 +613,7 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
     roll,
     yaw: 0.01 * Math.sin(t * 0.37 + o * 3),
     // In a walk the hind end swings with the hind legs and the fore end against it: the spine bends from side to side once in a round.
-    chest: [0.04 * neckTurn * free - 0.05 * pace * Math.sin(round * Math.PI * 2 + 0.9) + dorsal, 0.03 * low],
+    chest,
     pelvis: [0.3 * roll + 0.07 * pace * Math.sin(round * Math.PI * 2 + 0.9) + croup, 0],
     neck,
     turn,
