@@ -918,8 +918,8 @@ export function create(ctx: Context): Piece {
   return {
     setTime: () => {
       const staged = stagedSeconds();
-      // Keep the approved approach and card programs intact. After the film cut only the rock's finish changes, not its faces or rim.
-      const weathered = loopPhase() === null && staged >= wideShot.from && staged <= gateShot.to;
+      // The approach runs into the strait without a cut in the world. The film keeps one finish on the ribs; the card keeps its own.
+      const weathered = loopPhase() === null;
       for (const { mesh, plain, worn } of finDraws) mesh.material = weathered ? worn : plain;
       ledges.material = loopPhase() === null && staged >= roostShot.from && staged <= roostShot.to ? roostRockClose : roostRock;
       const atGate = staged >= gateShot.from && staged <= gateShot.to;
