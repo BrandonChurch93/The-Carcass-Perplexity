@@ -356,7 +356,28 @@ float anvilPhoto(vec2 q, float lod) {
   vec2 m = min(q, 1.0 - q);
   return dot(textureLod(uPicture, clamp(q, 0.0, 1.0), lod).rgb, vec3(0.3, 0.55, 0.15)) * smoothstep(0.008, 0.12, min(m.x, m.y));
 }
-float lightOf(vec2 p, float lod, vec2 flow) {
+// Each updraft draws a different fold from the photograph, with its own lean and spread.
+float risingHead(vec2 p, vec2 root, vec2 axes, vec2 fold, float lean, float lod) {
+  vec2 d = (p - root) / axes;
+  vec2 photoAt = fold + vec2(0.14 * d.x + lean * d.y, 0.17 * d.y - 0.08 * d.x);
+  float value = anvilPhoto(photoAt, lod + 0.12);
+  return exp(-1.45 * dot(d, d)) * smoothstep(0.29, 0.80, value) * (0.73 + 0.27 * value);
+}
+vec2 toweredAnvil(vec2 p, float lod, vec2 flow) {
+  float y = p.y - 0.038 * sin(2.4 * p.x + 0.8) + 0.054 * p.x;
+  float body = anvilPhoto(vec2(0.49 + 0.32 * p.x, 0.50 + 1.16 * y) + flow * 0.67, lod + 0.52);
+  float fray = anvilPhoto(vec2(0.58 + 0.36 * p.x, 0.42 + 1.39 * y) - vec2(flow.x, -flow.y), lod + 0.78);
+  float reach = (1.0 - smoothstep(0.92, 1.58, abs(p.x + 0.016))) * (1.0 - smoothstep(0.17, 0.42, abs(y)));
+  float bed = (0.079 + 0.175 * body + 0.10 * fray) * reach;
+  float west = 0.71 * risingHead(p - 0.38 * flow, vec2(-0.91, 0.061), vec2(0.206, 0.176), vec2(0.43, 0.57), 0.07, lod);
+  float shoulder = 0.58 * risingHead(p + 0.24 * flow, vec2(-0.37, -0.017), vec2(0.227, 0.167), vec2(0.56, 0.49), -0.10, lod);
+  float updraft = 0.91 * risingHead(p - 0.52 * flow, vec2(0.19, 0.077), vec2(0.285, 0.219), vec2(0.55, 0.60), 0.12, lod);
+  float spent = 0.40 * risingHead(p + 0.36 * flow, vec2(0.87, -0.116), vec2(0.237, 0.151), vec2(0.52, 0.46), -0.13, lod);
+  float crowns = 1.0 - (1.0 - west) * (1.0 - shoulder) * (1.0 - updraft) * (1.0 - spent);
+  return vec2(1.0 - (1.0 - bed) * (1.0 - crowns), crowns);
+}
+vec2 lightOf(vec2 p, float lod, vec2 flow, float daylightTowers) {
+  if (daylightTowers >= 1.0) return toweredAnvil(p, lod, flow);
   float ridge = 0.09 * sin(3.8 * p.x + 0.6) + 0.024 * sin(10.3 * p.x - 0.2);
   vec2 head = vec2(p.x + 0.40, p.y - 0.36 * ridge) * vec2(0.84, 1.27) + 0.5;
   vec2 fold = mat2(0.93, -0.37, 0.37, 0.93) * vec2(p.x - 0.28, p.y + 0.075 - 0.26 * ridge) * vec2(1.04, 1.62) + 0.5;
@@ -364,7 +385,9 @@ float lightOf(vec2 p, float lod, vec2 flow) {
   float core = anvilPhoto(head + flow * vec2(0.55, 1.0), lod);
   float broken = anvilPhoto(fold - flow * vec2(0.66, 1.2), lod + 0.18);
   float tail = anvilPhoto(lee + vec2(flow.x, -flow.y) * vec2(0.86, 1.4), lod + 0.45);
-  return 1.0 - (1.0 - 0.80 * core) * (1.0 - 0.55 * broken) * (1.0 - 0.54 * tail);
+  float joined = 1.0 - (1.0 - 0.80 * core) * (1.0 - 0.55 * broken) * (1.0 - 0.54 * tail);
+  if (daylightTowers <= 0.0) return vec2(joined, 0.0);
+  return mix(vec2(joined, 0.0), toweredAnvil(p, lod, flow), daylightTowers);
 }
 void main() {
   vec2 p = (vUv - 0.5) * vec2(3.2, 1.0);
@@ -375,15 +398,26 @@ void main() {
   // A stationary updraft feeds the anvil. Its folds, and the low vapour pulled into its lee, do not share one motion.
   vec2 rise = textureLod(uCloudTile, vUv * vec2(1.5, 0.62) + uTime * vec2(0.005, -0.003) + uWx * vec2(0.002, 0.001), lod + 0.8).rg - 0.5;
   vec2 flow = rise * 0.085;
-  float seenLight = lightOf(p, lod, flow);
+  // The rising heads join back into the quiet anvil as the daylight goes.
+  float daylightTowers = smoothstep(820.0, 1270.0, uViewKm) * (1.0 - smoothstep(0.17, 0.86, uDusk));
+  vec2 seen = lightOf(p, lod, flow, daylightTowers);
+  float seenLight = seen.x;
   float thick = smoothstep(0.11, 0.69, seenLight);
   // The crest and leeside have unequal widths. The ground remains visible through the thin fringe.
   vec2 sunUv = normalize(uSunDir.xz) * vec2(1.0, -1.0);
-  float sunward = lightOf(p + sunUv * 0.039, lod, flow);
-  float lee = lightOf(p - sunUv * 0.077, lod, flow);
-  float self = clamp(0.47 + 2.8 * (seenLight - sunward) - 1.18 * max(lee - seenLight, 0.0), 0.0, 1.0);
+  vec2 sunward = lightOf(p + sunUv * 0.039, lod, flow, daylightTowers);
+  vec2 lee = lightOf(p - sunUv * 0.077, lod, flow, daylightTowers);
+  float self = clamp(0.47 + 2.8 * (seenLight - sunward.x) - 1.18 * max(lee.x - seenLight, 0.0), 0.0, 1.0);
   vec3 colour = cloudLight(vWorld.xz, 0.13 + 0.89 * self, 0.54 + 0.42 * thick, 0.6);
   colour *= mix(vec3(0.48, 0.58, 0.75), vec3(1.14, 1.08, 1.01), smoothstep(0.17, 0.78, seenLight));
+  if (daylightTowers > 0.0) {
+    // The grey bed is translucent even under a rising head. Each cloud top is lit by its own profile.
+    float raised = smoothstep(0.10, 0.62, seen.y);
+    float foldLight = clamp(0.55 + 6.2 * (seen.y - sunward.y) - 2.1 * max(lee.y - seen.y, 0.0), 0.0, 1.0);
+    vec3 bedTone = vec3(0.73, 0.80, 0.94);
+    vec3 crownTone = mix(vec3(0.81, 0.86, 0.95), vec3(1.43, 1.35, 1.24), foldLight);
+    colour *= mix(vec3(1.0), mix(bedTone, crownTone, raised), daylightTowers);
+  }
   // The light of the strikes comes through the cloud from inside: soft, violet, brightest where the cloud is thin over it. Two of the
   // towers hold a low glimmer between the strikes, so the held frame is never without it.
   vec3 glow = vec3(0.0);
