@@ -7,6 +7,7 @@ varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
 varying vec4 vLife;
+varying float vIntact;
 uniform sampler2D tGrain;
 uniform sampler2D tFilmBackdrop;
 uniform vec4 uFilmRect;
@@ -20,6 +21,22 @@ float filmLod;
 
 vec4 filmGrain(vec2 uv, float frequency) {
   return textureLod(tGrain, uv, filmLod + log2(frequency));
+}
+
+float siltHash(vec3 p) {
+  p = fract(p * vec3(0.1031, 0.1099, 0.1379));
+  p += dot(p, p.yzx + 19.19);
+  return fract((p.x + p.y) * p.z);
+}
+
+float siltAt(vec3 p) {
+  vec3 cell = floor(p);
+  vec3 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  vec4 bottom = vec4(siltHash(cell), siltHash(cell + vec3(1, 0, 0)), siltHash(cell + vec3(0, 1, 0)), siltHash(cell + vec3(1, 1, 0)));
+  vec4 top = vec4(siltHash(cell + vec3(0, 0, 1)), siltHash(cell + vec3(1, 0, 1)), siltHash(cell + vec3(0, 1, 1)), siltHash(cell + vec3(1)));
+  vec4 slice = mix(bottom, top, f.z);
+  return mix(mix(slice.x, slice.y, f.x), mix(slice.z, slice.w, f.x), f.y);
 }
 
 vec2 skinThickness(vec3 at, vec4 life) {
@@ -71,7 +88,7 @@ float filmFresnel(float nv) {
   return 0.0204 + 0.49 * g * g * g * g * g;
 }
 
-vec3 filmLight(vec3 ray, float detail, float runs) {
+vec3 filmLight(vec3 ray, float detail, float runs, float glints, float intact) {
   float horizon = ray.y + (detail - 0.5) * 0.055;
   vec3 cloud = skyRadiance(normalize(vec3(ray.x, max(ray.y, 0.0) + 0.015, ray.z)));
   vec3 water = vec3(0.061, 0.021, 0.015) * uSkyZenith;
@@ -80,7 +97,14 @@ vec3 filmLight(vec3 ray, float detail, float runs) {
   float key = max(dot(ray, FILM_KEY), 0.0);
   float diffuseWindow = smoothstep(0.64, 0.955, key);
   float silverWindow = smoothstep(0.966, 0.998, key);
-  return field + uSkyZenith * (1.15 * diffuseWindow * diffuseWindow + 13.0 * silverWindow * silverWindow * silverWindow) * (1.0 - 0.48 * runs);
+  float bright = 13.0 * silverWindow * silverWindow * silverWindow;
+  if (intact > 0.0) {
+    float pin = smoothstep(0.990, 0.999, key);
+    float pepper = smoothstep(0.45, 0.72, glints);
+    float scattered = (0.9 + 5.1 * pepper) * silverWindow * silverWindow + 18.0 * pin * pin * (0.58 + 0.42 * pepper);
+    bright = mix(bright, scattered, intact);
+  }
+  return field + uSkyZenith * (1.15 * diffuseWindow * diffuseWindow + bright) * (1.0 - 0.48 * runs);
 }
 
 void main() {
@@ -111,11 +135,41 @@ void main() {
   front.x *= smoothstep(-0.02, 0.065, vLocal.y);
   kN.x *= 1.0 - 0.63 * front.z;
   kF.x *= 1.0 - max(0.49 * back.z, 0.43 * front.z);
+  float floc = 0.0;
+  float glints = 0.5;
+  vec3 wrinkle = vec3(0.0);
+  vec3 facets = vec3(0.0);
+  if (vIntact > 0.0) {
+    float az = atan(nearAt.z, nearAt.x + 1e-7);
+    float slack = 0.57 * sin(az * 3.0 + 0.45 + uTime * 0.78) + 0.43 * sin(az * 7.0 - 1.38 - uTime * 1.1);
+    // Sample the same slow, cloudy suspension at two depths in the skin; no flat projection stretches into marks.
+    vec3 drift = vWorld - vec3(0.016, 0.067, -0.019) * uTime;
+    vec3 silt = drift * vec3(8.7, 9.6, 9.4) + vec3(11.17, 5.49, 0.57);
+    float mass = 0.69 * siltAt(silt) + 0.31 * siltAt(silt - view * 0.82);
+    float folds = siltAt(drift * vec3(27.0, 17.0, 23.0) + vec3(3.71, 8.14, 0.34) + mass * 1.36);
+    float spark = siltAt(drift * 82.0 + vec3(0.7, 4.6, 17.1));
+    float pepper = siltAt(drift.zyx * 67.0 + vec3(2.13, 1.5, 6.8));
+    float billow = 1.0 - smoothstep(0.13, 0.80, nearAt.y);
+    float skirt = smoothstep(0.041 + 0.019 * slack, 0.19 + 0.09 * mass, vLocal.y);
+    front.x *= mix(1.0, skirt, 0.82 * vIntact);
+    back.x *= mix(1.0, skirt, 0.62 * vIntact);
+    float cloudy = smoothstep(0.36, 0.71, 0.81 * mass + 0.19 * folds) * (0.38 + 0.62 * billow);
+    float veins = (1.0 - smoothstep(0.012, 0.082, abs(folds - 0.42 + (mass - 0.5) * 0.32)))
+      * smoothstep(0.33, 0.67, mass) * (0.30 + 0.70 * billow);
+    floc = smoothstep(0.68, 0.88, 0.48 * mass + 0.52 * spark) * (0.33 + 0.67 * billow);
+    kN.x += vIntact * (0.42 * cloudy + 0.13 * floc + 0.19 * veins - 0.059 * billow);
+    kF.x += vIntact * (0.087 * billow * dF.r);
+    glints = 0.75 * spark + 0.25 * pepper;
+    wrinkle = vIntact * (vec3(folds, 0.51 * mass + 0.245, 1.0 - folds) - 0.5) * 0.074;
+    // These smaller folds scatter only the highlight; they do not drag the distant refraction into scratches.
+    facets = vIntact * (vec3(spark, 0.65 * pepper + 0.175, 0.7 * pepper + 0.3 * (1.0 - spark)) - 0.5) * (0.090 + 0.10 * floc);
+  }
 
   vec3 nN = normalize(vNormal);
   vec3 face = faceRaw * inversesqrt(max(dot(faceRaw, faceRaw), 1e-20));
   if (dot(face, nN) < 0.0) face = -face;
-  nN = normalize(mix(nN, face, 0.12 * smoothstep(0.045, 0.7, vLife.w) + 0.1 * front.z) + vec3(dN.b - 0.5, 0.35 * (flecks.r - 0.5), dN.a - 0.5) * 0.052);
+  nN = normalize(mix(nN, face, 0.12 * smoothstep(0.045, 0.7, vLife.w) + 0.1 * front.z + 0.27 * vIntact)
+    + vec3(dN.b - 0.5, 0.35 * (flecks.r - 0.5), dN.a - 0.5) * 0.052 + wrinkle);
   float loosen = smoothstep(0.11, 0.65, vLife.w);
   vec3 curl = vec3(dF.b - 0.5, (dF.r - 0.5) * 0.14, dF.a - 0.5) * (0.033 + 0.35 * loosen * back.y);
   vec3 nF = normalize(-farAt / vec3(wide, tall, wide) + curl);
@@ -131,10 +185,13 @@ void main() {
   float open = skyOpen(vWorld);
   vec3 above = skyIrradiance(vec3(0.0, 1.0, 0.0)) * open / 3.14159;
   vec3 dirt = vec3(0.1, 0.028, 0.02) * above;
-  vec3 lightN = filmLight(reflect(-view, nN), dN.r, kN.y) * fN;
-  vec3 lightF = filmLight(reflect(-view, nF), dF.r, kF.y) * fF;
+  vec3 glintNormal = nN;
+  if (vIntact > 0.0) glintNormal = normalize(nN + facets);
+  vec3 lightN = filmLight(reflect(-view, glintNormal), dN.r, kN.y, glints, vIntact) * fN;
+  vec3 lightF = filmLight(reflect(-view, nF), dF.r, kF.y, flecks.g, vIntact) * fF;
   vec3 lit = (lightN + (1.0 - fN) * tN * lightF) * mix(0.58, 1.0, open);
   lit += dirt * ((1.0 - tN.g) + tN.g * (1.0 - tF.g) * 0.52);
+  lit += vIntact * vec3(0.093, 0.048, 0.032) * above * floc * front.x;
   vec4 runnels = vec4(0.5);
   float gather = 0.0;
   if (uFilmBend > 0.0) {
