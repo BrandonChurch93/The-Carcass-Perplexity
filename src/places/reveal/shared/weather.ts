@@ -516,6 +516,12 @@ float bankDepth(vec2 bankAt) {
     float kept = mix(0.30, 0.70, 0.60 * core + 0.40 * smoothstep(0.22, 1.2, dense));
     dense *= mix(1.0, kept, quiet);
     bankHeld *= 1.0 - quiet * (0.15 - 0.12 * core);
+    // The bank thins as it leaves the eastern slopes for the open bay. Carry the opening into its projected shadow as well.
+    vec2 inlet = BANK_B * (bankAt - vec2(${f(X(1561.0))}, ${f(Z(1586.0))})) / vec2(86.0, 75.0);
+    float leeWater = quiet * (1.0 - smoothstep(0.46, 1.04, length(inlet)));
+    dense *= 1.0 - 0.94 * leeWater;
+    thin *= 1.0 - 0.79 * leeWater;
+    bankHeld *= 1.0 - 0.95 * leeWater;
   }
   return (dense + thin) * smoothstep(0.02, 0.2, gather) - 0.001;
 }
