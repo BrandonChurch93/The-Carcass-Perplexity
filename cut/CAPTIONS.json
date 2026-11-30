@@ -89,24 +89,6 @@
       "gone": 6.46
     },
     {
-      "clip": "n1",
-      "line": 4,
-      "text": "All of it is.",
-      "unit": "ribs",
-      "rows": [
-        "All of it is."
-      ],
-      "words": [
-        { "w": "All", "on": 15.54, "off": 15.73 },
-        { "w": "of", "on": 15.81, "off": 15.89 },
-        { "w": "it", "on": 15.97, "off": 16.13 },
-        { "w": "is.", "on": 16.45, "off": 16.85 }
-      ],
-      "in": 15.23,
-      "out": 17.7,
-      "gone": 17.9
-    },
-    {
       "clip": "n2",
       "line": 1,
       "text": "The strait.",

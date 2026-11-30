@@ -441,16 +441,6 @@
       "carried": false
     },
     {
-      "clip": "n1",
-      "line": 4,
-      "text": "All of it is.",
-      "unit": "ribs",
-      "first": 930,
-      "frames": 87,
-      "file": "audio/kept/lines/n1-4.wav",
-      "carried": false
-    },
-    {
       "clip": "n2",
       "line": 1,
       "text": "The strait.",

@@ -24,6 +24,12 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
+Status 323, 2026-11-30 02:47 UTC (7:47 PM Mountain Time on 29 November, rounded):
+
+Phase 6 step 1, narration review. Note 36 supersedes the retention of original line 4 in note 35. The voice and caption cut now removes original IDs 2, 3, 4 and 21. A fresh 0:00–0:20 listening excerpt is attached in the thread. This was an audio/caption change only, so no new picture still or finished video was rendered; the latest picture evidence remains Stills 599–601. Preview 11 still has the old audio and burned captions. Clock 12.53 of 24 recorded hours. ElevenLabs ledger 5,037 of 17,000, 3,000 held, zero calls. No freeze, desktop access, transfer or render launch.
+
+MEASURED: compared with `c25f639e`, the only cut-list and caption entries removed are n1-4; all 18 surviving entries are identical, including caption fades. n1-4 was f930–1016 inclusive, with its caption gated from 15.23 to 17.90 s. Its old caption was visible at the first strike and is now gone there. The music strike is still 17.368 s and the first picture cut (`ribs-02`) still f1042 (17.3667 s at 60 fps). The Ribs sound bed/events and `n2-1` at f1074 / 17.90 s are unchanged in timing. n1-4 had 0.00 dB of duck and the revised envelope matched the 19-line revision sample for sample. Main mix -14.00 LUFS, -1.10 dBTP, 9,488,800 stereo frames at 48 kHz; global master gain changed from -2.64 to -2.66 dB. The two independent revised renders matched digest `d69f17f1ff84568b4be89b0c57f876a9e381a52e1adfc14e19d21cce42fee605` and recipe `8e3c3e1e62dd8718c19c0db2e4f2ca0dd6b3d22d5e4b36b000f186d40da71386`. The source files, original supplied audio and existing tracked mix were left untouched. UNKNOWN: whether the opening space feels right to Brandon. Next: the guarded Marsh attribution probe remains design only pending isolated capture clearance; no picture bar claimed.
+
 Status 322, 2026-11-30 02:25 UTC (7:25 PM Mountain Time on 29 November, rounded):
 
 Phase 6 step 1, narration review alongside unresolved picture preflight. The three removals authorized in note 35 are in the 19-line cut and caption list. Independent canonical 48 kHz remixes produced identical lossless bytes, and audio-only 0:00–0:20 and 2:38–3:00 listening excerpts were prepared for this status. Preview 11 still contains the previous narration and burned captions. No full rerender, freeze, desktop access, private transfer or public review-page change. Clock 12.17 of 24 recorded hours; ElevenLabs project ledger 5,037 of 17,000, 3,000 held, zero calls for the edit.
@@ -2452,6 +2458,10 @@ Applied: the current full 197.7 s cut with sound and words, 960x540 at 30 fps, w
 35. 2026-11-29 at 7:15 PM Mountain Time, relayed by Partner: "Can you output the script of carcass? I want to remove some lines from the voiceover. I don't wanna change the positioning of the other parts of the voiceover. I just want to remove some parts and leave the existing ones in their current positions within the video". At 7:20 PM: "Remove 2, 3, and 21".
 
 Applied to the original 22-position list without renumbering the original recording: 2 `n1-2` "Nothing on it has a name.", 3 `n1-3` "Nothing on it should be alive.", 21 `n8-3` "It was a titan." Remove the three voice assets from the schedule, not from storage, and remove their caption cues. Keep original 4 `n1-4` "All of it is." at f930 and retain the shortened original 22. Keep the intervening room and the entire picture timeline. The updated script sheet marks those three as recorded but not spoken; only the written sheet is updated, not the historical attached draft pictures. G16 accepts absence only when the original reveal line is explicitly dropped and still rejects early delivery if that line is scripted. No new audio/film media in Git.
+
+36. 2026-11-29 at 7:45 PM Mountain Time, relayed by Partner in answer to "The Carcass: remove line 4 too.": "Yes, line 4 should be cut to apologies. I missed that one."
+
+Applied: additionally drop original 4 `n1-4` "All of it is." from the spoken schedule and captions without renumbering the recordings or moving any of the 18 survivors. The original opening line now stands alone before the same first music strike, with the next line still at 17.90 s. Preserve the kept recording, the picture and the timing of the music and effects. No new recording, paid call, freeze or render approval.
 
 ## Review items
 

@@ -225,9 +225,9 @@ describe('the review page with content', () => {
     const clip = cfg.narration.clips[0];
     const part = html.split('<section id="listen">')[1].split('</section>')[0];
     const lines = part.split('<ol class="lines">')[1].split('</ol>')[0];
-    expect(lines.match(/<li(?: [^>]+)?>/g)).toHaveLength(2);
+    expect(lines.match(/<li(?: [^>]+)?>/g)).toHaveLength(1);
     expect(lines).toContain(`<li>${review.esc(clip.lines[0])}</li>`);
-    expect(lines).toContain(`<li value="4">${review.esc(clip.lines[3])}</li>`);
+    expect(lines).not.toContain(review.esc(clip.lines[3]));
     expect(part.indexOf('<ol class="lines">')).toBeLessThan(part.indexOf(`review/narration/${clip.id}.mp3`));
   });
 
@@ -290,10 +290,10 @@ describe('the review page with content', () => {
   it('shows under each clip the words the film speaks, and says what else its recording holds', () => {
     const model = review.collect();
     const of = (id: string) => model.listen.narration.find((c: any) => c.id === id);
-    expect(model.listen.narration.flatMap((c: any) => c.lines)).toHaveLength(19);
-    expect(model.listen.narration.map((c: any) => c.lines.length)).toEqual([2, 2, 3, 2, 3, 3, 2, 2]);
-    expect(of('n1')).toMatchObject({ lines: [cfg.narration.clips[0].lines[0], 'All of it is.'], cut: [{ line: 2, text: 'Nothing on it has a name.' }, { line: 3, text: 'Nothing on it should be alive.' }], shortened: [], recorded: 4 });
-    expect(review.cutNote(of('n1'))).toContain('The film speaks 2 of the 4 lines');
+    expect(model.listen.narration.flatMap((c: any) => c.lines)).toHaveLength(18);
+    expect(model.listen.narration.map((c: any) => c.lines.length)).toEqual([1, 2, 3, 2, 3, 3, 2, 2]);
+    expect(of('n1')).toMatchObject({ lines: [cfg.narration.clips[0].lines[0]], cut: [{ line: 2, text: 'Nothing on it has a name.' }, { line: 3, text: 'Nothing on it should be alive.' }, { line: 4, text: 'All of it is.' }], shortened: [], recorded: 4 });
+    expect(review.cutNote(of('n1'))).toContain('The film speaks 1 of the 4 lines');
     expect(of('n8').lines).toEqual(['The land has a shape.', 'Everything here feeds on it.']);
     expect(of('n8').spoken.map((l: any) => l.line)).toEqual([1, 4]);
     expect(of('n8').cut).toEqual([{ line: 2, text: 'None of it was ever land.' }, { line: 3, text: 'It was a titan.' }]);
@@ -338,11 +338,11 @@ describe('the review page with content', () => {
     expect(part).toContain('<h3>Shown and not named</h3>');
     expect(part).toContain('<h3>The rules of the note, checked on the draft</h3>');
     expect(part).toContain('The script is final.');
-    // The last column of the sheet is the approved script, the 19 lines the film speaks.
+    // The last column of the sheet is the approved script, the 18 lines the film speaks.
     expect(part).toContain('<th>Approved script</th>');
-    expect(part).toContain('The film speaks 19 of these 32 lines, with 13 lines cut from the film whole and 1 line cut to its first words.');
+    expect(part).toContain('The film speaks 18 of these 32 lines, with 14 lines cut from the film whole and 1 line cut to its first words.');
     expect(part).toContain('its last column is the approved script, the lines the film speaks');
-    expect(part.match(/<p class="film">/g)).toHaveLength(14);
+    expect(part.match(/<p class="film">/g)).toHaveLength(15);
     expect(part).not.toContain('No narration is made from this draft');
     expect(part).not.toContain('<section');
     expect(review.counts(out.model).script).toBe(32);

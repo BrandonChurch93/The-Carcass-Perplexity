@@ -48,9 +48,9 @@
       "lines": 4,
       "characters": 111,
       "seconds": 11.87,
-      "approvedLines": 2,
-      "approvedCharacters": 56,
-      "approvedSeconds": 6.08
+      "approvedLines": 1,
+      "approvedCharacters": 43,
+      "approvedSeconds": 4.72
     },
     {
       "id": "n2",
@@ -396,7 +396,7 @@
       ],
       "mark": null,
       "note": null,
-      "spoken": "All of it is.",
+      "spoken": null,
       "shortened": false,
       "pictures": [
         {
@@ -3316,7 +3316,7 @@
     "No \"I\", no \"you\", no people, no maps, no god: met by every line of the draft and by every replacement line.",
     "Nothing says outright that the land is a body before the Reveal: met. None of the 28 lines before clip n8, and none of their replacements, names a body or a part of one. \"Skin\", \"breathes\" and \"bleeds\" stand as the figures of speech the note asks for.",
     "Eight clips, four lines each: met.",
-    "About the same length as now: that was asked of the draft, which is 141.1 s of speech in 32 lines, and 130.2 s with the first replacement of every marked line. Since then the script is cut: the approved script is 63.1 s in 19 lines by the same estimate, with 13 lines cut from the film whole and 1 line cut to its first words. No shot moves either way, and no line that stays moves.",
+    "About the same length as now: that was asked of the draft, which is 141.1 s of speech in 32 lines, and 130.2 s with the first replacement of every marked line. Since then the script is cut: the approved script is 61.7 s in 18 lines by the same estimate, with 14 lines cut from the film whole and 1 line cut to its first words. No shot moves either way, and no line that stays moves.",
     "Every line falls on the picture it describes: 21 of the 32 do as written. The other 11 are marked: 5 too long for their shots, 2 with too little to spare and 4 that do not match what the shot shows.",
     "The third line of the Reveal lands on the reveal strike in the draft. It is cut from the film; the strike remains at frame 10027 (2:47.1).",
     "Short, blunt lines, and not every line about dying: by my reading 5 of the 32 lines are about dying or the dead (n2.4, n3.4, n4.4, n5.4 and n8.4). The longest line is n2.4, at 8.8 s."
@@ -3325,10 +3325,10 @@
     "lines": 32,
     "characters": 1249,
     "seconds": 141.05,
-    "approvedLines": 19,
-    "approvedCharacters": 558,
-    "approvedSeconds": 63.1,
-    "cutLines": 13,
+    "approvedLines": 18,
+    "approvedCharacters": 545,
+    "approvedSeconds": 61.74,
+    "cutLines": 14,
     "shortenedLines": 1,
     "marked": 11,
     "byKind": {

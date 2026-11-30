@@ -142,7 +142,7 @@ describe('cut/CAPTIONS.json, the cue list', () => {
       }
       expect(held).toBeGreaterThanOrEqual(0.5);
     });
-    expect(short).toEqual(['n1-4', 'n2-1', 'n3-1', 'n4-1', 'n6-1']);
+    expect(short).toEqual(['n2-1', 'n3-1', 'n4-1', 'n6-1']);
   });
 
   it('puts a line wider than 55 percent of the frame on two rows, broken at a full stop or a comma', () => {

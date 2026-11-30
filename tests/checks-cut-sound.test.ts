@@ -390,10 +390,12 @@ describe('G16, the words', () => {
 
   it('reports the shortest gap inside a clip beside the least pause, as information', () => {
     const cut = makeCut();
-    cut.lines[1].first = cut.lines[0].first + cut.lines[0].frames + 6;
+    const i = cut.lines.findIndex((line, j) => j > 0 && cut.lines[j - 1].clip === line.clip);
+    const [a, b] = [cut.lines[i - 1], cut.lines[i]];
+    b.first = a.first + a.frames + 6;
     const r = g16.words(cut, cfg);
     expect(r.faults).toEqual([]);
-    expect(r.info.join(' ')).toContain(`The shortest gap between two lines of one clip is ${6 / fps} s, between lines ${cut.lines[0].line} and ${cut.lines[1].line} of clip ${cut.lines[1].clip}. narration.linePauseMinSeconds is ${cfg.narration.linePauseMinSeconds} s.`);
+    expect(r.info.join(' ')).toContain(`The shortest gap between two lines of one clip is ${6 / fps} s, between lines ${a.line} and ${b.line} of clip ${b.clip}. narration.linePauseMinSeconds is ${cfg.narration.linePauseMinSeconds} s.`);
   });
 });
 

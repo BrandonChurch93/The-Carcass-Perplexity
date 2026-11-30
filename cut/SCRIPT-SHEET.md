@@ -4,11 +4,11 @@ The draft of 32 lines laid against the cut list. Lengths are worked out, not mea
 
 Marked: 11 of 32 lines (5 too long, 2 tight, 4 for the picture).
 
-The film speaks 19 of these 32 lines, with 13 lines cut from the film whole and 1 line cut to its first words. A line the cut touches says so under its words. Every recording is kept.
+The film speaks 18 of these 32 lines, with 14 lines cut from the film whole and 1 line cut to its first words. A line the cut touches says so under its words. Every recording is kept.
 
 | Clip | Place | In the film | Draft | Approved script |
 | --- | --- | --- | --- | --- |
-| n1 | The opening | 0:00.0 to 0:17.4 | 4 lines, 11.9 s, 111 characters | 2 lines, 6.1 s, 56 characters |
+| n1 | The opening | 0:00.0 to 0:17.4 | 4 lines, 11.9 s, 111 characters | 1 line, 4.7 s, 43 characters |
 | n2 | The Ribs | 0:17.4 to 0:41.8 | 4 lines, 24.1 s, 213 characters | 2 lines, 5.2 s, 48 characters |
 | n3 | The Heart | 0:41.8 to 1:10.3 | 4 lines, 17.8 s, 161 characters | 3 lines, 10.6 s, 97 characters |
 | n4 | The Breath | 1:10.3 to 1:33.6 | 4 lines, 19.4 s, 166 characters | 2 lines, 6.9 s, 56 characters |
@@ -16,7 +16,7 @@ The film speaks 19 of these 32 lines, with 13 lines cut from the film whole and 
 | n6 | The Spine | 1:56.9 to 2:18.4 | 4 lines, 17.6 s, 156 characters | 3 lines, 10.9 s, 94 characters |
 | n7 | The Eye | 2:18.4 to 2:39.0 | 4 lines, 19.1 s, 163 characters | 2 lines, 6.7 s, 54 characters |
 | n8 | The Reveal | 2:39.0 to 3:17.7 | 4 lines, 14.5 s, 131 characters | 2 lines, 5.2 s, 49 characters |
-| all | | | 32 lines, 141.1 s, 1249 characters | 19 lines, 63.1 s, 558 characters |
+| all | | | 32 lines, 141.1 s, 1249 characters | 18 lines, 61.7 s, 545 characters |
 
 ## n1 · The opening
 
@@ -51,6 +51,8 @@ On: ribs-01 (0:00.0 to 0:17.4).
 **n1.4** · 0:15.3 to 0:16.7 (1.4 s, 0.6 s to spare) · Fits
 
 > All of it is.
+
+Cut from the film. The line is recorded and kept, and the film does not speak it.
 
 On: ribs-01 (0:00.0 to 0:17.4). "All of it is." ends 0.7 s before the first strike of the music, where the strait opens at 0:17.4.
 
@@ -396,7 +398,7 @@ Note: Placed where the approved script had its last line. It can sit up to 5 s l
 - No "I", no "you", no people, no maps, no god: met by every line of the draft and by every replacement line.
 - Nothing says outright that the land is a body before the Reveal: met. None of the 28 lines before clip n8, and none of their replacements, names a body or a part of one. "Skin", "breathes" and "bleeds" stand as the figures of speech the note asks for.
 - Eight clips, four lines each: met.
-- About the same length as now: that was asked of the draft, which is 141.1 s of speech in 32 lines, and 130.2 s with the first replacement of every marked line. Since then the script is cut: the approved script is 63.1 s in 19 lines by the same estimate, with 13 lines cut from the film whole and 1 line cut to its first words. No shot moves either way, and no line that stays moves.
+- About the same length as now: that was asked of the draft, which is 141.1 s of speech in 32 lines, and 130.2 s with the first replacement of every marked line. Since then the script is cut: the approved script is 61.7 s in 18 lines by the same estimate, with 14 lines cut from the film whole and 1 line cut to its first words. No shot moves either way, and no line that stays moves.
 - Every line falls on the picture it describes: 21 of the 32 do as written. The other 11 are marked: 5 too long for their shots, 2 with too little to spare and 4 that do not match what the shot shows.
 - The third line of the Reveal lands on the reveal strike in the draft. It is cut from the film; the strike remains at frame 10027 (2:47.1).
 - Short, blunt lines, and not every line about dying: by my reading 5 of the 32 lines are about dying or the dead (n2.4, n3.4, n4.4, n5.4 and n8.4). The longest line is n2.4, at 8.8 s.

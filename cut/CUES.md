@@ -69,7 +69,6 @@ Written by `npm run cut` from `cut/PLAN.json`. Do not edit by hand. Frames count
 | clip | line | words | first frame | time code | length s | file | starts on shot | music second |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | n1 | 1 | Past the last calm water, there is a shore. | 84 | 0:01.24 | 4.1 | audio/kept/lines/n1-1.wav | ribs-01 | 1.4 |
-| n1 | 4 | All of it is. | 930 | 0:15.30 | 1.45 | audio/kept/lines/n1-4.wav | ribs-01 | 15.5 |
 | n2 | 1 | The strait. | 1074 | 0:17.54 | 1.18 | audio/kept/lines/n2-1.wav | ribs-02 | 17.9 |
 | n2 | 2 | Stone blades, taller than the storms. | 1188 | 0:19.48 | 3.62 | audio/kept/lines/n2-2.wav | ribs-02 | 19.8 |
 | n3 | 1 | The fire. | 2550 | 0:42.30 | 1.12 | audio/kept/lines/n3-1.wav | heart-01 | 42.5 |

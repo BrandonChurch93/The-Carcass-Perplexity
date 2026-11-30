@@ -57,7 +57,6 @@
   },
   "lines": [
     { "clip": "n1", "line": 1, "at": { "film": 1.4 } },
-    { "clip": "n1", "line": 4, "at": { "film": 15.5 } },
 
     { "clip": "n2", "line": 1, "at": { "film": 17.9 } },
     { "clip": "n2", "line": 2, "at": { "film": 19.8 } },
