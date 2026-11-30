@@ -9,6 +9,7 @@ import { during } from '../shared/anchors';
 import type { Context, Piece } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL, farNames } from '../shared/glsl';
 import { BED_GLSL, bedUniforms } from './bed';
+import { CONTACT_GLSL } from './contact';
 import { SEEP_GLSL, createSeep } from './seep';
 import { createMirror } from './water';
 import { WAVES_GLSL, WAVE_TILES, createWaves } from './waves';
@@ -116,6 +117,10 @@ varying vec3 vWorld;
 uniform vec3 uRiser[9];
 uniform sampler2D tMirror;
 uniform mat4 uMirrorMatrix;
+#if EYE_MIRRORED && EYE_SHINGLE
+uniform sampler2D tMirrorDepth;
+uniform mat4 uMirrorWorldFromClip;
+#endif
 uniform float uMirrorOn;
 uniform float uLens;
 uniform vec4 uLap[${LAPS}];
@@ -156,6 +161,31 @@ ${BED_GLSL}
 ${WAVES_GLSL}
 ${DOME_GLSL}
 ${SEEP_GLSL}
+${CONTACT_GLSL}
+
+#if EYE_MIRRORED && EYE_SHINGLE
+vec2 shoreMirrorAt(vec4 plane, vec3 v, vec2 slope, float away) {
+  vec2 uv = plane.xy / plane.w;
+  if (away >= 85.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return uv;
+  vec2 resolution = vec2(textureSize(tMirrorDepth, 0));
+  vec2 texel = (clamp(floor(uv * resolution), vec2(0.0), resolution - 1.0) + 0.5) / resolution;
+  float depth = textureLod(tMirrorDepth, texel, 0.0).r;
+  // The clipped pass holds the actual posed body. Unproject at its texel centre, with the same oblique projection it used.
+  float height = 0.15;
+  if (depth < 1.0) {
+    vec4 world = uMirrorWorldFromClip * vec4(2.0 * texel - 1.0, 2.0 * depth - 1.0, 1.0);
+    height = max(0.0, world.y / max(world.w, 1e-6));
+  }
+  // The ray bends after hitting the water, not before it. Its lateral displacement is zero at a wet hoof or muzzle.
+  float reach = clamp((height - 0.025) / max(v.y, 0.03), 0.0, 32.0);
+  vec2 tip = slope * (0.42 / (1.0 + 28.0 * length(slope)));
+  vec3 turned = reflect(-v, normalize(vec3(-tip.x, 1.0, -tip.y)));
+  vec4 fromSurface = plane + reach * (uMirrorMatrix * vec4(turned, 0.0));
+  vec2 offset = fromSurface.xy / max(fromSurface.w, 1e-5) - uv;
+  vec2 limit = vec2(0.006, 0.010);
+  return uv + offset * limit / (limit + abs(offset)) * (1.0 - smoothstep(50.0, 85.0, away));
+}
+#endif
 
 #if EYE_EDGE
 // A lens through one rounded lobe of a fracture. The segment marks its two ends; the transverse axes give
@@ -240,6 +270,9 @@ void main() {
   vec2 slope = vec2(0.0);
   // The rings of what drinks, kept apart: they are read on the whole of the water, the mirror and what lies under it.
   vec2 lapped = vec2(0.0);
+#if EYE_LAPS && (EYE_SHINGLE || EYE_OPEN)
+  float contactLight = 0.0;
+#endif
   float lost = 0.0;
   float churn = 0.0;
   float lifted = 0.0;
@@ -456,6 +489,20 @@ void main() {
     float m = length(d);
     if (l.w > 0.0 && m < 14.0) {
       vec2 dir = d / max(m, 1e-3);
+#if EYE_SHINGLE || EYE_OPEN
+      // Only consume the released-event format in the two shots its owners author it for.
+      if (EYE_SHINGLE == 1 || l.z < 0.0) {
+        if (m < 4.0) {
+          float fp = max(abs(dot(dir, fx)), abs(dot(dir, fy)));
+          vec3 touch = contactAt(l, dir, m, fp, uneven);
+          slope += dir * touch.x;
+          lapped += dir * touch.x;
+          lost += touch.y;
+          contactLight += touch.z;
+        }
+        continue;
+      }
+#endif
       m += 0.65 * uneven * smoothstep(0.15, 1.6, m);
       float fp = max(abs(dot(dir, fx)), abs(dot(dir, fy)));
       float dm = 0.0;
@@ -508,7 +555,18 @@ void main() {
   lost += uRuffle * smoothstep(25.0, 110.0, away);
   float spread = max(sqrt(0.5 * lost), 0.012 * lowDeep * uDeepMirror.w);
   float soft = 0.5 + 1.0 * smoothstep(100.0, 1400.0, away) + 1.7 * lowEye * uDeepMirror.w + 1.5 * uLeave.x;
+#if EYE_SHINGLE
+  // The far wall has its own quiet reflection. The nearby standing and released contacts only bend the posed mirror and the bed.
+  vec2 farSlope = slope - lapped;
+  vec3 rd = reflect(-v, normalize(vec3(-farSlope.x, 1.0, -farSlope.y)));
+  soft += 1.15 * smoothstep(32.0, 135.0, away);
+#else
   vec3 rd = reflect(-v, n);
+#if EYE_OPEN
+  // Distance filtering only: leave the angular extent and timing of the seep glints intact.
+  soft += 1.45 * smoothstep(125.0, 375.0, away);
+#endif
+#endif
   rd.y = max(abs(rd.y), 0.003);
   rd = normalize(rd);
   // How much of the picture of the far world one pixel of the mirror holds, waves and all. It is measured here, where every pixel has come
@@ -838,6 +896,14 @@ void main() {
 #if EYE_MIRRORED
     {
       vec4 m4 = uMirrorMatrix * vec4(p.x, 0.0, p.z, 1.0);
+#if EYE_SHINGLE
+      vec2 uv = shoreMirrorAt(m4, v, slope, away);
+      vec4 seen = textureLod(tMirror, clamp(uv, 0.001, 0.999), 0.0);
+      vec2 inside = smoothstep(vec2(0.0), vec2(0.03), uv) * smoothstep(vec2(1.0), vec2(0.97), uv);
+      float screen = inside.x * inside.y;
+      // Filtering the transparent black margin has already multiplied RGB by its coverage.
+      refl = refl * (1.0 - screen * seen.a) + seen.rgb * (0.82 * screen);
+#else
       vec3 bent = (viewMatrix * vec4(n.x, 0.0, n.z, 0.0)).xyz;
       vec2 uv = m4.xy / m4.w + vec2(bent.x * 0.04, -bent.z * 0.16) * uLens;
       vec4 seen = texture2D(tMirror, clamp(uv, 0.001, 0.999));
@@ -850,6 +916,7 @@ void main() {
       seen.a *= 1.0 - 0.8 * staged * smoothstep(uMirrorSpan.y * 0.7, uMirrorSpan.y * 2.2, away);
 #endif
       refl = mix(refl, seen.rgb * 0.82, seen.a);
+#endif
     }
 #endif
   }
@@ -913,7 +980,14 @@ void main() {
 #if EYE_LAPS
   if (lapsNear) {
     float lap = tanh(22.0 * dot(lapped, normalize(v.xz)) * 0.08 / max(v.y, 0.04));
+#if EYE_SHINGLE
+    c = c * (1.0 - 0.28 * max(lap, 0.0)) + skyRadiance(vec3(-v.x, 0.12, -v.z)) * (0.23 * max(-lap, 0.0));
+#else
     c = c * (1.0 - 0.45 * max(lap, 0.0)) + skyRadiance(vec3(-v.x, 0.12, -v.z)) * (0.3 * max(-lap, 0.0));
+#endif
+#if EYE_SHINGLE || EYE_OPEN
+    c += skyDown * min(4.2 * contactLight, 0.16) * (1.0 - dry);
+#endif
   }
 #endif
 
@@ -1251,7 +1325,8 @@ void main() {
         far = Math.max(far, Math.hypot(lap.x - midX, lap.y - midZ));
         nearest = Math.min(nearest, Math.hypot(lap.x, lap.y));
       }
-      lapZone.set(midX, midZ, far + 14, nearest - 14);
+      const reach = onShore ? 4 : 14;
+      lapZone.set(midX, midZ, far + reach, nearest - reach);
     },
     beforeSample: (renderer, camera) => {
       const variant = variantOf(
