@@ -218,6 +218,8 @@ export interface Pose {
   sail: number;
   /** How long the strands of the tuft are: 1 as the feeder's, which reach the pool. */
   tuft: number;
+  /** The finite wet load on the distal strands of the feeding hero; zero drains the same slot after a cut. */
+  wetTip?: number | undefined;
   /** The neck leaves the shoulder turned up from the line of the back by this, radians: 0 as the feeder's. */
   rise: number;
   /** How dark it is close over its floor (0 to 1): the shade of one that stands on rock, where no shade is laid for it. */
@@ -577,6 +579,9 @@ void main() {
   float flooded = smoothstep(-0.045, 0.057, uPool - land.r - bedFine(vWorld.xz));
   float capillary = 1.0 - smoothstep(0.015, 0.35 + 0.18 * film, vWorld.y - uPool);
   wet = max(wet * 0.48, flooded * capillary * (0.72 + 0.28 * film)) * clamp(shank + toe + strand, 0.0, 1.0);
+  // The tip film uses the unused negative range of the strand's picture mix; this cannot change its coverage or that of a sail.
+  float tipFilm = strand * clamp(-vMix.x, 0.0, 1.0);
+  wet = max(wet, tipFilm * 0.66);
   albedo *= mix(vec3(1.0), vec3(0.88, 0.76, 0.64), 0.44 * shank + 0.70 * toe);
   albedo *= 1.0 - 0.24 * groove - 0.08 * strand * film;
 #endif
@@ -598,7 +603,15 @@ void main() {
   float broken = max(flatBreak(rip.xy, waterView, high), smoothstep(0.002, 0.014, rip.z) * smoothstep(0.33, 1.6, high) * 0.58);
   float root = exp(-1.35 * high);
   float wash = mix(1.0, 1.0 - 0.94 * broken, smoothstep(0.045, 0.44, high));
-  float keep = smoothstep(-0.012, 0.045, depth) * smoothstep(-0.017, 0.009, vUnder) * mix(0.13, 0.68, root) * wash * (1.0 - uSolo);
+  float seam = smoothstep(-0.017, 0.009, vUnder);
+  float reflection = mix(0.13, 0.68, root);
+  if (tipFilm > 0.0) {
+    // Only the wet ends at the surface bridge into a darker mirror. Keep the existing stone-depth test and ripple wash.
+    float contact = tipFilm * (1.0 - smoothstep(0.027, 0.116, abs(vUnder)));
+    seam = mix(seam, smoothstep(-0.022, 0.006, vUnder), 0.65 * contact);
+    reflection += 0.20 * contact;
+  }
+  float keep = smoothstep(-0.012, 0.045, depth) * seam * reflection * wash * (1.0 - uSolo);
   vec3 col = rigShade(vWorld, n, v, albedo, 0.52, occ);
   col += albedo * skyIrradiance(vec3(0.0, 1.0, 0.0)) * (0.55 - 0.25 * n.y) * occ / 3.14159;
   if (realZ > first + 3.2e-7 || cutSail(vPx, cover, sail) || keep < 0.003) discard;
@@ -628,6 +641,14 @@ void main() {
   col += uThrough * mix(albedo, vec3(dot(albedo, vec3(0.3333))), 0.5 * (1.0 - amber)) * skin * mix(vec3(1.0, 0.74, 0.48), vec3(0.8, 0.78, 0.74), far) * (uSunColour * sun * (0.1 + 1.25 * max(dot(-n0, uSunDir), 0.0)) + skyIrradiance(-n0) * 0.7) / 3.14159 * (1.0 - 0.55 * far);
   // Against the light the sun rims it.
   float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+#ifdef CONTACT_DETAIL
+  if (tipFilm > 0.0) {
+    // A narrow capillary shoulder at the waterline is brighter than the draining length above it.
+    float lip = exp(-22.0 * abs(vWorld.y - uPool - 0.035));
+    vec3 skim = mix(skyIrradiance(reflect(-v, n)), skyIrradiance(vec3(0.0, 1.0, 0.0)), 0.38 * lip);
+    col += skim * (tipFilm * (0.075 + 0.39 * rim + 0.31 * lip));
+  }
+#endif
   col += (albedo * 0.6 + 0.04 * vMix.z) * uSunColour * rim * (0.25 + 0.75 * pow(max(dot(-v, uSunDir), 0.0), 2.0)) * 0.3 * sun;
   // And the low sun wraps a little way round what it lights: the edge turned to it is warm.
   col += albedo * uSunColour * (pow(clamp(dot(n, uSunDir) + 0.45, 0.0, 1.0), 2.0) * (0.12 + 0.5 * rim) * sun * vMix.y * (1.0 - skin)) / 3.14159;
@@ -1081,6 +1102,7 @@ export class Bodies {
       const k1 = hash1(s * 3.1 + p.seed * 91);
       const k2 = hash1(s * 7.7 + p.seed * 53 + 2);
       const k3 = hash1(s * 1.3 + p.seed * 17 + 5);
+      const load = (p.wetTip ?? 0) * smooth(0.43, 0.78, k3);
       const round = ((s + 0.5 * k1) / STRANDS) * Math.PI * 2;
       const off = 0.25 + 0.6 * Math.sqrt(k2);
       const ox = (tipUp[0] * Math.cos(round) + tipSide[0] * Math.sin(round)) * off;
@@ -1112,8 +1134,9 @@ export class Bodies {
       let wz = dz;
       for (let r = 0; r < STRAND_RINGS; r++) {
         const part = r / (STRAND_RINGS - 1);
+        const water = load * smooth(0.46, 0.96, part) * (0.81 + 0.19 * k1);
         if (r > 0) {
-          const fall = 0.06 + 0.3 * part;
+          const fall = 0.06 + 0.3 * part + 0.16 * water;
           const ca = lean2 * Math.cos(curlAt + part * curl * 6.2832) * (0.3 + 0.7 * part);
           const cb = lean2 * Math.sin(curlAt + part * curl * 6.2832) * (0.3 + 0.7 * part);
           const inward = 0.3 * part * part;
@@ -1124,9 +1147,10 @@ export class Bodies {
           wx /= wl;
           wy /= wl;
           wz /= wl;
-          x += wx * each;
-          y += wy * each;
-          z += wz * each;
+          const reach = each * (1 + 0.22 * water);
+          x += wx * reach;
+          y += wy * reach;
+          z += wz * reach;
           // On the bed it lies, and runs on the way it was going.
           const lie = p.floor + thick * 0.8 + 0.004 * (s % 5);
           if (y < lie) {
@@ -1147,7 +1171,8 @@ export class Bodies {
         const sx = wy * pz - wz * py;
         const sy = wz * px - wx * pz;
         const sz = wx * py - wy * px;
-        const w = thick * (1 - 0.7 * part) * (r === STRAND_RINGS - 1 ? 0.3 : 1);
+        const w = thick * (1 - 0.7 * part) * (r === STRAND_RINGS - 1 ? 0.3 : 1) * (1 + 0.83 * water);
+        if (p.wetTip !== undefined) for (let side = 0; side < STRAND_SIDES; side++) this.mix[this.n + side * 3] = -water;
         this.ring(x, y, z, px, py, pz, sx, sy, sz, w, w, STRAND_SIDES, COS.strand, SIN.strand);
       }
     }

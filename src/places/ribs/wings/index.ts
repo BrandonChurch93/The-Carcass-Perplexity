@@ -24,7 +24,7 @@ import type { Pose } from './body';
 import { CONTACTS, MAX_CONTACTS } from './contacts';
 import type { Contact } from './contacts';
 import { perchAction, perchWeight } from './colony-action';
-import { FEED_PULLS, weightFeed } from './feeding';
+import { FEED_PULLS, attachedFilm, weightFeed } from './feeding';
 import { FEEDER_C, FLIERS, Figures, PERCHED, figureMaterials, placed } from './figure';
 import type { Placed } from './figure';
 import { Flight, flierMaterials, flying } from './flier';
@@ -1835,6 +1835,8 @@ export function create(ctx: Context): Piece {
       for (let i = 0; i < feeders.length; i++) {
         const f = feeders[i] as Feeder;
         feederAt(f, seconds);
+        // Always reset this slot, including after a seek or a shot change. Only the feeding hero carries the first pull's film.
+        P.wetTip = f === feederHero ? (byFeedingLens() ? attachedFilm(seconds - feedKey) : 0) : undefined;
         runners.hide(i);
         // The two behind the feeding hero are not its build: one deep in the trunk and thick in the leg with its neck carried up off the
         // shoulder and pale sails lifted, one lean and long in the neck with its sails higher and redder.
