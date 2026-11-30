@@ -360,15 +360,28 @@ void main() {
   float pocket = smoothstep(0.48, 0.68, vnoise(root * vec2(0.32, 0.67) + 3.4));
   float lip = smoothstep(0.65, 1.34, vLay.y);
   float reach = 0.38 + 2.25 * vnoise(root * vec2(0.64, 1.17) + 21.3);
+#ifdef COLONY_CLOSE_DETAIL
+  // Preserve the ledge and occupied pocket as the roots. Let each face and side return break the run in metres, not in arc rows.
+  float veer = below * (0.24 + 0.38 * (macro - 0.5));
+  float sx = vnoise(vec2(vWorld.z - veer, y) * vec2(8.2, 0.91) + vec2(6.4, 11.8));
+  float sz = vnoise(vec2(vWorld.x + veer, y) * vec2(7.6, 1.08) + vec2(11.8, 6.4));
+  float grit = vnoise(vWorld.xz * 9.8 + y * vec2(1.1, -0.93) + 3.1);
+  float deposit = 0.60 * mix(sz, sx, crossWall) + 0.30 * grit + 0.10 * hgt;
+  float fan = smoothstep(0.52, 0.73, deposit);
+  float drip = lip * pocket * fan * (1.0 - smoothstep(0.12 * reach, 0.76 * reach, below)) * (1.0 - top);
+  const float dripPigment = 0.73;
+#else
   float bend = below * (0.42 * (macro - 0.5) + 0.36 * (vnoise(root * vec2(0.7, 0.5)) - 0.5));
   float turn = arc + bend + 0.11 * (vnoise(at * vec2(1.7, 2.8) + 8.0) - 0.5);
   vec2 channel = vec2(turn, lipY);
   float split = 0.58 * vnoise(channel * vec2(3.6, 1.9) + 6.0) + 0.42 * vnoise(channel * vec2(8.4, 2.3) + below * vec2(1.3, 0.1));
   float fan = smoothstep(0.54, 0.73, split + 0.08 * (hgt - 0.5));
   float drip = lip * pocket * fan * (1.0 - smoothstep(0.22 * reach, reach, below)) * (1.0 - top);
+  const float dripPigment = 0.87;
+#endif
   float splash = smoothstep(0.49, 0.72, 0.67 * vnoise(plan * 0.68 + 3.0) + 0.23 * vnoise(plan * 3.6) + 0.1 * hgt);
   float chip = vnoise(vWorld.xz * 1.43 + y * vec2(0.19, 0.07));
-  float white = max(0.54 * splash * top * (0.46 + 0.54 * pocket), 0.87 * drip * (0.63 + 0.37 * chip));
+  float white = max(0.54 * splash * top * (0.46 + 0.54 * pocket), dripPigment * drip * (0.63 + 0.37 * chip));
   albedo *= 1.0 - 0.17 * lip * pocket * (1.0 - top) * (1.0 - smoothstep(0.22, 1.42 * reach, below));
   albedo = mix(albedo, mix(crust, vec3(0.34, 0.22, 0.085), 0.54) * (0.74 + 0.26 * grain), 0.68 * patchL * (1.0 - white));
   albedo = mix(albedo, vec3(0.68, 0.635, 0.56) * (0.73 + 0.27 * grain), white);
@@ -399,6 +412,17 @@ void main() {
   vec3 weedX = bumpD(n0, dpX, dpY, wx0, wx1, (wkx.gr - 0.06) * vec2(0.92, -0.55));
   vec3 weedZ = bumpD(n0, dpX, dpY, wz0, wz1, (wkz.gr - 0.06) * vec2(0.92, -0.55));
   n = normalize(mix(n, mix(weedZ, weedX, crossWall), weed));
+#ifdef COLONY_CLOSE_DETAIL
+  // Immediately under an overhang a near-vertical face should not inherit the cap's upward normal. Keep its small rock slopes.
+  float edge = 1.0 - smoothstep(0.06, 0.64, abs(vLay.x));
+  // Keep the smoothed normal on distant returns, where individual faces aren't resolved.
+  float nearLip = 1.0 - smoothstep(29.0, 37.0, length(cameraPosition - vWorld));
+  float ledgeTurn = smoothstep(0.09, 0.43, n0.y - ng.y) * edge * lip * nearLip;
+  if (ledgeTurn > 0.001) {
+    vec3 faceLight = normalize(ng + (n - n0) + vec3(0.0, 1e-6, 0.0));
+    n = normalize(mix(n, faceLight, 0.85 * ledgeTurn));
+  }
+#endif
   float rough = mix(mix(mix(0.76, 0.88, top), 0.68, max(max(band, 0.7 * low), 0.6 * seep)), 0.67, weed);
   // Ledges of unequal depth: here and there, for some strides along the crag, a ledge overhangs deep and the face under its lip stands in its shade.
   float hang = vnoise(vec2(arc * 0.09, y * 0.19) + 21.0);
