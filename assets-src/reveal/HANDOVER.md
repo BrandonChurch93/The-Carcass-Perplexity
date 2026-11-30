@@ -1,6 +1,6 @@
 # Reveal handover, fifth wave
 
-Reveal covers f9541–11860. The shared upper lid can alter late Eye f9487–9534 without an Eye source edit. The wave's exact visual baseline is Start2 `4995f8665d1585dec8ba905f1c7c81acf09c3dc7`; its first-parent equivalent on `agent/p15-reveal-polish` is `69f168f`, with an identical tree. The round-three proof and alternate picture head is `fc41b55c6807b0b00a3e4fd75a97c45605cead86`. The lead's preferred final picture is `42364eb11e1b63ade4c7dfbc749ac6b26430dcfd`; the documentation commit above it does not change the picture.
+Reveal covers f9541–11860. The shared upper lid can alter late Eye f9487–9534 without an Eye source edit. The wave's exact visual baseline is Start2 `4995f8665d1585dec8ba905f1c7c81acf09c3dc7`; its first-parent equivalent on `agent/p15-reveal-polish` is `69f168f`, with an identical tree. The round-three proof and alternate picture head is `fc41b55c6807b0b00a3e4fd75a97c45605cead86`. The lead's preferred final picture is `42364eb11e1b63ade4c7dfbc749ac6b26430dcfd`; the documentation commits above it do not change the picture.
 
 Brandon's direction is continent first: mountain chains, coasts, rivers, weather at different heights, and enough land between the bones to read at planetary scale. Do not flood that land to match the approved plate. Let the whole body come together near the top. At f10020 (2:47) and in the last lit f11743 it must read as a body. Protect the Moon and stars, blue limb, other land, multi-blue sea, exposed hurricane and granular chest glow. Keep the height curve `e07e4fe`/`9bb605c`, real cut f9540→9541 and f11744 black, without a fade.
 
@@ -21,6 +21,7 @@ Brandon's direction is continent first: mountain chains, coasts, rivers, weather
 - **N8, film Builder-owned:** Slight f9622 softness over static northwest rock versus f9621/23 at Start2. Do not tune Reveal against this dip or edit shared sampling.
 - **N9, Sky:** f9705 stippled throat steam stands on the latest evidence; retain the clearer east bay and the cool/warm terrain relationship.
 - **N10, Climb:** Mended on independent exact I review. `a2a0115` replaces hard upper-right Eye curtain with separate sheared lens-of-cloud lobes without changing the fringe, lake or cut.
+- **N11, Land:** New in the final independent review, worse than Start2 at f10027 (3050,1000,680,700). The far-east peninsula's smooth tan shelf loses the branching shadowed gullies that suggested mountain scale on Start2. This is terrain relief, separate from N4's mended peninsula outline, and present on both `fc41b55` and `42364eb`. It does not change the final selection or widen the reserved S-bend correction.
 
 ## Done and proved
 
@@ -35,7 +36,7 @@ Brandon's direction is continent first: mountain chains, coasts, rivers, weather
 ## Still wrong, worst first
 
 1. **Inner-rib S-bend, f10027:** The clean peninsula and whole-frame gain hold, but the first turn and trough still carry too dark an outer bank in the 1850,1020,155,115 crop. The bounded return to Start2 improved the approach and exit without erasing the river. The approved picture asks for irregular recessed cuts and eroded width, not a continuous double outline; keep A1 foothill forks and the clean peninsula.
-2. **Early relief f9581/f9621 and wide ribs f9739/f10027:** Early teeth and camouflage read as hard even pitch and flat glaze. The pale ridges remain wide and repetitive by orbit. The approved language is uneven branching and varied eroded widths with soft, layered shadow; the frame keeps its continental mass and existing dark lake.
+2. **Relief f9581/f9621/f9739/f10027:** Early teeth and camouflage read as hard even pitch and flat glaze. By orbit, pale ribs repeat and N11's far-east shelf has too little gullied relief. The approved language is uneven branching and varied eroded widths with soft, layered shadow; the frame keeps its continental mass and existing dark lake.
 3. **Cloud scale and the body reveal:** Some west flecks still look like cotton; the throat fray and shallow spine crowns are visibly synthetic. The ground still contracts mostly as a rigid projection at f9620–9984. Do not claim that moving one visible cloud veil fixes the climb. Early recognizability of skull and partial ribs is accepted; do not cover the approved skull anchor just to delay the full body.
 
 ## Held versions
