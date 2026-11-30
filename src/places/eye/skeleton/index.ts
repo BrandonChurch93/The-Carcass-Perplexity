@@ -9,7 +9,8 @@ import { vnoise } from '../shared/noise';
 import type { Context, Piece } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
 import { WARM_GLSL } from '../land/lod';
-import { SCALE, bonesSeat } from './place';
+import { settleDryBones, type Lock } from './contact';
+import { SCALE, bonesSeat, type Seat } from './place';
 import { SCULPT } from './sculpt';
 
 export const PARTS: readonly string[] = ['skeleton'];
@@ -69,10 +70,14 @@ void main() {
     float wet = smoothstep(0.05, 0.0, lift);
     // A strand is too thin to have a dark side: it is lit as the floor it lies on.
     n = normalize(n + vec3(0.0, 2.0, 0.0));
-    albedo = weed * mix(1.0, 0.8, wet);
-    rough = mix(0.7, 0.3, wet);
-    occ = 0.85 + 0.15 * smoothstep(0.0, 0.1, lift);
-    glint = wet * 0.5;
+    float rootMat = float(vBone.x < -1.5);
+    vec3 roots = mix(vec3(0.071, 0.042, 0.019), vec3(0.39, 0.224, 0.073), smoothstep(0.03, 0.96, vBone.y));
+    roots *= 0.54 + 0.58 * vnoise(q.xz * 94.0 + q.y * 82.0);
+    roots *= mix(0.65, 1.0, smoothstep(0.0, 0.38, vBone.z));
+    albedo = mix(weed, roots, rootMat) * mix(1.0, 0.8, wet);
+    rough = mix(mix(0.7, 0.3, wet), 0.69, rootMat);
+    occ = mix(0.85 + 0.15 * smoothstep(0.0, 0.1, lift), 0.62 + 0.3 * vBone.z, rootMat);
+    glint = wet * mix(0.50, 0.18, rootMat);
   } else {
   // The relief of its surface turns the light: the lie of the grain, taken across the screen.
   vec3 r1 = cross(dy, n);
@@ -162,12 +167,11 @@ void main() {
 
 
 /** The map the sheet reads, worked out once from the bones themselves: `sun` points to the sun in the frame of the bones. */
-function shadeMap(geometry: THREE.BufferGeometry, sun: V3, sunk: number, inFromLip: (x: number, z: number) => number): THREE.DataTexture {
+function shadeMap(geometry: THREE.BufferGeometry, original: THREE.BufferGeometry, sun: V3, sunk: number, inFromLip: (x: number, z: number) => number): THREE.DataTexture {
   const { x0, x1, z0, z1, wide, tall } = MAP;
   const near = new Float32Array(wide * tall);
   const hidden = new Float32Array(wide * tall);
-  const p = geometry.getAttribute('position') as THREE.BufferAttribute;
-  const b = geometry.getAttribute('aBone') as THREE.BufferAttribute;
+  const prior = new Float32Array(wide * tall);
   const sx = wide / (x1 - x0);
   const sz = tall / (z1 - z0);
   const fill = (into: Float32Array, value: number, ax: number, az: number, bx: number, bz: number, cx: number, cz: number): void => {
@@ -191,24 +195,30 @@ function shadeMap(geometry: THREE.BufferGeometry, sun: V3, sunk: number, inFromL
       }
     }
   };
-  for (let t = 0; t + 2 < p.count; t += 3) {
-    if (b.getX(t) < 0) continue;
-    const xs: number[] = [];
-    const zs: number[] = [];
-    const hx: number[] = [];
-    const hz: number[] = [];
-    let high = 0;
-    for (let k = 0; k < 3; k++) {
-      const y = Math.max(0, p.getY(t + k) - sunk);
-      high += y / 3;
-      xs.push((p.getX(t + k) - x0) * sx);
-      zs.push((p.getZ(t + k) - z0) * sz);
-      hx.push((p.getX(t + k) - (sun[0] / sun[1]) * y - x0) * sx);
-      hz.push((p.getZ(t + k) - (sun[2] / sun[1]) * y - z0) * sz);
+  const project = (source: THREE.BufferGeometry, cast: Float32Array, contact: boolean): void => {
+    const p = source.getAttribute('position') as THREE.BufferAttribute;
+    const b = source.getAttribute('aBone') as THREE.BufferAttribute;
+    for (let t = 0; t + 2 < p.count; t += 3) {
+      if (b.getX(t) < 0) continue;
+      const xs: number[] = [];
+      const zs: number[] = [];
+      const hx: number[] = [];
+      const hz: number[] = [];
+      let high = 0;
+      for (let k = 0; k < 3; k++) {
+        const y = Math.max(0, p.getY(t + k) - sunk);
+        high += y / 3;
+        xs.push((p.getX(t + k) - x0) * sx);
+        zs.push((p.getZ(t + k) - z0) * sz);
+        hx.push((p.getX(t + k) - (sun[0] / sun[1]) * y - x0) * sx);
+        hz.push((p.getZ(t + k) - (sun[2] / sun[1]) * y - z0) * sz);
+      }
+      if (contact) fill(near, Math.max(0.12, 1 - high / 0.11), xs[0] as number, zs[0] as number, xs[1] as number, zs[1] as number, xs[2] as number, zs[2] as number);
+      fill(cast, 1, hx[0] as number, hz[0] as number, hx[1] as number, hz[1] as number, hx[2] as number, hz[2] as number);
     }
-    fill(near, Math.max(0.12, 1 - high / 0.11), xs[0] as number, zs[0] as number, xs[1] as number, zs[1] as number, xs[2] as number, zs[2] as number);
-    fill(hidden, 1, hx[0] as number, hz[0] as number, hx[1] as number, hz[1] as number, hx[2] as number, hz[2] as number);
-  }
+  };
+  project(geometry, hidden, true);
+  project(original, prior, false);
   // Soft, as a shade is: twice over the rows and twice over the columns.
   const soften = (a: Float32Array, reach: number): Float32Array => {
     let from = a;
@@ -234,12 +244,15 @@ function shadeMap(geometry: THREE.BufferGeometry, sun: V3, sunk: number, inFromL
   const close = soften(near, 3);
   const round = soften(near, 14);
   const thrown = soften(hidden, 2);
+  const held = soften(prior, 2);
   const data = new Uint8Array(wide * tall * 4);
   for (let i = 0; i < wide * tall; i++) {
     data[i * 4] = Math.round(255 * Math.min(1, 0.6 * (close[i] as number) + 0.9 * (round[i] as number)));
     const inside = inFromLip(x0 + ((i % wide) + 0.5) / sx, z0 + (Math.floor(i / wide) + 0.5) / sz);
-    // The lip is drawn more ragged than it is reckoned: a thrown shade stops well short of it.
-    data[i * 4 + 1] = Math.round(255 * Math.min(1, thrown[i] as number) * Math.max(0, Math.min(1, (inside - 0.3) / 0.3)));
+    // Keep the cut's existing edge shade. Only the part well inland follows the settled ribs.
+    const t = Math.max(0, Math.min(1, (inside - 1.50) / 0.55));
+    const cast = (held[i] as number) + ((thrown[i] as number) - (held[i] as number)) * t * t * (3 - 2 * t);
+    data[i * 4 + 1] = Math.round(255 * Math.min(1, cast) * Math.max(0, Math.min(1, (inside - 0.3) / 0.3)));
     data[i * 4 + 2] = inside > 0.08 ? 255 : 0;
     data[i * 4 + 3] = 255;
   }
@@ -263,7 +276,7 @@ function hash(a: number, b: number, c: number): number {
 }
 
 /** One strand of weed along the points given: a flat blade that narrows to nothing at its tip. */
-function strand(points: V3[], radius: number, seed: number): THREE.BufferGeometry {
+function strand(points: V3[], radius: number, seed: number, grounded = false): THREE.BufferGeometry {
   const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
   const cuts = Math.max(8, points.length * 3);
   const g = new THREE.TubeGeometry(curve, cuts, radius, 4, false);
@@ -276,10 +289,11 @@ function strand(points: V3[], radius: number, seed: number): THREE.BufferGeometr
     const t = Math.floor(i / 5) / cuts;
     curve.getPointAt(t, centre);
     const wide = Math.pow(Math.max(0, 1 - t), 0.6) * (0.55 + 0.45 * Math.min(1, t * 6)) * (0.8 + 0.4 * hash(seed, Math.floor(t * 9), 5));
-    position.setXYZ(i, centre.x + (position.getX(i) - centre.x) * wide, centre.y + (position.getY(i) - centre.y) * wide * 0.4, centre.z + (position.getZ(i) - centre.z) * wide);
-    a[i * 3] = -1;
+    const thickness = grounded ? 0.27 + 0.23 * hash(seed, Math.floor(t * 7), 16) : 0.4;
+    position.setXYZ(i, centre.x + (position.getX(i) - centre.x) * wide, centre.y + (position.getY(i) - centre.y) * wide * thickness, centre.z + (position.getZ(i) - centre.z) * wide);
+    a[i * 3] = grounded ? -2 : -1;
     a[i * 3 + 1] = hash(seed, 2, 9);
-    a[i * 3 + 2] = 1;
+    a[i * 3 + 2] = grounded ? Math.min(1, t * 5.0) : 1;
   }
   g.setAttribute('aBone', new THREE.BufferAttribute(a, 3));
   g.computeVertexNormals();
@@ -289,7 +303,7 @@ function strand(points: V3[], radius: number, seed: number): THREE.BufferGeometr
 /** The bones as they were sculpted (assets-src/eye/skeleton/make_bones.py), in their own frame: x along the spine from the skull
  * (negative) to the hind feet, y up from the floor, z toward the camera of the edge shot. It lies on its side, come apart, its back
  * to the deep and its belly to that camera. */
-function sculpted(): THREE.BufferGeometry {
+function sculpted(seat: Seat): { mesh: THREE.BufferGeometry; original: THREE.BufferGeometry; locks: Lock[] } {
   const bytes = (text: string): Uint8Array => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
   const at = new Uint16Array(bytes(SCULPT.position).buffer);
   const marks = bytes(SCULPT.bone);
@@ -304,12 +318,17 @@ function sculpted(): THREE.BufferGeometry {
   g.setAttribute('position', new THREE.BufferAttribute(position, 3));
   g.setAttribute('aBone', new THREE.BufferAttribute(bone, 3));
   g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(SCULPT.index).buffer), 1));
+  const original = g.toNonIndexed();
+  const locks = settleDryBones(g, seat, SUNK);
   g.computeVertexNormals();
-  return g.toNonIndexed();
+  const mesh = g.toNonIndexed();
+  g.dispose();
+  return { mesh, original, locks };
 }
 
-function bones(next: () => number): THREE.BufferGeometry[] {
-  const out: THREE.BufferGeometry[] = [sculpted()];
+function bones(next: () => number, seat: Seat): { parts: THREE.BufferGeometry[]; original: THREE.BufferGeometry } {
+  const { mesh, original, locks } = sculpted(seat);
+  const out: THREE.BufferGeometry[] = [mesh];
   const range = (a: number, b: number): number => a + (b - a) * next();
   // The weed of the shelf has grown over it in tufts: each a root with a handful of short blades that lie where the water left
   // them, most of them on the side the water comes from, some across the limbs, the fallen ribs and the low bones.
@@ -338,17 +357,23 @@ function bones(next: () => number): THREE.BufferGeometry[] {
       out.push(strand(pts, range(0.0035, 0.007), lock * 16 + b));
     }
   }
-  return out;
+  for (let i = 0; i < locks.length; i++) {
+    const { points, radius } = locks[i]!;
+    out.push(strand(points, radius, 1078 + i * 7, true));
+  }
+  return { parts: out, original };
 }
 
 export function create(ctx: Context): Piece {
   const rng = ctx.rng('skeleton');
-  const geometry = mergeGeometries(bones(() => rng.next()), false);
+  const seat = bonesSeat();
+  const { parts: pieces, original } = bones(() => rng.next(), seat);
+  const geometry = mergeGeometries(pieces, false);
+  for (const piece of pieces) piece.dispose();
   const material = new THREE.ShaderMaterial({ uniforms: { ...ctx.rig.uniforms }, vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide });
   material.userData.depthFragment = DEPTH;
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
-  const seat = bonesSeat();
   const along = new THREE.Vector3(seat.along[0], 0, seat.along[1]);
   const toCamera = new THREE.Vector3(seat.toCamera[0], 0, seat.toCamera[1]);
   const x = seat.x;
@@ -359,11 +384,12 @@ export function create(ctx: Context): Piece {
   mesh.matrixWorldNeedsUpdate = true;
   // What the bones take from the floor: the sheet lies a hair over it and multiplies what is drawn there.
   const sunDir = ctx.rig.sun.direction;
-  const map = shadeMap(geometry, [sunDir.x * along.x + sunDir.z * along.z, sunDir.y, sunDir.x * toCamera.x + sunDir.z * toCamera.z], SUNK, (u, w) => {
+  const map = shadeMap(geometry, original, [sunDir.x * along.x + sunDir.z * along.z, sunDir.y, sunDir.x * toCamera.x + sunDir.z * toCamera.z], SUNK, (u, w) => {
     const qx = x + (along.x * u + toCamera.x * w) * SCALE;
     const qz = z + (along.z * u + toCamera.z * w) * SCALE;
     return Math.hypot(qx, qz) - lipAt(Math.atan2(qx, -qz));
   });
+  original.dispose();
   const sheetGeometry = new THREE.PlaneGeometry(MAP.x1 - MAP.x0, MAP.z1 - MAP.z0).rotateX(-Math.PI / 2).translate((MAP.x0 + MAP.x1) / 2, 0, (MAP.z0 + MAP.z1) / 2);
   // After the turn the sheet's v runs against z: its map is read the same way.
   const uv = sheetGeometry.getAttribute('uv') as THREE.BufferAttribute;
