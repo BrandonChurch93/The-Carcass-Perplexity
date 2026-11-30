@@ -209,6 +209,16 @@ float lidBody(float h, float up) {
   return h - 0.05 - 0.8 * up * sqrt(up);
 }
 
+#if defined(EYE_LID) && EYE_LID
+// Integral of the veil's density above its foot: eased up, nearly even inside, and eased back into open air at its top.
+float veilMass(float h) {
+  float rise = clamp(h / 0.083, 0.0, 1.0);
+  float fall = clamp((h - 0.105) / 0.058, 0.0, 1.0);
+  return 0.083 * rise * rise * rise * (1.0 - 0.5 * rise) + max(h - 0.083, 0.0)
+       - 0.058 * fall * fall * fall * (1.0 - 0.5 * fall) - max(h - 0.163, 0.0);
+}
+#endif
+
 // The cloud between the eye and whatever lies at 'far' along the ray: rgb is its light, a is how much of what lies behind comes through.
 vec4 lidOver(vec3 ro, vec3 rd, float far) {
   float camA = ro.y / uLidFrame.w;
@@ -346,6 +356,26 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
     // It comes in patches as the lens climbs over it, the thin places first.
     float mist = cover * (1.0 - smoothstep(0.0, 0.3, (1.0 - smoothstep(0.8, 0.99, camA)) * 1.35 - lumps)) * (0.975 + 0.025 * patches);
     vec3 fog = mix(uLidShade * (0.42 + 0.3 * patches), uLidSunlit * 0.8, 0.35 * heads) * (0.8 + 0.4 * rag);
+#if defined(EYE_LID) && EYE_LID
+    // The Eye returns to the common optical transfer before the handoff. Mix extinction and its source, not the finished frame.
+    float local = smoothstep(0.795, 0.843, camA) * (1.0 - smoothstep(0.949, 0.984, camA));
+    if (local > 0.0) {
+      float foot = 0.797 + 0.084 * (1.0 - lumps);
+      float opticalPath = (veilMass(camA - foot) - veilMass(floorA - foot)) / down;
+      float column = smoothstep(0.12, 0.85, 0.62 * stands + 0.47 * rag + 0.15 * lumps);
+      float veil = local * 45.0 * max(opticalPath, 0.0) * (0.015 + column * (0.47 + 0.51 * column));
+      // Light crosses the windward fold before it lights the visible face. Keep that source separate from extinction.
+      vec2 toSun = gm + sunSide * 0.067;
+      float nearLod = log2(max(reach * camA * 1.9 * LID_TILE, 1.0));
+      float inSun = textureLod(uLidMap, toSun * 1.9 + vec2(0.77, 0.52), nearLod + 0.7).r;
+      float light = smoothstep(0.24, 0.67, 0.49 + rag - inSun);
+      vec3 source = mix(fog, mix(uLidShade * 0.68, uLidSunlit * 0.84, 0.17 + 0.27 * light), 0.33);
+      float stock = -log(max(1.0 - mist, 0.0001)) * (1.0 - local);
+      float depth = stock + veil;
+      fog = (stock * fog + veil * source) / max(depth, 0.0001);
+      mist = 1.0 - exp(-depth);
+    }
+#endif
     sum += clear * mist * fog * mix(1.0, lightLeft, 0.4);
     tr *= 1.0 - mist;
   }
