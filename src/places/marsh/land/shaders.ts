@@ -227,6 +227,10 @@ float riseOn(vec2 uv, float y0) { return smoothstep(0.1, 0.9, y0) * smoothstep(0
 
 export const LAND_VERTEX = /* glsl */ `
 attribute vec2 aPaint;
+#ifdef SHELF
+attribute vec2 aShelf;
+varying vec2 vShelf;
+#endif
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vPaint;
@@ -252,11 +256,17 @@ void main() {
   vWorld = q;
   vNormal = normal;
   vPaint = aPaint;
+#ifdef SHELF
+  vShelf = aShelf;
+#endif
   gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0);
 }`;
 
 export const LAND_FRAGMENT = /* glsl */ `
 precision highp float;
+#ifdef SHELF
+varying vec2 vShelf;
+#endif
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vPaint;
@@ -351,6 +361,11 @@ void main() {
   float thin = f.g;
   float stain = f.b;
   float rock = smoothstep(0.28, 0.75, vBase);
+#ifdef SHELF
+  // The interpolated patina must not bleed into the established shore, even along the edges of coarse land cells.
+  vec2 shelf = vShelf * smoothstep(0.68, 1.65, s);
+  rock *= 1.0 - smoothstep(0.04, 0.26, shelf.x);
+#endif
   float near = smoothstep(90.0, 30.0, dist);
   float close = smoothstep(16.0, 6.0, dist);
 
@@ -971,6 +986,19 @@ void main() {
   colour = mix(colour, vec3(0.16, 0.06, 0.055), smoothstep(0.5, 0.64, wide.g * 0.5 + mid.g * 0.5) * smoothstep(90.0, 400.0, dist) * 0.1 * (1.0 - rock));
   // (Far off the pans and their rims are one grey beige: what is pale out there is the sky on the wet, not the salt.)
   colour = mix(colour, vec3(0.5, 0.385, 0.345), 0.8 * smoothstep(40.0, 300.0, dist) * (1.0 - rock));
+#ifdef SHELF
+  if (shelf.x > 0.0) {
+    // Stain in the short riser and on the heel; a discontinuous salt cap grows above it, never white foil.
+    float crust = smoothstep(0.39, 0.76, shelf.x + 0.36 * (fine.g - 0.5)) * smoothstep(0.89, 0.996, ng.y);
+    float stepTone = 0.75 + 0.43 * (0.61 * mid.b + 0.39 * fine.r);
+    vec3 oxide = mix(vec3(0.116, 0.048, 0.032), vec3(0.275, 0.137, 0.088), smoothstep(0.25, 0.7, mid.g));
+    vec3 salts = vec3(0.57, 0.49, 0.40) * mix(vec3(0.69, 0.55, 0.44), vec3(1.0), fine.b);
+    float heel = smoothstep(0.045, 0.53, shelf.x);
+    colour = mix(colour, stepTone * mix(oxide, salts, crust), heel * (0.75 + 0.23 * (1.0 - crust)));
+    occ *= 1.0 - 0.24 * heel * (1.0 - crust);
+    rough = mix(rough, mix(0.76, 0.98, crust), heel);
+  }
+#endif
 
   // The seep pool's bank: the knobs' own picture. Their tops are dry white salt; the hollows between them, and all of it for a hand
   // over the brine, are wet and red with it.
@@ -1085,6 +1113,19 @@ void main() {
     vec3 film = body * skyIrradiance(vec3(0.0, 1.0, 0.0)) * (open / 3.14159) * (1.0 - share) + mirrorAt(p, nf) * skin * share * mix(1.0, open, 0.5);
     lit = mix(lit, film, flood);
   }
+#ifdef SHELF
+  if (shelf.y > 0.0) {
+    // Thin standing water on land, not a second bank of the shared brine. The floor gives the sky back where it is level.
+    float held = smoothstep(0.11, 0.67, shelf.y + 0.25 * (mid.g - 0.5)) * (1.0 - 0.7 * shelf.x);
+    vec3 nr = normalize(vec3((mid.r - 0.5) * 0.034, 1.0, (mid.b - 0.5) * 0.034));
+    float nv = clamp(dot(nr, v), 0.0, 1.0);
+    vec3 rd = reflect(-v, nr);
+    rd.y = abs(rd.y) + 0.011;
+    float skyShare = (0.08 + 0.62 * pow(1.0 - nv, 4.0)) * mix(0.66, 1.0, fine.g);
+    vec3 water = mix(lit * vec3(0.39, 0.27, 0.25), skyRadiance(normalize(rd)) * vec3(0.46, 0.42, 0.38), skyShare);
+    lit = mix(lit, water, held * (0.75 + 0.25 * fine.b));
+  }
+#endif
 
   // The brine, where this ground is under it: the far channels are drawn here, the near ones are covered by the brine's own surface.
   float w = max(fwidth(f.r) * 0.75, 0.015);
