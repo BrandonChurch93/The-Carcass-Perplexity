@@ -385,8 +385,7 @@ ${SEA_SHADE_GLSL}
 #endif
   }
 
-  // The driven snow of the ridge: veils of it at three depths, each a place in the world that the gale carries, drawn out down the wind and
-  // torn into gusts. A veil is metres across and thin, never a flake; the lens moves through them, and the near one crosses it fastest.
+  // The driven snow of the ridge: three shelves carried down the gale. The near one crosses fastest; a gap in one does not empty the others.
   if (uShow.w * uStage.x > 0.0) {
     float lensV = uInvProjection[1][1] / 0.466;
     vec3 downV = normalize(vec3(uWind.x, -0.1, uWind.z));
@@ -395,11 +394,34 @@ ${SEA_SHADE_GLSL}
     float crestV = ridgeAt(ro.x).y;
     float driven = 0.0;
     float keptV = 1.0;
+#if PLATE == 0 && RIDGE_GUSTS == 0
+    vec3 wispLight = vec3(0.0);
+    vec3 toDuskV = vec3(uWarmDir.x, 0.32, uWarmDir.z);
+    vec3 rimBy = vec3(0.1 * dot(toDuskV, downV), 0.094, 0.085 * dot(toDuskV, acrossV));
+    // The far needles and the uncovered sky carry the same fractional return once they are distant enough. Keep the sea's own fade, too.
+    float farAirV = max(seaGone, smoothstep(2100.0, 6100.0, far));
+    // The first opening sits in the lee of its rock lip. Leave an open channel to it in the driven snow, with a ragged bank
+    // outside the channel. Use the distance to the actual mouth in world metres, not an aperture cut into the frame.
+    vec3 eyeToMouth = VEIL_FROM - ro;
+    float mouthAt = dot(eyeToMouth, rd);
+    vec3 miss = eyeToMouth - rd * mouthAt;
+    vec2 mouthRadius = vec2(length(miss.xz) / 34.0, miss.y / 21.0);
+    float atMouth = (1.0 - smoothstep(0.44, 1.14, length(mouthRadius))) * smoothstep(0.0, 50.0, mouthAt)
+      * smoothstep(mouthAt - 92.0, mouthAt - 37.0, far);
+#endif
     for (int j = 0; j < 3; j++) {
       // (By the dead one the first of them flies between the lens and the body, an arm's length off.)
       bool dead = uClear.z > 0.0;
       float dist = dead ? (j == 0 ? 2.2 : j == 1 ? 40.0 : 150.0) : (j == 0 ? 26.0 : j == 1 ? 95.0 : 340.0) / lensV;
+#if PLATE == 0 && RIDGE_GUSTS == 0
+      // The scene can stop the ray anywhere *inside* a wisp; the sample moves to the visible part instead of a card switching sides.
+      float entryV = 0.82 * dist;
+      float exitV = 1.29 * dist;
+      float before = smoothstep(entryV, exitV, far);
+      dist = mix(entryV, min(far, exitV), 0.53);
+#else
       float before = smoothstep(dist, dist * 1.3, far);
+#endif
       if (before <= 0.0) break;
       float grain = dead ? (j == 0 ? 2.4 : j == 1 ? 9.0 : 30.0) : (j == 0 ? 7.0 : j == 1 ? 20.0 : 56.0) / sqrt(lensV);
       vec3 at = ro + rd * dist;
@@ -408,8 +430,26 @@ ${SEA_SHADE_GLSL}
       // fall.
       vec3 q = vec3(dot(p, downV) / (grain * 6.0), dot(p, upV) / (grain * 1.6), dot(p, acrossV) / (grain * 5.0));
       // (The gust is read first: between gusts there is no veil, and its two reads are not made.)
-      float gust = noise(vec3(q.x * 0.21, 0.37 * float(j) + 0.13, q.z * 0.17)).b;
+      vec4 weather = noise(vec3(q.x * 0.21, 0.37 * float(j) + 0.13, q.z * 0.17));
+      float gust = weather.b;
       if (gust <= 0.36) continue;
+#if PLATE == 0 && RIDGE_GUSTS == 0
+      q.y += 0.25 * (weather.a - 0.5);
+      q.z += 0.31 * float(j);
+      float torn = noise(q).g;
+      float fray = noise(q * vec3(2.1, 2.3, 2.1) + vec3(0.37, 0.37 - 0.024 * uTime, 0.37)).a;
+      float streak = 0.68 * torn + 0.32 * fray;
+      float eaten = 0.37 + 0.15 * (1.0 - gust);
+      float veil = smoothstep(eaten, 0.76, streak) * smoothstep(0.36, 0.7, gust) * before;
+      veil *= exp(-max(at.y - crestV - 30.0, 0.0) / 170.0) * mix(1.0, 0.2, farAirV);
+      veil *= j == 0 ? 0.16 : j == 1 ? 0.3 : 0.4;
+      veil *= 1.0 - 0.94 * atMouth;
+      if (veil > 0.0001) {
+        // Dark within a roll, lit on its eroding edge: only the snow takes this light; no light in the rig or on the kites changes.
+        float rim = smoothstep(-0.11, 0.15, torn - noise(q + rimBy).g);
+        wispLight += keptV * veil * mix(vec3(0.63, 0.68, 0.79), vec3(1.05, 1.02, 1.0), rim);
+      }
+#else
       float streak = 0.7 * noise(q + vec3(0.0, 0.0, 0.31 * float(j))).g + 0.3 * noise(q * vec3(2.1, 2.3, 2.1) + 0.37).a;
       float veil = smoothstep(0.42, 0.74, streak) * smoothstep(0.36, 0.7, gust) * before;
       // It thins with the height over the crest, and against the open sky it is the sky's own tone and all but lost. The deck goes into
@@ -417,13 +457,19 @@ ${SEA_SHADE_GLSL}
       // wall, it stood beside the first spire as a pale sheet with a ruled upright edge.
       veil *= exp(-max(at.y - crestV - 30.0, 0.0) / 170.0) * (far > 50000.0 ? 0.2 : mix(1.0, 0.2, seaGone));
       veil *= dead ? (j == 0 ? 0.07 : j == 1 ? 0.14 : 0.18) : (j == 0 ? 0.16 : j == 1 ? 0.3 : 0.4);
+#endif
       driven += keptV * veil;
       keptV *= 1.0 - veil;
     }
     // Through the strike's long lens the veils lie a kilometre deep before the spire: thinned there, or the spire is a ghost in milk.
-    driven *= uShow.w * uStage.x * (uSkyStage.z > 0.0 ? 0.3 : 1.0);
+    float driftStage = uShow.w * uStage.x * (uSkyStage.z > 0.0 ? 0.3 : 1.0);
+    driven *= driftStage;
     vec3 snowV = 0.85 * (skyOn(1.0, rd) + min(strikeLight(ro + rd * (95.0 / lensV)) * 0.2, vec3(0.1, 0.085, 0.17)));
+#if PLATE == 0 && RIDGE_GUSTS == 0
+    light = light * (1.0 - driven) + snowV * wispLight * driftStage;
+#else
     light = light * (1.0 - driven) + snowV * driven;
+#endif
     through *= 1.0 - driven;
   }
 
