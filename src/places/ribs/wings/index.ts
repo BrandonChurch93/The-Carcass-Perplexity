@@ -29,7 +29,7 @@ import { FEEDER_C, FLIERS, Figures, PERCHED, figureMaterials, placed } from './f
 import type { Placed } from './figure';
 import { Flight, flierMaterials, flying } from './flier';
 import { STANDS, footAt, ramp, wayAt } from './gait';
-import { perchContacts, rockFoot, rockTop, type RockFoot } from './ledge';
+import { perchContacts, rockFoot, rockPads, rockTop, type RockFoot } from './ledge';
 import { SEAT, roostPose } from './roost';
 import { Thrown } from './water';
 import { nestMats } from './nest';
@@ -1033,6 +1033,11 @@ export function create(ctx: Context): Piece {
     pitch: 0.17 + 0.11 * hash(i, 325),
     side: hash(i, 326) < 0.5 ? 0 : 1,
   }));
+  const closePads = roosts.map((site, i) =>
+    contactRock && (closeRoosts[i]?.detail ?? 0) > 0.5
+      ? site.feet.map((ankle, leg) => rockPads(contactRock, ankle, site.toes[leg] as number, site.size))
+      : null,
+  );
   const roostContacts = perchContacts(roosts, contactRock);
   const sheetFloor = sitters.map((s) => contactRock?.(s.x, s.z, s.y + 0.40, 0.9) ?? s.y);
   const R: Pose = pose();
@@ -1966,6 +1971,8 @@ export function create(ctx: Context): Piece {
           perchWeight(R, site.stance, seconds - colonySpan.from);
           const close = closeRoosts[i] as (typeof closeRoosts)[number];
           R.perchClose = close.detail;
+          R.feet[0].pads = closePads[i]?.[0];
+          R.feet[1].pads = closePads[i]?.[1];
           const open = close.open * close.detail;
           if (open > 0) {
             R.y += R.size * open * (site.stance === 2 ? 0.15 : site.stance === 0 ? 0.25 : 0.07);
