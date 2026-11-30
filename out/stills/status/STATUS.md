@@ -1,7 +1,6 @@
-# Status 327
+# Status 328
 
-2026-11-30 04:36 UTC. Phase 6, polish and deliver.
+2026-11-30 05:02 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-610.jpg`: First captioned native 4K frame from the finish step
-- `02-the-carcass-still-611.png`: Caption and shore at native 4K detail, frame 96
-- `03-the-carcass-still-612.jpg`: Preview 12 beside the native 4K frame with its caption
+- `01-the-carcass-still-613.png`: Native 4K detail of opening flyers, red growth, cave walkers and a wader (four regions of the cloud-drawn reference frames, pixel for pixel)
+- `02-the-carcass-still-614.png`: Native 4K detail of the cave walker, wader legs, a rib and the cloud over the lake (four more regions, pixel for pixel)
