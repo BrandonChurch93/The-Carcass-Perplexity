@@ -152,11 +152,6 @@ export class Skin {
     for (let j = 0; j < w; j++) this.heat[o + j] = value;
   }
 
-  /** A strand with an alternate draw surface uses only one tube at a time. */
-  hideStrand(t: Tube): void {
-    this.heat.fill(-2, t.start, t.start + t.rings * (t.sides + 1));
-  }
-
   /** Normals of a tube from its own surface. Call after every ring is written. */
   normals(t: Tube): void {
     const w = t.sides + 1;
