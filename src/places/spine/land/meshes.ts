@@ -6,7 +6,7 @@ import { EXIT, FIN_DEEP, FIN_ROOT, FIN_SECTION, FLOOR, MOUTH_S, S_MAX, S_MIN, ca
 import { SHEETS, type SheetData } from '../shared/sheets';
 import { FIELD_FROM, FIELD_TO, FIELD_WIDE, driftAt } from './drift';
 import { height, heightAt, landAt, slab, vnoise } from './height';
-import { bedEase, canalBed } from './canal-bed';
+import { bedEase, canalBed, canalToe } from './canal-bed';
 
 interface Extra {
   normals?: number[];
@@ -663,6 +663,8 @@ export function canalFloor(): THREE.BufferGeometry {
   const index: number[] = [];
   const uv: number[] = [];
   const half: number[] = [];
+  const toe: number[] = [];
+  const material: number[] = [];
   const ACROSS = 20;
   // A row every 0.62 m: the drifts have a shape of their own under a lens that stands 0.7 m over the ice.
   const rows: number[] = [];
@@ -675,7 +677,10 @@ export function canalFloor(): THREE.BufferGeometry {
       const x = (a / ACROSS) * 2 - 1;
       // Closer rows of points toward the walls, where the banks are.
       const l = w * Math.sign(x) * (1 - Math.pow(1 - Math.abs(x), 1.4));
-      pos.push(f.x + f.nx * (c + l), FLOOR + 0.03 + floorRise(l, d, w), f.z + f.nz * (c + l));
+      const [lift, rock, shade] = canalToe(d, l, w);
+      pos.push(f.x + f.nx * (c + l), FLOOR + 0.03 + floorRise(l, d, w) + lift, f.z + f.nz * (c + l));
+      toe.push(lift);
+      material.push(rock, shade);
       // Across the floor from wall to wall, -1 to 1, and metres along it.
       uv.push(l / w, d);
       half.push(w);
@@ -697,11 +702,11 @@ export function canalFloor(): THREE.BufferGeometry {
   const stock = g.getAttribute('normal').array;
   const across = ACROSS + 1;
   const row = (d: number): number => Math.round((d - (rows[0] as number)) / 0.625);
-  // Fine strips only on the banks near the far mouth. No change to the
-  // triangles in the walked middle, the sleepers' shelf, or either wall seam.
+  // Fine strips only on the banks near the far mouth. The walked middle and
+  // sleepers' shelf keep their triangles; the left apron runs into the wall.
   const patches = [
     [row(178.125), row(223.125), 11, ACROSS],
-    [row(205.625), row(223.125), 0, 7],
+    [row(202.5), row(223.125), 0, 7],
   ] as const;
   // Keep the bank relief and material weights of the previous draw. These
   // tapers refer to the legacy folded strips, not the swept positions above.
@@ -714,7 +719,6 @@ export function canalFloor(): THREE.BufferGeometry {
     const dz = (b.z + b.nz * e) - (a.z + a.nz * c);
     if (a.tx * dx + a.tz * dz < 0) folded.push(0.5 * (d + next));
   }
-  const material = new Array<number>(pos.length / 3 * 2).fill(0);
   const normals = Array.from(stock);
   const seam = new Array<number>(pos.length / 3).fill(0);
   const refined: number[] = [];
@@ -749,16 +753,23 @@ export function canalFloor(): THREE.BufferGeometry {
         const [relief, rock, pocket] = canalBed(d, l, w, rise);
         let foldDist = Infinity;
         for (const f of folded) foldDist = Math.min(foldDist, Math.abs(d - f));
-        const rim = bedEase(0, 1.35, Math.min(a, rn - a) / FINE)
-          * bedEase(0, 1.3, Math.min(b, cn - b) / FINE)
+        const crossRim = bedEase(0, 1.3, Math.min(b, cn - b) / FINE);
+        const oldAlong = c0 === 0 ? Math.min(d - 205.625, 223.125 - d) / 0.625 : Math.min(a, rn - a) / FINE;
+        const rim = bedEase(0, 1.35, oldAlong) * crossRim
           * bedEase(0.62, 1.18, foldDist);
         const bank = bedEase(l < 0 ? 2.65 : 1.35, l < 0 ? 3.25 : 1.95, Math.abs(l));
+        const coToe = at(toe, 1, 0);
+        const [toeLift, toeRock, toeShade] = canalToe(d, l, w);
+        const toeTrim = bedEase(0, 0.9, Math.min(a, rn - a) / FINE) * crossRim;
+        const edgeRock = at(material, 2, 0), edgeShade = at(material, 2, 1);
         vertices.push(pos.length / 3);
-        pos.push(at(pos, 3, 0), y + rim * (relief + 0.8 * bank * (FLOOR + 0.03 + rise - y)), at(pos, 3, 2));
+        pos.push(at(pos, 3, 0), y + rim * (relief + 0.8 * bank * (FLOOR + 0.03 + rise - y + coToe))
+          + toeTrim * (toeLift - coToe), at(pos, 3, 2));
         uv.push(u, d);
         half.push(w);
-        material.push(rock * rim, pocket * rim);
-        seam.push(rim);
+        material.push(Math.max(rock * rim, edgeRock + toeTrim * (toeRock - edgeRock)),
+          Math.max(pocket * rim, edgeShade + toeTrim * (toeShade - edgeShade)));
+        seam.push(Math.max(rim, bedEase(0.0, 0.035, toeLift) * toeTrim));
         normals.push(at(stock, 3, 0), at(stock, 3, 1), at(stock, 3, 2));
       }
     }

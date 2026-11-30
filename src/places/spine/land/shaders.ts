@@ -368,6 +368,15 @@ CaveLay caveLay(vec2 at, mat2 axes, vec2 offset) {
   float detail = 1.0 - smoothstep(0.7, 3.1, lod + log2(uTall / 2160.0));
   return CaveLay(textureLod(tGran, uv, lod).rgb, transpose(axes) * slope, nh.b, detail);
 }
+// One scale in metres on all three projections (1536:1024 pixels), including the LOD.
+CaveLay caveGrain(vec2 at, vec2 dx, vec2 dy, mat2 axes, vec2 offset) {
+  vec2 uv = (axes * at) / vec2(3.3, 2.2) + offset;
+  float lod = lodOf(tGran, (axes * dx) / 3.3, (axes * dy) / 3.3);
+  vec3 nh = textureLod(tGranNh, uv, lod).rgb;
+  return CaveLay(textureLod(tGran, uv, lod).rgb,
+    transpose(axes) * ((nh.rg - 0.5) * vec2(-1.0, 1.0)), nh.b,
+    1.0 - smoothstep(0.5, 3.0, lod));
+}
 #endif
 
 // The spires and the canal keep this main; the ground has its own (open.ts).
@@ -489,6 +498,30 @@ void main() {
       wallSlope = (0.28 + 0.72 * detail) * (0.34 * slope + (0.05 + 0.13 * smoothstep(0.40, 0.70, h1)) * sheen);
       wallSlope -= n0 * dot(n0, wallSlope);
       pit = 0.55 * h1 + 0.45 * h2;
+      float wallY = vWorld.y - CANAL_FLOOR;
+      float wallL = vSL.y - canalAt(dCanal);
+      float toe = smoothstep(203.1, 205.1, dCanal) * (1.0 - smoothstep(208.2, 213.1, dCanal))
+        * (1.0 - smoothstep(0.5, 1.42, wallY)) * (1.0 - smoothstep(-2.85, -2.3, wallL));
+      if (toe > 0.0) {
+        CaveLay sx = caveGrain(at.zy, wX.zy, wY.zy, az, vec2(0.47, 0.18));
+        CaveLay sy = caveGrain(at.xz, wX.xz, wY.xz, ax, vec2(0.08, 0.59));
+        CaveLay sz = caveGrain(at.xy, wX.xy, wY.xy, ay, vec2(0.32, 0.81));
+        vec3 grain = sx.c * tw.x + sy.c * tw.y + sz.c * tw.z;
+        float h = dot(vec3(sx.height, sy.height, sz.height), tw);
+        vec3 facets = vec3(0.0, sx.slope.y, sx.slope.x) * tw.x
+          + vec3(sy.slope.x, 0.0, sy.slope.y) * tw.y
+          + vec3(sz.slope.x, sz.slope.y, 0.0) * tw.z;
+        float seen = dot(vec3(sx.detail, sy.detail, sz.detail), tw);
+        float open = 1.0 - smoothstep(0.22, 0.43, h);
+        vec3 chips = clamp(grain / GRAN_MEAN, 0.52, 1.65);
+        rock *= mix(vec3(1.0), chips * (1.05 - 0.33 * open), toe * (0.60 + 0.26 * seen));
+        wallSlope += toe * (0.36 + 0.58 * seen) * (facets - n0 * dot(n0, facets));
+        // Wet contact just above the piled snow, not a continuous horizontal paint line.
+        float wetY = 0.17 + 0.19 * vnoise(vec2(dCanal * 3.1, wallL * 1.7)) + 0.07 * (h - 0.5);
+        float wet = (1.0 - smoothstep(wetY - 0.075, wetY + 0.13, wallY)) * toe;
+        rock *= 1.0 - 0.25 * wet;
+        pit = mix(pit, 0.68 * h + 0.32 * pit, 0.65 * toe);
+      }
     } else
 #endif
     {
@@ -1120,6 +1153,24 @@ void main() {
         snow = mix(snow, 0.87, rock);
       }
       occ *= 1.0 - vBed.y * 0.37;
+    }
+    float toe = smoothstep(203.1, 205.1, m.y) * (1.0 - smoothstep(209.3, 214.25, m.y))
+      * (1.0 - smoothstep(-2.83, -2.39, m.x)) * raised;
+    if (toe > 0.0) {
+      // Granular crust on the bank, with islands where the glaze has split off.
+      const mat2 turn = mat2(0.86, -0.51, 0.51, 0.86);
+      vec2 q = turn * vWorld.xz;
+      vec2 dx = turn * dwX.xz, dy = turn * dwY.xz;
+      float lod = bedLod(tPackNh, dx / 1.24, dy / 1.24);
+      vec3 crust = textureLod(tPackNh, q / 1.24 + 0.37, lod).rgb;
+      vec3 salt = textureLod(tPackNh, q.yx / 0.43 + 0.63, bedLod(tPackNh, dx.yx / 0.43, dy.yx / 0.43)).rgb;
+      float dust = smoothstep(0.27, 0.69, crust.b);
+      float seen = 1.0 - smoothstep(1.0, 4.0, lod);
+      float snowOnly = toe * (1.0 - 0.88 * smoothstep(0.055, 0.56, vBed.x));
+      vec2 ct = transpose(turn) * vec2(crust.r - 0.5, 0.5 - crust.g);
+      n = normalize(n - vec3(ct.x, 0.0, ct.y) * snowOnly * (0.7 + 0.34 * seen));
+      albedo *= mix(1.0, 0.71 + 0.43 * dust + 0.18 * (salt.b - 0.5) * seen, snowOnly);
+      occ *= 1.0 - snowOnly * (0.14 * (1.0 - dust) + 0.23 * vBed.y);
     }
   }
   vec3 c = rigShade(vWorld, n, v, albedo, 1.0, occ) + albedo * windowLight(vWorld, normalize(n + 0.6 * normalize(EXIT_AT - vWorld))) * occ * 5.0 / 3.14159;
