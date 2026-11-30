@@ -67,6 +67,14 @@ export function breathAt(seconds: number): [number, number, number, number] {
   return [level, over, apron, spread];
 }
 
+// The two wells feed three shallow packets that reach the west lip in succession.
+// x and z of the mouth, birth relative to the exhale, life, wind speed and gain.
+const VENT_PACKETS = [
+  [-20, -10, -0.53, 4.65, 4.9, 1.05],
+  [-21, 4, 0.13, 4.10, 4.2, 0.85],
+  [-10, 15, 0.66, 4.80, 4.8, 0.91],
+] as const;
+
 export function create(ctx: Context): Piece {
   const noise = bakeNoise(ctx.rng('air/noise'));
   const sky = createSky(ctx, noise);
@@ -121,6 +129,8 @@ export function create(ctx: Context): Piece {
   const breath = new THREE.Vector4(-9, 0, 0, 0);
   const count = { value: 0 };
   const spent = { value: 0 };
+  const packetMix = { value: 0 };
+  const packets = VENT_PACKETS.map(() => new THREE.Vector4());
 
   const volume = new THREE.ShaderMaterial({
     vertexShader: QUAD_VERTEX,
@@ -132,6 +142,8 @@ export function create(ctx: Context): Piece {
       uShow: { value: show },
       uBreath: { value: breath },
       uSpent: spent,
+      uPacketMix: packetMix,
+      uPackets: { value: packets },
       uHaze: { value: new THREE.Vector4(1.6e-3, 6, 4.8e-4, 25) },
       uBodyCount: count,
       uBodyA: { value: bodyA },
@@ -153,6 +165,15 @@ export function create(ctx: Context): Piece {
     setTime: (seconds) => {
       breath.set(...breathAt(seconds));
       spent.value = spentAt(seconds);
+      const age = seconds - ctx.events.exhale;
+      packetMix.value = smooth((age + 0.62) / 0.94) * (1 - smooth((age - 4.7) / 2.35));
+      VENT_PACKETS.forEach(([x, z, birth, life, speed, gain], i) => {
+        const run = Math.max(0, age - birth);
+        const strength = gain * smooth(run / 0.72) * (1 - smooth((run - life + 1.35) / 1.35));
+        const across = -WIND[1] * x + WIND[0] * z;
+        const along = WIND[0] * x + WIND[1] * z + speed * run;
+        packets[i]?.set(along, across, strength, 1 / (1 + 0.28 * smooth(run / 4)));
+      });
       // The breath is the marched vapour's own dome now (volume.ts): no separate bodies are laid for it.
       breathing = [];
     },
