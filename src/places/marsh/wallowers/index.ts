@@ -143,17 +143,19 @@ export function create(ctx: Context): Piece {
         // The one Drive serves them all in turn: what only an acted one sets is put back for the rest.
         drive.acted = 0;
         drive.under = 0;
+        drive.support = null;
         // STAGED for the lens of the wallowers: the great one stands a hand higher out of its wallow than the bed has it, its legs seen to the knee as the approved picture has them.
+        const ground = h.plan.ground;
         const lifted = acted && i === 0 ? 0.11 * h.beast.b.k : 0;
-        h.plan.ground += lifted;
+        h.plan.ground = ground + lifted;
         if (acted && i === 0) great(h.plan, h.beast.b, seconds, t, cast[0] as number, drive);
         else if (acted && i === 1) young(h.plan, h.beast.b, seconds, t, toGreat, drive);
         else if (acted) lying(h.plan, h.beast.b, seconds, t, cast[2] as number, drive);
         // STAGED for the wide views: away from the shot of the wallowers the great one stands on the firm mud of its wallow, in to the ankle, and its legs are seen from far off.
         const raised = i === 0 && !acted ? 0.2 * h.beast.b.k : 0;
-        h.plan.ground += raised;
+        h.plan.ground = ground + raised;
         const driven = acted ? drive : roam(h.plan, h.beast.b, seconds, h.sunk, drive);
-        h.plan.ground -= raised + lifted;
+        h.plan.ground = ground;
         if (lifted > 0) driven.headPitch += 0.07;
         driven.floor = h.floor;
         // STAGED for the lens of the wallowers: the great one's feelers are turned down and spread into the mud like the fingers of a hand, as the approved picture has them.
