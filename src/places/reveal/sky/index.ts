@@ -102,7 +102,10 @@ void main() {
     // sheet over a range. Nor over water: the relief holds the shelf and the sounds a little over its sea level.)
     // The height sets where the vapour fills, not whether there is vapour. Bring the optical depth to zero at the soft pool edge.
     float held = smoothstep(0.004, 0.16, pool);
-    fogIs = 7.0 * max(0.415 + 0.14 * pool - height, 0.0) * smoothstep(0.34, 0.41, height) * held * (0.55 + 0.45 * smoothstep(0.7, 1.3, fogVeil));
+    float column = 0.415 + 0.15 * pool - height;
+    float skin = smoothstep(0.0, 0.022, column);
+    float fibre = mix(0.57, 1.0, smoothstep(0.59, 1.29, fogVeil));
+    fogIs = 7.0 * max(column, 0.0) * skin * smoothstep(0.34, 0.413, height) * held * fibre;
   }
   float fogA = 0.8 * (1.0 - exp(-1.2 * fogIs)) * uArrive;
   vec2 fogSlope = vec2(0.0);

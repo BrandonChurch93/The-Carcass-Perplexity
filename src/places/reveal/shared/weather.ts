@@ -530,9 +530,8 @@ float fogDepth(vec2 fogAt) {
   float veil = cloudAt(uMatVeil, uvVeil, fogG, 0.27);
   fogVeil = veil;
   float today = 0.55 + 0.45 * smoothstep(0.34, 0.62, pic(uCloudTile, uvToday, gToday, 3.0).b);
-  // (How far a pool is filled, 0 to 1, with the fibre of its top: the sheet that draws it sets this against the height of the
-  // ground, so the stratus lies in the valleys and its edge is the ground's own contour.)
-  return held * today * clear * (0.8 + 0.3 * veil);
+  // The moving fibre sets extinction, not the height at which the pool meets the ground.
+  return held * today * clear;
 }
 
 // The share of the sun that reaches a point of the ground under the cloud. Each height of cloud throws its own shadow, as far from

@@ -18,7 +18,7 @@ They need python 3 with numpy, scipy, opencv and Pillow. Each takes under a minu
 Made by: `assets-src/reveal/sky/make_trade_deck.py` (Python 3, NumPy, SciPy, Pillow)
 From: `public/assets/reveal/mat/streaks.jpg`, `public/assets/reveal/mat/veil.jpg`, `public/assets/reveal/mat/popcorn.jpg`; fixed coastal forcing from `public/assets/reveal/land/shore-a.png` and `public/assets/reveal/land/relief-a.png` (read only)
 Prompt or command: `python3 assets-src/reveal/sky/make_trade_deck.py` from the repository root
-Takes: the uniform wind from the first sheet was replaced by turning inflow, slow fields of cells and empty dry pools (seed 90433); both fields are held together in a lossless WebP with mip padding
+Takes: the uniform wind from the first sheet was replaced by turning inflow, slow fields of cells and empty dry pools (seed 90433); a local turn north of the island chain breaks the narrow streaks into discontinuous banks. Both fields are held together in a lossless WebP with mip padding.
 Why this one: the density and tops follow the same visible and shadow wind; a stationary field holds windward cloud and opens wakes where the real coast and its relief turn that flow, instead of advecting a painted shoreline. The fine billows resolve from `mat/popcorn-nh.png` or its parent photograph rather than printing the envelope's texel grid.
 Date: 2026-11-30
 
