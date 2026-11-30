@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { PRINT_TONE_GLSL, printShoulderParams, printToeAmount } from '../src/core/post';
+import { PRINT_FINISH_GLSL, PRINT_TONE_GLSL, printGrainParams, printShoulderParams, printSplitParams, printToeAmount } from '../src/core/post';
 import { neutralLook } from '../src/core/stage';
 
-// These two scalar GLSL functions also use valid JavaScript arithmetic after type and intrinsic substitution.
+// These scalar GLSL functions also use valid JavaScript arithmetic after type and intrinsic substitution.
 function scalar(name: string): (...args: number[]) => number {
-  const fn = PRINT_TONE_GLSL.match(new RegExp(`^float ${name}\\(([^)]*)\\) \\{([\\s\\S]*?)^\\}`, 'm'));
+  const fn = (PRINT_TONE_GLSL + PRINT_FINISH_GLSL).match(new RegExp(`^float ${name}\\(([^)]*)\\) \\{([\\s\\S]*?)^\\}`, 'm'));
   if (!fn) throw new Error(`Missing shader function ${name}`);
   const parameters = fn[1]!.split(', ').map((value) => value.replace(/^float /, ''));
   const body = fn[2]!.replace(/\bconst float /g, 'const ').replace(/\bfloat /g, 'let ').replace(/\b(max|min)\(/g, 'Math.$1(');
-  return new Function(...parameters, body) as (...args: number[]) => number;
+  const smoothstep = (low: number, high: number, value: number) => {
+    const t = Math.min(1, Math.max(0, (value - low) / (high - low)));
+    return t * t * (3 - 2 * t);
+  };
+  const inversesqrt = (value: number) => 1 / Math.sqrt(value);
+  const evaluate = new Function('smoothstep', 'inversesqrt', ...parameters, body);
+  return (...args) => evaluate(smoothstep, inversesqrt, ...args) as number;
 }
 
 const shoulder = scalar('shoulderPeak');
@@ -57,5 +63,46 @@ describe('optional film print tone', () => {
     }
     expect(toe(0.02, 1.1, -0.15)).toBeGreaterThan(0.02);
     expect(toe(0.02, 1, 0.35)).toBeLessThan(0.02);
+  });
+});
+
+describe('optional print finishing', () => {
+  it('keeps the black and white ends out of the split tone and separates the two bands', () => {
+    const look = neutralLook();
+    expect(look).not.toHaveProperty('printSplitTone');
+    expect(look).not.toHaveProperty('printVignette');
+    expect(look).not.toHaveProperty('printGrain');
+    const shadows = scalar('printShadowWeight');
+    const highlights = scalar('printHighlightWeight');
+    expect(shadows(0)).toBe(0);
+    expect(shadows(0.16)).toBe(1);
+    expect(shadows(0.65)).toBe(0);
+    expect(highlights(0.25)).toBe(0);
+    expect(highlights(0.8)).toBe(1);
+    expect(highlights(1)).toBe(0);
+    expect(printSplitParams([[0, 0, 0], [0, 0, 0]])).toBeUndefined();
+    expect(printSplitParams([[NaN, 0, 0], [0, Infinity, 0]])).toBeUndefined();
+    expect(printSplitParams([[0, -0.43, 0.1], [0.44, 0, NaN]])).toEqual([[0, -0.32, 0.1], [0.32, 0, 0]]);
+  });
+
+  it('sets the specified corner loss with no step or central flat region', () => {
+    const transmission = scalar('printFalloff');
+    for (const loss of [0.08, 0.18, 0.6]) {
+      expect(transmission(0, loss)).toBe(1);
+      expect(transmission(1, loss)).toBeCloseTo(1 - loss, 12);
+      for (let i = 1; i <= 32; i++) expect(transmission(i / 32, loss)).toBeLessThan(transmission((i - 1) / 32, loss));
+    }
+  });
+
+  it('suppresses the new grain at black and clipped white but keeps it through midtones', () => {
+    const envelope = scalar('printGrainEnvelope');
+    expect(envelope(0.01)).toBe(0);
+    expect(envelope(0.22)).toBeGreaterThan(envelope(0.04));
+    expect(envelope(0.38)).toBe(1);
+    expect(envelope(0.71)).toBeGreaterThan(envelope(0.92));
+    expect(envelope(1)).toBe(0);
+    expect(printGrainParams([0])).toBeUndefined();
+    expect(printGrainParams([0.012])).toEqual([0.012, 1.5]);
+    expect(printGrainParams([1, 0.001])).toEqual([0.06, 1]);
   });
 });

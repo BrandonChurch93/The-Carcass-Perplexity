@@ -23,6 +23,12 @@ export interface Look {
   printShoulder?: [start: number, headroom: number];
   /** Shadow slope reduction near black. Positive deepens the toe; negative preserves more near-black separation. */
   printToe?: number;
+  /** Signed relative sRGB biases in shadows and highlights, clamped to ±0.32 and projected off Rec. 709 display luma. */
+  printSplitTone?: [shadows: [number, number, number], highlights: [number, number, number]];
+  /** Fraction of exposed linear light lost at the corners (0 to 0.6), with a cosine-to-the-fourth lens falloff. */
+  printVignette?: number;
+  /** Peak-to-peak full-scale sRGB grain before filtering and the luma envelope. The pitch in UHD pixels defaults to 1.5. */
+  printGrain?: [amplitude: number, pitchUhd?: number];
   /** The amount of warm light scattered immediately outside a bright source. */
   halation?: number;
 }

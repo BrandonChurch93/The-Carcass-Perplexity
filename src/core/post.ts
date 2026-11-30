@@ -114,6 +114,52 @@ vec3 printToe(vec3 c, float y, float contrast, float amount) {
 #endif
 `;
 
+export const PRINT_FINISH_GLSL = /* glsl */ `
+#ifdef LOOK_PRINT_VIGNETTE
+float printFalloff(float radius2, float cornerLoss) {
+  float slope = inversesqrt(1.0 - cornerLoss) - 1.0;
+  float ray = 1.0 + slope * radius2;
+  return 1.0 / (ray * ray);
+}
+#endif
+#ifdef LOOK_PRINT_SPLIT
+float printShadowWeight(float y) {
+  return smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(0.18, 0.5, y));
+}
+float printHighlightWeight(float y) {
+  return smoothstep(0.48, 0.73, y) * (1.0 - smoothstep(0.87, 1.0, y));
+}
+vec3 printSplit(vec3 c, vec3 shadows, vec3 highlights) {
+  const vec3 coeffs = vec3(0.2126, 0.7152, 0.0722);
+  float y = dot(c, coeffs);
+  vec3 delta = c * (shadows * printShadowWeight(y) + highlights * printHighlightWeight(y));
+  delta -= dot(delta, coeffs);
+  float low = min(c.r, min(c.g, c.b));
+  float high = max(c.r, max(c.g, c.b));
+  float rise = max(0.00001, max(delta.r, max(delta.g, delta.b)));
+  float fall = max(0.00001, -min(delta.r, min(delta.g, delta.b)));
+  float strength = clamp(min((1.0 - high) / rise, low / fall), 0.0, 1.0);
+  return c + delta * strength;
+}
+#endif
+#ifdef LOOK_PRINT_GRAIN
+float printGrainEnvelope(float y) {
+  return smoothstep(0.022, 0.24, y) * (1.0 - smoothstep(0.62, 0.965, y));
+}
+float printGrainAt(vec2 pixel, float pitch, uint k) {
+  uint h = mix32(k);
+  vec2 phase = vec2(float(h & 65535u), float(h >> 16)) / 65536.0;
+  vec2 p = mat2(0.8, 0.6, -0.6, 0.8) * pixel / max(pitch, 1.0) + phase;
+  vec2 i = floor(p);
+  ivec2 q = ivec2(i);
+  vec2 f = p - i;
+  f *= f * (3.0 - 2.0 * f);
+  float a = rnd(q, k), b = rnd(q + ivec2(1, 0), k), c = rnd(q + ivec2(0, 1), k), d = rnd(q + ivec2(1, 1), k);
+  return (mix(mix(a, b, f.x), mix(c, d, f.x), f.y) - 0.5) * min(pitch, 1.0);
+}
+#endif
+`;
+
 const FINAL_FRAGMENT = /* glsl */ `
 ${THREE.ShaderChunk.tonemapping_pars_fragment}
 uniform sampler2D tAccum;
@@ -141,6 +187,16 @@ uniform vec2 uPrintShoulder;
 #ifdef LOOK_PRINT_TOE
 uniform float uPrintToe;
 #endif
+#ifdef LOOK_PRINT_SPLIT
+uniform vec3 uPrintShadows;
+uniform vec3 uPrintHighlights;
+#endif
+#ifdef LOOK_PRINT_VIGNETTE
+uniform float uPrintVignette;
+#endif
+#ifdef LOOK_PRINT_GRAIN
+uniform vec2 uPrintGrain;
+#endif
 #ifdef LOOK_HALATION
 uniform sampler2D tHalation;
 uniform float uHalation;
@@ -149,6 +205,7 @@ varying vec2 vUv;
 ${HASH_GLSL}
 ${CLEAN_GLSL}
 ${PRINT_TONE_GLSL}
+${PRINT_FINISH_GLSL}
 vec3 toSrgb(vec3 c) {
   return mix(c * 12.92, 1.055 * pow(max(c, 0.0), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
 }
@@ -181,13 +238,23 @@ void main() {
 #else
   vec3 c = mix(clean(raw), texture2D(tBloom, vUv).rgb / float(${LEVELS}), uBloom);
 #endif
+#ifdef LOOK_PRINT_VIGNETTE
+  float aspect = uSize.x / uSize.y;
+  vec2 q = (vUv - 0.5) * vec2(aspect, 1.0);
+  float lensTransmission = printFalloff(dot(q, q) * 4.0 / (aspect * aspect + 1.0), uPrintVignette);
+  c *= lensTransmission;
+#else
   vec2 q = (vUv - 0.5) * vec2(uSize.x / uSize.y, 1.0);
   c *= 1.0 - uVignette * smoothstep(0.25, 1.05, length(q));
+#endif
   vec3 lit = c * uExposure;
 #ifdef LOOK_HALATION
   float localLuma = dot(clean(raw) * uExposure, vec3(0.2126, 0.7152, 0.0722));
   float surround = max(textureLod(tHalation, vUv, 0.0).r, 0.0);
   float edge = (1.0 - smoothstep(0.20, 1.25, localLuma)) * surround / (1.0 + 2.0 * surround);
+#ifdef LOOK_PRINT_VIGNETTE
+  edge *= lensTransmission;
+#endif
   lit += vec3(1.0, 0.27, 0.07) * (edge * uHalation);
 #endif
 #ifdef LOOK_PRINT_SHOULDER
@@ -218,6 +285,9 @@ void main() {
   // The display shoulder catches over-range values still made by contrast and tint.
   c = printShoulder(c, ${TONE_LIMITS.shoulderDisplayStart.toFixed(2)}, ${(1 - TONE_LIMITS.shoulderDisplayStart).toFixed(2)});
 #endif
+#ifdef LOOK_PRINT_SPLIT
+  c = printSplit(c, uPrintShadows, uPrintHighlights);
+#endif
   if (uDiag == 4) {
     // The focus view: the picture in grey, green where the blur is under half a pixel, orange in front of the focus and blue behind it, deeper as the blur grows.
     float g = clamp(dot(c, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
@@ -233,8 +303,15 @@ void main() {
   }
   ivec2 px = ivec2(gl_FragCoord.xy);
   uint k = uint(uSeq);
+#ifdef LOOK_PRINT_GRAIN
+  float printLuma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+  float pitch = uPrintGrain.y * (uSize.y / 2160.0);
+  float g = printGrainAt(gl_FragCoord.xy, pitch, k * 3u + 1u);
+  c += g * uPrintGrain.x * printGrainEnvelope(printLuma);
+#else
   float g = grainAt(gl_FragCoord.xy * (1080.0 / uSize.y), k * 3u + 1u);
   c += g * uGrain * (1.0 - 0.6 * abs(2.0 * luma - 1.0));
+#endif
   float t = rnd(px, k * 3u + 2u) + rnd(px, k * 3u + 3u) - 1.0;
   gl_FragColor = vec4(clamp(c + t / 255.0, 0.0, 1.0), 1.0);
 }`;
@@ -289,7 +366,7 @@ interface FinalOptics {
   optical: boolean;
 }
 
-const LOOK_DEFINES = ['LOOK_PRINT_SHOULDER', 'LOOK_PRINT_TOE', 'LOOK_HALATION', 'LOOK_OPTICAL_BLOOM'] as const;
+const LOOK_DEFINES = ['LOOK_PRINT_SHOULDER', 'LOOK_PRINT_TOE', 'LOOK_HALATION', 'LOOK_OPTICAL_BLOOM', 'LOOK_PRINT_SPLIT', 'LOOK_PRINT_VIGNETTE', 'LOOK_PRINT_GRAIN'] as const;
 
 function positive(value: number | undefined): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0;
@@ -302,6 +379,22 @@ export function printShoulderParams(input: Look['printShoulder']): [number, numb
 
 export function printToeAmount(input: Look['printToe']): number {
   return typeof input === 'number' && Number.isFinite(input) ? Math.min(0.6, Math.max(-0.45, input)) : 0;
+}
+
+export function printSplitParams(input: Look['printSplitTone']): Look['printSplitTone'] {
+  if (!input || !Array.isArray(input[0]) || !Array.isArray(input[1])) return undefined;
+  const clampBias = ([r, g, b]: [number, number, number]): [number, number, number] => {
+    const axis = (value: number) => Number.isFinite(value) ? Math.max(-0.32, Math.min(0.32, value)) : 0;
+    return [axis(r), axis(g), axis(b)];
+  };
+  const shadows = clampBias(input[0]), highlights = clampBias(input[1]);
+  return [...shadows, ...highlights].some((value) => value !== 0) ? [shadows, highlights] : undefined;
+}
+
+export function printGrainParams(input: Look['printGrain']): [number, number] | undefined {
+  if (!input || !positive(input[0])) return undefined;
+  const pitch = positive(input[1]) ? Math.min(3, Math.max(1, input[1])) : 1.5;
+  return [Math.min(0.06, input[0]), pitch];
 }
 
 export class Post {
@@ -339,6 +432,10 @@ export class Post {
       uPlain: { value: 0 },
       uPrintShoulder: { value: new THREE.Vector2(1, 1) },
       uPrintToe: { value: 0 },
+      uPrintShadows: { value: new THREE.Vector3() },
+      uPrintHighlights: { value: new THREE.Vector3() },
+      uPrintVignette: { value: 0 },
+      uPrintGrain: { value: new THREE.Vector2() },
       tHalation: { value: null },
       uHalation: { value: 0 },
     });
@@ -404,7 +501,11 @@ export class Post {
     const shoulder = printShoulderParams(look.printShoulder);
     const toe = printToeAmount(look.printToe);
     const halation = optics.halation && positive(look.halation) ? Math.min(0.18, look.halation) : 0;
-    const mask = (shoulder ? 1 : 0) | (toe ? 2 : 0) | (halation ? 4 : 0) | (optics.optical ? 8 : 0);
+    const split = printSplitParams(look.printSplitTone);
+    const vignette = positive(look.printVignette) ? Math.min(0.6, look.printVignette) : 0;
+    const grain = printGrainParams(look.printGrain);
+    const mask = (shoulder ? 1 : 0) | (toe ? 2 : 0) | (halation ? 4 : 0) | (optics.optical ? 8 : 0)
+      | (split ? 16 : 0) | (vignette ? 32 : 0) | (grain ? 64 : 0);
     const final = this.finalMaterial(mask);
     const f = final.uniforms;
     f.tAccum!.value = accum;
@@ -428,6 +529,12 @@ export class Post {
     f.uPlain!.value = plain ? 1 : 0;
     if (shoulder) (f.uPrintShoulder!.value as THREE.Vector2).set(...shoulder);
     if (toe) f.uPrintToe!.value = toe;
+    if (split) {
+      (f.uPrintShadows!.value as THREE.Vector3).set(...split[0]);
+      (f.uPrintHighlights!.value as THREE.Vector3).set(...split[1]);
+    }
+    if (vignette) f.uPrintVignette!.value = vignette;
+    if (grain) (f.uPrintGrain!.value as THREE.Vector2).set(...grain);
     if (halation) {
       f.tHalation!.value = optics.halation;
       f.uHalation!.value = halation;
