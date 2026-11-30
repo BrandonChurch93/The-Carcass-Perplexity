@@ -11,6 +11,7 @@ import { loopPhase, stagedSeconds } from '../shared/stage';
 import { STRIKE, strikeAge } from '../shared/opening';
 import { RIG_GLSL } from '../shared/glsl';
 import { variant } from '../shared/variant';
+import { VEILS_GLSL } from './veils';
 
 export const PARTS = ['sky', 'air', 'cloud'] as const;
 
@@ -226,6 +227,7 @@ float layerDepth(float y, float dy, float t, float h) {
   float ea = exp(-ya / h);
   return t * (abs(k) < 0.002 ? ea * (1.0 - 0.5 * k) : (ea - exp(-yb / h)) / k);
 }
+${VEILS_GLSL}
 // For the columns of spray: the air in a metre at a height.
 float thickness(float y) {
   float h = max(y, 0.0);
@@ -384,6 +386,11 @@ void main() {
       trans *= 1.0 - a;
     }
   }
+
+#ifdef RIBS_COLONY_VEIL
+  // These lifted banks share the opaque depth on both the rock and sky side of each silhouette.
+  localVeils(sum, trans, ro, rd, span, ambient, sunlit);
+#endif
 
   // Spray and mist: each source is a soft column, lit by the sky and by the sun where the sun reaches its foot.
 #ifdef RIBS_SOURCES
