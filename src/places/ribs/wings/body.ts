@@ -3,6 +3,7 @@
 // Builder's picture of the feeding animal, thrown onto the body from its side; where the body turns away from that side the picture's own
 // flank is laid round it. Measures are pixels of that picture: PX of them are a metre at size 1.
 import * as THREE from 'three';
+import { FLAT_RIPPLE_GLSL } from '../sea/ripples';
 import { RIG_GLSL } from '../shared/glsl';
 import type { Context } from '../shared/context';
 
@@ -333,20 +334,34 @@ function bend(head: V3, pitch: number, yaw: number, rise = 0, scale = 1): void {
   }
 }
 
-/** Where the root of the tuft is in the place for a pose, and the way the neck ends there. */
-export function headInPlace(p: Pose): { at: V3; way: V3 } {
-  bend(p.head, p.headPitch, p.headYaw, p.rise, p.neck);
-  const n = NECK_RINGS * 3;
-  const at = inPlace(p, [curve.p[n] as number, curve.p[n + 1] as number, curve.p[n + 2] as number]);
+/** The inverse body frame: keep a world contact while the hips and shoulders move around it. */
+export function aimHeadAt(p: Pose, at: V3): void {
   frame(p, basis);
-  const t: V3 = [curve.t[n] as number, curve.t[n + 1] as number, curve.t[n + 2] as number];
-  return { at, way: [basis.f[0] * t[0] + basis.u[0] * t[1] + basis.l[0] * t[2], basis.f[1] * t[0] + basis.u[1] * t[1] + basis.l[1] * t[2], basis.f[2] * t[0] + basis.u[2] * t[1] + basis.l[2] * t[2]] };
+  const x = (at[0] - p.x) / p.size;
+  const y = (at[1] - p.y) / p.size;
+  const z = (at[2] - p.z) / p.size;
+  p.head[0] = x * basis.f[0] + y * basis.f[1] + z * basis.f[2];
+  p.head[1] = x * basis.u[0] + y * basis.u[1] + z * basis.u[2];
+  p.head[2] = x * basis.l[0] + y * basis.l[1] + z * basis.l[2];
+}
+
+/** The neck spline's endpoint without solving its interior handles; rounded the same way as its Float32 geometry. */
+export function headInPlace(p: Pose): V3 {
+  const x = p.head[0] - SHOULDER[0];
+  const y = p.head[1] - SHOULDER[1];
+  const z = p.head[2] - SHOULDER[2];
+  const reach = Math.min(1, (0.985 * (NECK_LONG * p.neck)) / (Math.hypot(x, y, z) || 1e-6));
+  return inPlace(p, [Math.fround(x * reach + SHOULDER[0]), Math.fround(y * reach + SHOULDER[1]), Math.fround(z * reach + SHOULDER[2])]);
 }
 
 const VERTEX = /* glsl */ `
 attribute vec2 aPx;
 attribute vec2 aHide;
 attribute vec3 aMix;
+#ifdef CONTACT_DETAIL
+attribute float aContact;
+varying float vContact;
+#endif
 uniform float uPool;
 varying vec3 vWorld;
 varying vec3 vNormal;
@@ -354,10 +369,24 @@ varying vec2 vPx;
 varying vec2 vHide;
 varying vec3 vMix;
 varying float vUnder;
+#ifdef POOL_MIRROR
+varying vec2 vMirrorZW;
+#endif
 void main() {
   vec3 w = position;
   vUnder = 0.0;
-#ifdef MIRROR
+#if defined(POOL_MIRROR) || defined(MIRROR_DEPTH)
+  // Both passes have the same screen coordinates and perspective interpolation.
+  vec4 reflected = projectionMatrix * viewMatrix * vec4(w.x, 2.0 * uPool - w.y, w.z, 1.0);
+  vUnder = w.y - uPool;
+  gl_Position = reflected;
+  #ifdef POOL_MIRROR
+  vMirrorZW = reflected.zw;
+  // Change only clip Z: opaque stones test against the surface of the water, while the depth map orders the mirrored anatomy.
+  float inverseRayScale = (cameraPosition.y - uPool + vUnder) / max(cameraPosition.y - uPool - 0.012, 0.001);
+  gl_Position.z += projectionMatrix[3][2] * (inverseRayScale - 1.0);
+  #endif
+#elif defined(MIRROR)
   // The mirror: the animal turned over about the water, laid on the water where the lens would see it.
   float y = 2.0 * uPool - w.y;
   float m = (cameraPosition.y - uPool - 0.012) / max(cameraPosition.y - y, 1e-3);
@@ -369,7 +398,41 @@ void main() {
   vPx = aPx;
   vHide = aHide;
   vMix = aMix;
+#ifdef CONTACT_DETAIL
+  vContact = aContact;
+#endif
+#if !defined(POOL_MIRROR) && !defined(MIRROR_DEPTH)
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+#endif
+}`;
+
+const BODY_FOOTPRINT = /* glsl */ `
+float pictureLod(vec2 changeX, vec2 changeY) {
+  return max(0.0, 0.5 * log2(max(1.0, max(dot(changeX, changeX), dot(changeY, changeY)))));
+}
+bool cutSail(vec2 px, float cover, bool sail) {
+  if (!sail) return false;
+#ifdef FOLDED
+  float lower = px.x < 470.0 ? mix(374.0, 255.0, clamp((px.x - 240.0) / 230.0, 0.0, 1.0)) : mix(255.0, 193.0, clamp((px.x - 470.0) / 325.0, 0.0, 1.0));
+  if (px.x > 240.0 && px.y > lower + 5.0 * sin(px.x * 0.13)) return true;
+#endif
+  return cover < 0.5;
+}`;
+
+const MIRROR_DEPTH_FRAGMENT = /* glsl */ `
+precision highp float;
+uniform sampler2D tCover;
+uniform vec2 uSize;
+varying vec2 vPx;
+varying vec3 vMix;
+varying float vUnder;
+${BODY_FOOTPRINT}
+void main() {
+  float lod = pictureLod(dFdx(vPx), dFdy(vPx));
+  vec2 uv = vec2(vPx.x / uSize.x, 1.0 - vPx.y / uSize.y);
+  float cover = vMix.x > 1.5 ? textureLod(tCover, uv, lod).r : 1.0;
+  if (vUnder < -0.018 || cutSail(vPx, cover, vMix.x > 1.5)) discard;
+  gl_FragColor = vec4(0.0);
 }`;
 
 const FRAGMENT = /* glsl */ `
@@ -389,6 +452,15 @@ varying vec2 vPx;
 varying vec2 vHide;
 varying vec3 vMix;
 varying float vUnder;
+#ifdef CONTACT_DETAIL
+varying float vContact;
+${BODY_FOOTPRINT}
+#endif
+#ifdef POOL_MIRROR
+uniform highp sampler2D tMirrorDepth;
+varying vec2 vMirrorZW;
+${FLAT_RIPPLE_GLSL}
+#endif
 // The slope of the picture's relief at a place of it, and the ways of the place that the picture's own x and y run on this surface.
 vec3 lean(vec2 px, vec2 slope, vec3 n) {
   vec3 dpx = dFdx(vWorld);
@@ -408,30 +480,52 @@ vec3 lean(vec2 px, vec2 slope, vec3 n) {
 }
 void main() {
   vec2 uv = vec2(vPx.x / uSize.x, 1.0 - vPx.y / uSize.y);
+#ifdef CONTACT_DETAIL
+  float picLod = pictureLod(dFdx(vPx), dFdy(vPx));
+  float cover = textureLod(tCover, uv, picLod).r;
+#else
   float cover = texture2D(tCover, uv).r;
+#endif
   bool sail = vMix.x > 1.5;
+  // The established distant bodies retain their original material. The contact pass reads its footprints before any cut.
+#ifndef CONTACT_DETAIL
   if (sail && cover < 0.5) discard;
+#endif
 #if defined(FOLDED)
   // The lower edge of the folded sail, where the picture has the flank and the thigh in front of it: cut along its own line.
+#ifndef CONTACT_DETAIL
   float lower = vPx.x < 470.0 ? mix(374.0, 255.0, clamp((vPx.x - 240.0) / 230.0, 0.0, 1.0)) : mix(255.0, 193.0, clamp((vPx.x - 470.0) / 325.0, 0.0, 1.0));
   if (sail && vPx.x > 240.0 && vPx.y > lower + 5.0 * sin(vPx.x * 0.13)) discard;
+#endif
   // Light comes through a sail where it stands free of the body: the hand of it behind the rump, most at its ends.
   float free = 1.0 - smoothstep(230.0, 520.0, vPx.x);
 #else
   float free = 1.0;
 #endif
-  vec3 pic = texture2D(tPic, uv).rgb / max(cover, 0.4);
   // The flank laid round: mirrored at every repeat, so that it has no seam.
   vec2 hq = abs(fract(vHide / (2.0 * uFlank.zw)) * 2.0 - 1.0);
   vec2 hpx = uFlank.xy + hq * uFlank.zw;
   vec2 huv = vec2(hpx.x / uSize.x, 1.0 - hpx.y / uSize.y);
-  vec3 hide = texture2D(tPic, huv).rgb;
+#ifdef CONTACT_DETAIL
+  float hideLod = pictureLod(dFdx(vHide), dFdy(vHide));
+  #define READ_PIC(t, u) textureLod(t, u, picLod)
+  #define READ_HIDE(t, u) textureLod(t, u, hideLod)
+#else
+  #define READ_PIC(t, u) texture2D(t, u)
+  #define READ_HIDE(t, u) texture2D(t, u)
+#endif
+  vec3 pic = READ_PIC(tPic, uv).rgb / max(cover, 0.4);
+  vec3 hide = READ_HIDE(tPic, huv).rgb;
   float thrown = sail ? 1.0 : clamp(vMix.x, 0.0, 1.0) * smoothstep(0.45, 0.9, cover);
   vec3 skinPic = mix(hide, pic, thrown);
   vec2 e = 2.5 / uSize;
-  vec2 slopePic = vec2(texture2D(tRelief, uv + vec2(e.x, 0.0)).r - texture2D(tRelief, uv - vec2(e.x, 0.0)).r, texture2D(tRelief, uv - vec2(0.0, e.y)).r - texture2D(tRelief, uv + vec2(0.0, e.y)).r);
-  vec2 slopeHide = vec2(texture2D(tRelief, huv + vec2(e.x, 0.0)).r - texture2D(tRelief, huv - vec2(e.x, 0.0)).r, texture2D(tRelief, huv - vec2(0.0, e.y)).r - texture2D(tRelief, huv + vec2(0.0, e.y)).r);
+  vec2 slopePic = vec2(READ_PIC(tRelief, uv + vec2(e.x, 0.0)).r - READ_PIC(tRelief, uv - vec2(e.x, 0.0)).r, READ_PIC(tRelief, uv - vec2(0.0, e.y)).r - READ_PIC(tRelief, uv + vec2(0.0, e.y)).r);
+  vec2 slopeHide = vec2(READ_HIDE(tRelief, huv + vec2(e.x, 0.0)).r - READ_HIDE(tRelief, huv - vec2(e.x, 0.0)).r, READ_HIDE(tRelief, huv - vec2(0.0, e.y)).r - READ_HIDE(tRelief, huv + vec2(0.0, e.y)).r);
   vec3 v = normalize(cameraPosition - vWorld);
+#ifdef POOL_MIRROR
+  vec3 eyeBelow = vec3(cameraPosition.x, 2.0 * uPool - cameraPosition.y, cameraPosition.z);
+  v = normalize(eyeBelow - vWorld);
+#endif
   vec3 n0 = normalize(vNormal);
   if (dot(n0, v) < 0.0) n0 = -n0;
   vec3 n = normalize(n0 - 1.1 * (lean(vPx, slopePic, n0) * thrown + lean(hpx, slopeHide, n0) * (1.0 - thrown)));
@@ -449,10 +543,50 @@ void main() {
   if (sail) albedo *= 1.0 + 1.2 * max(-warm, 0.0);
   // Wet where it stands in the pool, and a hand over it.
   float wet = 1.0 - smoothstep(uPool + 0.03, uPool + 0.45, vWorld.y);
+  vec4 land = landAt(vWorld.xz);
+#ifdef CONTACT_DETAIL
+  // Interlocking scutes run across the tarsus and along each toe. Break the film at the grooves and along the tuft, not at a flat paint line.
+  float shank = smoothstep(0.0, 1.0, vContact) * (1.0 - step(1.5, vContact));
+  float toe = step(1.5, vContact) * (1.0 - step(2.5, vContact));
+  float strand = step(2.5, vContact);
+  float u = (toe > 0.5 ? vHide.x * 0.071 + 0.08 * sin(vHide.y * 0.07) : vPx.y * 0.071 + 0.24 * sin(vPx.x * 0.24 + vPx.y * 0.11));
+  float print = fwidth(u);
+  float phase = fract(u);
+  float scute = (1.0 - smoothstep(0.32, 0.85, print)) * (shank + toe);
+  float groove = (1.0 - smoothstep(0.035, 0.15 + 0.35 * print, min(phase, 1.0 - phase))) * scute;
+  float crown = sin(phase * 6.283185) * scute;
+  n = normalize(n - 0.16 * lean(toe > 0.5 ? vHide : vPx, vec2(0.22 * crown, crown), n));
+  float film = 0.5 + 0.5 * sin(vHide.x * 0.057 + 0.9 * sin(vHide.y * 0.039));
+  float flooded = smoothstep(-0.045, 0.057, uPool - land.r - bedFine(vWorld.xz));
+  float capillary = 1.0 - smoothstep(0.015, 0.35 + 0.18 * film, vWorld.y - uPool);
+  wet = max(wet * 0.48, flooded * capillary * (0.72 + 0.28 * film)) * clamp(shank + toe + strand, 0.0, 1.0);
+  albedo *= mix(vec3(1.0), vec3(0.88, 0.76, 0.64), 0.44 * shank + 0.70 * toe);
+  albedo *= 1.0 - 0.24 * groove - 0.08 * strand * film;
+#endif
   albedo *= 1.0 - 0.42 * wet;
   float occ = vMix.y * mix(0.7, 1.0, smoothstep(-0.6, 0.4, n.y));
-  vec4 land = landAt(vWorld.xz);
-#if defined(MIRROR)
+#if defined(POOL_MIRROR)
+  // Intersect the true reflected ray with the pool. Use that same footprint to dissolve only what a ripple turns away from the lens.
+  vec3 bounce = vec3(vWorld.x, 2.0 * uPool - vWorld.y, vWorld.z);
+  float travel = (cameraPosition.y - uPool - 0.012) / max(cameraPosition.y - bounce.y, 0.001);
+  vec2 at = mix(cameraPosition.xz, bounce.xz, travel);
+  vec2 dx = dFdx(at);
+  vec2 dz = dFdy(at);
+  vec3 waterView = normalize(vec3(cameraPosition.x - at.x, cameraPosition.y - uPool, cameraPosition.z - at.y));
+  float depth = uPool - landAt(at).r - bedFine(at);
+  float realZ = 0.5 + 0.5 * vMirrorZW.x / vMirrorZW.y;
+  float first = texelFetch(tMirrorDepth, ivec2(gl_FragCoord.xy), 0).r;
+  float high = max(vUnder, 0.0);
+  vec3 rip = flatRipple(at, uTime, dx, dz);
+  float broken = max(flatBreak(rip.xy, waterView, high), smoothstep(0.002, 0.014, rip.z) * smoothstep(0.33, 1.6, high) * 0.58);
+  float root = exp(-1.35 * high);
+  float wash = mix(1.0, 1.0 - 0.94 * broken, smoothstep(0.045, 0.44, high));
+  float keep = smoothstep(-0.012, 0.045, depth) * smoothstep(-0.017, 0.009, vUnder) * mix(0.13, 0.68, root) * wash * (1.0 - uSolo);
+  vec3 col = rigShade(vWorld, n, v, albedo, 0.52, occ);
+  col += albedo * skyIrradiance(vec3(0.0, 1.0, 0.0)) * (0.55 - 0.25 * n.y) * occ / 3.14159;
+  if (realZ > first + 3.2e-7 || cutSail(vPx, cover, sail) || keep < 0.003) discard;
+  gl_FragColor = vec4(rigOut(col * vec3(0.78, 0.81, 0.86)) * keep, keep);
+#elif defined(MIRROR)
   vec3 up = vWorld + vec3(0.0, 2.0 * vUnder, 0.0);
   vec3 col = rigShade(up, n, v, albedo, 0.6, occ);
   col += albedo * (skyIrradiance(vec3(0.0, 1.0, 0.0)) * 1.0 + uSunColour * (uSunDir.y * 0.2)) / 3.14159 * (0.75 - 0.25 * n.y) * vMix.y * (1.0 - 0.5 * skin);
@@ -481,6 +615,9 @@ void main() {
   // And the low sun wraps a little way round what it lights: the edge turned to it is warm.
   col += albedo * uSunColour * (pow(clamp(dot(n, uSunDir) + 0.45, 0.0, 1.0), 2.0) * (0.12 + 0.5 * rim) * sun * vMix.y * (1.0 - skin)) / 3.14159;
   col *= 1.0 - 0.3 * far;
+#ifdef CONTACT_DETAIL
+  if (cutSail(vPx, cover, sail)) discard;
+#endif
   gl_FragColor = vec4(rigOut(col), 1.0);
 #endif
 }`;
@@ -509,6 +646,76 @@ export function bodyMaterials(ctx: Context, pool: number, grey: number, sheet = 
   return { body, mirror };
 }
 
+/** The feeding lens resolves the waterline and the animals' reflections, costed only there. */
+export class WaderWater {
+  private readonly scene = new THREE.Scene();
+  private readonly target = new THREE.WebGLRenderTarget(1, 1, {
+    type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
+    generateMipmaps: false, depthBuffer: true, stencilBuffer: false, colorSpace: THREE.NoColorSpace,
+  });
+  private readonly skin: THREE.ShaderMaterial;
+  private readonly image: THREE.ShaderMaterial;
+  private readonly depth: THREE.ShaderMaterial;
+  private width = 1;
+  private height = 1;
+  private active = false;
+
+  constructor(private readonly animals: Bodies, private readonly dry: BodyMaterials) {
+    const folded = { ...dry.body.defines };
+    this.target.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
+    this.skin = new THREE.ShaderMaterial({
+      vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { ...dry.body.uniforms },
+      defines: { ...folded, CONTACT_DETAIL: 1 }, side: THREE.DoubleSide,
+    });
+    this.image = new THREE.ShaderMaterial({
+      vertexShader: VERTEX, fragmentShader: FRAGMENT,
+      uniforms: { ...dry.body.uniforms, tMirrorDepth: { value: this.target.depthTexture } },
+      defines: { ...folded, CONTACT_DETAIL: 1, POOL_MIRROR: 1 }, side: THREE.DoubleSide, forceSinglePass: true,
+      transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    });
+    this.depth = new THREE.ShaderMaterial({
+      vertexShader: VERTEX, fragmentShader: MIRROR_DEPTH_FRAGMENT, uniforms: dry.body.uniforms,
+      defines: { ...folded, MIRROR_DEPTH: 1 }, side: THREE.DoubleSide, colorWrite: false,
+    });
+    const mesh = new THREE.Mesh(animals.mesh.geometry, this.depth);
+    mesh.frustumCulled = false;
+    this.scene.add(mesh);
+  }
+
+  use(active: boolean): void {
+    this.active = active;
+    this.animals.mesh.material = active ? this.skin : this.dry.body;
+    this.animals.mirror.material = active ? this.image : this.dry.mirror;
+  }
+
+  resize(width: number, height: number): void {
+    this.width = width;
+    this.height = height;
+  }
+
+  beforeSample(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera): void {
+    if (!this.active || !this.animals.mirror.layers.test(camera.layers)) return;
+    for (let object: THREE.Object3D | null = this.animals.mirror; object; object = object.parent) if (!object.visible) return;
+    this.target.setSize(this.width, this.height);
+    const was = renderer.getRenderTarget();
+    try {
+      renderer.setRenderTarget(this.target);
+      renderer.clear(false, true, false);
+      renderer.render(this.scene, camera);
+    } finally {
+      renderer.setRenderTarget(was);
+    }
+  }
+
+  dispose(): void {
+    this.skin.dispose();
+    this.image.dispose();
+    this.depth.dispose();
+    this.target.depthTexture?.dispose();
+    this.target.dispose();
+  }
+}
+
 const ringCos = (sides: number): Float32Array => Float32Array.from({ length: sides }, (_, k) => Math.cos((k / sides) * Math.PI * 2));
 const ringSin = (sides: number): Float32Array => Float32Array.from({ length: sides }, (_, k) => Math.sin((k / sides) * Math.PI * 2));
 const COS = { trunk: ringCos(SIDES), leg: ringCos(LEG_SIDES), toe: ringCos(TOE_SIDES), strand: ringCos(STRAND_SIDES) };
@@ -525,7 +732,7 @@ export class Bodies {
   private readonly shown: Uint8Array;
   private n = 0;
 
-  constructor(materials: BodyMaterials, readonly count: number) {
+  constructor(materials: BodyMaterials, readonly count: number, waterDetail = false) {
     const total = count * VERTS;
     this.at = new Float32Array(total * 3);
     this.way = new Float32Array(total * 3);
@@ -564,6 +771,19 @@ export class Bodies {
     this.attributes = [attribute('position', this.at, 3, true), attribute('normal', this.way, 3, true), attribute('aMix', this.mix, 3, true)];
     attribute('aPx', px, 2, false);
     attribute('aHide', hide, 2, false);
+    if (waterDetail) {
+      const region = new Uint8Array(total);
+      for (let i = 0; i < count; i++) {
+        const first = i * VERTS;
+        for (let leg = 0; leg < 2; leg++) {
+          const start = first + AT.legs + leg * LEG_VERTS;
+          region.fill(1, start + THIGH.length * LEG_SIDES, start + LEG_VERTS);
+        }
+        region.fill(2, first + AT.toes, first + AT.tuft);
+        region.fill(3, first + AT.tuft, first + AT.sails);
+      }
+      geometry.setAttribute('aContact', new THREE.BufferAttribute(region, 1));
+    }
     geometry.setIndex(index);
     this.mesh = new THREE.Mesh(geometry, materials.body);
     this.mesh.frustumCulled = false;
