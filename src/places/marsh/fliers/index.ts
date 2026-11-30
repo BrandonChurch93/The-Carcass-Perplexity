@@ -18,7 +18,6 @@ attribute vec4 aWay;
 uniform float uSeconds;
 uniform vec2 uHeading;
 uniform float uFrom;
-uniform float uString;
 varying vec3 vWorld;
 varying float vFar;
 varying float vPair;
@@ -66,36 +65,53 @@ vec3 headingAt(float t) {
 }
 void main() {
   float t = uSeconds;
+  float far_ = 1.0 - step(0.0, aStart.w);
+  vec3 own = hash3(aWay.x * 37.0 + aWay.y * 19.0 + aWay.w * 61.0);
   vec3 at = flierAt(t);
   vec3 fwd = headingAt(t);
-  vec3 right = normalize(cross(fwd, vec3(0.0, 1.0, 0.0)));
-  // It banks into its weave.
-  float bank = aStart.w < 0.0 ? 0.45 * cos(t * 0.61 + aWay.x) : 0.3 * sin(t * 2.3 + aWay.x);
+  vec3 right = normalize(cross(fwd, vec3(0.0, 1.0, 0.0)) + vec3(0.0, 0.0, 0.00001));
+  // The distant string banks into lateral acceleration, not in lockstep with passenger roll.
+  float acceleration = -0.819 * sin(t * 0.61 + aWay.x) - 1.873 * sin(t * 1.53 + aWay.y) - 0.008 * aStart.w * aStart.w;
+  float bank = mix(0.27 * sin(t * (2.0 + 0.6 * own.x) + aWay.x), clamp(acceleration * 0.13 + (own.y - 0.5) * 0.14, -0.47, 0.47), far_);
   vec3 up = cross(right, fwd);
   vec3 r2 = right * cos(bank) + up * sin(bank);
   vec3 u2 = up * cos(bank) - right * sin(bank);
   // position: x along the body, y up, z out along the wing. uv.x: 0 the body, 1 the fore wings, 2 the hind wings.
   float pair = uv.x;
   float span = abs(position.z);
-  float rate = 9.0 / aWay.z;
-  // Bursts of beats and glides between them. The stroke runs out along the wing, and the hind pair comes a quarter beat after the fore pair.
-  float work = 0.55 + 0.45 * sin(t * 0.37 + aWay.w);
-  float ph = t * rate + aWay.w - (pair - 1.0) * 1.57;
-  float stroke = work * (0.62 * sin(ph - 0.45 * span) + 0.1 * sin(2.0 * ph - 0.9 * span)) + 0.12;
+  float rate = 9.0 / aWay.z * mix(0.93, 1.16, own.z);
+  float beat = t * rate + aWay.w + 0.15 * sin(t * (1.3 + own.y));
+  // Four independent hinges, and a flexible outer third that trails the stroke. Each animal carries its own trim between bursts.
+  float burst = smoothstep(0.19, 0.80, 0.5 + 0.5 * sin(t * (0.45 + 0.74 * own.y) + aWay.w + 0.39 * sin(t * 0.69 + aWay.x)));
+  float work = mix(0.46 + 0.32 * burst, 0.14 + 0.70 * burst, far_);
+  float side = sign(position.z);
+  float hinge = max(0.0, span - 0.1);
+  float ph = beat - (pair - 1.0) * mix(0.95, 1.91, own.x) + side * bank * 0.73;
+  float lag = mix(0.26, 0.67, own.z) * hinge;
+  float stroke = mix(0.08, 0.18, own.x) - side * bank * 0.26 + work * (0.73 * sin(ph - lag) + 0.14 * sin(2.0 * (ph - lag) + 0.4));
   vec3 local = position;
+  vec3 ln = normal;
   if (pair > 0.5) {
-    local.y += span * sin(stroke);
-    local.z = sign(position.z) * span * cos(stroke);
+    float reach = hinge * mix(1.0, mix(0.85, 1.12, pair < 1.5 ? own.x : own.y), far_);
+    float camber = 0.045 * hinge * hinge * sin(ph - 0.55 * lag - 0.9);
+    float sweep = reach * reach * (0.070 * cos(ph - lag) + far_ * (own.z - 0.52) * 0.17);
+    local.x -= sweep + 0.12 * reach * (pair - 1.0) * burst * sin(ph);
+    local.y += reach * sin(stroke) + camber;
+    local.z = side * (0.1 + reach * cos(stroke));
+    ln = normalize(vec3(0.10 * cos(ph - lag), cos(stroke), -side * sin(stroke + 1.5 * camber)));
+  } else {
+    float tail = smoothstep(0.0, 1.65, -position.x);
+    local.x *= 1.0 + far_ * (own.y - 0.5) * 0.30 * tail;
+    local.z += tail * tail * (0.20 * bank + 0.045 * sin(t * 2.1 + aWay.y));
+    local.y += tail * (0.06 * cos(t * 1.6 + own.x * 6.2831853) + 0.08 * (own.z - 0.5));
   }
-  // The body rides against the wings: down as they go up.
-  local.y -= 0.16 * work * sin(ph) * step(pair, 0.5) + 0.16 * work * sin(ph) * step(0.5, pair);
-  // The far string is on the set for the wide shot only: uString is nought in every other.
-  vec3 p = at + (fwd * local.x + u2 * local.y + r2 * local.z) * aWay.z * 0.8 * (aStart.w < 0.0 ? uString : 1.0);
+  // The thorax gives against the downstroke; its own joint carries both wing roots.
+  local.y -= 0.12 * work * sin(beat - 0.35);
+  vec3 p = at + (fwd * local.x + u2 * local.y + r2 * local.z) * aWay.z * 0.8;
   vWorld = p;
-  vec3 ln = pair > 0.5 ? vec3(0.0, cos(stroke), -sign(position.z) * sin(stroke)) : normal;
   vNormal = normalize(fwd * ln.x + u2 * ln.y + r2 * ln.z);
   vTone = uv.y;
-  vFar = aStart.w < 0.0 ? 1.0 : 0.0;
+  vFar = far_;
   vPair = pair;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
@@ -112,12 +128,14 @@ void main() {
   vec3 n = normalize(vNormal);
   vec3 v = normalize(cameraPosition - vWorld);
   if (dot(n, v) < 0.0) n = -n;
-  // By the stalks: an amber body and pale wings the sky comes through. The far string is dark against the sky, as anything is at that distance.
+  // Amber body and smoke-coloured membranes. Their thinnest span transmits diffuse sky without a white card flipping in the lens.
   float wing = step(0.5, vPair) * (1.0 - vFar);
-  vec3 albedo = mix(mix(vec3(0.2, 0.1, 0.035), vec3(0.46, 0.26, 0.09), vTone), vec3(0.4, 0.36, 0.31), wing);
+  float across = smoothstep(0.16, 0.80, vTone);
+  vec3 membrane = mix(vec3(0.19, 0.153, 0.119), vec3(0.252, 0.241, 0.211), across);
+  vec3 albedo = mix(mix(vec3(0.2, 0.1, 0.035), vec3(0.42, 0.24, 0.10), vTone), membrane, wing);
   albedo = mix(albedo, vec3(0.06, 0.05, 0.05), vFar);
   vec3 c = rigShade(vWorld, n, v, albedo, 0.6, 1.0);
-  c += wing * 0.6 * rigShade(vWorld, -n, v, albedo, 0.9, 1.0);
+  c += wing * mix(0.20, 0.44, across) * rigShade(vWorld, -n, v, albedo, 0.94, 1.0);
   gl_FragColor = vec4(rigOut(c), 1.0);
 }`;
 
@@ -126,14 +144,16 @@ const MIDGE_VERTEX = /* glsl */ `
 attribute vec4 aHome;
 attribute vec4 aOwn;
 uniform float uSeconds;
-uniform float uShown;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying float vWing;
 vec3 midgeAt(float t) {
   vec3 w = 2.4 + 3.6 * fract(aOwn.xyz * vec3(7.1, 3.3, 5.7));
-  vec3 p = vec3(sin(t * w.x + aOwn.x * 40.0), sin(t * w.y + aOwn.y * 40.0), sin(t * w.z + aOwn.z * 40.0));
-  p = 0.62 * p + 0.38 * vec3(sin(t * w.y * 2.3 + aOwn.z * 17.0), sin(t * w.z * 2.7 + aOwn.x * 23.0), sin(t * w.x * 2.1 + aOwn.y * 31.0));
+  float turn = t + 0.11 * sin(1.2 * t + aOwn.y * 29.0);
+  vec3 p = vec3(sin(turn * w.x + aOwn.x * 40.0), sin(turn * w.y + aOwn.y * 40.0), sin(turn * w.z + aOwn.z * 40.0));
+  p = 0.66 * p + 0.34 * vec3(sin(t * w.y * 2.3 + aOwn.z * 17.0), sin(t * w.z * 2.7 + aOwn.x * 23.0), sin(t * w.x * 2.1 + aOwn.y * 31.0));
+  float orbit = aOwn.z * 6.2831853 + t * (0.53 + 0.8 * aOwn.x);
+  p.xz = mat2(cos(orbit), -sin(orbit), sin(orbit), cos(orbit)) * p.xz;
   vec3 c = aHome.xyz + vec3(0.16 * sin(t * 0.5 + aHome.x), 0.07 * sin(t * 0.7 + aHome.z), 0.16 * sin(t * 0.43 + aHome.z));
   // The column is taller than it is wide, and leans as the air moves it.
   c.xz += (p.y + 1.0) * 0.12 * vec2(sin(t * 0.31 + aHome.z), cos(t * 0.27 + aHome.x));
@@ -146,10 +166,10 @@ void main() {
   vec3 right = normalize(cross(fwd, vec3(0.0, 1.0, 0.0)) + vec3(0.0, 0.0, 0.00001));
   vec3 up = cross(right, fwd);
   // Its wings are a blur: they are drawn where the stroke is at this instant, and no two are in time.
-  float beat = sin(t * 190.0 + aOwn.w * 60.0);
+  float beat = sin(t * (164.0 + 58.0 * aOwn.x) + aOwn.w * 60.0 + sign(position.z) * 0.15);
   vec3 local = position;
   if (uv.x > 0.5) local.y += abs(position.z) * 0.9 * beat;
-  vec3 p = at + (fwd * local.x + up * local.y + right * local.z) * (0.012 + 0.008 * aOwn.z) * uShown;
+  vec3 p = at + (fwd * local.x + up * local.y + right * local.z) * (0.012 + 0.008 * aOwn.z);
   vWorld = p;
   vNormal = normalize(fwd * normal.x + up * normal.y + right * normal.z);
   vWing = uv.x;
@@ -207,7 +227,7 @@ function makeMidges(ctx: Context): { mesh: THREE.Mesh; material: THREE.ShaderMat
   geometry.setAttribute('aOwn', new THREE.InstancedBufferAttribute(own, 4));
   geometry.instanceCount = count;
   const material = new THREE.ShaderMaterial({
-    uniforms: { ...ctx.rig.uniforms, uSeconds: { value: 0 }, uShown: { value: 0 } },
+    uniforms: { ...ctx.rig.uniforms, uSeconds: { value: 0 } },
     vertexShader: MIDGE_VERTEX,
     fragmentShader: MIDGE_FRAGMENT,
     side: THREE.DoubleSide,
@@ -304,8 +324,8 @@ export function create(ctx: Context): Piece {
   g.setAttribute('aWay', new THREE.InstancedBufferAttribute(way, 4));
   g.instanceCount = COUNT;
   const material = new THREE.ShaderMaterial({
-    uniforms: { ...ctx.rig.uniforms, uSeconds: { value: 0 }, uFrom: { value: T0 }, uString: { value: 1 }, uHeading: { value: new THREE.Vector2(R[0], R[1]) } },
-    vertexShader: VERTEX.replace('TAU_F', '6.2831853'),
+    uniforms: { ...ctx.rig.uniforms, uSeconds: { value: 0 }, uFrom: { value: T0 }, uHeading: { value: new THREE.Vector2(R[0], R[1]) } },
+    vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
     side: THREE.DoubleSide,
   });
@@ -318,11 +338,11 @@ export function create(ctx: Context): Piece {
   return {
     setTime: (seconds) => {
       (material.uniforms.uSeconds as THREE.IUniform<number>).value = seconds;
-      // STAGED for the wide shot: the far string crosses its sky and no other.
-      (material.uniforms.uString as THREE.IUniform<number>).value = stagedSeconds() < WIDE_ENDS ? 1 : 0;
       const staged = stagedSeconds();
+      // The far string crosses the sky of the wide shot only. The colony fliers are the first instances.
+      g.instanceCount = staged < WIDE_ENDS ? COUNT : NEAR;
       (midges.material.uniforms.uSeconds as THREE.IUniform<number>).value = seconds;
-      (midges.material.uniforms.uShown as THREE.IUniform<number>).value = staged >= WALLOW_SPAN[0] && staged <= WALLOW_SPAN[1] ? 1 : 0;
+      midges.mesh.visible = staged >= WALLOW_SPAN[0] && staged <= WALLOW_SPAN[1];
     },
     dispose: () => {
       g.dispose();
