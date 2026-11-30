@@ -62,6 +62,10 @@ function ridgeTexture(): THREE.DataTexture {
 }
 
 const STRIKE_FROM = secondsInPlace(UNIT, shotById('spine-04').first);
+const SHELF_ENTRY = secondsInPlace(UNIT, 7688);
+const SHELF_FULL = secondsInPlace(UNIT, 7700);
+const SHELF_RELEASE = secondsInPlace(UNIT, 7855);
+const SHELF_END = secondsInPlace(UNIT, 7868);
 // The storm as a marched body of cloud (storm.ts), or as the dome's pictures: the pictures stand until the marched storm has their mass.
 const STORM_MARCHED: boolean = false;
 const CARCASS_FROM = secondsInPlace(UNIT, shotById('spine-03').first);
@@ -166,8 +170,9 @@ export function create(ctx: Context): Piece {
       skyStage.x = (inKites ? 0.33 : stagedSeconds() >= INSIDE_FROM - 1e-4 ? 0.25 : 0) - 0.0069 * (secondsInPlace(UNIT, keyAt) - 12);
       // Staged by shot: in the long lens of the strike (spine-04) the bloom about the stroke is a sixth of the lights' own size, as its picture has it.
       skyStage.z = inStrike ? 0.085 : 0;
-      // Staged by shot: for that lens the dome's pictures are laid four times smaller, so that its cloud has masses and edges at the size the lens sees.
-      skyStage.w = 0;
+      // The nearer shelf passes behind the third spire after the strike, out before the next one. The key flash and dusk strip keep the plate.
+      const s = stagedSeconds();
+      skyStage.w = THREE.MathUtils.smoothstep(s, SHELF_ENTRY, SHELF_FULL) * (1 - THREE.MathUtils.smoothstep(s, SHELF_RELEASE, SHELF_END));
       // The strike's own sky stands behind its long lens: its lit cloud behind the struck tip, its horizon on the sea's.
       plate.set(Math.atan2(strikeTip[2] - strikeStand[2], strikeTip[0] - strikeStand[0]), -0.009, ((STRIKE_FOV * 16) / 9) * 1.2 * (Math.PI / 180), inStrike ? 1 : 0);
       // Staged by shot: by the dead one (spine-03) the lens is opened for the dusk (the rig's sky light is opened by the same there).
