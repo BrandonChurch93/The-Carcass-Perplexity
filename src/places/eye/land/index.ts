@@ -19,6 +19,7 @@ import { CROP, CROP_FRAGMENT, CROP_VERTEX, cropGround, outcropAt } from './outcr
 import { createKnobs } from './knob';
 import { createFanScree } from './fan';
 import { createDryMineral } from './dryMineral';
+import { createShoreChips, SHINGLE_GLSL } from './shoreShingle';
 
 export const PARTS: readonly string[] = ['land', 'brow', 'scree', 'stream'];
 
@@ -49,6 +50,9 @@ ${RIG_GLSL}
 ${LOD_GLSL}
 ${ROCK_GLSL}
 ${CUT_GLSL}
+#ifdef EYE_SHORE_GRAIN
+${SHINGLE_GLSL}
+#endif
 void main() {
   gDx = dFdx(vWorld);
   gDy = dFdy(vWorld);
@@ -79,6 +83,9 @@ void main() {
   k.albedo *= mix(1.0, 0.36, damp) * mix(1.0, 0.28, smoothstep(0.03, -0.12, vWorld.y) * (1.0 - face));
   // Damp gravel is dark, not glossy: only under the low eye does the wet band take a sheen.
   k.rough = mix(k.rough, 0.8, damp * smoothstep(12.0, 4.0, cameraPosition.y));
+#ifdef EYE_SHORE_GRAIN
+  shoreShingle(vWorld, n, face, k);
+#endif
   // Under the brow the wall and the scree stand in a cave: the further back from the water, the less of the sky they see.
   float bearing = degrees(atan(vWorld.x, -vWorld.z));
   float roofed = smoothstep(26.0, 52.0, bearing) * (1.0 - smoothstep(116.0, 142.0, bearing));
@@ -263,6 +270,12 @@ export function create(ctx: Context): Piece {
 
   const socketMaterial = new THREE.ShaderMaterial({ uniforms: { ...ctx.rig.uniforms, ...rock, ...cut, uCut: { value: 1 } }, vertexShader: RIG_VERTEX, fragmentShader: LAND_FRAGMENT });
   socketMaterial.userData.depthFragment = LAND_DEPTH;
+  const shoreMaterial = new THREE.ShaderMaterial({
+    uniforms: { ...socketMaterial.uniforms, uShoreBay: { value: new THREE.Vector4(BAY.x, BAY.z, BAY.fx, BAY.fz) } },
+    defines: { EYE_SHORE_GRAIN: 1 },
+    vertexShader: RIG_VERTEX, fragmentShader: LAND_FRAGMENT,
+  });
+  shoreMaterial.userData.depthFragment = LAND_DEPTH;
   const patchMaterial = new THREE.ShaderMaterial({ uniforms: { ...ctx.rig.uniforms, ...rock, ...cut, uCut: { value: 0 } }, vertexShader: RIG_VERTEX, fragmentShader: LAND_FRAGMENT });
   patchMaterial.userData.depthFragment = LAND_DEPTH;
   const socket = new THREE.Mesh(socketGeometry(), socketMaterial);
@@ -288,11 +301,14 @@ export function create(ctx: Context): Piece {
   const lipMesh = new THREE.Mesh(lipGeometry(), lipMaterial);
   const knobs = createKnobs(ctx, NEAR_DEPTH, block);
   const mineral = createDryMineral(ctx, block, NEAR_DEPTH);
+  const shingle = createShoreChips(ctx, socket.geometry, block, NEAR_DEPTH);
   mineral.mesh.visible = false;
-  ctx.scene.add(ctx.parts.built('land', socket, patch, cropMesh, lipMesh, mineral.mesh, ...knobs.meshes));
+  shingle.mesh.visible = false;
+  ctx.scene.add(ctx.parts.built('land', socket, patch, cropMesh, lipMesh, mineral.mesh, shingle.mesh, ...knobs.meshes));
   for (const m of knobs.meshes) ctx.scene.add(m);
   ctx.scene.add(lipMesh);
   ctx.scene.add(mineral.mesh);
+  ctx.scene.add(shingle.mesh);
   ctx.scene.add(patch);
   ctx.scene.add(cropMesh);
   /** The ground a stone lies on: the smooth land and the broken rock over it. */
@@ -666,6 +682,9 @@ export function create(ctx: Context): Piece {
       fan.mesh.visible = wide;
       fan.shade.visible = wide;
       mineral.mesh.visible = during('eye-03');
+      const onShore = during('eye-04');
+      socket.material = onShore ? shoreMaterial : socketMaterial;
+      shingle.mesh.visible = onShore;
       if (rightKnob) rightKnob.visible = !wide;
     },
     beforeSample: () => {
@@ -675,11 +694,12 @@ export function create(ctx: Context): Piece {
     dispose: () => {
       for (const m of [socket, patch, cropMesh, lipMesh, brow, ...scree]) m.geometry.dispose();
       for (const b of balls) b.dispose();
-      for (const m of [socketMaterial, patchMaterial, cropMaterial, lipMaterial, browMaterial, stoneMaterial, ...blockMaterials]) m.dispose();
+      for (const m of [socketMaterial, shoreMaterial, patchMaterial, cropMaterial, lipMaterial, browMaterial, stoneMaterial, ...blockMaterials]) m.dispose();
       stream.dispose();
       knobs.dispose();
       fan.dispose();
       mineral.dispose();
+      shingle.dispose();
     },
   };
 }
