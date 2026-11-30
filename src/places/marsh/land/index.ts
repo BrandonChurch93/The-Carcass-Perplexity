@@ -7,6 +7,7 @@ import { ROCK, WIDE_MOUND, createField, fbm, vnoise, type Field } from './field'
 import { heavePhase } from '../dead/mud';
 import { patchGeometry, ringsGeometry } from './mesh';
 import { LAND_FRAGMENT, LAND_VERTEX, RELIEF } from './shaders';
+import { shelfPoint } from './shelves';
 import { bakeFracture, bakeGrain, bakePlates } from './tiles';
 
 export const PARTS = ['land', 'crust'] as const;
@@ -164,7 +165,11 @@ export function create(ctx: Context): Piece {
 
   // The only discard of the ground is in the brine's mirror: for the depth the engine lays down first the ground is whole.
   material.userData.depthFragment = 'void main() { gl_FragColor = vec4(0.0); }';
-  const ground = new THREE.Mesh(ringsGeometry(landHeight, rel(16, 4), 192, 0.25, 8), material);
+  const flatMaterial = new THREE.ShaderMaterial({
+    vertexShader: LAND_VERTEX, fragmentShader: LAND_FRAGMENT, uniforms: material.uniforms, defines: { SHELF: 1 }, toneMapped: false,
+  });
+  flatMaterial.userData.depthFragment = material.userData.depthFragment;
+  const ground = new THREE.Mesh(ringsGeometry(landHeight, rel(16, 4), 192, 0.25, 8, (x, z, y, cell) => shelfPoint(x, z, y, cell, field.shore)), flatMaterial);
   ground.frustumCulled = false;
   const far = new THREE.Mesh(scarp(), material);
   far.frustumCulled = false;
@@ -208,6 +213,7 @@ export function create(ctx: Context): Piece {
       mound.geometry.dispose();
       patch.geometry.dispose();
       material.dispose();
+      flatMaterial.dispose();
       footMaterial.dispose();
       bankMaterial.dispose();
       crustMaterial.dispose();

@@ -1,25 +1,50 @@
 // The ground's mesh: square rings of cells that double in size outward from where the cameras stand, so there is a quarter metre under a near lens
 // and sixty four metres at the escarpment. A finer ring's outer edge takes the coarser ring's heights, so there is no crack between them.
 import * as THREE from 'three';
+import type { ShelfPoint } from './shelves';
 
-export function ringsGeometry(height: (x: number, z: number) => number, centre: [number, number], n: number, base: number, levels: number): THREE.BufferGeometry {
+export function ringsGeometry(
+  height: (x: number, z: number) => number, centre: [number, number], n: number, base: number, levels: number,
+  shelf: (x: number, z: number, ground: number, cell: number) => ShelfPoint | null,
+): THREE.BufferGeometry {
   const pos: number[] = [];
   const nor: number[] = [];
   const idx: number[] = [];
+  const shelfPaint: number[] = [];
   const w = n + 3;
   const h = new Float32Array(w * w);
+  const paint = new Float32Array(w * w * 2);
+  const firstSpan = n * base / 2;
   for (let level = 0; level < levels; level++) {
     const c = base * 2 ** level;
     const x0 = centre[0] - (n / 2) * c;
     const z0 = centre[1] - (n / 2) * c;
-    for (let j = -1; j <= n + 1; j++) for (let i = -1; i <= n + 1; i++) h[(j + 1) * w + i + 1] = height(x0 + i * c, z0 + j * c);
-    const at = (i: number, j: number): number => h[(j + 1) * w + i + 1] as number;
+    const id = (i: number, j: number): number => (j + 1) * w + i + 1;
+    for (let j = -1; j <= n + 1; j++) for (let i = -1; i <= n + 1; i++) {
+      const x = x0 + i * c;
+      const z = z0 + j * c;
+      const ground = height(x, z);
+      const k = id(i, j);
+      // A shared vertex must take the same footprint from either ring. Use the coarser cell at a seam.
+      const r = Math.max(Math.abs(x - centre[0]), Math.abs(z - centre[1]));
+      const fanLevel = Math.min(levels - 1, Math.max(0, Math.ceil(Math.log2((r + 0.5) / firstSpan))));
+      const raised = shelf(x, z, ground, base * 2 ** fanLevel);
+      h[k] = raised ? ground + raised[0] : ground;
+      paint[k * 2] = raised?.[1] ?? 0;
+      paint[k * 2 + 1] = raised?.[2] ?? 0;
+    }
+    const at = (i: number, j: number): number => h[id(i, j)] as number;
+    const weld = (k: number, a: number, b: number): void => {
+      h[k] = (h[a]! + h[b]!) * 0.5;
+      paint[k * 2] = (paint[a * 2]! + paint[b * 2]!) * 0.5;
+      paint[k * 2 + 1] = (paint[a * 2 + 1]! + paint[b * 2 + 1]!) * 0.5;
+    };
     if (level < levels - 1) {
       for (let i = 1; i < n; i += 2) {
-        h[1 * w + i + 1] = (at(i - 1, 0) + at(i + 1, 0)) / 2;
-        h[(n + 1) * w + i + 1] = (at(i - 1, n) + at(i + 1, n)) / 2;
-        h[(i + 1) * w + 1] = (at(0, i - 1) + at(0, i + 1)) / 2;
-        h[(i + 1) * w + n + 1] = (at(n, i - 1) + at(n, i + 1)) / 2;
+        weld(id(i, 0), id(i - 1, 0), id(i + 1, 0));
+        weld(id(i, n), id(i - 1, n), id(i + 1, n));
+        weld(id(0, i), id(0, i - 1), id(0, i + 1));
+        weld(id(n, i), id(n, i - 1), id(n, i + 1));
       }
     }
     const lo = n / 4;
@@ -31,6 +56,8 @@ export function ringsGeometry(height: (x: number, z: number) => number, centre: 
       if ((slot[k] as number) < 0) {
         slot[k] = pos.length / 3;
         pos.push(x0 + i * c, at(i, j), z0 + j * c);
+        const p = id(i, j) * 2;
+        shelfPaint.push(paint[p]!, paint[p + 1]!);
         const dx = at(i + 1, j) - at(i - 1, j);
         const dz = at(i, j + 1) - at(i, j - 1);
         const len = Math.hypot(dx, 2 * c, dz);
@@ -52,6 +79,7 @@ export function ringsGeometry(height: (x: number, z: number) => number, centre: 
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('aShelf', new THREE.Float32BufferAttribute(shelfPaint, 2));
   g.setIndex(new THREE.BufferAttribute(new Uint32Array(idx), 1));
   g.computeBoundingSphere();
   return g;
