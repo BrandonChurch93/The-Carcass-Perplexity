@@ -1,4 +1,5 @@
-import { aimHeadAt, headInPlace, type Pose } from './body';
+import { BONES, HIP, TOES, TOE_STEPS, aimHeadAt, headInPlace, inPlace, type Foot, type Pose } from './body';
+import type { At, Step } from './gait';
 
 const fract = (x: number): number => x - Math.floor(x);
 const clamp = (x: number): number => Math.min(1, Math.max(0, x));
@@ -6,6 +7,67 @@ const smooth = (a: number, b: number, x: number): number => {
   const u = clamp((x - a) / (b - a));
   return u * u * (3 - 2 * u);
 };
+const mix = (a: number, b: number, u: number): number => a + (b - a) * u;
+
+type Bed = (x: number, z: number) => number;
+
+/** Survey the splayed pads from a print on the bed, not from the frame or from the translated ankle. */
+export function tidePads(at: At, size: number, bed: Bed): [number, number, number][][] {
+  return TOES.map(([off, length]) => {
+    const dx = Math.sin(at.yaw + off);
+    const dz = Math.cos(at.yaw + off);
+    return TOE_STEPS.slice(1).map((u) => {
+      const x = at.x + dx * length * size * u;
+      const z = at.z + dz * length * size * u;
+      return [x, bed(x, z), z];
+    });
+  });
+}
+
+/** Roll on the forepads, carry clear, then lower to the next surveyed print. Both prints are fixed in the place. */
+export function tideStep(foot: Foot, old: Step, from: At, to: At, size: number, bed: Bed, weight: number): number {
+  const u = old.carry;
+  const flying = u > 0;
+  const carry = smooth(0.065, 0.95, u);
+  const arc = Math.sin(Math.PI * u) ** 0.94;
+  const peel = 0.54 * (flying ? 1 - smooth(0.035, 0.24, u) : smooth(0.26, 1, old.roll));
+  const toeUp = 0.23 * smooth(0.56, 0.81, u) * (1 - smooth(0.83, 1, u));
+  const yaw = mix(from.yaw, to.yaw, carry);
+  const x0 = mix(from.x, to.x, carry);
+  const z0 = mix(from.z, to.z, carry);
+  const heel = 0.25 * size * (1 - Math.cos(peel));
+  const lift = size * (0.58 * arc + 0.25 * Math.sin(peel));
+  const y0 = mix(bed(from.x, from.z), bed(to.x, to.z), carry);
+  foot.x = mix(foot.x, x0 + Math.sin(yaw) * heel, weight);
+  foot.z = mix(foot.z, z0 + Math.cos(yaw) * heel, weight);
+  foot.y = mix(foot.y, y0 + BONES.ankle * size + lift, weight);
+  foot.yaw = mix(foot.yaw, yaw, weight);
+  foot.droop = mix(foot.droop, peel + 0.27 * arc - toeUp, weight);
+  const front = flying ? u < 0.5 ? 1 - smooth(0.076, 0.22, u) : smooth(0.875, 0.997, u) : 1;
+  const rear = front * (1 - smooth(0.02, 0.29, peel)) * (1 - 0.80 * smooth(0.03, 0.15, toeUp));
+  if (front > 0) {
+    foot.pads = tidePads(flying && u >= 0.5 ? to : from, size, bed);
+    foot.padWeight = [weight * front, weight * rear];
+  }
+  return foot.y - y0 - BONES.ankle * size;
+}
+
+/** Settle the pelvis over the loaded print before the leg reaches its anatomical limit, rather than shorten the ankle target. */
+export function tideReach(p: Pose, weight: number): void {
+  const span = (BONES.thigh + BONES.shank) * 0.992 * p.size;
+  let give = 0;
+  for (let leg = 0; leg < 2; leg++) {
+    const hip = inPlace(p, [HIP[0], HIP[1], leg === 0 ? HIP[2] : -HIP[2]]);
+    const foot = p.feet[leg] as Foot;
+    const side = Math.hypot(hip[0] - foot.x, hip[2] - foot.z);
+    const rise = Math.sqrt(Math.max(0.15 * span * span, span * span - side * side));
+    give = Math.max(give, hip[1] - foot.y - rise);
+  }
+  if (give <= 0) return;
+  const head = headInPlace(p);
+  p.y -= weight * Math.min(0.24 * p.size, give);
+  aimHeadAt(p, head);
+}
 
 /** A small monotone offset to the world-time gait. Each of these animals accelerates through its own bout. */
 export function wideStride(t: number, age: number, seed: number): number {

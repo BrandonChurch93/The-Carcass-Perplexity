@@ -34,7 +34,7 @@ import { perchContacts, rockFoot, rockPads, rockTop, type RockFoot } from './led
 import { SEAT, roostPose } from './roost';
 import { Thrown } from './water';
 import { nestMats } from './nest';
-import { wideStride, wideWeight } from './wide-action';
+import { tideReach, tideStep, wideStride, wideWeight } from './wide-action';
 import type { Roosting, Stance } from './roost';
 import type { At, Step, Way } from './gait';
 
@@ -284,6 +284,8 @@ export function create(ctx: Context): Piece {
   /** Where the end of the tuft is, and how far it is in the water (0 to 1); for a runner, how hard its feet strike. */
   const tuft = { x: 0, y: 0, z: 0, dx: 0, dz: 0, wet: 0, reach: 0, shake: 0, here: true };
   const stood: Step = { x: 0, z: 0, yaw: 0, carry: 0, roll: 0 };
+  const printFrom: Step = { x: 0, z: 0, yaw: 0, carry: 0, roll: 0 };
+  const printTo: Step = { x: 0, z: 0, yaw: 0, carry: 0, roll: 0 };
   const hips: At = { x: 0, z: 0, yaw: 0 };
   const moved: [number, number, number] = [0, 0, 0];
 
@@ -456,6 +458,8 @@ export function create(ctx: Context): Piece {
       // Before the neck goes down the weight goes back over the feet and the hips sink: it comes forward again as the tuft goes in.
       if (f.habit === 0) brace = ph > 0.5 * period ? smooth(period - 1.7, period - 0.85, ph) : 1 - smooth(-0.2, 0.75, ph);
     }
+    // Only the late stride of the wide hero: neither the establishing key nor any card rider enters this path.
+    const tideFit = wideLife && wading && f === wideHero ? smooth(1.69, 1.99, t - T0) : 0;
 
     // In the card loop one that feeds cannot wade away: it treads round its tuft, which stays in the pool where it is. A step or two to
     // one side, the near foot out and the other brought up to it, and later the same way back, each at its own time in the loop.
@@ -548,6 +552,21 @@ export function create(ctx: Context): Piece {
       foot.y = g + BONES.ankle * size + raised;
       foot.yaw = stood.yaw;
       foot.droop = droop;
+      foot.pads = undefined;
+      foot.padWeight = undefined;
+      if (tideFit > 0) {
+        // Retake the two print centres from the same way and the same indexed nudges used by the stride.
+        // In stance there is one print; in carry the fractional n is strictly between consecutive prints.
+        if (stood.carry > 0) {
+          const n = Math.floor((s / f.step - leg) / 2);
+          const mark = (2 * n + leg) * f.step;
+          footAt(way, leg, mark, f.step, 0.13 * size, printNudge, printFrom);
+          footAt(way, leg, mark + 2 * f.step, f.step, 0.13 * size, printNudge, printTo);
+          raised = tideStep(foot, stood, printFrom, printTo, size, ground, tideFit);
+        } else {
+          raised = tideStep(foot, stood, stood, stood, size, ground, tideFit);
+        }
+      }
       bed += 0.5 * g;
       // A carried or peeling leg cannot bear the same mass as a planted one.
       if (leg === 0) left = 1 - smooth(0.025, 0.25, raised / size);
@@ -629,6 +648,7 @@ export function create(ctx: Context): Piece {
         : f === wideNear ? 0.78 * smooth(0.77, 1.27, age) * (1 - smooth(1.58, 2.32, age)) : 0;
       p.neck = 1;
       wideWeight(p, age, moving, left, right, watch);
+      if (tideFit > 0) tideReach(p, tideFit);
       tuft.wet *= 1 - 0.92 * smooth(0.14, 0.66, watch);
     }
     if (byFeedingLens()) {
@@ -659,6 +679,8 @@ export function create(ctx: Context): Piece {
       footAt(f.way, leg, s, step, 0.1 * size, noNudge, stood);
       const g = ground(stood.x, stood.z);
       const swing = Math.sin(Math.PI * stood.carry);
+      foot.pads = undefined;
+      foot.padWeight = undefined;
       foot.x = stood.x;
       foot.z = stood.z;
       foot.y = g + BONES.ankle * size + 0.5 * size * swing;
