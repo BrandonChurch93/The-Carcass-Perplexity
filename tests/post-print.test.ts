@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PRINT_FINISH_GLSL, PRINT_TONE_GLSL, printGrainParams, printShoulderParams, printSplitParams, printToeAmount } from '../src/core/post';
+import { PRINT_FINISH_GLSL, PRINT_TONE_GLSL, printGrainParams, printHalationGain, printShoulderParams, printSplitParams, printToeAmount } from '../src/core/post';
 import { neutralLook } from '../src/core/stage';
 
 // These scalar GLSL functions also use valid JavaScript arithmetic after type and intrinsic substitution.
@@ -104,5 +104,24 @@ describe('optional print finishing', () => {
     expect(printGrainParams([0])).toBeUndefined();
     expect(printGrainParams([0.012])).toEqual([0.012, 1.5]);
     expect(printGrainParams([1, 0.001])).toEqual([0.06, 1]);
+  });
+});
+
+describe('optional print halation', () => {
+  it('rejects a negative or absent signal, yields a bounded warm surround, and never adds to the bright core', () => {
+    const scatter = scalar('printHalationScatter');
+    expect(scatter(0.1, -8)).toBe(0);
+    expect(scatter(0.1, 0)).toBe(0);
+    expect(scatter(0.2, 2)).toBeCloseTo(0.4, 12);
+    expect(scatter(0.6, 2)).toBeLessThan(scatter(0.2, 2));
+    expect(scatter(0.6, 2)).toBeGreaterThan(scatter(0.8, 2));
+    expect(scatter(1.25, 2)).toBe(0);
+    expect(scatter(2, 2)).toBe(0);
+    expect(scatter(0.1, 2048)).toBeLessThan(0.5);
+    expect(printHalationGain(undefined)).toBe(0);
+    expect(printHalationGain(NaN)).toBe(0);
+    expect(printHalationGain(-0.1)).toBe(0);
+    expect(printHalationGain(0.04)).toBe(0.04);
+    expect(printHalationGain(0.99)).toBe(0.18);
   });
 });
