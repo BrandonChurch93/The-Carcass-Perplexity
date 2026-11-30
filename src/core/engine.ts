@@ -408,7 +408,7 @@ export class Engine {
     const accum = this.accumTarget as THREE.WebGLRenderTarget;
     const scene = this.sceneTarget as THREE.WebGLRenderTarget;
     // The blur by depth runs once, on the average, and only when a sample of this frame had its lens open: a closed lens draws nothing here.
-    const picture = this.open && diag !== 'standins' ? this.blur.render(accum.texture, blurShare(this.shares)) : accum.texture;
+    const picture = this.open && diag !== 'standins' ? this.blur.render(accum.texture, blurShare(this.shares), stage.look.focusDiscs === true) : accum.texture;
     this.post.render(picture, scene.depthTexture, stage.look, seq, diag, stage.camera.near, stage.camera.far, target, plain, this.open ? accum.texture : null, maxCoc(this.format.height));
   }
 
