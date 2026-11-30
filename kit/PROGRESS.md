@@ -24,13 +24,14 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 317, 2026-11-30 00:50 UTC:
+Status 318, 2026-11-30 01:30 UTC:
 
-Private Stills 588 and 589 are new sheets from released Preview 11, not fresh renders. Retained the Reveal timing and dusk after comparing the continent-first rise, the final visible body and the separate earlier exact native f11743 receipt. The regular Heart rails remain an open visual problem without a supported change. Custody rehearsal verifies the inventory and 34 pinned originals, not a formal pack or score. A scratch pure-data check for fresh capture limits is next, with no integration or desktop work. No new full preview, picture freeze, desktop start or sound calls.
+Private Stills 590 and 591 show why the late Heart shore is still below the visual bar. The earlier seam is a different view; the late far edge requires a true topology/melt/depth change and also crosses an earlier same-shot control. Keep stock, no new trial. Scratch R2 single-chunk limits passed 18/18 independent synthetic cases but is not integrated or Windows proof. No new full preview, formal score, freeze, desktop contact/start or sound calls. Next finishing step remains the authorized native preflight and frozen evidence, not another unsupported Heart tweak.
 
-- Still 588, asset `120f3fbf-f7f1-4195-ad92-f47e1564c027`: Cloud aperture to terrain and the first connection of skull and ribs, f9538–9724.
-- Still 589, asset `ef604d3e-a485-44cb-a17f-27d44167fed0`: Orbital body through dusk and the first intended black, f11480–11744.
+- Still 590, asset `5672a331-1a5f-4d72-ba98-77e4fdc349ad`: The earlier irregular seam and late straight bands in three released frames, f3506/f4006/f4218.
+- Still 591, asset `3d5db116-c51c-420e-8e0e-dc37a290d515`: f4218 whole context and the 640×336 source crop, combined from existing 4K material, not a new render.
 
+Status 317, 2026-11-30 00:50 UTC, showed: private Stills 588 and 589 (cloud handoff and last lit body).
 Status 316, 2026-11-30 00:25 UTC, showed: private Stills 586 and 587 (opening flyers and cave walker); six scratch writer-retention tests replayed without integration.
 Status 315, 2026-11-30 00:21 UTC, showed: private Stills 584 and 585 (Marsh wave runout and source-pixel bank).
 Status 314, 2026-11-30 00:12 UTC, showed: private Stills 582 and 583 (mouth comparison and depth bands).
@@ -42,11 +43,11 @@ Status 312, 2026-11-29 23:51 UTC, showed: no picture.
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-30T00:50:53Z
-phase 6: 10.60 h used of 24.00 h
-build: 10.60 h used of 24.00 h
+2026-11-30T01:30:47Z
+phase 6: 11.26 h used of 24.00 h
+build: 11.26 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 25
+minutes since the last status: 40, status overdue
 ```
 
 ## Phases
@@ -2647,6 +2648,8 @@ Decided by Brandon on 2026-11-26 (note 17) and off this list: the script. It is 
 ## Running agents
 
 Each reports by message to the Builder.
+
+At 01:30 UTC: `assembler_capacity_probe` R2 and `p10_record_readiness_auditor` independent replay returned; 18 synthetic cases passed. `p10_marsh_contact_scout` closed the Heart topology scope without a candidate, image or source edit. These tasks are done, not running. There is no production job.
 
 At 00:50 UTC: the held exact Preview 11 Reveal endpoint, Heart/Spine scout and separate in-memory custody rehearsal are logged in the Round 32 preflight. `assembler_capacity_probe` has up to 10 minutes for a standalone scratch-only pure-data, single-chunk fresh-canary limits prototype against synthetic inputs. No integration, desktop, filesystem paths, media or Partner contact. Owner and real desktop preflight disposition unchanged.
 
