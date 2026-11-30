@@ -5,29 +5,36 @@ const hash = (n: number): number => {
   return p - Math.floor(p);
 };
 
-/** A suspended lock has a curve of its own: some lay over the crown, others hang in short, heavier bends. */
-export function liftedLock(seed: number, lock: number, phase: number, root: boolean) {
-  const key = seed + lock * 21.34;
-  const end = hash(key + phase * 19.7);
-  const loose = hash(key + 1.7) * 0.65 + end * 0.35 > 0.66;
+/** Draw-only tailoring of a wet lock. Stagger the crown and give a few of the outer cords more slack. */
+export function raisedLock(seed: number, n: number, root: boolean) {
+  const key = seed + n * 21.34;
+  const a = hash(key + 5.2);
+  const b = hash(key + 9.7);
+  const loose = a > 0.78;
   return {
-    apex: 0.20 + 0.21 * hash(key + 5.2) + 0.13 * end,
-    arc: (root ? 0.64 + 0.28 * end : 0.14 + 0.24 * end) * (loose ? 1 : 0.43),
-    turn: (hash(key + 9.7) < 0.5 ? -1 : 1) * (0.6 + 0.46 * end),
-    phase: hash(key + 16.7) * 2.8,
-    loose,
+    crown: n < 5 ? 0.76 + 0.16 * b : loose ? 0.61 + 0.16 * b : 0.65 + 0.29 * b,
+    angle: (hash(key + 14.5) - 0.5) * Math.PI * (loose ? 0.49 : 0.92),
+    reach: root ? 0.23 + 0.16 * a + (loose ? 0.16 : 0) : 0.25 + 0.19 * a,
+    fall: 0.24 + 0.15 * b,
+    loft: root ? (loose ? 0.36 + 0.19 * b : 0.037 + 0.16 * a) : 0.13 + 0.35 * a,
+    hook: (hash(key + 2.17) - 0.5) * (loose ? 1.2 : 0.63),
+    fine: root ? (loose ? 0.45 + 0.11 * b : 0.54 + 0.18 * hash(key + 11.8)) : 0.55 + 0.27 * b,
   };
 }
 
-/** Interpolate a visible arc between the fixed strand stations, without feeding its subdivisions back to the solve. */
-export function lockArc(path: Float32Array, count: number, at: number, axis: number): number {
-  const i = Math.min(count - 2, Math.floor(at));
-  const t = at - i;
-  const a = path[Math.max(0, i - 1) * 6 + axis] as number;
-  const b = path[i * 6 + axis] as number;
-  const c = path[(i + 1) * 6 + axis] as number;
-  const d = path[Math.min(count - 1, i + 2) * 6 + axis] as number;
-  return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+/** Shape an already solved strand, preserving its last station for the water and drip solve. */
+export function drape(path: Float64Array, count: number, root: readonly number[], release: readonly number[], gather: readonly number[], lift: number): void {
+  const end = (count - 1) * 3;
+  for (let i = 0; i < count - 1; i++) {
+    const t = i / (count - 1);
+    const s = 1 - t;
+    for (let j = 0; j < 3; j++) {
+      const value = path[i * 3 + j] as number;
+      const droop = s * s * (s * (root[j] as number) + 3 * t * (release[j] as number))
+        + t * t * (3 * s * (gather[j] as number) + t * (path[end + j] as number));
+      path[i * 3 + j] = value + lift * (droop - value);
+    }
+  }
 }
 
 interface LockGuide {
