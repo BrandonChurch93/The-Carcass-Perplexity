@@ -188,6 +188,27 @@ vec2 lidTile(vec2 q, int i) {
   return vec2(lay.z * p.x - lay.w * p.y, lay.w * p.x + lay.z * p.y) * LID_DECK[i].z + lay.xy;
 }
 
+#if !defined(EYE_LID)
+// Four linear taps reconstruct a cubic surface at the base mip, so magnified density has no texel facets.
+float lidBaseHeight(vec2 p) {
+  vec2 grid = p * LID_TILE - 0.5;
+  vec2 u = fract(grid);
+  vec2 v = 1.0 - u;
+  vec2 w0 = v * v * v * (1.0 / 6.0);
+  vec2 w1 = (4.0 + u * u * (3.0 * u - 6.0)) * (1.0 / 6.0);
+  vec2 w2 = (4.0 + v * v * (3.0 * v - 6.0)) * (1.0 / 6.0);
+  vec2 w3 = u * u * u * (1.0 / 6.0);
+  vec2 low = w0 + w1;
+  vec2 high = w2 + w3;
+  vec2 left = (floor(grid) - 0.5 + w1 / low) / LID_TILE;
+  vec2 right = (floor(grid) + 1.5 + w3 / high) / LID_TILE;
+  vec2 a = vec2(textureLod(uLidMap, left, 0.0).r, textureLod(uLidMap, vec2(right.x, left.y), 0.0).r);
+  vec2 b = vec2(textureLod(uLidMap, vec2(left.x, right.y), 0.0).r, textureLod(uLidMap, right, 0.0).r);
+  vec2 rows = mix(a, b, high.y);
+  return mix(rows.x, rows.y, high.x);
+}
+#endif
+
 // How high the bank stands over a place, 0 to 1 of the deck, read from the photograph: its banks, and the same banks smaller, which
 // tear the edges and heap the tops. 'lod' is how coarse the eye sees the place: nothing finer than a pixel is read, so nothing swims.
 float lidBank(vec2 q, int i, float open, float lod, bool rough) {
@@ -197,6 +218,15 @@ float lidBank(vec2 q, int i, float open, float lod, bool rough) {
   // is left of a deck stands in unlike patches with clear air between.
   open += (0.2 + 0.25 * smoothstep(0.2, 0.5, uLid.z)) * (1.0 - smoothstep(0.05, 0.3, textureLod(uLidMap, (p - LID_LAY[i].xy) * 0.37 + vec2(0.656, 0.719) + float(i) * vec2(0.37, 0.21), 5.0).r));
   float big = textureLod(uLidMap, p, lod).r;
+#if !defined(EYE_LID)
+  // The highest shreds are briefly close enough to show the grid of the photograph. Reconstruct only their view-side density.
+  if (i == 0 && !rough && uLid.z > 0.25 && uLid.z < 0.76 && lod < 0.65) {
+    float pass = smoothstep(0.25, 0.43, uLid.z) * (1.0 - smoothstep(0.54, 0.76, uLid.z));
+    float edge = smoothstep(-0.16, -0.07, big - open) * (1.0 - smoothstep(0.32, 0.46, big - open));
+    float rebuild = pass * edge * (1.0 - smoothstep(0.0, 0.65, lod));
+    if (rebuild > 0.0) big = mix(big, lidBaseHeight(p), rebuild);
+  }
+#endif
   if (big <= open) return 0.0;
   vec2 p2 = vec2(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y) * 3.3 + 0.37;
   float n = big * (0.68 + 0.32 * textureLod(uLidMap, p2, lod + 1.72).r);
@@ -208,6 +238,16 @@ float lidBank(vec2 q, int i, float open, float lod, bool rough) {
 float lidBody(float h, float up) {
   return h - 0.05 - 0.8 * up * sqrt(up);
 }
+
+#if defined(EYE_LID) && EYE_LID
+// Integral of the veil's density above its foot: eased up, nearly even inside, and eased back into open air at its top.
+float veilMass(float h) {
+  float rise = clamp(h / 0.083, 0.0, 1.0);
+  float fall = clamp((h - 0.105) / 0.058, 0.0, 1.0);
+  return 0.083 * rise * rise * rise * (1.0 - 0.5 * rise) + max(h - 0.083, 0.0)
+       - 0.058 * fall * fall * fall * (1.0 - 0.5 * fall) - max(h - 0.163, 0.0);
+}
+#endif
 
 // The cloud between the eye and whatever lies at 'far' along the ray: rgb is its light, a is how much of what lies behind comes through.
 vec4 lidOver(vec3 ro, vec3 rd, float far) {
@@ -239,6 +279,15 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
     // The more the ray leans, the farther it slides across the banks on its way down through the deck, and the more cuts it takes to find them.
     float least = 3.0;
     int cuts = int(clamp(ceil(least + 4.0 * length(lean) * (top - foot) * deck.z), least, float(LID_CUTS)));
+#if !defined(EYE_LID)
+    // On the top-down rise only the second deck reaches five cuts, in the corners. Uneven quadrature across that threshold leaves
+    // a line in the cloud. After the matched cut, the fifth cell gives up its thickness to the four cells above it.
+    float settle = i == 1 && cuts == 5 ? smoothstep(0.034, 0.14, uLid.z) : 0.0;
+    if (settle >= 1.0) {
+      cuts = 4;
+      settle = 0.0;
+    }
+#endif
     float each = (top - foot) / float(cuts);
     float thick = 0.0;
     // Where the ray first meets the bank: between the last cut in the air and the first in the cloud, so the face it sees has no terraces.
@@ -249,6 +298,16 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
     for (int k = 0; k < LID_CUTS; k++) {
       if (k >= cuts) break;
       float a = top - (float(k) + 0.5) * each;
+      float cell = each;
+      float spacing = each;
+#if !defined(EYE_LID)
+      if (settle > 0.0) {
+        float upper = each * (1.0 + 0.25 * settle);
+        cell = k == 4 ? each * (1.0 - settle) : upper;
+        a = top - float(k) * upper - 0.5 * cell;
+        spacing = 0.5 * (upper + cell);
+      }
+#endif
       vec2 q = from + lean * (a - camA);
       float lod = log2(max(reach * (camA - a) * deck.z * LID_TILE, 1.0));
       float h = lidBank(q, i, open, lod, false);
@@ -256,10 +315,10 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
       if (body > 0.0) {
         if (met < 0.0) {
           float back = k == 0 ? 0.0 : clamp(body / (body - was), 0.0, 1.0);
-          met = a + back * each;
+          met = a + back * spacing;
           metH = mix(h, wasH, back);
         }
-        thick += smoothstep(0.0, 0.6, body) * each;
+        thick += smoothstep(0.0, 0.6, body) * cell;
         if (thick * thin * LID_THICK > 4.0 * down * sunk) break;
       }
       was = min(body, 0.0);
@@ -346,6 +405,26 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
     // It comes in patches as the lens climbs over it, the thin places first.
     float mist = cover * (1.0 - smoothstep(0.0, 0.3, (1.0 - smoothstep(0.8, 0.99, camA)) * 1.35 - lumps)) * (0.975 + 0.025 * patches);
     vec3 fog = mix(uLidShade * (0.42 + 0.3 * patches), uLidSunlit * 0.8, 0.35 * heads) * (0.8 + 0.4 * rag);
+#if defined(EYE_LID) && EYE_LID
+    // The Eye returns to the common optical transfer before the handoff. Mix extinction and its source, not the finished frame.
+    float local = smoothstep(0.795, 0.843, camA) * (1.0 - smoothstep(0.949, 0.984, camA));
+    if (local > 0.0) {
+      float foot = 0.797 + 0.084 * (1.0 - lumps);
+      float opticalPath = (veilMass(camA - foot) - veilMass(floorA - foot)) / down;
+      float column = smoothstep(0.12, 0.85, 0.62 * stands + 0.47 * rag + 0.15 * lumps);
+      float veil = local * 45.0 * max(opticalPath, 0.0) * (0.015 + column * (0.47 + 0.51 * column));
+      // Light crosses the windward fold before it lights the visible face. Keep that source separate from extinction.
+      vec2 toSun = gm + sunSide * 0.067;
+      float nearLod = log2(max(reach * camA * 1.9 * LID_TILE, 1.0));
+      float inSun = textureLod(uLidMap, toSun * 1.9 + vec2(0.77, 0.52), nearLod + 0.7).r;
+      float light = smoothstep(0.24, 0.67, 0.49 + rag - inSun);
+      vec3 source = mix(fog, mix(uLidShade * 0.68, uLidSunlit * 0.84, 0.17 + 0.27 * light), 0.33);
+      float stock = -log(max(1.0 - mist, 0.0001)) * (1.0 - local);
+      float depth = stock + veil;
+      fog = (stock * fog + veil * source) / max(depth, 0.0001);
+      mist = 1.0 - exp(-depth);
+    }
+#endif
     sum += clear * mist * fog * mix(1.0, lightLeft, 0.4);
     tr *= 1.0 - mist;
   }

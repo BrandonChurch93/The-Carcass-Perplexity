@@ -15,6 +15,9 @@ export const BANK_KM = 5.0;
 export const FOG_KM = 0.7;
 /** Km a second: staged far faster than weather, so the held frame is seen to live. */
 export const LOW_DRIFT: [number, number] = [5.4, 1.5];
+export const TRADE_FROM_KM = 700;
+export const TRADE_FULL_KM = 1050;
+const TRADE_RECT = [X(-3000), Z(-2600), 1 / (12000 * KM), 1 / (6750 * KM)] as const;
 
 const f = (n: number): string => n.toFixed(4);
 
@@ -31,6 +34,7 @@ uniform sampler2D uMatPopcornNh;
 uniform sampler2D uMatSpecksNh;
 uniform sampler2D uMatStreaksNh;
 uniform sampler2D uMatVeilNh;
+uniform sampler2D uTradeDeck;
 uniform vec4 uCoverRect;
 
 const vec2 LOW_DRIFT = vec2(${f(LOW_DRIFT[0])}, ${f(LOW_DRIFT[1])});
@@ -66,7 +70,7 @@ float sunImage(vec2 xz) {
   if (uDusk > 0.0) from -= uCalm.y * normalize(uSunDir.xz);
   if (uLive > 0.0) from -= uLive * vec2(-20.0, 0.0);
   from *= vec2(1.0, 0.48);
-  return exp(-pow(dot(from, from) / 55000.0, 0.463));
+  return exp(-pow(dot(from, from) / 55000.0, 0.463)) * uCalm.z;
 }
 
 // The wind round the cyclone: the field is drawn round its eye, most near it and less with every thousand kilometres, so the
@@ -141,7 +145,7 @@ const mat2 LOW_E = mat2(0.71, -0.7, 0.7, 0.71);
 // cloud lies at all, and inside them a field of cumulus clusters (340 km), the puffs of a cluster (150 km), the lumps of a puff
 // (64 km) and its grain (22 km) each thin it or thicken it. The photographs are multiplied, never cut at a level: a streak thins
 // out to nothing through its own veil, and a cluster keeps the thin body the photograph shows round it.
-float lowDepth(vec2 at) {
+float legacyLowDepth(vec2 at) {
   vec2 w = lowGround(at);
   // The sky stands clear over the lake of the Eye, where the rise begins.
   float amount = max(coverAt(at).g, 0.6 * westSea(at)) * smoothstep(100.0, 230.0, length(at - vec2(${f(X(AT.lake.x))}, ${f(Z(AT.lake.y))})));
@@ -271,8 +275,8 @@ float lowDepth(vec2 at) {
 
 // The low cloud: x how thick it is to the eye (0 to 1), y how high its tops stand there (0 to 1). The thin of it lets the sea
 // through as water lets light through (the law of Beer), so nothing has a cut edge.
-vec2 lowField(vec2 at) {
-  float depth = lowDepth(at);
+vec2 legacyLowField(vec2 at) {
+  float depth = legacyLowDepth(at);
   lowSlope = vec2(0.0);
   // (The fall of the tops is read only where there is cloud to light.)
   if (depth <= 0.0) return vec2(0.0);
@@ -287,6 +291,114 @@ vec2 lowField(vec2 at) {
     + 0.6 * (d.rg * 2.0 - 1.0) * LOW_D + 0.45 * (e.rg * 2.0 - 1.0) * LOW_E;
   float thick = 1.0 - exp(-1.3 * max(depth, 0.0));
   return vec2(thick, clamp(depth / 3.5, 0.0, 1.0));
+}
+
+// NEAR and the pre-BODY orbit program on land never see the orbital deck. BODYONLY always does.
+#if defined(WEATHER_LEGACY) || defined(NEAR) || (defined(ORBIT) && !defined(BODY) && !defined(NIGHT))
+  #define TRADE_LEGACY
+#elif defined(WEATHER_TRADE) || defined(BODYONLY)
+  #define TRADE_ONLY
+#endif
+
+float tradeBlend() {
+#if defined(TRADE_LEGACY)
+  return 0.0;
+#elif defined(TRADE_ONLY)
+  return 1.0;
+#else
+  return smoothstep(${TRADE_FROM_KM.toFixed(1)}, ${TRADE_FULL_KM.toFixed(1)}, uViewKm);
+#endif
+}
+
+vec3 tradeDeck(vec2 at, float bias) {
+  const vec2 origin = vec2(${TRADE_RECT[0].toFixed(4)}, ${TRADE_RECT[1].toFixed(4)});
+  const vec2 scale = vec2(${TRADE_RECT[2].toFixed(10)}, ${TRADE_RECT[3].toFixed(10)});
+  const vec2 fromEye = vec2(${f(X(AT.cyclone.x))}, ${f(Z(AT.cyclone.y))});
+  vec2 outward = at - fromEye;
+  float radius = length(outward);
+  vec2 ground = (at - origin) * scale;
+  // The coast stays put. It piles up the moving deck on the windward reach and gives the leeward water a wake.
+  const vec2 shoreScale = vec2(1280.0, 720.0) / 2048.0;
+  vec2 shoreUv = clamp(ground, 0.0, 1.0) * shoreScale + vec2(0.0, 1200.0 / 2048.0);
+  vec3 coastal = textureLod(uTradeDeck, shoreUv, 1.15).rgb;
+  const vec2 wind = vec2(0.94, -0.342);
+  vec2 drift = uTime * 4.5 * wind;
+  if (uWx > 0.0) {
+    float inflow = smoothstep(1130.0, 1570.0, radius) * (1.0 - smoothstep(1910.0, 3190.0, radius));
+    vec2 radial = outward / max(radius, 1.0);
+    vec2 fed = vec2(radial.y, -radial.x) - 0.22 * radial;
+    float turn = 1.0 - exp(-uWx / 42.0);
+    drift += uWx * 12.5 * wind + 188.0 * turn * inflow * (fed - wind);
+    // Bound the differential displacement. A front may shear but cannot fold back on itself late in the hold.
+    float shear = sin(at.y / 990.0 + 0.53 * sin(at.x / 1090.0) + 0.6);
+    drift += turn * (shear * vec2(62.0, -101.0) - 149.0 * coastal.b * wind);
+  }
+  vec2 uv = ground - drift * scale;
+  const vec2 deckScale = vec2(1.0, 1152.0 / 2048.0);
+  vec4 footprints = GRADS(uv * deckScale);
+  const mat2 alongWind = mat2(0.94, 0.342, -0.342, 0.94);
+  vec2 fibres = (alongWind * (at - drift)) / vec2(448.0, 318.0);
+  vec4 fibreFootprints = GRADS(fibres);
+  vec2 cover = clamp((at - uCoverRect.xy) * uCoverRect.zw, 0.0, 1.0);
+  float shore = mix(0.08, 1.0, smoothstep(0.09, 0.53, textureLod(uCover, cover, 5.2).g));
+  float storm = smoothstep(1080.0, 1330.0, radius);
+  vec2 margin = min(uv, 1.0 - uv);
+  float domain = smoothstep(0.0, 0.09, margin.x) * smoothstep(0.0, 0.12, margin.y);
+  float sea = shore * storm * domain;
+  if (sea <= 0.0) return vec3(0.0);
+  vec3 field = pic(uTradeDeck, clamp(uv, 0.0, 1.0) * deckScale, footprints, bias).rgb;
+  vec2 slope = field.rg * 2.0 - 1.0;
+  // The wide optical sheet places the system, not the edges of its tiny billows. Those ride in the same wind at native scale.
+  float formed = smoothstep(0.010, 0.127, field.b);
+  if (formed > 0.0) {
+#if defined(ORBIT) && !defined(BODYONLY)
+    // The crossing already binds the colour of this photograph. Use that lay here without adding a sampler to the land program.
+    vec3 billow = pic(uMatPopcorn, fibres, fibreFootprints, 0.54 + 0.70 * bias).rgb;
+    float fold = smoothstep(0.19, 0.65, dot(billow, vec3(0.3, 0.55, 0.15)));
+#else
+    vec3 billow = pic(uMatPopcornNh, fibres, fibreFootprints, 0.54 + 0.70 * bias).rgb;
+    float fold = smoothstep(0.22, 0.71, billow.b);
+    slope = mix(slope, (billow.rg * 2.0 - 1.0) * alongWind, 0.35 * formed);
+#endif
+    field.b = max(0.0, field.b * (0.53 + 0.93 * fold) + (fold - 0.40) * (0.034 + 0.024 * coastal.b) * formed);
+  }
+  float unbroken = 1.0 - 0.80 * smoothstep(0.03, 0.5, sunImage(at));
+  float pile = 1.0 + 0.86 * coastal.r;
+  float lee = 1.0 - 0.70 * coastal.g;
+  float alpha = clamp((field.b - 0.01) * (1.51 * pile * lee), 0.0, 0.98) * sea * unbroken;
+  return vec3(slope, alpha);
+}
+
+vec2 lowField(vec2 at) {
+#if defined(TRADE_LEGACY)
+  return legacyLowField(at);
+#else
+  vec3 deck = tradeDeck(at, 0.0);
+  vec2 field = vec2(deck.b, smoothstep(0.0, 0.67, deck.b));
+  #if defined(TRADE_ONLY)
+    lowSlope = deck.rg;
+    return field;
+  #else
+    float now = tradeBlend();
+    vec2 old = legacyLowField(at);
+    lowSlope = mix(lowSlope, deck.rg, now);
+    return mix(old, field, now);
+  #endif
+#endif
+}
+
+float lowShadow(vec2 at, vec2 sun, float lift) {
+#if defined(TRADE_LEGACY)
+  return 1.0 - exp(-1.3 * max(legacyLowDepth(at + sun * ${LOW_KM.toFixed(1)} * min(lift, 1.7)), 0.0));
+#elif defined(TRADE_ONLY)
+  return tradeDeck(at + sun * 8.6, 1.4).b;
+#else
+  float now = tradeBlend();
+  if (now >= 1.0) return tradeDeck(at + sun * 8.6, 1.4).b;
+  float old = 1.0 - exp(-1.3 * max(legacyLowDepth(at + sun * ${LOW_KM.toFixed(1)} * min(lift, 1.7)), 0.0));
+  if (now > 0.0) return mix(old, tradeDeck(at + sun * 8.6, 1.4).b, now);
+  return old;
+#endif
 }
 
 // The ice far above (HIGH_KM): thin fibrous sheets and long threads drawn out along its own wind, which blows across the wind of
@@ -304,6 +416,11 @@ float highDepth(vec2 at) {
   if (uLive > 0.0) {
     hv += uWx * vec2(52.0, -30.0);
     hs += uWx * vec2(62.0, -22.0);
+    // This wind crosses the low deck. Shear opens the edge of the high sheet while the nearer bank keeps its own pace.
+    const vec2 eye = vec2(${f(X(AT.cyclone.x))}, ${f(Z(AT.cyclone.y))});
+    float free = (1.0 - exp(-uWx / 36.0)) * smoothstep(1150.0, 1560.0, length(at - eye));
+    hv += free * sin((at.x + 0.45 * at.y) / 1170.0 + 0.3) * vec2(-112.0, 77.0);
+    hs += free * sin((at.x - 0.56 * at.y) / 880.0 - 0.6) * vec2(88.0, -54.0);
   }
   highUvSheet = mat2(0.9, 0.44, -0.44, 0.9) * hv / 1900.0 + vec2(0.2, 0.6);
   highUvThread = mat2(0.84, 0.54, -0.54, 0.84) * hs / vec2(1250.0, 900.0) + vec2(0.7, 0.2);
@@ -392,6 +509,20 @@ float bankDepth(vec2 bankAt) {
   float lumps = pow(body * mix(1.0, fine, 0.6), mix(1.5, 0.7, core));
   float dense = max(pow(drawn, mix(0.6, 0.25, core)) * lumps * (0.35 + 1.5 * gather) - mix(1.0, 0.48, core), 0.0);
   float thin = 0.3 * max(drawn * 1.6 * gather - 0.5, 0.0);
+  // In the middle of the rise the sparse heads read as white dots on the ground. Let those thin first, leaving the windward
+  // bodies and the veil between them. The sea's low field is independent and the orbit keeps its original bank density.
+  float quiet = smoothstep(150.0, 230.0, uViewKm) * (1.0 - smoothstep(625.0, 805.0, uViewKm));
+  if (quiet > 0.0) {
+    float kept = mix(0.30, 0.70, 0.60 * core + 0.40 * smoothstep(0.22, 1.2, dense));
+    dense *= mix(1.0, kept, quiet);
+    bankHeld *= 1.0 - quiet * (0.15 - 0.12 * core);
+    // The bank thins as it leaves the eastern slopes for the open bay. Carry the opening into its projected shadow as well.
+    vec2 inlet = BANK_B * (bankAt - vec2(${f(X(1561.0))}, ${f(Z(1586.0))})) / vec2(86.0, 75.0);
+    float leeWater = quiet * (1.0 - smoothstep(0.46, 1.04, length(inlet)));
+    dense *= 1.0 - 0.94 * leeWater;
+    thin *= 1.0 - 0.79 * leeWater;
+    bankHeld *= 1.0 - 0.95 * leeWater;
+  }
   return (dense + thin) * smoothstep(0.02, 0.2, gather) - 0.001;
 }
 vec2 fogUv = vec2(0.0);
@@ -413,9 +544,8 @@ float fogDepth(vec2 fogAt) {
   float veil = cloudAt(uMatVeil, uvVeil, fogG, 0.27);
   fogVeil = veil;
   float today = 0.55 + 0.45 * smoothstep(0.34, 0.62, pic(uCloudTile, uvToday, gToday, 3.0).b);
-  // (How far a pool is filled, 0 to 1, with the fibre of its top: the sheet that draws it sets this against the height of the
-  // ground, so the stratus lies in the valleys and its edge is the ground's own contour.)
-  return held * today * clear * (0.8 + 0.3 * veil);
+  // The moving fibre sets extinction, not the height at which the pool meets the ground.
+  return held * today * clear;
 }
 
 // The share of the sun that reaches a point of the ground under the cloud. Each height of cloud throws its own shadow, as far from
@@ -426,7 +556,7 @@ float cloudShade(vec2 xz) {
   float lift = mix(1.0, 3.0, smoothstep(150.0, 700.0, uViewKm));
   // (From orbit the shadow of the low field is read soft: sharp, every fleck of cloud had a dark twin cut to its own shape.)
   lowSoft = mix(1.0, 4.5, smoothstep(200.0, 700.0, uViewKm));
-  float low = 1.0 - exp(-1.3 * max(lowDepth(xz + toSun * ${LOW_KM.toFixed(1)} * min(lift, 1.7)), 0.0));
+  float low = lowShadow(xz, toSun, lift);
   float high = highDepth(xz + toSun * ${HIGH_KM.toFixed(1)} * lift);
   // (The middle deck stands well off the ground, and its shadow is drawn well off it: that is what tells its height.)
   float bank = 1.0 - exp(-1.3 * max(bankDepth(xz + toSun * ${BANK_KM.toFixed(1)} * 2.2 * lift), 0.0));
