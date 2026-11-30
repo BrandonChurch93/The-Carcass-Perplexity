@@ -6,7 +6,7 @@ import { secondsInPlace, shotById } from '../../../film/cut';
 import { CRACK_FOOT, CRACK_TOP, UNIT } from '../shared/anchors';
 import type { HeartContext, HeartPiece } from '../shared/context';
 import { stagedSeconds } from '../shared/stage';
-import { BUTTE, SPUR, buttressHeight, crackDip, crustAt, flowDip, landHeight, landHeightUncut, lineChannelDistance, lineChannelRoom, nearCrack, noise, rubbleAt, setCracks, stagedButteHeight, wallHeight, widePath, type Crack } from './height';
+import { BUTTE, SPUR, buttressHeight, crackDip, crustAt, flowDip, landHeight, landHeightForScatter, landHeightUncut, lineChannelDistance, lineChannelRoom, nearCrack, noise, rubbleAt, setCracks, stagedButteHeight, wallHeight, widePath, type Crack } from './height';
 import { atEastCrown, clipEastCrown, inWallArch } from './arch-join';
 import { fracture, type Joints } from './fracture';
 import { splitExterior } from './exterior';
@@ -377,8 +377,8 @@ export function create(ctx: HeartContext): HeartPiece {
   // Both are seen along themselves from a man's height: drawn nearest first, a lump hides what lies behind it before it is shaded.
   nearFirst(rubble.geometry, AHEAD);
   nearFirst(rubbleFine.geometry, AHEAD);
-  // The rocks are dealt on the land with the line view's shore as it stood before it was drawn back (see `put` in rocks.ts).
-  const dealt = (x: number, z: number): number => (Math.hypot(x + 510.5, z - 215.5) < 40 ? landHeightUncut(x, z) : landHeight(x, z));
+  // Deal the old rock scatter before moving the seats under the channel and mesa.
+  const dealt = (x: number, z: number): number => (Math.hypot(x + 510.5, z - 215.5) < 40 ? landHeightUncut(x, z) : landHeightForScatter(x, z));
   const rocks = scatterRocks(ctx, shared, dealt, feetLift);
   // What stands in front is drawn first, so that what it hides is never shaded: the loose rock, the camera's bench, the rest of the bench, the buttress, the wall.
   for (const r of rocks.bench) r.renderOrder = -6;
