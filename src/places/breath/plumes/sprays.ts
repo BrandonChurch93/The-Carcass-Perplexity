@@ -2,7 +2,7 @@
 // low and fanned, and are swept the way the bush leans. Every stalk forks at a narrow angle into branches that run on beside it, every
 // branch into wiry branchlets, every branchlet into short filaments. Nothing is set across its limb: each fork leaves forward, so a stalk
 // with all it carries is one long feather that thins to open ends, and no limb shows as a rib with a fringe.
-// Stalks and branches are tubes. Branchlets and filaments are instances of one strip that the vertex shader turns to the lens (shaders.ts).
+// Stalks and branches are tubes. The hanging growth has closed, instanced fronds; farther off the filaments are drawn as strips.
 // The light inside a bush is worked out here once: the strips are counted into a grid, and each strip and each ring of a tube is told how
 // much growth lies between it and the sun, and between it and the sky. The sun of the Breath does not move.
 import * as THREE from 'three';
@@ -50,6 +50,7 @@ export interface Grown {
   stems: THREE.BufferGeometry;
   tips: Tip[];
   count: number;
+  solid: boolean;
   /** For the shaders: the root and the bush's own phase, and its height. */
   root: THREE.Vector4;
   tall: number;
@@ -110,6 +111,27 @@ function strip(segments: number): { position: THREE.BufferAttribute; index: numb
     position.push(s, -1, 0, s, 1, 0);
     if (i < segments) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
   }
+  return { position: new THREE.Float32BufferAttribute(position, 3), index };
+}
+
+function frond(segments: number, sides: number): { position: THREE.BufferAttribute; index: number[] } {
+  const position: number[] = [];
+  const index: number[] = [];
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments;
+    // A quadratic turns fastest near the middle. Keep the sections closer round the bend, not at its straight ends.
+    const s = i === segments ? 1 : t + (0.36 / (2 * Math.PI)) * Math.sin(2 * Math.PI * t);
+    for (let k = 0; k < sides; k++) {
+      const a = (k + 0.25) * (2 * Math.PI / sides);
+      position.push(s, Math.cos(a), Math.sin(a));
+      if (i === segments) continue;
+      const p = i * sides + k;
+      const q = i * sides + (k + 1) % sides;
+      index.push(p, p + sides, q, q, p + sides, q + sides);
+    }
+  }
+  const end = segments * sides;
+  for (let k = 1; k < sides - 1; k++) index.push(0, k, k + 1, end, end + k + 1, end + k);
   return { position: new THREE.Float32BufferAttribute(position, 3), index };
 }
 
@@ -263,6 +285,7 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
   // The blades are grown from a stream of their own, so that the limbs that carry them, and every bush grown after this one, are as
   // they were when it was hair.
   const bladeStream = new Rng(Math.floor(Math.abs(bush.x * 1009 + bush.z * 9176 + tall * 31)) + 17);
+  const skirtStream = new Rng(Math.floor(Math.abs(bush.x * 9181 - bush.z * 1009 + tall * 71)) + 53);
   /** The branchlets along a limb from `v0` of the way, each with its filaments. `scale`: how long they are against the bush's longest. */
   const featherOf = (c: Path, v0: number, phase: number, scale: number, tone0: number, blades: boolean): void => {
     // Weeping fronds are fewer and fleshy.
@@ -322,8 +345,25 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
         const d1 = tip ? heading(g.t, d0, 0.6) : weep ? unit([d1h[0] + rng.range(-0.55, 0.55) - 0.35 * g.t[0], d1h[1], d1h[2] + rng.range(-0.55, 0.55) - 0.35 * g.t[2]]) : d1h;
         const tone = Math.min(0.999, Math.max(0, tone0 + rng.range(-0.2, 0.2)));
         const face: V3 = unit([plane[0] + rng.range(-0.6, 0.6), plane[1] + rng.range(-0.6, 0.6), plane[2] + rng.range(-0.6, 0.6)]);
-        const blade = lay(g.p, d0, d1, L, tall * (weep ? 0.0048 : 0.0033) * (0.45 + 1.4 * rng.next() ** 1.6), tone, g.u, g.u + 0.16, rng.range(0, 6.283), phase, 2, face, rng.range(0.24, 0.4));
+        const split = weep && !tip && i % 3 !== 1 && L > 0.027 * tall;
+        const width = tall * (weep ? 0.0049 : 0.0033) * (0.45 + 1.4 * rng.next() ** 1.6);
+        const flutter = rng.range(0, 6.283);
+        const blade = lay(g.p, d0, d1, L, width, tone, g.u, g.u + 0.16, split ? -1 : flutter, phase, 2, face, rng.range(0.24, 0.4));
         if (i % 3 === 0) tipAt.push(blade);
+        if (split) {
+          // Several wet filaments leave near the end of one frond, then part as it turns down.
+          for (let k = 0; k < (i % 5 === 0 ? 2 : 1); k++) {
+            const v = rng.range(0.25, 0.66);
+            const h = along(blade, v);
+            const a = cross(h.t, face);
+            const dir = (k === 0 ? rank : -rank) * rng.range(0.16, 0.44);
+            const f0 = unit([h.t[0] + dir * a[0], h.t[1] + dir * a[1] - 0.16, h.t[2] + dir * a[2]]);
+            const f1 = unit([d1[0] + dir * a[0] * 0.5, d1[1] - rng.range(0.3, 0.8), d1[2] + dir * a[2] * 0.5]);
+            const u = g.u + 0.16 * v;
+            const filament = lay(h.p, f0, f1, L * rng.range(0.65, 1.39) * (1 - 0.34 * v), width * rng.range(0.3, 0.56), Math.max(0, tone - 0.08), u, u + 0.13, rng.range(0, 6.283), phase, 2.5, face, rng.range(0.57, 0.86));
+            if ((i + k) % 7 === 0) tipAt.push(filament);
+          }
+        }
         if (!weep && rng.next() < 0.7) {
           const e0 = leave(d0, 0.1, 0.42);
           const e2 = heading(g.t, e0, rng.range(0.5, 1.5));
@@ -394,6 +434,9 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
     let el1: number;
     let length: number;
     let turn: number;
+    const lowArch = weep && m % 6 === 4;
+    const middleArch = weep && m % 6 === 1;
+    const skirtArch = lowArch && (m + (tall > 7.5 ? 0 : 6)) % 12 === 4;
     if (habit === 'sweep') {
       el0 = 1.2 - 0.7 * rank + rng.range(-0.1, 0.1);
       el1 = -0.8 - 0.25 * rank + rng.range(-0.2, 0.15);
@@ -411,9 +454,9 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
       length = tall * (0.95 - 0.3 * rank) * rng.range(0.7, 1.1);
       turn = 0.85;
     } else {
-      el0 = 1.24 - 0.22 * rank + rng.range(-0.1, 0.1);
-      el1 = -0.05 - 0.2 * rank + rng.range(-0.15, 0.15);
-      length = extent * (1.1 - 0.15 * rank) * rng.range(0.85, 1.1);
+      el0 = 1.24 - 0.22 * rank + rng.range(-0.1, 0.1) - (skirtArch ? 0.15 : lowArch ? 0.1 : middleArch ? 0.04 : 0);
+      el1 = -0.05 - 0.2 * rank + rng.range(-0.15, 0.15) - (skirtArch ? 0.52 : lowArch ? 0.46 : middleArch ? 0.26 : 0);
+      length = extent * (1.1 - 0.15 * rank) * rng.range(0.85, 1.1) * (lowArch ? 0.79 : middleArch ? 0.84 : 1);
       turn = 0.6;
     }
     const az0 = lean + spread * k + rng.range(-0.15, 0.15);
@@ -425,7 +468,7 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
     const from: V3 = [bush.x + Math.sin(az0) * out, bush.y + 0.02 * tall, bush.z - Math.cos(az0) * out];
     const phase = rng.range(0, 6.283);
     const tone0 = rng.range(0.25, 0.75);
-    const stalk = path(from, d0, d1, length, close ? 26 : middle ? 16 : 10, coral ? rng.range(1.0, 1.9) : habit === 'fountain' ? rng.range(0.9, 1.3) : habit === 'hang' ? rng.range(2.0, 3.0) : rng.range(2.4, 3.2), coral ? rng.range(0.15, 0.3) : rng.range(0.1, 0.22), 0, 1, true);
+    const stalk = path(from, d0, d1, length, close ? 26 : middle ? 16 : 10, coral ? rng.range(1.0, 1.9) : habit === 'fountain' ? rng.range(0.9, 1.3) : weep ? rng.range(2.0, 3.0) * (skirtArch ? 0.63 : lowArch ? 0.68 : middleArch ? 0.82 : 1) : rng.range(2.4, 3.2), coral ? rng.range(0.15, 0.3) : rng.range(0.1, 0.22), 0, 1, true);
     const thick = tall * (coral ? 0.011 : 0.013) * (0.75 + 0.5 * (length / tall)) * rng.range(0.85, 1.15);
     tube(stalk, thick, tall * 0.0012, coral ? 0.25 : habit === 'fountain' ? 0.35 : 0.6, phase, close ? 9 : middle ? 6 : 4);
     // Its branches: none on the bare foot of the stalk, the longest a third of the way up, shorter to the end, as a feather's.
@@ -463,6 +506,26 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
     }
     // Past its middle the stalk is thin and carries branchlets itself, to its end.
     feather(stalk, coral ? Math.min(0.7, bare + 0.12) : habit === 'hang' ? 0.55 : habit === 'fountain' ? 0.12 : 0.24, phase, 0.8, tone0);
+    if (weep && m % 3 === 1) {
+      // The pendent locks fall from the underfur of the arches, behind their longest naked tips.
+      rng = skirtStream;
+      const h = on(stalk, rng.range(0.56, 0.8));
+      const d0 = unit([h.t[0] * 0.48 + rng.range(-0.18, 0.06), -0.25 + h.t[1] * 0.24, h.t[2] * 0.43 + rng.range(-0.18, 0.18)]);
+      const d1 = unit([d0[0] * 0.6 + rng.range(-0.32, 0.15), -1.05, d0[2] * 0.36 + rng.range(-0.25, 0.25)]);
+      const lobe = path(h.p, d0, d1, tall * rng.range(0.20, 0.35) * (lowArch ? 0.76 : 1), 9, rng.range(0.7, 1.5), rng.range(0.17, 0.37), h.u, h.u + 0.29, true);
+      tube(lobe, tall * 0.0025, tall * 0.0007, 0, phase, 5);
+      featherOf(lobe, 0.15, phase, 0.8, tone0 - 0.05, true);
+      for (let k = 0; k < 3; k++) {
+        const v = 0.18 + k * 0.22 + rng.range(-0.08, 0.08);
+        const j = on(lobe, v);
+        const f0 = leave(j.t, 0.25, 0.62);
+        const f1 = unit([j.t[0] * 0.4 + 0.38 * f0[0], -0.8, j.t[2] * 0.4 + 0.38 * f0[2]]);
+        const branch = path(j.p, f0, f1, lobe.length * rng.range(0.22, 0.42) * (1 - 0.56 * v), 6, 0.85, rng.range(0.11, 0.28), j.u, j.u + 0.14, true);
+        tube(branch, tall * 0.0015, tall * 0.0006, 0, phase, 4);
+        featherOf(branch, 0.14, phase, 0.58, tone0 - 0.09, true);
+      }
+      rng = stream;
+    }
   }
   // The toes of the holdfast: they leave it low, thick as a wrist, and go into the cracks of the rock.
   const toes = close ? 12 : middle ? 6 : 0;
@@ -594,7 +657,8 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
   }
 
   const threads = new THREE.InstancedBufferGeometry();
-  const made = strip(bladed ? 8 : close ? 5 : 3);
+  // The thick locks cross a native crop at arm's length; subdivision gives the long curl a continuous silhouette.
+  const made = weep ? frond(12, 6) : strip(bladed ? 8 : close ? 5 : 3);
   threads.setAttribute('position', made.position);
   threads.setIndex(made.index);
   threads.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(tA), 4));
@@ -615,5 +679,5 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
   stems.setAttribute('aTint', new THREE.Float32BufferAttribute(stemTint, 4));
   stems.setIndex(stemIndex);
   stems.boundingSphere = sphere.clone();
-  return { threads, stems, tips, count, root: new THREE.Vector4(bush.x, bush.y, bush.z, bushPhase), tall: extent };
+  return { threads, stems, tips, count, root: new THREE.Vector4(bush.x, bush.y, bush.z, bushPhase), tall: extent, solid: weep };
 }

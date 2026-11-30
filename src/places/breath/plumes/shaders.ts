@@ -1,5 +1,5 @@
 // The gill-plumes in the light of the rig: wet threads in pointed locks on limbs of pale flesh, near black in the heart of the bush, ruby
-// where the low sun comes through. A thread is a strip bent and turned to the lens here, and shaded as the round wet thing it is.
+// where the low sun comes through. Close hanging fronds have a closed section; the distant strips turn to the lens.
 // The sway is in the vertex shader and is a function of the time alone: gusts cross the shelf and pass through a bush from its windward
 // side to its lee, the limbs lean and spring back, each lock swings after its limb, and the breath of the shaft lifts it all.
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
@@ -12,6 +12,23 @@ uniform float uSeconds;
 uniform float uSurge;
 uniform vec2 uWind;
 uniform float uStagger;
+#ifdef LIP_GUST
+uniform float uLipGust;
+float pressure(float t) {
+  return smoothstep(-0.27, 0.015, t) * (1.0 - smoothstep(0.055, 0.49, t));
+}
+vec2 gustFront(vec3 p, float u, float phase, float t) {
+  // The pressure arrives across the shelf from the east. It reaches the leeward plant last; every stalk and fork yields on its own delay.
+  vec2 at = p.xz - vec2(-33.4, -2.0);
+  float crosswind = dot(at, vec2(-uWind.y, uWind.x));
+  float clock = t - 0.18 * dot(at, uWind) - 0.045 * crosswind - 0.19 * fract(phase * 2.71) - 0.18 * u;
+  float first = clock - 12.26;
+  float second = clock - 13.09 + 0.14 * fract(phase * 3.13);
+  float peak = pressure(first) + 0.78 * pressure(second);
+  float return_ = pressure(first - 0.49) + 0.67 * pressure(second - 0.46);
+  return vec2(peak, return_) * (1.0 - smoothstep(13.81, 14.17, t));
+}
+#endif
 // The wind at a place, 0 in a lull to 1 in a gust: three trains of gusts of unlike length that travel to the lee at their own pace,
 // the longest 19 m from crest to crest at 4 m/s, the shortest shorter than a bush, so a gust is seen to go through it.
 float gustAt(vec2 xz, vec2 lee, float t) {
@@ -26,7 +43,7 @@ vec3 swayAt(vec3 p, vec4 bush, float tall, float u, float phase, float t, float 
   float r = max(length(p - bush.xyz) / tall - 0.1, 0.0);
   float a = r * r;
   float uu = u * u;
-  // At the lip the air is drawn to the shaft: a bush is combed that way, and that way the gusts go through it and bow it further.
+  // In the lulls the shaft draws the air inward; the rest comb and the small stirring keep that lean.
   vec2 lee = -normalize(bush.xz);
   // A gust does not take the bush as one: each stalk stands in its own air, answers a little after it comes, and the bend runs out along
   // the limb from the holdfast. A stiff stalk bows only at the gust's height and is up again early; a slack one stays down longer.
@@ -58,6 +75,17 @@ vec3 swayAt(vec3 p, vec4 bush, float tall, float u, float phase, float t, float 
   float w2 = sin(down * 9.1 - p.y * 5.3 - t * 5.9 + phase * 2.3);
   push += lee * (0.014 * tall * (w1 + 0.4 * w2) * (0.25 + g) * fine);
   lift += 0.006 * tall * (w2 - 0.6 * w1) * (0.25 + g) * fine;
+#ifdef LIP_GUST
+  if (uLipGust > 0.5 && t < 14.17) {
+    vec2 front = gustFront(p, u, phase, t);
+    float spring = 0.84 + 0.32 * fract(phase * 3.79);
+    float exposed = smoothstep(0.05, 0.82, dot(p.xz - bush.xz, -uWind) / tall);
+    float flex = (0.58 * a + 0.25 * uu) * spring;
+    // A stalk combed toward the shaft lifts its arch as the outward gust pulls against that curve, then springs down again.
+    push += uWind * (tall * flex * (0.16 * front.x - 0.05 * front.y) * (0.39 + 0.61 * exposed));
+    lift += tall * flex * (0.17 * front.x - 0.077 * front.y);
+  }
+#endif
   return p + vec3(push.x, lift, push.y);
 }
 // A strip: rooted at a, it leaves along b and is turned by c (a + b s + c s s). One that carries nothing (sway.z is not negative) swings
@@ -72,6 +100,15 @@ vec3 stripAt(vec3 a, vec3 b, vec3 c, vec4 sway, vec4 bush, float tall, float s, 
     float g = gustAt(a.xz, lee, t - 0.22);
     float swing = 0.4 * (g - 0.4) + (0.05 * sin(t * 2.9 + sway.z) + 0.015 * sin(t * 5.3 + sway.z * 2.7)) * (0.3 + g);
     vec3 bent = vec3(lee.x * swing, 0.16 * max(g - 0.4, 0.0) + 0.4 * surge, lee.y * swing) * len;
+#ifdef LIP_GUST
+    if (uLipGust > 0.5 && t < 14.17) {
+      float slack = fract(sway.z * 4.13);
+      vec2 front = gustFront(rest, mix(sway.x, sway.y, s), sway.w, t - (0.09 + 0.16 * slack)) * (1.0 - smoothstep(13.92, 14.17, t));
+      float flutter = sin(t * (9.4 + 4.1 * slack) + sway.z + s * 1.7) * front.x;
+      float cast_ = 0.22 * front.x - 0.11 * front.y + (0.08 + 0.07 * slack) * flutter;
+      bent += vec3(uWind.x * cast_, 0.2 * front.x - 0.10 * front.y + 0.13 * flutter, uWind.y * cast_) * len;
+    }
+#endif
     p += bent * (s * s);
     tangent += 2.0 * s * bent;
   }
@@ -106,6 +143,27 @@ void main() {
   tangent = normalize(tangent);
   vec3 toEye = cameraPosition - p;
   float far = length(toEye);
+#ifdef FROND_VOLUME
+  vec3 face = aFace.xyz;
+  vec3 broad = cross(tangent, face);
+  if (dot(broad, broad) < 1e-5) broad = cross(tangent, abs(tangent.y) > 0.8 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0));
+  broad = normalize(broad);
+  vec3 flat_ = cross(broad, tangent);
+  float phase = aC.w * 6.28319;
+  float twist = 0.38 * sin(phase + s * 5.0) + 0.58 * s * (2.0 * aC.w - 1.0);
+  broad = broad * cos(twist) + flat_ * sin(twist);
+  flat_ = cross(broad, tangent);
+  float roll = 1.0 + 0.12 * sin(phase + s * 15.0) * sin(s * 3.14159) + 0.07 * position.y * sin(phase * 2.1 + s * 6.5);
+  float taper = (0.37 + 0.63 * smoothstep(0.0, 0.27, s)) * (1.0 - 0.97 * pow(s, 1.65));
+  float least = 0.68 * uPixel * far;
+  float width = max(aA.w * taper * roll, least);
+  float depth = max(aA.w * aFace.w * taper, least * 0.8);
+  p += broad * (position.y * width) + flat_ * (position.z * depth);
+  vFace = vec4(normalize(broad * (position.y * depth) + flat_ * (position.z * width)), aFace.w);
+  vAlong = tangent;
+  vSide = broad;
+  vBead = clamp(length(aB.xyz) / max(aA.w, 0.001), 7.0, 36.0);
+#else
   vec3 side = normalize(cross(tangent, toEye));
   // It thins to a point. Far off it is thinner than a pixel and would break into dots: there it is drawn a pixel wide.
   float least = 0.55 * uPixel * far;
@@ -124,14 +182,40 @@ void main() {
   float shown = sqrt(cw * cw + k * k * cn * cn);
   float lance = (0.45 + 0.55 * smoothstep(0.0, 0.22, s)) * (1.0 - 0.94 * s * s);
   float thin = k < 0.99 ? lance : 1.0 - 0.8 * s * sqrt(s);
-  float wide = max(aA.w * thin * shown, least);
+  float stripWidth = aA.w;
+  float strandLength = max(length(aB.xyz), 1e-4);
+#ifdef RIM_VEIL
+  // Knit the bottom together but let the ends fall into separated strands of differing weights.
+  float rib = fract(aC.w * 12.53);
+  float free = smoothstep(0.46, 1.06, mix(aSway.x, aSway.y, s));
+  stripWidth *= mix(1.0, 0.41 + 0.57 * rib, free * (0.44 + 0.56 * s));
+  p.y -= strandLength * (0.08 + 0.31 * rib) * s * s * (1.0 - s);
+#endif
+#ifdef LIP_GUST
+  if (uLipGust > 0.5 && k < 0.99) {
+    // Different locks leave a branch at different widths. Narrower ones show the fine branching behind them instead of a row of teeth.
+    float family = fract(aC.w * 13.73);
+    float bend = fract(aC.w * 7.91 + 0.3);
+    float heavy = smoothstep(0.32, 0.89, family);
+    float left = 1.0 - s;
+    float crown = 0.32 + 0.68 * smoothstep(0.0, 0.18 + 0.22 * bend, s);
+    float tail = mix(left * left, sqrt(left), 0.12 + 0.78 * bend);
+    thin = mix(crown * (0.034 + 0.966 * tail), lance, 0.32 * heavy);
+    stripWidth *= 0.46 + 0.65 * heavy;
+    // The blade bows alongside its neighbours without moving either its attachment or the point where a drop gathers.
+    float bow = strandLength * s * left * (0.61 + 1.38 * s);
+    p += bow * (broad * (0.22 * bend - 0.11) + flat_ * (0.12 * family - 0.06));
+  }
+#endif
+  float wide = max(stripWidth * thin * shown, least);
   p += side * (position.y * wide);
   vec3 d = toEye / far;
   vFace = vec4(normalize(broad * (dot(d, broad) * k * k) + flat_ * dot(d, flat_) + d * 1e-3), k);
-  vBead = wide / max(length(aB.xyz), 1e-4);
-  vWorld = p;
+  vBead = wide / strandLength;
   vAlong = tangent;
   vSide = side;
+#endif
+  vWorld = p;
   vTint = aTint;
   // How far along, which edge, the spray's tone, its own number.
   vAt = vec4(s, position.y, aB.w, aC.w);
@@ -152,10 +236,55 @@ varying vec4 vFace;
 varying float vBead;
 uniform float uGlow;
 uniform float uShade;
+#ifdef LIP_GUST
+uniform float uLipGust;
+#endif
 ${NOISE_GLSL}
 ${RIG_GLSL}
 void main() {
   vec3 v = normalize(cameraPosition - vWorld);
+#ifdef FROND_VOLUME
+  float s = vAt.x;
+  float footprint = fwidth(s);
+  float own = vAt.w;
+  float tone = clamp(vAt.z, 0.0, 1.0);
+  vec3 n = normalize(vFace.xyz);
+  vec3 side = normalize(vSide);
+  float across = vAt.y;
+  vec2 stria = vec2(across * 3.0 + sin(s * 5.4 + own * 9.0) * 0.52 + 31.0 * own, s * vBead * 0.62 + 47.0 * own);
+  float coarse = vnoise(stria);
+  float fibre = vnoise(vec2(stria.x * 3.4 + 11.0 * coarse, stria.y * 1.8));
+  float crisp = 1.0 - smoothstep(0.01, 0.08, footprint);
+  float rib = exp(-22.0 * across * across);
+  float film = smoothstep(0.32, 0.73, 0.67 * coarse + 0.33 * fibre + 0.16 * rib);
+  n = normalize(n + side * (0.24 * (coarse - 0.5) + 0.13 * crisp * (fibre - 0.5)));
+  float skyLeft = vTint.y;
+  float sunLeft = vTint.x;
+  float light = vLight.x;
+  float open = vLight.y;
+  float widthFade = 1.0 / max(1.0, vLight.z);
+  float wan = smoothstep(0.56, 1.0, s) * (0.48 + 0.52 * coarse);
+  float nl = dot(n, uSunDir);
+  float nv = clamp(dot(n, v), 0.02, 1.0);
+  vec3 wine = mix(vec3(0.09, 0.023, 0.029), vec3(0.24, 0.069, 0.062), tone * (0.52 + 0.48 * own));
+  vec3 albedo = wine * (0.65 + 0.48 * coarse + 0.19 * fibre * crisp + 0.12 * rib) * (0.78 + 0.22 * smoothstep(0.0, 0.3, s));
+  albedo = mix(albedo, vec3(0.28, 0.079, 0.075), 0.28 * wan);
+  vec3 air = skyIrradiance(n) * (open * (0.38 + 0.62 * skyLeft) / 3.14159);
+  vec3 colour = albedo * (air + uSunColour * light * (0.025 + 0.975 * sunLeft) * max(nl, 0.0));
+  float against = max(dot(v, -uSunDir), 0.0);
+  // Less flesh lies across the light through a fine edge or an end, and less sun reaches the bottom of a dense lock.
+  float section = vFace.w * (0.65 + 0.35 * rib) * (1.0 - 0.8 * wan);
+  float transmitted = exp(-3.1 * section * (0.75 + 0.5 * nv));
+  float back = (0.14 + 0.86 * against * against) * (0.25 + 0.75 * max(-nl, 0.0));
+  vec3 russet = mix(vec3(0.4, 0.065, 0.048), vec3(0.67, 0.19, 0.093), wan);
+  colour += russet * uSunColour * (light * back * transmitted * (0.12 + 0.88 * sunLeft) * uGlow * (0.42 + 0.58 * widthFade));
+  float rough = mix(0.56, 0.33, film);
+  float fresnel = 0.025 + 0.975 * pow(1.0 - nv, 4.0);
+  vec3 refl = reflect(-v, n);
+  vec3 hood = min(skyRadiance(normalize(refl + vec3(0.0, rough * 0.35, 0.0))), vec3(0.9));
+  colour += hood * (fresnel * (0.14 + 0.18 * film) * open * (0.29 + 0.71 * skyLeft) * (0.28 + 0.72 * widthFade));
+  colour += uSunColour * vec3(0.95, 0.82, 0.68) * (sunLobe(n, v, rough) * max(nl, 0.0) * light * sunLeft * widthFade * film * (0.12 + 0.15 * fresnel));
+#else
   vec3 t = normalize(vAlong);
   float across = vAt.y;
   // A thread is round: its normal turns from one edge to the other. A blade holds its face across its middle, is keeled along its
@@ -182,6 +311,10 @@ void main() {
   float end = smoothstep(0.6, 1.0, s) * (0.3 + 0.7 * smoothstep(0.7, 1.2, tone + 0.5 * own));
   vec3 albedo = mix(wine * (0.6 + 0.4 * smoothstep(0.0, 0.35, s)), vec3(0.45, 0.16, 0.16), 0.5 * end);
   albedo = mix(albedo, vec3(0.2, 0.12, 0.07) * (0.6 + 0.8 * tone), dead);
+#ifdef RIM_VEIL
+  float worn = smoothstep(0.27, 1.0, s) * (0.25 + 0.75 * fract(own * 7.52));
+  albedo = mix(albedo, vec3(0.25, 0.099, 0.087), 0.53 * worn);
+#endif
   // A blade is flesh with blood in it, not a dark wire.
   albedo = mix(albedo, albedo * 1.7 + vec3(0.035, 0.0, 0.006), blade * (1.0 - dead));
   // Far off a thread is drawn wider than it is and the gaps between threads are gone: what is seen there is the light among them,
@@ -214,6 +347,26 @@ void main() {
   r.y = abs(r.y);
   float nv = abs(dot(n, v));
   float f = mix(0.03 + 0.97 * pow(1.0 - sqrt(max(1.0 - edge, 0.0)), 4.0), 0.05 + 0.95 * pow(1.0 - nv, 4.0), blade);
+#ifdef LIP_GUST
+  float footprint = fwidth(s);
+  if (uLipGust > 0.5) {
+    float film = 0.0;
+    if (blade > 0.06) {
+      // A skin of water follows only the fleshy frond, widening at the camber and drying in patches. Fine hairs have no face to glaze.
+      float lane = 0.39 * sin(own * 57.0 + s * (2.2 + 3.4 * own)) + 0.17 * sin(s * 11.0 - own * 21.0);
+      float scale = mix(2.6, 12.0, fract(31.17 * own));
+      float patches = vnoise(vec2(s * scale + 54.0 * own, 37.0 * own + across * 0.59));
+      float ribbon = 1.0 - smoothstep(0.07, 0.25 + 0.24 * patches, abs(across - lane));
+      float resolve = (1.0 - mass) * (1.0 - smoothstep(0.05, 0.18, footprint)) / max(vLight.z, 1.0);
+      film = ribbon * smoothstep(0.52, 0.80, patches + 0.07 * thin) * resolve * smoothstep(0.06, 0.4, blade);
+      colour *= 1.0 - 0.18 * film;
+      colour += uSunColour * vec3(1.0, 0.75, 0.54) * ((0.065 * blade + 0.27 * film) * sunLobe(n, v, mix(0.52, 0.23, film)) * max(dot(n, uSunDir), 0.0) * lit * sunLeft);
+      colour += uSunColour * vec3(0.32, 0.039, 0.016) * ((0.07 + 0.11 * film) * through * thin * lit * blade * resolve);
+    }
+    vec3 sky = min(skyRadiance(r), vec3(1.05));
+    colour += sky * (f * (mix(0.09, 0.22, blade) + 0.28 * film) * open * (0.07 + 0.93 * skyLeft * skyLeft) * (1.0 - 0.7 * dead) * (1.0 - 0.68 * mass));
+  } else {
+#endif
   colour += min(skyRadiance(r), vec3(1.2)) * (f * mix(0.12, 0.5, blade) * open * (0.1 + 0.9 * skyLeft * skyLeft) * (1.0 - 0.7 * dead) * (1.0 - 0.75 * mass));
   // The flat of a wet blade mirrors the sun where it lies right to it.
   colour += uSunColour * vec3(1.0, 0.82, 0.62) * (blade * 0.22 * sunLobe(n, v, 0.32) * max(dot(n, uSunDir), 0.0) * lit * sunLeft);
@@ -225,6 +378,10 @@ void main() {
   vec2 hot = q - vec2(0.25, -0.3);
   colour = mix(colour, colour * 0.7 + (uSkyHorizon + uGlowColour * (0.9 * against)) * (0.2 - 0.14 * q.y), bead);
   colour += uSunColour * vec3(1.0, 0.85, 0.6) * (bead * (0.15 + 1.3 * against * against * against) * lit * (0.25 + 0.75 * sunLeft) * smoothstep(0.35, 0.0, dot(hot, hot)));
+#ifdef LIP_GUST
+  }
+#endif
+#endif
   gl_FragColor = vec4(rigOut(colour * uShade), 1.0);
 }`;
 

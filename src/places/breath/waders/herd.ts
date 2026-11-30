@@ -2,6 +2,7 @@
 import type { Rng } from '../../../core/rng';
 import { FAR_FLOCK, FEED_AT, KEY_TIMES, NEAR_WADERS, RIM_WADER, RIM_WADER_DOWN_FROM, keySeconds, type Wader as Anchor } from '../shared/anchors';
 import { makeBuild, shuffle, type Build, type Plan } from './animal';
+import type { FeedingRole } from './feeding';
 
 const RAD = Math.PI / 180;
 const hash = (n: number): number => {
@@ -44,12 +45,13 @@ const MORE: [number, number, number, number, number, number, number][] = [
 const STRIDES: Record<number, number> = { 0: 0.94, 4: 0.8 };
 const MORE_UP: [number, number][][] = [[[3.4, 6.1], [16, 20]], [[-5, 2.8], [11, 14]], [[7, 9.6]], [[-5, 30]], [[-5, 4.4], [15, 30]], [[-5, 8]]];
 
-/** The three seen close in the channel are three animals: a deep-chested old one, a sway-backed one, a small one with a drawn-up belly. */
+/** A heavy raker, a high-rumped scout and a small, full-shouldered browser. */
 const OWN: Partial<Build>[] = [
-  { chest: 1.12, belly: 0.85, sway: 0.5, gaunt: 0.7 },
-  { chest: 1.0, belly: 0.95, sway: 0.7, gaunt: 0.62 },
-  { chest: 0.94, belly: 1.05, sway: 0.3, gaunt: 0.55 },
+  { chest: 1.12, belly: 0.85, sway: 0.5, gaunt: 0.7, contour: { rump: [0.024, 0.017, 0.014], shoulder: [0.047, 0.043, 0.023], ribSpacing: 1.13, ribLean: 0.47 } },
+  { chest: 1.0, belly: 0.95, sway: 0.35, gaunt: 0.62, contour: { rump: [0.037, 0.073, 0.038], shoulder: [-0.032, -0.028, -0.019], ribSpacing: 1.37, ribLean: 0.34 } },
+  { chest: 0.94, belly: 1.05, sway: 0.3, gaunt: 0.55, contour: { rump: [-0.055, -0.033, -0.032], shoulder: [0.077, 0.071, 0.033], ribSpacing: 1.02, ribLean: 0.58 } },
 ];
+const FEEDING: FeedingRole[] = ['rake', 'survey', 'browse'];
 
 /** Staged: the far herd is laid out for the lens of the wide view (key breath-0), which stands here: a row across these bearings from it,
  *  degrees, this many metres out at its two ends, and the way the row runs. The count in the row is the lead's far flock and a third more. */
@@ -123,6 +125,7 @@ export function makeHerd(rng: Rng): Member[] {
     if (move) {
       plan.x += move[0];
       plan.z += move[1];
+      plan.feeding = FEEDING[i]!;
     }
     // Staged: the one on the bank stands clear of the lens of the view in the channel, which drifts toward it.
     if (i === 9) {

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PLATE_DATA, PLATE_HEIGHT, PLATE_METRES, PLATE_WIDTH } from './land/plate';
+import { makeWestTreads } from './land/west-treads';
 
 export const RAD = Math.PI / 180;
 export const SEA = -0.4;
@@ -351,9 +352,9 @@ export const padAt = (x: number, z: number): number => {
 let padHeight: number | null = null;
 const padLevel = (): number => (padHeight ??= Math.max(SEA + 0.45, smoothGround(PAD[0], PAD[1]) - 0.1));
 
-/** The ground everything stands on: the smooth land with the plate's relief on it. Outside the fine rectangle the plates are too small for
+/** The original walking field: the smooth land with the plate's relief on it. Outside the fine rectangle the plates are too small for
  *  the mesh that draws them and the ground is the same land worn smooth. */
-export function ground(x: number, z: number): number {
+export function stockGround(x: number, z: number): number {
   const base = smoothGround(x, z);
   const bank = bankOut;
   const edge = Math.min(x - FINE.minX, FINE.minX + FINE.size - x, z - FINE.minZ, FINE.minZ + FINE.size - z);
@@ -372,6 +373,12 @@ export function ground(x: number, z: number): number {
   const pad = padAt(x, z);
   if (pad <= 0) return Math.max(floor, poolStone(x, z)) + lumps(x, z);
   return pad > 0 ? lerp(relief, padLevel() - 0.03 * sat(Math.hypot(x - PAD[0], z - PAD[1]) / 3.2) ** 2, pad) : relief;
+}
+
+export const westTreads = makeWestTreads(SEA, channelX, stockGround, noise2);
+/** The shared surface used by the rig, water, and anything that stands on the ground. */
+export function ground(x: number, z: number): number {
+  return westTreads.height(x, z, stockGround(x, z));
 }
 
 export function nearLand(cells: number): THREE.BufferGeometry {
