@@ -13,6 +13,7 @@ It writes, under public/assets/reveal/land/:
                    light-a.jpg. The encoding of light-a.jpg (make_bake.py).
   body-colour.jpg  the colour of the country with no light in it, computed cell by cell from height, slope, how much land drains
                    through the cell, how far the sea is, and the province the cell lies in.
+  body-watersheds.jpg  registered day terrain and material, regenerated with STAGE=watersheds from the three existing map layers.
 West and south of the skull, where the land sheet drowns the low islands by their height, the old height is kept.
 
 Run: F=1 python3 assets-src/reveal/land/body/make_body.py   (Python 3 with numpy, scipy, Pillow and numba; F=2 works at half size)
@@ -424,10 +425,185 @@ def outputs():
 
 
 def main():
-    if os.environ.get('STAGE', 'all') in ('all', 'terrain'):
+    stage = os.environ.get('STAGE', 'all')
+    if stage == 'watersheds':
+        watersheds()
+    if stage in ('all', 'terrain'):
         terrain()
-    if os.environ.get('STAGE', 'all') in ('all', 'outputs'):
+    if stage in ('all', 'outputs'):
         outputs()
+
+
+@nb.njit(cache=True)
+def discharge(height, dry):
+    """Fill depressions to their spill and partition flow across the two sides of the steepest facet."""
+    rows, cols = height.shape
+    z = height.ravel().copy()
+    land = dry.ravel()
+    order = np.flatnonzero(land)
+    seen = np.zeros(land.size, np.bool_)
+    seq = np.empty(order.size, np.int32)
+    heap = [(np.float32(0.0), np.int32(0))]
+    heap.pop()
+    dx = np.array([1, 1, 0, -1, -1, -1, 0, 1])
+    dy = np.array([0, 1, 1, 1, 0, -1, -1, -1])
+    for ix in order:
+        y, x = ix // cols, ix % cols
+        if y == 0 or x == 0 or y == rows - 1 or x == cols - 1:
+            seen[ix] = True
+        else:
+            for k in range(8):
+                if not land[ix + dy[k] * cols + dx[k]]:
+                    seen[ix] = True
+        if seen[ix]:
+            heapq.heappush(heap, (z[ix], np.int32(ix)))
+    count = 0
+    while heap:
+        h, ix = heapq.heappop(heap)
+        seq[count] = ix
+        count += 1
+        y, x = ix // cols, ix % cols
+        for k in range(8):
+            yy, xx = y + dy[k], x + dx[k]
+            if 0 <= yy < rows and 0 <= xx < cols:
+                to = yy * cols + xx
+                if land[to] and not seen[to]:
+                    seen[to] = True
+                    z[to] = max(z[to], h + np.float32(0.000013))
+                    heapq.heappush(heap, (z[to], np.int32(to)))
+    area = land.astype(np.float32)
+    slope = np.empty(8, np.float32)
+    for q in range(count - 1, -1, -1):
+        ix = seq[q]
+        y, x = ix // cols, ix % cols
+        main = -1
+        best = 0.0
+        coast = False
+        for k in range(8):
+            yy, xx = y + dy[k], x + dx[k]
+            slope[k] = 0.0
+            if yy < 0 or yy >= rows or xx < 0 or xx >= cols:
+                coast = True
+                continue
+            to = yy * cols + xx
+            if not land[to]:
+                coast = True
+                continue
+            gradient = (z[ix] - z[to]) * (1.0 if k % 2 == 0 else 0.70710678)
+            slope[k] = max(0.0, gradient)
+            if gradient > best:
+                main, best = k, gradient
+        if main < 0 or coast:
+            continue
+        left, right = (main + 7) % 8, (main + 1) % 8
+        side = right if slope[right] > slope[left] else left
+        share = 0.45 * (slope[side] / best) ** 2.0
+        area[ix + dy[main] * cols + dx[main]] += area[ix] * (1.0 - share)
+        if share > 0.0:
+            area[ix + dy[side] * cols + dx[side]] += area[ix] * share
+    return area.reshape(rows, cols)
+
+
+def watersheds():
+    """Day relief and facies at the current body's exact registration, without redrawing the coast or the night body."""
+    width, height = 2032, 1143
+    dims = (width, height)
+    km = 4536.0 / width
+    raw = np.asarray(Image.open(os.path.join(LAND, 'body-relief.jpg')).resize(dims, Image.LANCZOS), dtype=np.float32) / 255.0
+    base = np.asarray(Image.open(os.path.join(LAND, 'body-colour.jpg')).resize(dims, Image.LANCZOS), dtype=np.float32) / 255.0
+    shore = np.asarray(Image.open(os.path.join(LAND, 'shore-a.png')).convert('L').resize(dims, Image.BILINEAR), dtype=np.float32) / 255.0
+    dry = (shore > 0.5) & (raw[..., 2] > 0.305)
+    h = np.maximum(0.0, (raw[..., 2] - 0.30) / 0.7) * dry
+    nearest = ndimage.distance_transform_edt(~dry, return_distances=False, return_indices=True)
+    h = h[tuple(nearest)]
+    interior = ndimage.distance_transform_edt(dry) * km
+    rng = np.random.default_rng(5193)
+    lithology = fbm(h.shape, rng, 118, 4, 0.48)
+    weathering = fbm(h.shape, rng, 36, 4, 0.53)
+
+    fine = ndimage.gaussian_filter(h, 1.15)
+    middle = ndimage.gaussian_filter(h, 3.4)
+    major = ndimage.gaussian_filter(h, 8.4)
+    regional = ndimage.gaussian_filter(h, 20.0)
+    # Silts retain the wide shoulders of their valley; massive limestone and shale hold smaller spurs.
+    hard = smooth(0.31, 0.72, lithology + 0.17 * (weathering - 0.5))
+    field = middle + (fine - middle) * (0.19 + 0.64 * hard) + (major - middle) * (0.37 - 0.27 * hard)
+    dy, dx = np.gradient(fine)
+    coherent = np.hypot(ndimage.gaussian_filter(dx, 4.8), ndimage.gaussian_filter(dy, 4.8))
+    coherent /= np.maximum(ndimage.gaussian_filter(np.hypot(dx, dy), 4.8), 1e-5)
+    terrace = smooth(0.52, 0.85, coherent) * smooth(0.002, 0.023, np.hypot(dx, dy))
+    field += (fine - major) * 0.21 * terrace
+    log_area = np.log10(np.maximum(discharge(ndimage.gaussian_filter(h, 0.65), dry), 1.0))
+    valley = smooth(0.001, 0.043, major - fine)
+    # Confined reaches are narrow and pale. Downstream the incision spreads with contributing area; the floodplain is wider still.
+    small = ndimage.gaussian_filter(smooth(2.65, 3.70, log_area) * dry, 0.77)
+    main = ndimage.gaussian_filter(smooth(3.38, 4.42, log_area) * dry, 1.43)
+    floor = ndimage.gaussian_filter(smooth(3.11, 4.37, log_area) * dry, 4.6)
+    field -= (0.013 * small * valley + 0.060 * main + 0.045 * floor) * smooth(4.0, 15.0, interior)
+    field = np.where(dry, field, 0.0).astype(np.float32)
+    field_filled = field[tuple(nearest)]
+    gz, gx = np.gradient(field_filled, km)
+    nx, nz = gx * 16.0, gz * 16.0
+    # Support a blocker over the width of the spur and over neighbouring sun rays, not the highest single sample in a fine gully.
+    tangent = np.zeros_like(h)
+    for offset, weight in [(-0.06, 0.25), (0.0, 0.5), (0.06, 0.25)]:
+        ray = np.zeros_like(h)
+        az = math.atan2(SUN[0], -SUN[1]) + offset
+        for reach in (8, 13, 21, 34, 55, 91, 148, 236):
+            soft = ndimage.gaussian_filter(field, 0.55 + 0.033 * reach / km)
+            hit = ndimage.shift(soft, (math.cos(az) * reach / km, -math.sin(az) * reach / km), order=1, mode='nearest')
+            ray = np.maximum(ray, (hit - soft) * RELIEF_KM / reach)
+        tangent += weight * ray
+    horizon = np.sqrt(np.clip(tangent / 2.0, 0.0, 1.0))
+
+    # In the broad alluvial country the variable-width valley floor follows routed water, not a lighter edge painted either side.
+    bank = 0.45 * ndimage.gaussian_filter(smooth(2.0, 3.34, log_area) * dry, 1.3)
+    bank += 0.9 * ndimage.gaussian_filter(smooth(2.67, 3.80, log_area) * dry, 2.55)
+    bank += 1.15 * floor
+    incline = np.hypot(nx, nz)
+    bed = np.clip(bank * (0.55 + 0.70 * valley) * (1.0 - 0.7 * smooth(0.17, 0.54, incline)), 0.0, 1.0)
+    channels = np.clip(0.71 * small * (0.58 + 0.42 * valley) + 1.85 * main, 0.0, 1.0)
+    outfall = ndimage.gaussian_filter(smooth(2.8, 4.0, log_area) * (1.0 - smooth(4.0, 26.0, interior)) * dry, 3.4)
+    fan = np.clip(outfall * 4.8 + bed * (1.0 - smooth(0.10, 0.33, incline)) * (1.0 - smooth(0.22, 0.44, regional)), 0.0, 1.0)
+
+    pale = smooth(0.33, 0.68, base @ np.array([0.30, 0.55, 0.15], np.float32))
+    spur = fine - (0.55 * major + 0.45 * regional)
+    exposure = smooth(-0.015 + 0.11 * hard, 0.10 + 0.19 * hard, spur + 0.08 * (weathering - 0.45))
+    old_stone = base * mixc(srgb(150, 153, 146), srgb(222, 190, 152), hard)
+    # Keep a broad rock mass in each range, with distinct eroded lengths along its crest, not a binary bone stencil.
+    colour = mixc(base, old_stone, pale * (1.0 - exposure) * (0.58 + 0.36 * valley))
+    cliffs = smooth(0.06, 0.29, incline) * smooth(0.16, 0.46, regional)
+    colour = mixc(colour, base * srgb(242, 228, 214), cliffs * smooth(0.3, 0.7, 1.0 - hard) * 0.28)
+    province = fbm(h.shape, rng, 206, 4, 0.45)
+    low = (1.0 - smooth(0.17, 0.39, regional)) * (1.0 - 0.67 * pale)
+    wet_clay = mixc(srgb(59, 79, 78), srgb(103, 110, 91), hard)
+    dry_stone = mixc(srgb(108, 77, 63), srgb(138, 114, 88), weathering)
+    iron = smooth(0.32, 0.70, province + 0.22 * hard + 0.12 * (1.0 - valley) - 0.37 * floor)
+    flats = mixc(wet_clay, dry_stone, iron)
+    flats *= (0.85 + 0.28 * weathering + 0.12 * np.clip(spur * 3.0, -0.5, 0.5))[..., None]
+    colour = mixc(colour, flats, low * (0.37 + 0.46 * np.abs(iron * 2.0 - 1.0)))
+    alluvium = mixc(srgb(91, 112, 102), srgb(151, 118, 80), iron)
+    colour = mixc(colour, alluvium, np.clip(0.47 * fan + 0.31 * bed, 0.0, 0.69) * (1.0 - 0.63 * pale))
+    # Silts settle as fine even grain on the floor; gravel and scree show coarser beds only on exposed shoulders.
+    grit = fbm(h.shape, rng, 13, 4, 0.53)
+    silt = grit - ndimage.gaussian_filter(grit, 2.4)
+    rubble = weathering - ndimage.gaussian_filter(weathering, 5.3)
+    gravel = np.clip((fine - middle) * 10.0, -0.46, 0.46)
+    grain = 0.18 * silt + np.clip(0.22 + 0.65 * hard + 0.21 * terrace - 0.62 * fan, 0.0, 1.0) * (0.53 * rubble + 0.16 * gravel)
+    colour *= (1.0 + grain)[..., None]
+    water = mixc(srgb(30, 66, 75), srgb(63, 77, 70), iron)
+    stream = channels * (1.0 - smooth(0.18, 0.46, incline)) * (1.0 - 0.76 * pale)
+    colour = mixc(colour, water, 0.84 * stream)
+    colour = mixc(base, colour, smooth(1.5, 8.5, interior) * dry)
+    nx *= dry
+    nz *= dry
+    atlas = np.concatenate([
+        np.pad(np.stack([0.5 + nx * 0.32, 0.5 + nz * 0.32, horizon], axis=-1), ((0, 0), (8, 8), (0, 0)), mode='edge'),
+        np.pad(colour, ((0, 0), (8, 8), (0, 0)), mode='edge'),
+    ], axis=1)
+    dest = os.environ.get('WATERSHEDS_OUT', os.path.join(LAND, 'body-watersheds.jpg'))
+    Image.fromarray(np.round(np.clip(atlas, 0.0, 1.0) * 255.0).astype(np.uint8)).save(dest, quality=83, subsampling=0)
+    print(dest, os.path.getsize(dest), 'bytes')
 
 
 
