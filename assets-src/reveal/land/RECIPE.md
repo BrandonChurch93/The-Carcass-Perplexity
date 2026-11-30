@@ -2,6 +2,22 @@
 
 The ground of the rise is drawn from the Builder's four nested satellite maps (`public/assets/reveal/maps/`, recipe in `assets-src/reveal/maps/RECIPE.md`). This folder makes what the shader needs beside them: the relief of each map as slopes, the shore and the light. In the second wave it also holds two regions of the maps drawn again as country (the last two sections), which `make_country.py` lays into maps a, b and c before the relief is made.
 
+## `public/assets/reveal/land/talus-a.jpg`, `talus-b.jpg`, `talus-c.jpg`, `talus-d.jpg`
+
+Made by: `assets-src/reveal/land/make_talus.py` on Python 3 with NumPy, SciPy, Pillow and numba.
+From: the four `public/assets/reveal/maps/map-*-h.png` and their widths from `maps.json`.
+Command: `python3 assets-src/reveal/land/make_talus.py`.
+Why: split-flow downslope accumulation into eight neighbours and erodibility-dependent cutting give the lower slopes their own structure separately from the painted ridge lines. The shader blends these slopes with the existing relief; the original maps still own crests, height, shore, and the night and orbital body. Red and green encode the two normal gradients, and blue, runoff. No colour is baked in. JPEG uses no chroma subsampling.
+Date: 2026-11-30.
+
+## `public/assets/reveal/land/bathymetry.jpg`
+
+Made by: `assets-src/reveal/land/lake/make_bathymetry.py` on Python 3 with NumPy, SciPy and Pillow.
+From: `public/assets/reveal/land/lakebed.png`, used without modification.
+Command: `python3 assets-src/reveal/land/lake/make_bathymetry.py`.
+Why: keep the signed shoreline separate from the underwater floor. The enclosing slope is shaped by near and far bank distance; the silt and delta fans carry shallower tongues over it. Red encodes square-root depth (full scale 42 km in the shader's illustrative domain), green sediment fraction, blue roughness. This is a synthetic bed, not a survey. The shader gives it wavelength-dependent attenuation and the existing sediment hook stays as its own pigment feature. JPEG uses no chroma subsampling.
+Date: 2026-11-30.
+
 ## `public/assets/reveal/land/relief-a.png`
 
 Made by: `assets-src/reveal/land/make_relief.py` on Python 3 with numpy, scipy and Pillow.

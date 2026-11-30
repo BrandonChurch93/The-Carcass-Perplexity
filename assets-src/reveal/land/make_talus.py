@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Bake lower-flank talus normals and runoff, independent of the photographed ridge comb.
+
+Run from any directory with Python, numpy, SciPy, Pillow and numba installed.
+RGB: east/south height gradients (neutral = 0.5), and prefiltered runoff.
+The stock maps still own the elevations, silhouette and shore classification.
+"""
+import json
+from pathlib import Path
+
+import numpy as np
+from numba import njit
+from PIL import Image
+from scipy.ndimage import distance_transform_edt, gaussian_filter, zoom
+
+ROOT = Path(__file__).resolve().parents[3]
+MAPS = ROOT / "public/assets/reveal/maps"
+OUTPUT = ROOT / "public/assets/reveal/land"
+KM = 0.8566
+WIDTH = 2048
+WATER = 22 / 255
+
+
+@njit(cache=True)
+def route(height, dry):
+    """Distribute downslope runoff to up to eight neighbours, not just one D8 line."""
+    rows, cols = height.shape
+    order = np.argsort(height.ravel())
+    runoff = np.ones((rows, cols), dtype=np.float32)
+    weights = np.zeros(8, dtype=np.float32)
+    directions = ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1))
+    for index in order[::-1]:
+        y, x = index // cols, index % cols
+        if not dry[y, x] or x < 1 or y < 1 or x >= cols - 1 or y >= rows - 1:
+            continue
+        z = height[y, x]
+        total = 0.0
+        for i, (dy, dx) in enumerate(directions):
+            drop = max(z - height[y + dy, x + dx], 0.0) * (0.7071 if dy and dx else 1.0)
+            weights[i] = drop ** 2.35
+            total += weights[i]
+        if total > 0:
+            for i, (dy, dx) in enumerate(directions):
+                runoff[y + dy, x + dx] += runoff[y, x] * weights[i] / total
+    return runoff
+
+
+def crust(rng, rows, cols, width):
+    h = max(4, round(rows / cols * width))
+    sample = rng.standard_normal((h, width), dtype=np.float32)
+    result = zoom(sample, (rows / h, cols / width), order=3)
+    return np.clip(result, -2.4, 2.4)
+
+
+def bake(level, master_width):
+    rows = WIDTH * 9 // 16
+    size = WIDTH, rows
+    texel = master_width * KM / WIDTH
+    im = Image.open(MAPS / f"map-{level}-h.png").convert("F").resize(size, Image.Resampling.BICUBIC)
+    height = np.asarray(im, dtype=np.float32) / 255
+    dry = height > WATER
+    # Pad the shore with the nearest land height to prevent an artificial coastal cliff.
+    _, (iy, ix) = distance_transform_edt(~dry, return_indices=True)
+    padded = height[iy, ix]
+    fine = gaussian_filter(padded, 1.6)
+    # Work at each photograph's physical scale: a broad softened flank remains beneath the new rills.
+    soft = gaussian_filter(padded, 4.9)
+    mass = gaussian_filter(padded, 21.0)
+    rng = np.random.default_rng(4700 + ord(level))
+    erodible = np.clip(0.54 + 0.22 * crust(rng, rows, WIDTH, 43), 0.12, 0.94)
+    crags = np.clip((fine - mass - 0.027) / 0.090, 0.0, 1.0)
+    displaced = 0.0052 * crust(rng, rows, WIDTH, 184) + 0.014 * crust(rng, rows, WIDTH, 61)
+    working = soft + displaced * (0.38 + 0.62 * erodible)
+    runoff = route(np.where(dry, working, WATER - 0.02).astype(np.float32), dry)
+    channel = np.clip(np.log2(np.maximum(runoff, 1.0) / 7.0) / 6.9, 0.0, 1.0) ** 1.48
+    channel *= dry
+    run = 0.62 * gaussian_filter(channel, 1.1) + 0.38 * gaussian_filter(channel, 3.0)
+    slope_y, slope_x = np.gradient(soft)
+    steep = np.clip(np.hypot(slope_y, slope_x) * 78.0, 0.0, 1.0)
+    banks = 0.032 * run * (0.25 + 0.75 * erodible) * (0.28 + 0.72 * steep)
+    debris = working + (fine - soft) * (0.12 + 0.58 * crags) - banks
+    slope_y, slope_x = np.gradient(gaussian_filter(debris, 0.65))
+    # The amplitude is expressed in km of relief, then encoded for interpolation.
+    gain = 11.0 / max(texel, 0.055) ** 0.65
+    rgba = np.stack((0.5 + 0.49 * np.tanh(gain * slope_x),
+                     0.5 + 0.49 * np.tanh(gain * slope_y),
+                     run), axis=-1)
+    path = OUTPUT / f"talus-{level}.jpg"
+    Image.fromarray(np.round(rgba * 255).astype(np.uint8)).save(path, quality=89, subsampling=0, optimize=True)
+    print(f"{path.name}: {path.stat().st_size:,} bytes at {texel:.3f} km/px")
+
+
+if __name__ == "__main__":
+    levels = json.loads((MAPS / "maps.json").read_text())["maps"]
+    for level in levels:
+        name = level["name"][-1]
+        bake(name, level["masterRect"]["width"])
