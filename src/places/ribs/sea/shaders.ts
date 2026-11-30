@@ -521,6 +521,47 @@ export const SEA_OPENING_VERTEX = openingText(SEA_VERTEX, [
   ['  vWorld = vec3(p.x + push.x, h, p.y + push.y);', '  h = min(h + slamRunout(p + push, -bed).x, mix(uEye.y - 1.4, 1e3, smoothstep(12.0, 55.0, r)));\n  vWorld = vec3(p.x + push.x, h, p.y + push.y);'],
 ]);
 
+// The south sill carries the sea into the standing runnels. Only the close approach sees this join: in the open strait the sea
+// lies on its own datum, and once over the sill the flat lies on its own. The rise is laid over the surveyed bed, not the lens.
+export const LANDING_SILL_WINDOW = { in: 267, out: 416 } as const;
+const LANDING_SILL_GLSL = /* glsl */ `
+uniform float uPoolLevel;
+float landingSill(vec2 p, float eyeZ, float bed) {
+  float past = smoothstep(${f(LANDING_SILL_WINDOW.in)}, 301.0, eyeZ);
+  float near = 1.0 - smoothstep(352.0, ${f(LANDING_SILL_WINDOW.out)}, eyeZ);
+  float valley = 1.0 - smoothstep(59.0, 117.0, abs(p.x + 189.0));
+  float span = smoothstep(261.0, 288.0, p.y) * (1.0 - smoothstep(343.0, 373.0, p.y));
+  return near * past * valley * span * smoothstep(-3.1, 0.23, bed);
+}`;
+
+export const SEA_LANDING_VERTEX = openingText(SEA_OPENING_VERTEX, [
+  ['uniform vec3 uEye;', `uniform vec3 uEye;\n${LANDING_SILL_GLSL}`],
+  ['  vWorld = vec3(p.x + push.x, h, p.y + push.y);', `  float sill = landingSill(p, uEye.z, bed);
+  // Up the shelf the surge dies into the standing level. Low rolling water keeps a few fingers of the open swell.
+  h += sill * (uPoolLevel - 0.115 - 0.86 * h + 0.073 * sin(swellPhase(p, uTime) + 0.23 * p.x + rag * 0.4));
+  h = min(h, mix(uEye.y - 1.4, 1e3, smoothstep(12.0, 55.0, r)));
+  vWorld = vec3(p.x + push.x, h, p.y + push.y);`],
+]);
+
+export const SEA_LANDING_FRAGMENT = openingText(SEA_OPENING_FRAGMENT, [
+  ['uniform float uFeetReach;', `uniform float uFeetReach;\n${LANDING_SILL_GLSL}`],
+  ['  if (land.r < 0.6) {', `  float sill = landingSill(p, cameraPosition.z, land.r);
+  if (land.r < 0.6 + (uPoolLevel - 0.45) * smoothstep(0.0, 0.90, sill)) {`],
+  ['  vec4 cliffRun = slamRunout(p, depth);', `  // The last thin run has the short ripple of the flat, not the rough faces of the open strait.
+  float settling = smoothstep(0.34, 0.98, sill);
+  chop = mix(chop, 0.18 * (c4.xy - 0.5) + 0.11 * (c3.yx - 0.5), 0.74 * settling);
+  lively *= 1.0 - 0.51 * settling;
+  vec4 cliffRun = slamRunout(p, depth);`],
+  ['  float cover = clamp(foam, 0.0, 1.0);', `  // Push white water into broken shallow fingers and let it drain where the sill is already wet.
+  if (sill > 0.0) {
+    float water = vWorld.y - land.r - bedFine(p);
+    float finger = smoothstep(0.50, 0.79, 0.55 * laceFine + 0.45 * c3.a + 0.3 * (c2.b - 0.5));
+    float wetLip = smoothstep(-0.07, 0.13, water) * (1.0 - smoothstep(0.21, 0.66, water));
+    foam = max(foam * (1.0 - 0.82 * settling), 0.27 * settling * wetLip * finger);
+  }
+  float cover = clamp(foam, 0.0, 1.0);`],
+]);
+
 export const POOL_VERTEX = /* glsl */ `
 attribute float aDepth;
 varying vec3 vWorld;
