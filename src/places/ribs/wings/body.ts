@@ -17,6 +17,16 @@ const FLANK: [number, number, number, number] = [500, 235, 110, 90];
 type V3 = [number, number, number];
 type Node = [number, number, number];
 
+/** Three grips and two other draining strands. The pull reads the actual end-rings written by the loft, not a second head pose. */
+export const PULL_STRANDS = [3, 6, 19, 11, 17] as const;
+export interface TuftPull {
+  pin: V3[];
+  end: V3[];
+  grip: number;
+  drain: number;
+  fan: number;
+}
+
 /** The spine in the picture, rump to shoulder: [x, y, half the height of the body there]. */
 const TORSO: Node[] = [[362, 300, 5], [378, 299, 34], [420, 295, 76], [480, 292, 98], [540, 292, 106], [600, 285, 104], [660, 268, 98], [710, 250, 92]];
 /** The neck in the picture, shoulder to the root of the tuft. */
@@ -223,6 +233,7 @@ export interface Pose {
   tuft: number;
   /** The finite wet load on the distal strands of the feeding hero; zero drains the same slot after a cut. */
   wetTip?: number | undefined;
+  pull?: TuftPull | undefined;
   /** The neck leaves the shoulder turned up from the line of the back by this, radians: 0 as the feeder's. */
   rise: number;
   /** How dark it is close over its floor (0 to 1): the shade of one that stands on rock, where no shade is laid for it. */
@@ -1125,7 +1136,11 @@ export class Bodies {
     const root = ((neck[NECK_RINGS - 2] as (typeof neck)[number]).r / PX) * size;
     this.n = (v0 + AT.tuft) * 3;
     const comb = p.wetTip ?? 0;
+    const pull = p.pull;
     for (let s = 0; s < STRANDS; s++) {
+      const picked = pull ? PULL_STRANDS.findIndex((strand) => strand === s) : -1;
+      const pin = picked < 0 ? undefined : pull?.pin[picked];
+      const catchAt = picked < 0 ? 0 : picked < 3 ? (pull?.grip ?? 0) : (pull?.drain ?? 0);
       const k1 = hash1(s * 3.1 + p.seed * 91);
       const k2 = hash1(s * 7.7 + p.seed * 53 + 2);
       const k3 = hash1(s * 1.3 + p.seed * 17 + 5);
@@ -1150,7 +1165,8 @@ export class Bodies {
       dx /= dl;
       dy /= dl;
       dz /= dl;
-      const long = (1.2 + 0.6 * k3) * size * p.tuft;
+      const loose = pull ? pull.fan * smooth(0.24, 0.92, k2) : 0;
+      const long = (1.2 + 0.6 * k3) * size * p.tuft * (1 - (0.12 + 0.11 * k1) * loose);
       const each = long / (STRAND_RINGS - 1);
       const thick = ((9.5 - 3.5 * k2) / PX) * size;
       // Each curls its own way as it hangs: a slow turn about its own line, and in towards the animal at its end.
@@ -1163,6 +1179,9 @@ export class Bodies {
       let wx = dx;
       let wy = dy;
       let wz = dz;
+      let lastX = x;
+      let lastY = y;
+      let lastZ = z;
       for (let r = 0; r < STRAND_RINGS; r++) {
         const part = r / (STRAND_RINGS - 1);
         const water = load * smooth(0.46, 0.96, part) * (0.81 + 0.19 * k1);
@@ -1194,20 +1213,47 @@ export class Bodies {
             wz += oz * 0.5;
           }
         }
-        let px = tipSide[1] * wz - tipSide[2] * wy;
-        let py = tipSide[2] * wx - tipSide[0] * wz;
-        let pz = tipSide[0] * wy - tipSide[1] * wx;
+        let rx = x;
+        let ry = y;
+        let rz = z;
+        let tx = wx;
+        let ty = wy;
+        let tz = wz;
+        if (pin && catchAt > 0 && r > 0) {
+          const bend = smooth(0.22 + 0.15 * k1, 1, part) * catchAt;
+          const sleeve = Math.sin(part * Math.PI) * bend;
+          rx += (pin[0] - x) * bend + tipSide[0] * (k2 - 0.38) * 0.16 * sleeve;
+          ry += (pin[1] - y) * bend + (k1 - 0.50) * 0.24 * sleeve;
+          rz += (pin[2] - z) * bend + tipSide[2] * (k2 - 0.38) * 0.16 * sleeve;
+          const run = Math.hypot(rx - lastX, ry - lastY, rz - lastZ) || 1;
+          tx = (rx - lastX) / run;
+          ty = (ry - lastY) / run;
+          tz = (rz - lastZ) / run;
+        }
+        lastX = rx;
+        lastY = ry;
+        lastZ = rz;
+        let px = tipSide[1] * tz - tipSide[2] * ty;
+        let py = tipSide[2] * tx - tipSide[0] * tz;
+        let pz = tipSide[0] * ty - tipSide[1] * tx;
         const pl = Math.hypot(px, py, pz) || 1;
         px /= pl;
         py /= pl;
         pz /= pl;
-        const sx = wy * pz - wz * py;
-        const sy = wz * px - wx * pz;
-        const sz = wx * py - wy * px;
+        const sx = ty * pz - tz * py;
+        const sy = tz * px - tx * pz;
+        const sz = tx * py - ty * px;
         const fine = spare > 0 ? spare * smooth(0.15, 0.80, part) * (0.58 + 0.33 * k1) : 0;
-        const w = thick * (1 - 0.7 * part) * (r === STRAND_RINGS - 1 ? 0.3 : 1) * (1 + 0.83 * water) * (1 - 0.63 * fine);
-        if (p.wetTip !== undefined) for (let side = 0; side < STRAND_SIDES; side++) this.mix[this.n + side * 3] = -water;
-        this.ring(x, y, z, px, py, pz, sx, sy, sz, w, w * (1 - 0.31 * fine), STRAND_SIDES, COS.strand, SIN.strand);
+        const lace = pull ? pull.fan * smooth(0.23, 0.72, part) : 0;
+        const w = thick * (1 - 0.7 * part) * (r === STRAND_RINGS - 1 ? 0.3 : 1) * (1 + 0.83 * water) * (1 - 0.63 * fine) * (1 - lace * (0.26 + 0.32 * k1));
+        if (p.wetTip !== undefined) for (let side = 0; side < STRAND_SIDES; side++) this.mix[this.n + side * 3] = -water * (1 - 0.64 * lace);
+        this.ring(rx, ry, rz, px, py, pz, sx, sy, sz, w, w * (1 - 0.31 * fine), STRAND_SIDES, COS.strand, SIN.strand);
+        if (pull && picked >= 0 && r === STRAND_RINGS - 1) {
+          const end = pull.end[picked] as V3;
+          end[0] = rx;
+          end[1] = ry;
+          end[2] = rz;
+        }
       }
     }
 
