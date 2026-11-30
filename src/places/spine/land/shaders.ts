@@ -1190,6 +1190,53 @@ void main() {
     float toward = max(dot(r, normalize(0.5 * (uStrikeTip.xyz + uStrikeTop.xyz) - vWorld)), 0.0);
     c += vec3(0.7, 0.56, 1.0) * (uStrikeTop.w * (0.14 * pow(toward, 50.0) + 0.012 * pow(toward, 8.0)) * open * fres * (1.0 - 0.92 * snow));
   }
+  // Where the inner sheet freezes into the right bank, short lips of brittle
+  // ice look into the window at a different angle from the smooth water.
+  // Leave the contact bank and the deeper reflective run in their own finish.
+  if (uUnder > 1.5 && m.y > 197.55 && m.y < 202.1 && m.x > -1.38 && m.x < 2.38) {
+    float field = smoothstep(197.55, 198.4, m.y) * (1.0 - smoothstep(200.65, 202.1, m.y));
+    field *= smoothstep(-1.38, -0.53, m.x) * (1.0 - smoothstep(1.9, 2.38, m.x));
+    field *= 1.0 - smoothstep(0.075, 0.17, vWorld.y - CANAL_FLOOR - 0.03);
+    if (field > 0.0) {
+      const mat2 turn = mat2(0.87, 0.49, -0.49, 0.87);
+      vec2 q = turn * vec2(m.x, m.y - 200.0);
+      vec2 qx = turn * dmX, qy = turn * dmY;
+      vec2 gritAt = q / vec2(0.58, 0.48) + 0.34;
+      float lod = bedLod(tPackNh, qx / vec2(0.58, 0.48), qy / vec2(0.58, 0.48));
+      vec3 grit = textureLod(tPackNh, gritAt, lod).rgb;
+
+      // Offset, bend and taper each crack before the next one starts; only
+      // its raised shoulder catches light, not a line drawn around a tile.
+      vec2 p = q * vec2(2.3, 3.1);
+      p += 0.24 * vec2(vnoise(q * 4.1 + 5.7), vnoise(q * 4.9 - 3.2));
+      p.x += 0.78 * vnoise(vec2(floor(p.y), 6.2));
+      vec2 seed = hash22(floor(p) + vec2(12.1, 25.8));
+      vec2 off = fract(p) - mix(vec2(0.40), vec2(0.60), seed);
+      vec2 arm = normalize(vec2(0.45, 2.1 * seed.x - 1.05));
+      vec2 d = vec2(dot(off, arm), dot(off, vec2(-arm.y, arm.x)));
+      float line = d.y + (0.6 - 1.2 * seed.y) * d.x * d.x + 0.055 * (grit.b - 0.5);
+      float ends = 1.0 - smoothstep(0.035, mix(0.15, 0.29, seed.y), abs(d.x));
+      float aa = clamp(grainWidth * 3.0, 0.010, 0.16);
+      float pitting = vnoise(q * 18.7 + 9.1);
+      float crumble = smoothstep(0.29, 0.78, pitting * 0.78 + 0.22 * grit.b);
+      float glazePockets = smoothstep(0.23, 0.69, vnoise(q * 2.4 - 7.3));
+      float rim = ends * (1.0 - smoothstep(0.008, 0.049 + aa, abs(line + 0.022))) * (0.16 + 0.84 * crumble);
+      float cut = ends * (1.0 - smoothstep(0.024, 0.103 + aa, abs(line - 0.048)));
+      float lip = ends * (1.0 - smoothstep(0.055, 0.24, abs(line)));
+      float fringe = smoothstep(0.84, 1.72, m.x) * (1.0 - smoothstep(0.03, 0.55, vBed.x));
+      float pockets = glazePockets * smoothstep(0.33, 0.74, vnoise(q * 6.7 + 21.4));
+      float flecks = pockets * max(fringe, 0.18 + 0.82 * lip)
+        * smoothstep(0.55, 0.84, 0.73 * vnoise(q * 41.0 - 15.1) + 0.27 * grit.b)
+        * (1.0 - smoothstep(0.017, 0.070, grainWidth));
+      float glass = (1.0 - 0.84 * snow) * (1.0 - raised);
+      vec2 tip = transpose(turn) * vec2((seed.x - 0.5) * 0.20 + (grit.r - 0.5) * 0.23,
+        0.09 + (seed.y - 0.5) * 0.21 + (0.5 - grit.g) * 0.23);
+      vec3 glint = windowGlaze(vWorld, normalize(nm + side * tip.x + along * tip.y), v, 1.05);
+      c *= 1.0 - field * glass * (0.18 * cut + 0.022 * pockets * (1.0 - grit.b));
+      c += field * (vec3(0.068, 0.082, 0.104) * (0.20 * rim * glass + 0.30 * flecks)
+        + glint * glass * ((2.0 + 2.4 * glazePockets) * rim + 1.18 * flecks));
+    }
+  }
   if (uUnder < 1.5) {
     // From outside the canal is dark a few metres in: its floor with it.
     // The floor takes the sky that looks in at the mouth, as the walls do.
