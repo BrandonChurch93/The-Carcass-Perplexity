@@ -2,6 +2,8 @@
 // face so that one lies over another and the gaps between them are dark. The sheet of the skirt behind them is only the mass they hang on.
 import * as THREE from 'three';
 import { partAtHeight, radii, skirtPad, surface, type Rib } from '../layout';
+import { COLONY } from '../shared/anchors';
+import { CRAG } from '../shared/crag';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
 import { noise2, smooth } from './noise';
 import { weedLump, weedTier, weedTop } from './shapes';
@@ -18,6 +20,74 @@ export interface CurtainOptions {
 }
 
 const SEGMENTS = 8;
+
+/** A few mats of wrack take hold in actual crag lips. The rock behind stays exposed between hanks. */
+export function colonyFringe(radius: (y: number, angle: number) => number, next: () => number): THREE.BufferGeometry {
+  const p: number[] = [], uv: number[] = [], tone: number[] = [], off: number[] = [], index: number[] = [];
+  const cameraSide = Math.atan2(COLONY.side[1], COLONY.side[0]);
+  const cells = 89;
+  for (let stripe = 0; stripe < cells; stripe++) {
+    const at = cameraSide - 0.53 + 1.13 * (stripe + 0.11 + 0.78 * next()) / cells;
+    let last = 40;
+    for (let row = Math.ceil(43.5 / CRAG.row); row * CRAG.row < 67; row++) {
+      const y = row * CRAG.row;
+      const proud = radius(y, at);
+      const ledge = proud - radius(y + CRAG.row, at);
+      const rest = Math.max(radius(y - 0.3, at), radius(y - 0.8, at));
+      if (ledge < 0.44 || y - last < 1.58 || proud + 0.12 < rest) continue;
+      const cover = noise2(at * 26.2 + 19.4, y * 0.42);
+      // Above the wet line only the deepest strata hold the odd old tangle.
+      if (cover < 0.35 || next() > (y < 52 ? 0.60 : 0.35)) continue;
+      last = y;
+      const length = (0.36 + 0.88 * next() ** 1.6) * (y < 52 ? 1.0 : 0.68);
+      const count = 3 + Math.floor(next() * 5);
+      for (let n = 0; n < count; n++) {
+        const phi = at + (next() - 0.5) * (0.29 + 0.34 * cover) / proud;
+        const r0 = radius(y, phi);
+        if (r0 < proud - 0.19 || r0 - radius(y + CRAG.row, phi) < 0.32) continue;
+        const first = p.length / 3;
+        const run = length * (0.43 + 0.78 * next());
+        const broad = 0.025 + (y < 52 ? 0.19 : 0.10) * next() ** 1.51;
+        const reach = 0.09 + 0.19 * next();
+        const drift = (next() - 0.5) * (0.24 + run * 0.56);
+        const wave = next() * Math.PI * 2;
+        const dark = 0.24 + 0.5 * next();
+        const ochre = 0.05 + 0.32 * next() ** 2;
+        const light = 0.52 + 0.42 * next();
+        for (let k = 0; k <= 6; k++) {
+          const f = k / 6;
+          const yy = y + 0.014 - run * f;
+          const turn = phi + (drift * f + 0.068 * f * Math.sin(wave + 4.6 * f)) / r0;
+          const ca = Math.cos(turn), sa = Math.sin(turn);
+          const rr = Math.max(r0 - 0.05, radius(yy, turn) - 0.016) + reach * Math.sin(f * 1.9);
+          const roll = 0.52 * Math.sin(wave + 3.1 * f);
+          const w = broad * (0.2 + 0.8 * smooth(0, 0.27, f)) * (1 - 0.92 * smooth(0.57, 1, f)) * (1 + 0.19 * Math.sin(wave + 9.4 * f));
+          for (let s = 0; s < 3; s++) {
+            const e = (s - 1) * w * 0.5;
+            const out = rr + e * Math.sin(roll) + (s === 1 ? 0.17 * w : 0);
+            p.push(COLONY.x + ca * out - sa * e, yy + 0.31 * e * Math.sin(wave + 7.1 * f), COLONY.z + sa * out + ca * e);
+            uv.push(s / 2, f);
+            tone.push(dark, ochre, light, run);
+            off.push(e);
+          }
+          if (k < 6) for (let s = 0; s < 2; s++) {
+            const a = first + k * 3 + s;
+            index.push(a, a + 3, a + 1, a + 1, a + 3, a + 4);
+          }
+        }
+      }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aTone', new THREE.Float32BufferAttribute(tone, 4));
+  g.setAttribute('aOff', new THREE.Float32BufferAttribute(off, 1));
+  g.setIndex(index);
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
+}
 
 export function curtainShape(rib: Rib, options: CurtainOptions): THREE.BufferGeometry {
   const tTide = partAtHeight(rib, 30);
@@ -258,6 +328,11 @@ void main() {
   // Olive brown where it is thick, amber toward its thin end and its edges, where the day comes through it.
   vec3 olive = mix(vec3(0.03, 0.021, 0.006), vec3(0.075, 0.052, 0.014), vTone.x);
   vec3 amber = vec3(0.21, 0.12, 0.02);
+#ifdef COLONY_WRACK
+  // Sea-wrack caught above the main weed line dries dark, greyer along the stem and olive at the thin edge.
+  olive = mix(vec3(0.029, 0.025, 0.015), vec3(0.069, 0.061, 0.038), vTone.x);
+  amber = vec3(0.108, 0.087, 0.044);
+#endif
   float thin = smoothstep(0.1, 0.9, vUv.y) * (0.4 + 0.6 * smoothstep(0.2, 0.9, edge + 0.5 * (wr - 0.5)));
   float gold = (0.22 + 0.78 * vTone.y) * thin;
   // From far off the curtain is one dark mass: each frond stands in the shade of the rest, and no day comes through it.

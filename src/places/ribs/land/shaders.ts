@@ -368,8 +368,33 @@ void main() {
   float grit = vnoise(vWorld.xz * 9.8 + y * vec2(1.1, -0.93) + 3.1);
   float deposit = 0.60 * mix(sz, sx, crossWall) + 0.30 * grit + 0.10 * hgt;
   float fan = smoothstep(0.52, 0.73, deposit);
-  float drip = lip * pocket * fan * (1.0 - smoothstep(0.12 * reach, 0.76 * reach, below)) * (1.0 - top);
-  const float dripPigment = 0.73;
+  float stockDrip = lip * pocket * fan * (1.0 - smoothstep(0.12 * reach, 0.76 * reach, below)) * (1.0 - top);
+  // Only the occupied central risers gather these narrow mineral threads; the lower lip keeps its established finish.
+  float riser = (1.0 - smoothstep(7.5, 14.5, abs(arc - 165.69))) * smoothstep(48.0, 52.8, y) * (1.0 - smoothstep(64.2, 67.5, y));
+  // Mineral collects at scattered fractures under the lip, not in a pale band at the boundary between projections.
+  float live = vnoise(root * vec2(0.48, 0.63) + vec2(9.3, 2.4));
+  float seepTurn = below * (0.018 + 0.19 * (live - 0.5)) + 0.095 * (hgt - 0.5);
+  float track = (arc + seepTurn) * 2.65;
+  vec2 lot = vec2(floor(track), floor(lipY * 1.71 + 0.33 * live));
+  vec2 own = hash22(lot + 21.64);
+  float slit = abs(fract(track) - (0.22 + 0.56 * own.x));
+  float width = (0.029 + 0.17 * own.y * own.y) * (0.58 + 0.68 * vnoise(vec2(arc * 3.1, y * 2.4) + 77.1));
+  float drawn = 1.0 - smoothstep(0.065, 0.31, foot * 2.65);
+  float broken = smoothstep(0.24, 0.58, vnoise(vec2(arc * 6.2, y * 4.1) + 31.5) * 0.74 + 0.26 * hgt);
+  float skin = (0.42 + 0.58 * smoothstep(0.28, 0.68, hgt)) * (1.0 - smoothstep(0.35, 0.80, abs(ng.y)));
+  float length_ = (0.45 + 1.72 * own.y * own.y) * (0.86 + 0.52 * live);
+  float vein = (1.0 - smoothstep(width, width + 0.048, slit)) * (1.0 - smoothstep(0.35 * length_, length_, below));
+  float veinDrip = min(1.0, 1.33 * lip * max(pocket, 0.88 * smoothstep(0.32, 0.61, live)) * drawn * broken * skin * smoothstep(0.23, 0.50, own.x) * vein);
+  // The central buttress drains down one of its mapped joints. Two thin, offset channels lose pigment at the fissures.
+  float cleft = arc - 165.69 + 0.088 * below + 0.10 * (vnoise(vec2(arc * 2.4, y * 2.2)) - 0.5);
+  float source = (1.0 - smoothstep(0.14, 0.71, abs(lipY - 56.10))) * lip * skin * drawn;
+  float runA = (1.0 - smoothstep(0.018, 0.076, abs(cleft))) * (1.0 - smoothstep(0.62, 1.68, below));
+  float runB = (1.0 - smoothstep(0.009, 0.045, abs(cleft + 0.17 + 0.025 * below))) * (1.0 - smoothstep(0.37, 1.1, below));
+  float returnStain = source * broken * max(runA, 0.52 * runB);
+  veinDrip = max(veinDrip, 0.87 * returnStain);
+  albedo *= 1.0 - 0.30 * riser * source * (1.0 - smoothstep(0.013, 0.31, abs(cleft + 0.034))) * (1.0 - smoothstep(0.86, 2.21, below));
+  float drip = mix(stockDrip, veinDrip, riser);
+  float dripPigment = mix(0.73, 0.89, riser);
 #else
   float bend = below * (0.42 * (macro - 0.5) + 0.36 * (vnoise(root * vec2(0.7, 0.5)) - 0.5));
   float turn = arc + bend + 0.11 * (vnoise(at * vec2(1.7, 2.8) + 8.0) - 0.5);
@@ -427,6 +452,12 @@ void main() {
   // Ledges of unequal depth: here and there, for some strides along the crag, a ledge overhangs deep and the face under its lip stands in its shade.
   float hang = vnoise(vec2(arc * 0.09, y * 0.19) + 21.0);
   float deep = smoothstep(0.58, 1.65, vLay.y) * (1.0 - top) * (1.0 - smoothstep(0.1, 0.6 + 2.1 * hang, below)) * (1.0 - white);
+#ifdef COLONY_CLOSE_DETAIL
+  // The overhang shelters this central fracture. Keep the cap and its perch surface alone.
+  float crack = smoothstep(0.58, 1.45, vLay.y) * smoothstep(0.02, 0.17, below) * (1.0 - smoothstep(0.23, 0.84, below));
+  crack *= (1.0 - smoothstep(-0.28, 0.27, ng.y)) * (0.55 + 0.45 * vnoise(root * vec2(1.65, 2.9)));
+  deep = max(deep, riser * crack);
+#endif
   albedo *= 1.0 - 0.32 * deep;
   float occ = (0.63 + 0.37 * smoothstep(0.19, 0.57, hgt)) * mix(1.0, 0.68, weed) * max(vShade, 0.4) * (1.0 - 0.48 * deep);
   vec3 lit = rigShade(vWorld, n, v, albedo, rough, occ);
