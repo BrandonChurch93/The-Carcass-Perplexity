@@ -52,7 +52,7 @@ void main() {
   if (uMirror > 0.5) p.y = 2.0 * uSea - p.y;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   // Beyond sixty metres a mop is smaller than a pixel and, drawn at a pixel, is a red dot: there it is left off.
-  if (strand && (aHeat < -1.0 || far > 60.0 + 90.0 * uVeiled.z * step(length(p.xz - uVeiled.xy), 8.0))) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  if (strand && far > 60.0 + 90.0 * uVeiled.z * step(length(p.xz - uVeiled.xy), 8.0)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 
 /** The skin cuts no holes in the film's own picture (only in the water's mirror), so its depth can be laid before the picture, where the fog reads it. */
@@ -73,6 +73,7 @@ uniform float uPixel;
 uniform float uDead;
 uniform vec4 uVeiled;
 uniform vec2 uHideFinish;
+uniform float uRaisedTuft;
 uniform float uMirror;
 uniform sampler2D tHide;
 uniform sampler2D tHideNh;
@@ -371,13 +372,17 @@ void main() {
     // What has been dragged through the water has weed caught on its lower half, in patches.
     float caught = soaked * smoothstep(0.4, 0.6, vnoise(vec2(u * 5.0 + seed * 3.0, tone * 20.0))) * smoothstep(0.25, 0.5, u) * mix(0.88, 0.39 * smoothstep(0.59, 0.94, u), closeTrio);
     float middleTuft = (1.0 - step(0.4, abs(vLimb.y - 1.0))) * step(0.01, uHideFinish.x) * smoothstep(uSea + 0.6, uSea + 1.1, vWorld.y);
-    float tangle = middleTuft * smoothstep(0.68, 0.87, own) * smoothstep(0.26, 0.49, along) * (0.3 + 0.7 * smoothstep(0.31, 0.60, lines));
-    float weed = max(isWeed, max(caught, 0.85 * tangle));
+    float raised = uRaisedTuft * middleTuft;
+    float tangle = middleTuft * smoothstep(0.68 - 0.26 * raised, 0.87 - 0.16 * raised, own)
+      * smoothstep(0.26 - 0.12 * raised, 0.49 - 0.14 * raised, along)
+      * mix(0.3 + 0.7 * smoothstep(0.31, 0.60, lines), 0.66 + 0.34 * smoothstep(0.30, 0.58, lines), raised);
+    float weed = max(isWeed, max(caught, (0.85 + 0.15 * raised) * tangle));
     albedo = mix(albedo, mix(vec3(0.05, 0.055, 0.02), vec3(0.12, 0.105, 0.04), tone), weed);
-    rough = mix(mix(0.5, 0.47 + 0.22 * tone, closeTrio), 0.88, weed);
+    albedo *= 1.0 - raised * (0.08 + 0.29 * own) * smoothstep(0.12, 0.63, along);
+    rough = mix(mix(0.5, 0.47 + 0.22 * tone, closeTrio), 0.88 - 0.32 * raised, weed);
     // Far off the mop is one mass: no strand of it is seen for itself.
     albedo = mix(mix(vec3(0.62, 0.42, 0.37), vec3(0.42, 0.25, 0.22), soaked), albedo, smoothstep(0.03, 0.008, px));
-    wet = soaked * (0.55 + 0.45 * under);
+    wet = max(soaked * (0.55 + 0.45 * under), raised * (0.39 + 0.24 * weed));
     occ *= 0.72 + 0.28 * u;
     thin = mix(mix(0.3, 0.55, smoothstep(0.15, 0.8, u)), 0.08, weed);
   } else {
