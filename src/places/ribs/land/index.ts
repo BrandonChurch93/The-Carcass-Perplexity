@@ -16,7 +16,7 @@ import { fbm3, noise3, smooth } from './noise';
 import { bladeShape, worldSpace, roundSpace } from './blade';
 import { BOULDER_FRAGMENT, COBBLE_FRAGMENT, COLONY_FRAGMENT, GROUND_FRAGMENT, MIRROR_FRAGMENT, MIRROR_LOOP_FRAGMENT, MIRROR_VERTEX, ROCK_FRAGMENT, ROCK_VERTEX, SANDBAR_FRAGMENT, SHORE_VERTEX, UV_VERTEX, WEED_FRAGMENT, WEED_VERTEX, WRACK_FRAGMENT } from './shaders';
 import { FIN_FRAGMENT, FIN_VERTEX, STACK_FRAGMENT, TUSK_FRAGMENT, TUSK_WEATHERED_FRAGMENT } from './fin';
-import { CURTAIN_FRAGMENT, CURTAIN_VERTEX, colonyFringe, curtainShape } from './curtain';
+import { CURTAIN_FRAGMENT, CURTAIN_VERTEX, curtainShape } from './curtain';
 import { archShape, boulderShape, floorShape, lathe, lines, relief, skirtShape, turns, weedLump, weedTier, weedTop } from './shapes';
 import { castWrack, type WrackFoot } from './wrack';
 import { bankGeometry, bankHeight, type Bank } from './banks';
@@ -152,15 +152,12 @@ function stackWeed(x0: number, z0: number, radiusAt: (y: number, angle: number) 
   return g;
 }
 
-const COLONY_AROUND = 900;
-const COLONY_ROW0 = Math.floor(-16 / CRAG.row);
-
 function colonyRock(): THREE.BufferGeometry {
   const { x, z, top } = COLONY;
   // Level rows a hand apart: the blocks of the crag are cut by them, and what nests on it stands on these same rows.
   const profile: [number, number][] = [];
-  for (let j = COLONY_ROW0; j * CRAG.row < top + 3; j++) profile.push([j * CRAG.row, 10]);
-  const around = COLONY_AROUND;
+  for (let j = Math.floor(-16 / CRAG.row); j * CRAG.row < top + 3; j++) profile.push([j * CRAG.row, 10]);
+  const around = 900;
   const rows = profile.length;
   const radii = new Float64Array(rows * around);
   for (let j = 0; j < rows; j++) for (let i = 0; i < around; i++) {
@@ -250,24 +247,6 @@ function colonyRock(): THREE.BufferGeometry {
     uv.setXY((rows - 1) * cols + i, 30, 0);
   }
   return g;
-}
-
-function surveyedLip(g: THREE.BufferGeometry): (y: number, th: number) => number {
-  const p = g.getAttribute('position');
-  const a = COLONY_AROUND;
-  const at = (i: number, j: number): number => {
-    const k = j * (a + 1) + i;
-    return Math.hypot(p.getX(k) - COLONY.x, p.getZ(k) - COLONY.z);
-  };
-  return (y, th) => {
-    const across = th / (2 * Math.PI);
-    const u = (across - Math.floor(across)) * a, v = y / CRAG.row - COLONY_ROW0;
-    const i = Math.floor(u), j = Math.floor(v);
-    const x = u - i, h = v - j;
-    const low = at(i, j) * (1 - x) + at(i + 1, j) * x;
-    const high = at(i, j + 1) * (1 - x) + at(i + 1, j + 1) * x;
-    return low * (1 - h) + high * h;
-  };
 }
 
 export function create(ctx: Context): Piece {
@@ -483,13 +462,7 @@ export function create(ctx: Context): Piece {
   // The colony's rock: ledges above the tide line, weed below.
   const roostShot = shotSpan('ribs-03');
   const ledges = new THREE.Mesh(roundSpace(colonyRock(), COLONY.x, COLONY.z, 60, Math.atan2(COLONY.side[1], COLONY.side[0]) + Math.PI), roostRock);
-  const lipSeed = ctx.rng('colony-lip');
-  const roostFronds = material(CURTAIN_VERTEX, CURTAIN_FRAGMENT, {});
-  roostFronds.defines = { COLONY_WRACK: 1 };
-  roostFronds.side = THREE.DoubleSide;
-  const fringe = new THREE.Mesh(colonyFringe(surveyedLip(ledges.geometry), () => lipSeed.next()), roostFronds);
-  fringe.visible = false;
-  ctx.scene.add(ctx.parts.built('ledges', ledges, fringe), fringe);
+  ctx.scene.add(ctx.parts.built('ledges', ledges));
   // The crag draws its own weed line; the skirt hangs under it, out of the colony's frame.
   // It hangs clear of every ledge and block: a curtain over the widest the rock stands within a few metres of a place, not a skin on it.
   const curtain = (y: number, angle: number): number => {
@@ -948,9 +921,7 @@ export function create(ctx: Context): Piece {
       // The approach runs into the strait without a cut in the world. The film keeps one finish on the ribs; the card keeps its own.
       const weathered = loopPhase() === null;
       for (const { mesh, plain, worn } of finDraws) mesh.material = weathered ? worn : plain;
-      const atRoost = loopPhase() === null && staged >= roostShot.from && staged <= roostShot.to;
-      ledges.material = atRoost ? roostRockClose : roostRock;
-      fringe.visible = atRoost;
+      ledges.material = loopPhase() === null && staged >= roostShot.from && staged <= roostShot.to ? roostRockClose : roostRock;
       const atGate = staged >= gateShot.from && staged <= gateShot.to;
       for (const m of gateStacks) m.visible = atGate;
       shallows.visible = staged >= feedShot.from && staged <= feedShot.to;
@@ -962,8 +933,7 @@ export function create(ctx: Context): Piece {
       for (const group of [blades, skirts, rocks, mirrors]) group.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
       floor.geometry.dispose();
       ledges.geometry.dispose();
-      fringe.geometry.dispose();
-      for (const m of new Set([ground, roostRock, roostRockClose, weed, weedNear, fronds, roostFronds, boulder, kelpRock, pebble, cobble, glass, glassLoop, ...stones.values()])) m.dispose();
+      for (const m of new Set([ground, roostRock, roostRockClose, weed, weedNear, fronds, boulder, kelpRock, pebble, cobble, glass, glassLoop, ...stones.values()])) m.dispose();
       for (const m of weatheredFinMats.values()) m.dispose();
       for (const m of wetStones) m.dispose();
       sandbar.dispose();
