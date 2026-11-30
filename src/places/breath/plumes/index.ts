@@ -162,7 +162,7 @@ export function create(ctx: Context): Piece {
     const glowOf = { value: glow };
     const shadeOf = { value: 1 };
     const own = { ...uniforms, uBush: { value: g.root }, uTall: { value: g.tall }, uGlow: glowOf, uShade: shadeOf, uStagger: { value: stagger } };
-    const threadMaterial = new THREE.ShaderMaterial({ vertexShader: THREAD_VERTEX, fragmentShader: THREAD_FRAGMENT, uniforms: own, side: THREE.DoubleSide });
+    const threadMaterial = new THREE.ShaderMaterial({ vertexShader: THREAD_VERTEX, fragmentShader: THREAD_FRAGMENT, uniforms: own, defines: g.solid ? { FROND_VOLUME: 1 } : {}, side: g.solid ? THREE.FrontSide : THREE.DoubleSide });
     const stemMaterial = new THREE.ShaderMaterial({ vertexShader: STEM_VERTEX, fragmentShader: STEM_FRAGMENT, uniforms: own });
     materials.push(threadMaterial, stemMaterial);
     into.add(new THREE.Mesh(g.threads, threadMaterial), new THREE.Mesh(g.stems, stemMaterial));
@@ -194,9 +194,9 @@ export function create(ctx: Context): Piece {
   const wideGroup = new THREE.Group();
   const massGlow = rimGrown.map((g) => meshes(g, wideGroup));
   coralGrown.forEach((g, i) => meshes(g, i >= RIM_GROWTH.length ? domeGroup : rimGroup));
-  for (const g of hangGrown) meshes(g, hangGroup, 0.4);
+  for (const g of hangGrown) meshes(g, hangGroup, 0.6);
   group.add(rimGroup, hangGroup, heroGroup, domeGroup, southGroup, lipGroup, wideGroup);
-  for (const b of [...bushes, ...rimBushes]) {
+  for (const b of [...bushes, ...rimBushes, ...hangBushes]) {
     const g = lump.clone();
     const at = g.getAttribute('position') as THREE.BufferAttribute;
     const seed = rng.range(0, 50);
@@ -220,7 +220,7 @@ export function create(ctx: Context): Piece {
     lumps.push(g);
     const m = new THREE.Mesh(g, holdfastMaterial);
     m.frustumCulled = false;
-    (rimBushes.includes(b) ? (rimBushes.indexOf(b) >= RIM_GROWTH.length ? domeGroup : rimGroup) : homeOf(bushes.indexOf(b))).add(m);
+    (hangBushes.includes(b) ? hangGroup : rimBushes.includes(b) ? (rimBushes.indexOf(b) >= RIM_GROWTH.length ? domeGroup : rimGroup) : homeOf(bushes.indexOf(b))).add(m);
   }
   lump.dispose();
 
