@@ -2,6 +2,8 @@
 // The pose is solved from nothing each call: where the gait has put each pad on the crust, where the body rides over them,
 // the legs from hip to pad, the neck from the shoulders to what it reaches for, and the tendrils that hang from its end.
 import type { Skin, Tube } from './skin';
+import { Crown, CROWN_NECK_TRIM, CROWN_ROOT_SIDES, crownAngles, rootAngle, rootCut, rootWeave } from './crown';
+import { bearingHock } from './hind';
 
 export type V3 = [number, number, number];
 
@@ -62,6 +64,10 @@ export interface Plan {
   /** Where the body is, on the crust at the reference time, after `sigma` cycles, and which way it faces (radians from north, clockwise). */
   body(sigma: number): { x: number; z: number; yaw: number };
   neck(seconds: number): NeckAim;
+  /** Preparatory trunk shift: forward, to the side, and rotation into the loaded legs. */
+  brace?(seconds: number): V3 | undefined;
+  /** Move the trunk over the supporting triangle before and during a designated step. */
+  support?(seconds: number): number;
   /** Seconds between steps for one that stands: each pad in its turn is put down a good step off. 0: none. */
   fidget: number;
   /** Seconds by which the steps of one that stands are set off. */
@@ -70,6 +76,10 @@ export interface Plan {
   early?(seconds: number): number;
   /** Metres by which pad `j`, if it is in the air at a given time, is lifted over what its build has it lift, at the middle of its swing. None: 0. */
   stepUp?(seconds: number, j: number): number;
+  /** The near hind knee folds by the progress of its swing, not the height of its toe. */
+  hindSweep?(seconds: number, swing: number): number | undefined;
+  /** One loaded hind toe can hold the crust while the heel and hock turn above it. */
+  hindHold?(seconds: number): { toe: number; heel: number; hock: number } | undefined;
   /** How many times as far as its build has it the body leans off a lifting pad, at a given time. None: 1. */
   weight?(seconds: number): number;
   /** How many times as deep as its build has it the body sinks on a pad that has just landed, at a given time. None: 1. */
@@ -193,6 +203,8 @@ interface LegTable {
   local: Float32Array;
   /** First ring of the pad. */
   pad: number;
+  /** Offset of the foremost vertex on the lowest pad rim, in the plane of that rim. */
+  toe: [number, number];
   /** Per ring: how far the bone bows from the straight line between its joints, forward and across, metres. */
   bow: Float32Array;
   /** Strands of sinew that stand off a shaft, from knuckle to knuckle. */
@@ -204,6 +216,7 @@ export class Animal {
   private readonly bodyLocal: Float32Array;
   private readonly neck: Tube;
   private readonly neckLocal: Float32Array;
+  private readonly crown: Crown | null;
   private readonly legs: LegTable[] = [];
   private readonly tendrils: { tube: Tube; local: Float32Array; angle: number; out: number; length: number; phase: number; parent: number; at: number; turn: number; ring: number; deep: number; big: boolean }[] = [];
   /** Radius of the neck at each ring, and the frame of each ring at the last pose: two axes across it and the way it runs. */
@@ -332,9 +345,14 @@ export class Animal {
       this.shreds.push({ ...rag, leg: n >> 2, node });
     }
 
-    // The neck: thick where it leaves the shoulders, thin along its length, a ribbed crown where the tendrils start.
-    this.neck = skin.tube(NECK_RINGS, NECK_SIDES);
-    this.neckLocal = new Float32Array(NECK_RINGS * NECK_SIDES * 2);
+    const woven = skin.who === 1;
+    const stout = b.tendrils;
+    const rootAngles = Array.from({ length: stout }, (_, i) => rootAngle(i, stout, hash(i, seed)));
+    const neckAngles = woven ? crownAngles(rootAngles) : null;
+    const neckSides = neckAngles?.length ?? NECK_SIDES;
+    const neckRings = woven ? NECK_RINGS - CROWN_NECK_TRIM : NECK_RINGS;
+    this.neck = skin.tube(neckRings, neckSides);
+    this.neckLocal = new Float32Array(neckRings * neckSides * 2);
     for (let i = 0; i < NECK_RINGS; i++) {
       const s = i / (NECK_RINGS - 1);
       // It thickens again over its last quarter, to the crown the roots splay from.
@@ -349,22 +367,27 @@ export class Animal {
       // The crown ends blunt: the roots leave its end and its under side.
       if (i >= NECK_RINGS - 3) r *= i === NECK_RINGS - 1 ? 0.05 : i === NECK_RINGS - 2 ? 0.6 : 0.85;
       this.neckRad[i] = r;
+      if (i >= neckRings) continue;
+      if (woven) r *= 1 - 0.19 * smooth(0.77, 0.94, s);
       // It starts inside the shoulders, closed.
       if (i === 0) r *= 0.3;
-      for (let j = 0; j < NECK_SIDES; j++) {
-        const a = (j / NECK_SIDES) * Math.PI * 2;
+      for (let j = 0; j < neckSides; j++) {
+        const a = neckAngles ? neckAngles[j] as number : (j / neckSides) * Math.PI * 2;
         // Ribbed lengthwise, like sinew.
         // Toward the crown the cords stand out of it and wind round it a little: they are what the roots are the ends of.
         const cord = this.cordAt(a, s);
-        const m = 1 + 0.16 * (wrap(s * 16, a, 4, seed + 3) - 0.5) + 0.05 * Math.cos(a * 2 + s * 5) + 0.06 * Math.cos(a * 4 + s * 7 + seed) + 0.52 * smooth(0.6, 0.9, s) * (cord - 0.52);
-        this.neckLocal[(i * NECK_SIDES + j) * 2] = Math.cos(a) * r * m;
-        this.neckLocal[(i * NECK_SIDES + j) * 2 + 1] = Math.sin(a) * r * m * (1 - 0.12 * (1 - s));
+        let m = 1 + 0.16 * (wrap(s * 16, a, 4, seed + 3) - 0.5) + 0.05 * Math.cos(a * 2 + s * 5) + 0.06 * Math.cos(a * 4 + s * 7 + seed) + 0.52 * smooth(0.6, 0.9, s) * (cord - 0.52);
+        if (woven) m += smooth(0.74, 0.89, s) * (0.27 * (cord - 0.41) + 0.19 * (wrap(s * 41, a, 8, seed + 8) - 0.5));
+        this.neckLocal[(i * neckSides + j) * 2] = Math.cos(a) * r * m;
+        this.neckLocal[(i * neckSides + j) * 2 + 1] = Math.sin(a) * r * m * (1 - 0.12 * (1 - s));
       }
-      for (let j = 0; j <= NECK_SIDES; j++) {
-        const under = smooth(0.1, -0.8, Math.sin((j / NECK_SIDES) * Math.PI * 2));
+      for (let j = 0; j <= neckSides; j++) {
+        const a = neckAngles ? (neckAngles[j % neckSides] as number) + (j === neckSides ? Math.PI * 2 : 0) : (j / neckSides) * Math.PI * 2;
+        const under = smooth(0.1, -0.8, Math.sin(a));
         // Between the cords of the crown it is dark: the gaps go deep, and no light gets into them.
-        const gap = smooth(0.62, 0.9, s) * (1 - this.cordAt((j / NECK_SIDES) * Math.PI * 2, s));
-        skin.describe(this.neck, i, j, s * b.neckLen, (j / NECK_SIDES) * Math.PI * 2 * Math.max(r, 0.16 * k), lerp(0.32, 0.5, smooth(0, 0.2, s)) + 0.45 * Math.pow(s, 2.4) - 0.1 * under - 0.3 * gap, lerp(0.35, 1, smooth(0, 0.14, s)) * (1 - 0.8 * gap), r, seed, 1, s);
+        const gap = smooth(0.62, 0.9, s) * (1 - this.cordAt(a, s));
+        skin.describe(this.neck, i, j, s * b.neckLen, a * Math.max(r, 0.16 * k), lerp(0.32, 0.5, smooth(0, 0.2, s)) + 0.45 * Math.pow(s, 2.4) - 0.1 * under - 0.3 * gap, lerp(0.35, 1, smooth(0, 0.14, s)) * (1 - 0.8 * gap), r, seed, 1, s);
+        if (woven) skin.bake(this.neck, i, j, s * b.neckLen, a * 0.47, -smooth(0.7, 0.9, s));
       }
     }
 
@@ -402,7 +425,6 @@ export class Animal {
     // The tendrils: pale roots that start round the crown, and some that fork from those.
     // The crown divides into a few stout roots, as many as the build names, that stand together as the fingers of a hand;
     // each forks once on its way down, and every other one twice.
-    const stout = b.tendrils;
     const mains = stout;
     const coarse = stout + (stout >> 1);
     const forks = coarse + b.hairs;
@@ -412,8 +434,9 @@ export class Animal {
       const big = fork ? false : i < stout;
       // A hair is a root no thicker than a finger that leaves a stout one anywhere along it.
       const hair = i >= mains + coarse;
-      const tube = skin.tube(TENDRIL_RINGS, TENDRIL_SIDES);
-      const local = new Float32Array(TENDRIL_RINGS * TENDRIL_SIDES * 2);
+      const sides = woven && !hair ? CROWN_ROOT_SIDES : TENDRIL_SIDES;
+      const tube = skin.tube(TENDRIL_RINGS, sides, woven && big ? rootCut(i) : 0);
+      const local = new Float32Array(TENDRIL_RINGS * sides * 2);
       const inner = !fork && i % 3 === 2;
       const at = hair ? 2 + Math.floor(hash(i, seed + 6) * 7) : fork ? 3 + Math.floor(hash(i, seed + 6) * 5) : 0;
       // A brush of roots of every length: some reach the melt, some hang short of it.
@@ -425,13 +448,19 @@ export class Animal {
         // Round and fibrous: as thick as a wrist where it leaves the crown and half that at its end, knotted on the way. Slender: the gaps
         // between the roots are as wide as the roots.
         const rad = r === TENDRIL_RINGS - 1 ? 0.012 * k : thick * (1 - 0.5 * Math.pow(u, 1.1)) * (1 + 0.36 * (hash(i * 3 + r, seed + 9) - 0.4));
-        for (let side = 0; side < TENDRIL_SIDES; side++) {
-          const a = (side / TENDRIL_SIDES) * Math.PI * 2;
-          local[(r * TENDRIL_SIDES + side) * 2] = Math.cos(a) * rad;
-          local[(r * TENDRIL_SIDES + side) * 2 + 1] = Math.sin(a) * rad;
+        for (let side = 0; side < sides; side++) {
+          const a = (side / sides) * Math.PI * 2;
+          const bulb = woven && !hair ? 1 + smooth(0.84, 0.33, u) * (0.16 * gauss((u - 0.24) / 0.17) + 0.32 * (wrap(u * 10, a, 2, seed + i * 0.37) - 0.5)) : 1;
+          local[(r * sides + side) * 2] = Math.cos(a) * rad * bulb;
+          local[(r * sides + side) * 2 + 1] = Math.sin(a) * rad * bulb;
         }
-        for (let side = 0; side <= TENDRIL_SIDES; side++) {
-          skin.describe(tube, r, side, u * length + i * 0.37, (side / TENDRIL_SIDES) * 0.4, 0.86 + 0.14 * u, lerp(fork ? 0.8 : 0.5, 1, smooth(0, 0.3, u)), rad, seed, 2, u);
+        for (let side = 0; side <= sides; side++) {
+          skin.describe(tube, r, side, u * length + i * 0.37, (side / sides) * 0.4, 0.86 + 0.14 * u, lerp(fork ? 0.8 : 0.5, 1, smooth(0, 0.3, u)), rad, seed, 2, u);
+          if (woven) {
+            const theta = rootAngles[fork ? parent : i] as number;
+            const along = u + (fork ? 0.65 * at / (TENDRIL_RINGS - 1) : 0);
+            skin.bake(tube, r, side, b.neckLen + u * length + (fork ? 0.1 * at : 0), rootWeave(theta, side * CROWN_ROOT_SIDES / sides), -smooth(0.74, 0.34, along));
+          }
         }
       }
       this.tendrils.push({
@@ -439,7 +468,7 @@ export class Animal {
         local,
         // Where it leaves the crown: round its lower half (0 and pi are its two sides, half pi is straight under it), and how far back from its end.
         // A stout one leaves the end of the crown, anywhere round it.
-        angle: big ? ((i + 0.6 * hash(i, seed)) / stout) * Math.PI * 2 : Math.PI * (0.5 + 0.62 * (2 * (((fork ? parent : i) * 0.618034 + 0.3 * hash(fork ? parent : i, seed)) % 1) - 1)),
+        angle: big ? rootAngles[i] as number : Math.PI * (0.5 + 0.62 * (2 * (((fork ? parent : i) * 0.618034 + 0.3 * hash(fork ? parent : i, seed)) % 1) - 1)),
         ring: big ? NECK_RINGS - 2 - (i % 2) : NECK_RINGS - 3 - Math.floor(Math.pow(hash(fork ? parent : i, seed + 14), 1.4) * 3.99),
         deep: big ? 0.5 + 0.25 * hash(i, seed + 15) : 0.45 + 0.5 * hash(fork ? parent : i, seed + 15),
         // A few lean across the others.
@@ -453,6 +482,7 @@ export class Animal {
       });
     }
     this.roots = new Float32Array(mains * TENDRIL_RINGS * 6);
+    this.crown = neckAngles ? new Crown(skin, this.neck, neckAngles, this.tendrils.slice(0, mains), b.neckLen, (neckRings - 1) / (NECK_RINGS - 1), TENDRIL_RINGS - 1, k, seed) : null;
   }
 
   /** The cords of the crown: 1 on the back of a cord, 0 in the gap between two. Each cord is the upper end of one stout root; it comes
@@ -621,7 +651,7 @@ export class Animal {
     const pad = along.length;
     const rings = pad + PAD.length;
     const tube = this.skin.tube(rings, LEG_SIDES);
-    const table: LegTable = { tube, bone: new Int8Array(rings), joint: new Int8Array(rings).fill(-1), value: new Float32Array(rings), local: new Float32Array(rings * LEG_SIDES * 2), pad, bow: new Float32Array(rings * 2), sinews: [] };
+    const table: LegTable = { tube, bone: new Int8Array(rings), joint: new Int8Array(rings).fill(-1), value: new Float32Array(rings), local: new Float32Array(rings * LEG_SIDES * 2), pad, toe: [0, 0], bow: new Float32Array(rings * 2), sinews: [] };
     const starts = [0, S1, S2, S3, S4];
     const p1 = hash(seed, 1) * 6.28;
     const p2 = hash(seed, 2) * 6.28;
@@ -713,6 +743,10 @@ export class Animal {
         const twist = (p1 + (0.1 * s) / k) * (1 - shape);
         table.local[(i * LEG_SIDES + n) * 2] = lx * Math.cos(twist) - ly * Math.sin(twist);
         table.local[(i * LEG_SIDES + n) * 2 + 1] = lx * Math.sin(twist) + ly * Math.cos(twist);
+        if (i === rings - 2) {
+          const v = (i * LEG_SIDES + n) * 2;
+          if (n === 0 || (table.local[v] as number) > table.toe[0]) table.toe = [table.local[v] as number, table.local[v + 1] as number];
+        }
       }
       for (let n = 0; n <= LEG_SIDES; n++) {
         const sole = inPad && (PAD[i - pad] as [number, number])[0] <= 0.02 ? 0.6 : 1;
@@ -990,7 +1024,8 @@ export class Animal {
     const turn = om * seconds + plan.habit.phase * 6.283;
     const idle = Math.sin(turn);
     const idle2 = Math.sin(turn * 0.62 + b.seed * 4);
-    const look = 0.09 * Math.sin(turn + 1.9) + 0.05 * idle2 - 0.1 * g * twist;
+    const brace = plan.brace?.(seconds);
+    const look = 0.09 * Math.sin(turn + 1.9) + 0.05 * idle2 - 0.1 * g * twist + (brace?.[2] ?? 0);
     const fwd: V3 = [Math.sin(at.yaw + look), 0, -Math.cos(at.yaw + look)];
     const right: V3 = [-fwd[2], 0, fwd[0]];
     // The tuft works in the pool: it is lifted a little, set down beside where it was and pushed in, and the animal pulls back on it.
@@ -1022,10 +1057,29 @@ export class Animal {
     // It is never still on its stilts: the weight goes from side to side and fore and aft by a good part of the trunk's width, in its own time.
     // One that feeds rocks back on its hips as its neck comes up out of the heat, and forward and down again as it lowers it.
     const rock = plan.dip > 0 ? g * (1 - lead) : 0;
-    const sideways = (shiftSide * (1 + 0.3 * g) + 0.25 * g * fallSide) * 0.8 * k + 0.5 * k * idle2;
-    const forwards = (shiftFore * (1 + 0.55 * g) + 0.5 * g * fallFore) * 0.4 * k + 0.45 * k * idle - 0.5 * k * lead * (plan.dip > 0 ? 1 : 0.3) - 0.6 * k * pull - 1.0 * k * rock;
-    const cx = centre[0] + right[0] * sideways + fwd[0] * forwards;
-    const cz = centre[1] + right[2] * sideways + fwd[2] * forwards;
+    const sideways = (shiftSide * (1 + 0.3 * g) + 0.25 * g * fallSide) * 0.8 * k + 0.5 * k * idle2 + k * (brace?.[1] ?? 0);
+    const forwards = (shiftFore * (1 + 0.55 * g) + 0.5 * g * fallFore) * 0.4 * k + 0.45 * k * idle - 0.5 * k * lead * (plan.dip > 0 ? 1 : 0.3) - 0.6 * k * pull - 1.0 * k * rock + k * (brace?.[0] ?? 0);
+    let cx = centre[0] + right[0] * sideways + fwd[0] * forwards;
+    let cz = centre[1] + right[2] * sideways + fwd[2] * forwards;
+    const support = plan.support?.(seconds) ?? 0;
+    if (support > 0) {
+      let mx = 0;
+      let mz = 0;
+      let sum = 0;
+      for (let j = 0; j < feet.length; j++) {
+        const foot = feet[j] as (typeof feet)[number];
+        // The moving forepad starts to come clear before its toe has left the crust.
+        const bearing = j === 3 ? 1 - support : 1;
+        mx += foot.x * bearing;
+        mz += foot.z * bearing;
+        sum += bearing;
+      }
+      const dx = mx / sum - cx;
+      const dz = mz / sum - cz;
+      const t = support * Math.min(0.38, (0.62 * k) / Math.max(0.001, Math.hypot(dx, dz)));
+      cx += dx * t;
+      cz += dz * t;
+    }
     // The corner of the trunk over a pad that has just come down sinks onto it; the corner over a pad that is lifting has nothing under it.
     // The weight tips the trunk toward a pad as it is unloaded, by a seventh more than the step alone does. Twice the tip, held
     // for as long as a pad is held up, set the whole body a metre low: a crouch, where the animal only stands on three.
@@ -1102,25 +1156,62 @@ export class Animal {
         cz + f[2] * leg.fore * b.hipFore + r[2] * leg.side * b.hipSide + u[2] * b.hipUp,
       ];
       // The pad turns on the ankle: flat on the crust when it stands, toe down while it is in the air.
-      const cq = Math.cos(foot.pitch);
-      const sq = Math.sin(foot.pitch);
-      const axis: V3 = [foot.fx * sq, cq, foot.fz * sq];
+      const hold = j === 2 && foot.w < 0 ? plan.hindHold?.(seconds) : undefined;
+      let padForward: V3 | undefined;
+      let fx = foot.fx;
+      let fz = foot.fz;
+      if (hold) {
+        const ahead = env.drift(foot.from[0] + fx, foot.from[1] + fz, seconds);
+        const dx = ahead[0] - foot.x;
+        const dz = ahead[1] - foot.z;
+        const d = Math.hypot(dx, dz) || 1;
+        fx = lerp(fwd[0], dx / d, hold.toe);
+        fz = lerp(fwd[2], dz / d, hold.toe);
+        const l = Math.hypot(fx, fz) || 1;
+        fx /= l;
+        fz /= l;
+        padForward = [fx, 0, fz];
+      }
+      const cq = Math.cos(foot.pitch + (hold?.heel ?? 0));
+      const sq = Math.sin(foot.pitch + (hold?.heel ?? 0));
+      const axis: V3 = [fx * sq, cq, fz * sq];
       // A pad that carries weight is pressed into the crust; it comes up out of it as the weight goes off it.
-      const sole: V3 = [foot.x, -0.025 * k * (1 - foot.unload) * (1 - smooth(0, 0.1 * k, foot.lift)) + foot.lift + b.padR * sq * 0.95, foot.z];
+      const spread = 0.84 + 0.16 * foot.load;
+      const rim = 0.8 + 0.2 * foot.load;
+      const sole: V3 = [foot.x, -0.025 * k * (1 - foot.unload) * (1 - smooth(0, 0.1 * k, foot.lift)) + foot.lift + b.padR * Math.sin(foot.pitch) * 0.95, foot.z];
+      if (hold) {
+        const row = (table.tube.rings - 2) * 2;
+        const fore = table.toe[0] + (table.bow[row] as number);
+        const side = table.toe[1] + (table.bow[row + 1] as number);
+        const anchor = env.drift(foot.from[0] + foot.fx * fore - foot.fz * side, foot.from[1] + foot.fz * fore + foot.fx * side, seconds);
+        const u = table.toe[0] * spread * rim + (table.bow[row] as number);
+        const v = table.toe[1] * spread * rim + (table.bow[row + 1] as number);
+        // The visible toe, not the pad centre, stays on the same crust. Pitching about it can raise the heel.
+        sole[0] = lerp(sole[0], anchor[0] - fx * cq * u + fz * v, hold.toe);
+        sole[2] = lerp(sole[2], anchor[1] - fz * cq * u - fx * v, hold.toe);
+        sole[1] += sq * u;
+      }
       const ankle: V3 = [sole[0] + axis[0] * this.ankle, sole[1] + axis[1] * this.ankle, sole[2] + axis[2] * this.ankle];
       // The leg bows out and away from the body, each leg a little its own way; a lifted one bends forward at the knee.
       const turnOut = 0.5 + 0.6 * hash(j, b.seed + 44);
-      const lifted = smooth(0, 0.5 * k, foot.lift);
+      const lifted = (j === 2 && foot.w >= 0 ? plan.hindSweep?.(seconds, foot.w) : undefined) ?? smooth(0, 0.5 * k, foot.lift);
       const out: V3 = [
         right[0] * leg.side * 0.8 + fwd[0] * (leg.fore * turnOut + 1.4 * lifted),
         0.12,
         right[2] * leg.side * 0.8 + fwd[2] * (leg.fore * turnOut + 1.4 * lifted),
       ];
-      const [knee, hock, end] = this.bones(hip, ankle, out);
+      let [knee, hock, end] = this.bones(hip, ankle, out);
+      if (hold && hold.hock > 0) {
+        const settled = bearingHock(hip, knee, hock, ankle, this.femur, this.tibia, this.meta, hold.hock);
+        if (settled) {
+          [knee, hock] = settled;
+          end = ankle;
+        }
+      }
       // If the leg is at full stretch the ankle is where the bones put it, and the pad with it.
       const base: V3 = [end[0] - axis[0] * this.ankle, end[1] - axis[1] * this.ankle, end[2] - axis[2] * this.ankle];
       // The toes splay as the weight comes onto them and draw together as it goes off.
-      this.writeLeg(table, [hip, knee, hock, end, base], fwd, 0.84 + 0.16 * foot.load, 0.8 + 0.2 * foot.load);
+      this.writeLeg(table, [hip, knee, hock, end, base], fwd, spread, rim, padForward);
       // Grit leaves the pad all the time it is in the air and falls to the crust: each crumb's place under the pad drops one again and again,
       // most of them in the first seconds, while the cake shakes loose, fewer after.
       for (const g of this.grit) {
@@ -1207,7 +1298,7 @@ export class Animal {
     return { feet: feet.map((p) => ({ x: p.x, z: p.z, lift: p.lift, age: p.age, hard: p.hard, load: p.load })), body: { x: cx, z: cz, yaw: at.yaw }, tuft: { x: tuft[0], y: tuft[1], z: tuft[2] } };
   }
 
-  private writeLeg(table: LegTable, nodes: V3[], fwd: V3, spread: number, rim: number): void {
+  private writeLeg(table: LegTable, nodes: V3[], fwd: V3, spread: number, rim: number, padForward?: V3): void {
     const { skin } = this;
     const tube = table.tube;
     const dirs: V3[] = [];
@@ -1255,10 +1346,13 @@ export class Animal {
       tx /= tl;
       ty /= tl;
       tz /= tl;
-      const dot = fwd[0] * tx + fwd[1] * ty + fwd[2] * tz;
-      let nx = fwd[0] - tx * dot;
+      const aim = padForward && i >= table.pad ? smooth(table.pad, table.pad + 3, i) : 0;
+      const fx = aim > 0 && padForward ? lerp(fwd[0], padForward[0], aim) : fwd[0];
+      const fz = aim > 0 && padForward ? lerp(fwd[2], padForward[2], aim) : fwd[2];
+      const dot = fx * tx + fwd[1] * ty + fz * tz;
+      let nx = fx - tx * dot;
       let ny = fwd[1] - ty * dot;
-      let nz = fwd[2] - tz * dot;
+      let nz = fz - tz * dot;
       const nl = Math.hypot(nx, ny, nz) || 1;
       nx /= nl;
       ny /= nl;
@@ -1431,7 +1525,7 @@ export class Animal {
           swell += 0.15 * Math.exp(-off * off) * smooth(-0.1, 0.1, at) * smooth(0.95, 0.8, at);
         }
       }
-      skin.ring(this.neck, i, c[i * 3] as number, c[i * 3 + 1] as number, c[i * 3 + 2] as number, nx, ny, nz, bx, by, bz, this.neckLocal, i * NECK_SIDES * 2, swell);
+      if (i < this.neck.rings) skin.ring(this.neck, i, c[i * 3] as number, c[i * 3 + 1] as number, c[i * 3 + 2] as number, nx, ny, nz, bx, by, bz, this.neckLocal, i * this.neck.sides * 2, swell);
       this.frames.set([nx, ny, nz, bx, by, bz, tx, ty, tz], i * 9);
     }
     skin.normals(this.neck);
@@ -1562,7 +1656,7 @@ export class Animal {
         const cx2 = dy * az - dz * ay;
         const cy2 = dz * ax - dx * az;
         const cz2 = dx * ay - dy * ax;
-        skin.ring(t.tube, i, px, py, pz, ax, ay, az, cx2, cy2, cz2, t.local, i * TENDRIL_SIDES * 2);
+        skin.ring(t.tube, i, px, py, pz, ax, ay, az, cx2, cy2, cz2, t.local, i * t.tube.sides * 2);
         // A root does not glow. Only a tip that is under the melt shows a faint heat: its end, a hand above the lake, over a seam.
         let heat = smooth(0.5, 0.95, uu) * smooth(0.25 * b.k, 0.0, py);
         if (heat > 0.01) {
@@ -1573,6 +1667,7 @@ export class Animal {
       }
       skin.normals(t.tube);
     });
+    this.crown?.pose();
     return [c[(NECK_RINGS - 1) * 3] as number, c[(NECK_RINGS - 1) * 3 + 1] as number, c[(NECK_RINGS - 1) * 3 + 2] as number];
   }
 }

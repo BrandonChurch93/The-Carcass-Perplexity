@@ -28,8 +28,8 @@ const grown = (p: THREE.Vector3, into: THREE.Vector3): THREE.Vector3 =>
 
 export type P3 = [number, number, number];
 
-/** The two legs that stand out: the hip is inside the body, the knee is the top of the arch. */
-export const LEG_A: P3[] = [
+/** The original footprint of the foremost leg. Keep this curve for the crust's height bake, including its arc-length sampling. */
+const LEG_A_CONTACT: P3[] = [
   [-2.75, 0.46, 0.25],
   [-2.16, 1.27, 0.5],
   [-1.1, 2.72, 0.72],
@@ -45,6 +45,17 @@ export const LEG_A: P3[] = [
   [4.3, 0.45, -0.27],
   [4.6, -0.25, -0.4],
   [4.7, -0.9, -0.45],
+];
+/** The two legs that stand out: the hip is inside the body, the knee is the top of the arch. */
+export const LEG_A: P3[] = [
+  ...LEG_A_CONTACT.slice(0, 4),
+  [0.22, 4.54, 0.9],
+  [0.55, 4.94, 0.91],
+  [0.97, 5.185, 0.87],
+  [1.37, 4.91, 0.79],
+  [2, 3.99, 0.64],
+  [2.75, 3.08, 0.49],
+  ...LEG_A_CONTACT.slice(11),
 ];
 export const LEG_B: P3[] = [
   [-3, 0.49, -0.7],
@@ -193,30 +204,36 @@ function hull(v: number, a: number, fine: boolean, p: THREE.Vector3, o: THREE.Ve
     const wrinkled = 0.25 + 1.5 * smooth(0.3, 0.7, noise3(s * 0.9 + 31, dy * 1.9, dz * 1.9));
     furrow = Math.pow(1 - f1, 1.6);
     const full = Math.min(1, ring * 1.4);
-    r -= (0.055 * furrow * (0.4 + 1.2 * dry) + 0.012 * wrinkled * Math.pow(1 - f2, 2.2) * (0.4 + 1.2 * dry)) * full;
+    r -= (0.031 * furrow * (0.4 + 1.2 * dry) + 0.01 * wrinkled * Math.pow(1 - f2, 2.2) * (0.4 + 1.2 * dry)) * full;
+    // The back collapsed into one long hollow where the ribs gave. Its edge buckles toward the crust instead of closing into a neat dome.
+    const cave = Math.exp(-Math.pow((s - 0.30 - 0.75 * dz) / 0.68, 2)) * smooth(-0.18, 0.72, dy);
+    const drag = Math.exp(-Math.pow((dz - 0.57 - 0.17 * s) / 0.40, 2)) * smooth(0.05, 0.8, dy);
+    r -= (0.16 * cave + 0.12 * drag) * full;
     // The frame under it: ribs across the flank, the spine as a keel.
     const ribs = Math.pow(0.5 + 0.5 * Math.cos(s * 6.8 + 1.1 * Math.sin(a * 2 + s) + 2.0 * noise2(s * 0.9, dy * 1.3)), 3);
     // Between the ribs the hide has fallen in, deeper on one flank than the other; each rib stands as a narrow ridge.
     const flank = smooth(0.1, 0.6, Math.abs(dz)) * smooth(-0.9, -0.2, dy) * ring;
-    r += (0.085 * ribs - 0.075 * (1 - ribs) * (0.5 + noise3(s * 1.1 + 17, dy * 1.6, dz * 1.6))) * flank;
+    r += (0.058 * ribs - 0.044 * (1 - ribs) * (0.5 + noise3(s * 1.1 + 17, dy * 1.6, dz * 1.6))) * flank;
     const spine = Math.exp(-Math.pow(Math.min(a, Math.PI * 2 - a) / 0.13, 2));
-    r += 0.085 * spine * (0.6 + 0.4 * Math.cos(s * 11));
-    r += 0.045 * (noise3(s * 7, dy * 5, dz * 5) - 0.5) + 0.07 * (noise3(s * 2.6 + 13, dy * 3.2, dz * 3.2) - 0.5);
+    r += 0.06 * spine * (0.6 + 0.4 * Math.cos(s * 11)) * (1 - 0.75 * cave);
+    r += 0.029 * (noise3(s * 7, dy * 5, dz * 5) - 0.5) + 0.055 * (noise3(s * 2.6 + 13, dy * 3.2, dz * 3.2) - 0.5);
     // The hide on the ropes is cracked across, a hand to a forearm apart.
     r -= 0.035 * Math.pow(1 - Math.abs(2 * noise3(s * 4.6 + 40, dy * 6.5, dz * 6.5) - 1), 4) * Math.min(1, ring * 1.4);
     // The same plates as on the trunks, on the side that looks up: 20 to 60 cm, ragged, lifting at their edges.
     const cell = cells2((a / (Math.PI * 2)) * 14 + 0.9 * Math.sin(s * 1.9) + 1.2 * noise2(s * 0.8 + 4, a), s * 0.95 + 0.9 * noise2(a * 2, s + 3), 14);
     const id = cell[1];
     const upper = smooth(0.45, 0.9, dy) * Math.min(1, ring * 1.6);
-    const gone = 1 - 0.5 * upper * (0.4 + 0.6 * smooth(0.3, 0.6, noise3(s * 0.7 + 21, dy * 1.3, dz * 1.3)) + 0.3);
+    const gone = 1 - 0.37 * upper * (0.4 + 0.6 * smooth(0.3, 0.6, noise3(s * 0.7 + 21, dy * 1.3, dz * 1.3)) + 0.3) * (1 - 0.5 * cave);
     const inside = cell[0] - 0.05 - 0.1 * ((id * 57.31) % 1) + 0.12 * (noise2(a * 7, s * 3) - 0.5);
     plate = id > gone ? smooth(0, 0.07, inside) : 0;
     const toward = Math.min(1, Math.max(0, 0.5 + ((id * 711.3) % 1 > 0.5 ? 1 : -1) * cell[3] * 1.3));
-    r += (plate * (0.025 + 0.06 * smooth(0.16, 0, inside) * (0.25 + 0.75 * toward))) / Math.max(0.5, ring);
+    r += (plate * (0.014 + 0.034 * smooth(0.16, 0, inside) * (0.25 + 0.75 * toward))) / Math.max(0.5, ring);
     plate *= 0.72 + 0.28 * ((id * 131.7) % 1);
   }
   o.set(0, dy * R.y, dz * R.z).multiplyScalar(ring * r);
   p.set(along * R.x * (0.9 + 0.1 * r), o.y, o.z).applyQuaternion(BQ).add(BODY.centre);
+  // The field still follows the carcass's original footprint; only the exposed hide settles into it.
+  if (fine) p.y -= 0.22 * smooth(0.42, 1.7, p.y) * (0.78 + 0.22 * dz);
   o.normalize().applyQuaternion(BQ);
   return { ring, s, furrow, plate };
 }
@@ -253,7 +270,7 @@ function makeTent(): (x: number, z: number) => number {
   }
   // The skin climbed each leg a little: where it leaves the body, and where it goes into the crust.
   for (const [points, radius] of [
-    [LEG_A, 0.42],
+    [LEG_A_CONTACT, 0.42],
     [LEG_B, 0.28],
   ] as [P3[], number][]) {
     const curve = legCurve(points);
@@ -805,6 +822,60 @@ function dataTexture(data: Uint8Array, n: number): THREE.DataTexture {
 
 export const SLOPE_RANGE = 3;
 
+// Low tongues between the broken backs of the big folds, each running down the apron at a different angle.
+const APRON_RUNS = [
+  { x: -4.47, z: 7.18, turn: -0.48, half: 0.72, long: 0.95, fill: 0.29 },
+  { x: -2.73, z: 8.13, turn: 0.60, half: 0.94, long: 1.18, fill: 0.42 },
+  { x: -0.35, z: 8.72, turn: -0.69, half: 0.62, long: 1.06, fill: 0.33 },
+];
+
+/** The benchward apron folded over cooler crust. Its crests flattened and the low skin ran on between them. */
+function bedApron(height: Float32Array, folded: Float32Array, n: number, cell: number): void {
+  const bed = blur(height, n, 13);
+  const footings = blur(bed, n, 11);
+  for (let j = 0; j < n; j++) {
+    const z = FIELD.cz - FIELD.half + (j + 0.5) * cell;
+    // Leave the tear and the foot collars as they are. The apron beside the slab beds out past the slab's hinge.
+    const forward = smooth(5.8, 6.63, z) * smooth(11.1, 9.05, z);
+    const pastHeel = smooth(0.92, 1.58, z) * smooth(4.92, 2.96, z);
+    if (forward <= 0 && pastHeel <= 0) continue;
+    for (let i = 0; i < n; i++) {
+      const x = FIELD.cx - FIELD.half + (i + 0.5) * cell;
+      const across = forward * smooth(-8.9, -6.15, x) * smooth(2.8, 0.65, x);
+      const heel = pastHeel * smooth(0.78, 1.56, x) * smooth(4.92, 3.62, x);
+      if (across <= 0 && heel <= 0) continue;
+      const slabSpan = smooth(-7.99, -7.61, x) * smooth(-4.29, -4.59, x);
+      const clearHinge = 1 - slabSpan * (1 - smooth(6.77, 7.15, z));
+      const k = j * n + i;
+      const cover = smooth(0.24, 0.73, folded[k] as number);
+      if (cover <= 0) continue;
+      // Adjacent lobes bed at different widths and depths. Interrupted lips remain where two faces parted as they cooled.
+      const sway = 0.29 * (noise2(x * 0.65 + 19, z * 0.81 + 91) - 0.5);
+      const finger = smooth(0.24, 0.76, noise2((x + sway) * 1.57 + z * 0.32 + 41, z * 0.85 + 38));
+      const source = height[k] as number;
+      const shelf = bed[k] as number;
+      let laid = cover * (across * clearHinge * (0.66 + 0.28 * finger) + heel * (0.38 + 0.22 * finger));
+      let run = 0;
+      const bank = cover * across * clearHinge;
+      if (bank > 0) {
+        for (const lobe of APRON_RUNS) {
+          const dz = (z - lobe.z) / lobe.long;
+          if (Math.abs(dz) >= 1) continue;
+          const dx = (x - lobe.x - lobe.turn * dz - 0.28 * dz * dz + sway) / (lobe.half * (1 - 0.34 * dz));
+          const p = dx * dx + dz * dz;
+          if (p >= 1) continue;
+          const tongue = (1 - p) * (1 - p) * bank;
+          // The low flow borrows the height of the surrounding skin. It is not a new ridge perched on top of an old one.
+          run += lobe.fill * tongue;
+          laid += (1 - laid) * tongue * 0.85;
+        }
+      }
+      const target = mix(shelf, footings[k] as number, run);
+      height[k] = mix(source, target, laid);
+    }
+  }
+}
+
 export function bakeField(field: (x: number, z: number) => FieldPoint): Baked {
   const n = FIELD.size;
   const cell = (2 * FIELD.half) / n;
@@ -829,6 +900,7 @@ export function bakeField(field: (x: number, z: number) => FieldPoint): Baked {
       tone[j * n + i] = p.tone;
     }
   }
+  bedApron(height, folded, n, cell);
   // The rent is 1 to 3 cells of the field wide and lies on the steep flank of a rope, where the sheet itself is in facets a
   // cell wide: a line that thin is drawn along them in steps, as a zigzag, however its own edge is eased. Its heat is spread
   // over the skin beside it by a bell 3 cells wide, a hand each way, so what is seen is a patch of skin that glows dull from
@@ -1150,6 +1222,67 @@ export interface LegShape {
   tendon: number;
   /** How much of the hide is left on it: 0 about half of the side that looks up, 1 most of the limb with dark gaps. */
   cover: number;
+  /** Where the foremost leg is crushed inward and the outer knee is still load bearing. */
+  bonyKnee?: boolean;
+  /** The small overturned edge of hide seen under the break from the bench. */
+  kneeLap?: boolean;
+}
+
+// Individually broken caps around the front of the bend. Their curled ends are raised in the mesh.
+const KNEE_PEELS = [
+  { at: -0.042, turn: 1.79, span: 0.034, width: 0.85, skew: 0.48, age: 0.81, curl: 0.064 },
+  { at: 0.018, turn: 2.55, span: 0.026, width: 0.86, skew: -0.33, age: 0.79, curl: 0.075 },
+  { at: 0.056, turn: 2.38, span: 0.026, width: 0.66, skew: 0.49, age: 0.72, curl: 0.052 },
+  { at: 0.095, turn: 2.82, span: 0.023, width: 0.61, skew: -0.41, age: 0.78, curl: 0.039 },
+  { at: -0.097, turn: 2.68, span: 0.027, width: 0.65, skew: 0.31, age: 0.85, curl: 0.041 },
+];
+
+function knot(dt: number, a: number, at: number, turn: number, width: number, round: number): number {
+  const s = (dt - at) / width;
+  const c = (a - turn) / round;
+  const edge = Math.max(0, 1 - (s * s + c * c - 0.5 * s * c));
+  return edge * edge;
+}
+
+function fractureKnee(s: number, a: number, dt: number): { bone: number; relief: number; plate: number; undercut: number } {
+  if (dt < -0.132 || dt > 0.129 || a < 0.40 || a > 4.50) return { bone: 0, relief: 0, plate: 0, undercut: 0 };
+  // Two unequal ends of the joint press through the skin, offset around the limb. The slanted bite between them opens down to the char.
+  const bite = knot(dt - 0.017 * (a - 2.10), a, -0.006, 2.20, 0.020, 1.28);
+  const bone = 0.109 * knot(dt, a, -0.018, 1.78, 0.041, 1.10)
+    + 0.094 * knot(dt, a, 0.026, 2.62, 0.039, 1.11)
+    + 0.042 * knot(dt, a, -0.053, 2.87, 0.030, 0.73)
+    - 0.051 * bite;
+  let relief = 0;
+  let plate = 0;
+  for (const [i, f] of KNEE_PEELS.entries()) {
+    const u = (dt - f.at) / f.span;
+    if (Math.abs(u) > 1.24) continue;
+    const v = (a - f.turn) / f.width + f.skew * u;
+    if (Math.abs(v) > 1.43) continue;
+    const ragged = 0.19 * (noise2(s * 12 + i * 9, a * 8 + 33) - 0.5) + 0.075 * (noise2(s * 29, a * 18 + i * 6) - 0.5);
+    const edge = 1 - Math.max(Math.abs(u + 0.27 * v), 0.86 * Math.abs(v - 0.22 * u), 0.70 * Math.abs(u - v)) + ragged;
+    const lip = smooth(0.01, 0.18, edge);
+    const base = smooth(0.0, 0.35, edge);
+    const loose = lip * (1 - smooth(0.13, 0.42, edge)) * smooth(-0.4, 0.75, u + 0.48 * v);
+    relief = Math.max(relief, 0.018 * base + f.curl * loose);
+    plate = Math.max(plate, f.age * lip);
+  }
+  const front = smooth(0.48, 1.40, a) * smooth(4.30, 3.27, a);
+  const split0 = smooth(0.010, 0.0035, Math.abs(dt + 0.103 - 0.013 * (a - 2.6)));
+  const split1 = smooth(0.012, 0.0040, Math.abs(dt - 0.071 + 0.011 * (a - 2.8)));
+  const crack = front * smooth(0.015, 0.004, Math.abs(dt + 0.006 - 0.017 * (a - 2.10)));
+  const old = smooth(-0.130, -0.061, dt) * smooth(0.128, 0.077, dt);
+  const undercut = Math.max(0.73 * bite, front * Math.max(0.78 * old, 0.88 * split0, 0.91 * split1));
+  return { bone, relief: relief * (1 - 0.79 * crack), plate: plate * (1 - 0.93 * crack), undercut };
+}
+
+function tuckedHide(s: number, a: number, dt: number): number {
+  const turn = (a - 3.61) / 1.58;
+  if (turn <= 0 || turn >= 1 || dt < -0.071 || dt > 0.022) return 0;
+  const centre = -0.041 + turn * (0.019 + 0.023 * turn);
+  const width = 0.026 - 0.017 * turn;
+  const edge = 1 - Math.abs((dt - centre) / width) + 0.32 * (noise2(s * 19 + 41, a * 13 + 17) - 0.5);
+  return smooth(0.01, 0.26, edge) * smooth(0, 0.38, turn) * smooth(1, 0.72, turn);
 }
 
 /** A leg dried to tendon and joint: thin shafts, a swollen knee, cords standing out along it, plates of caked hide lifting off it. */
@@ -1161,8 +1294,13 @@ export function legGeometry(shape: LegShape, baked: Baked): Tube {
     shape.round,
     KIND.leg,
     (s, a, t, up) => {
-      // One bent tube: thick where it leaves the body, the same thickness over the round of the bend, tapering as it goes down into the crust.
-      const joint = 0.03 * Math.exp(-Math.pow((t - knee) / 0.05, 2)) + 0.02 * Math.exp(-Math.pow((t - knee + 0.09) / 0.025, 2)) + 0.015 * Math.exp(-Math.pow((t - knee - 0.08) / 0.02, 2));
+      const pinch = shape.bonyKnee ? Math.exp(-Math.pow((t - knee) / 0.022, 2)) : 0;
+      const fracture = shape.bonyKnee ? fractureKnee(s, a, t - knee) : null;
+      // Creased on the inside of the broken bend, with the two ends of the joint bearing against the outer hide.
+      const inner = 1 - 0.78 * pinch * smooth(0.08, 0.72, -up);
+      const oldCap = pinch * smooth(0.15, 0.78, up) * (0.04 + 0.031 * Math.cos(2 * a + 1.35));
+      const cap = oldCap * (1 - 0.48 * smooth(0.11, 0.055, Math.abs(t - knee))) + (fracture?.bone ?? 0);
+      const joint = 0.03 * Math.exp(-Math.pow((t - knee) / 0.05, 2)) + 0.02 * Math.exp(-Math.pow((t - knee + 0.09) / 0.025, 2)) + 0.015 * Math.exp(-Math.pow((t - knee - 0.08) / 0.02, 2)) + cap;
       // The shaft dried flat: broad across the bend of the limb, thin through it, and split along its broad face.
       const flat = 1 - 0.16 * Math.cos(2 * a) * (1 - 0.7 * Math.exp(-Math.pow((t - knee) / 0.05, 2)));
       const split = 0.07 * Math.exp(-Math.pow(Math.sin(a - 0.35 * Math.sin(s * 0.9 + seed)) / 0.16, 2)) * smooth(0.35, 0.6, noise2(s * 0.5 + seed * 3, 7.7));
@@ -1171,7 +1309,7 @@ export function legGeometry(shape: LegShape, baked: Baked): Tube {
       const lumps = 0.4 * (fbm3(s * 1.6 + seed, Math.cos(a) * 0.8, Math.sin(a) * 0.8, 3) - 0.47);
       const thin = tendon > 0 ? smooth(1 - tendon * 0.2, 1 - tendon, t) : 1;
       const end = smooth(0, 0.03, t) * (tendon > 0 ? 1 : smooth(1, 0.985, t));
-      const core = scale * end * (0.045 + thin * ((shaft + joint) * flat * (1 + cords * 0.3 + lumps) - split - 0.045));
+      const core = scale * end * (0.045 + thin * ((shaft + joint) * flat * (1 + cords * 0.3 + lumps) - split - 0.045)) * inner;
       // Flakes of hide caked with ash: few, two to four widths of the shaft long, irregular, most of them over the top of the arch,
       // little on the underside. Each is shrunk from its neighbours by its own margin and curls at its edge.
       const bend = 0.7 * (noise2(s * 0.8 + seed * 2, Math.cos(a) * 0.9 + 4) - 0.5);
@@ -1183,18 +1321,23 @@ export function legGeometry(shape: LegShape, baked: Baked): Tube {
       const h5 = (id * 711.3) % 1;
       const patch = smooth(0.35, 0.65, noise2(s * 0.7 + seed * 3, Math.cos(a + seed) * 1.1 + 1.5));
       const floor = 0.3 + 0.35 * shape.cover;
-      const bare = 1 - (0.66 + 0.22 * shape.cover) * (floor + (1 - floor) * smooth(-0.35, 0.5, up)) * (0.7 + 0.6 * patch) * (0.55 + 0.6 * Math.exp(-Math.pow((t - knee) / 0.24, 2)));
+      const crest = shape.bonyKnee ? Math.exp(-Math.pow((t - knee) / 0.041, 2)) * smooth(0.12, 0.72, up) : 0;
+      const bare = 1 - (0.66 + 0.22 * shape.cover) * (floor + (1 - floor) * smooth(-0.35, 0.5, up)) * (0.7 + 0.6 * patch) * (0.55 + 0.6 * Math.exp(-Math.pow((t - knee) / 0.24, 2))) - 0.41 * crest;
       const ragged = 0.1 * (noise2(a * 7 + seed, s * 6) - 0.5) + 0.04 * (noise2(a * 19, s * 21 + seed) - 0.5);
       const inside = (cell[0] - 0.012 - 0.06 * h2) / k + ragged / k;
-      const plate = id > bare ? smooth(0, 0.045, inside) * thin : 0;
+      const patchEdge = shape.bonyKnee ? 0.042 + 0.038 * h5 : 0;
+      const plate = id > bare ? smooth(0, 0.045, inside - patchEdge) * thin * (1 - (fracture?.undercut ?? 0)) : 0;
       // A plate curls: its edge stands off the limb, one side of it more than the other.
       const toward = Math.min(1, Math.max(0, 0.5 + (h5 > 0.5 ? 1 : -1) * cell[3] * 1.3));
       const curl = smooth(0.16, 0.0, inside * k) * (0.25 + 0.75 * toward);
-      const lift = plate * (0.02 + (0.035 * h2 + 0.015) * curl + 0.01 * noise2(a * 5 + seed, s * 9));
+      const lift = plate * (0.02 + (0.035 * h2 + 0.015) * curl + 0.01 * noise2(a * 5 + seed, s * 9)) + (fracture?.relief ?? 0);
+      // One strip turned under the bend as the joint crushed in. Its lip projects over the pinched core.
+      const lap = shape.kneeLap ? tuckedHide(s, a, t - knee) : 0;
+      const turned = lap * (0.024 + 0.119 * smooth(3.84, 4.77, a));
       // Sinew shows pale along the cords where the hide is gone.
-      const bone = (1 - plate) * smooth(-0.1, 0.25, cords) * thin + (1 - thin) * 0.6;
+      const bone = (1 - Math.max(plate, fracture?.plate ?? 0)) * smooth(-0.1, 0.25, cords) * thin + (1 - thin) * 0.6;
       // Each plate is of its own tone: the shader reads it from how far over a half the mark is.
-      return [core + scale * lift, plate * (0.72 + 0.28 * ((id * 131.7) % 1)), bone];
+      return [core + scale * lift * inner + scale * turned, Math.max(plate * (0.72 + 0.28 * ((id * 131.7) % 1)), fracture?.plate ?? 0, 0.54 * lap), bone];
     },
     (p, s, a, t) => {
       const lava = lavaCoat(baked, p, t > 0.5 ? 0.5 : 0.55, seed * 7);
@@ -1250,7 +1393,7 @@ export function ragGeometry(at: P3, length: number, half: number, yaw: number, s
       // Mostly the dark inner side of the hide; the outer side keeps patches of its pale crust.
       surf[k * 4 + 1] = 0.85 * smooth(0.45, 0.65, noise2(v * 4 + seed * 5, side * 1.5 + 3)) * smooth(-0.2, 0.5, face);
       surf[k * 4 + 2] = 0.6 + 0.4 * smooth(-0.3, 0.6, face);
-      surf[k * 4 + 3] = 0.35 * smooth(0.12, 0.0, v);
+      surf[k * 4 + 3] = at[1];
     }
   }
   const index: number[] = [];

@@ -13,10 +13,17 @@ attribute vec2 aLand;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vLand;
+#ifdef EXTERIOR
+attribute vec2 aExterior;
+varying vec2 vExterior;
+#endif
 void main() {
   vWorld = position;
   vNormal = aSlope;
   vLand = aLand;
+  #ifdef EXTERIOR
+  vExterior = aExterior;
+  #endif
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
 }`;
 
@@ -96,6 +103,9 @@ ${COMMON}
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vLand;
+#ifdef EXTERIOR
+varying vec2 vExterior;
+#endif
 uniform sampler2D tCliff;
 uniform sampler2D tCliffNh;
 uniform sampler2D tLava;
@@ -299,6 +309,10 @@ void main() {
       #ifdef STAGED
       // The staged butte is seen soft, far behind the focus: blocks a metre or two across would read as spots on it.
       on *= 0.3;
+      #endif
+      #ifdef EXTERIOR
+      // Close to the fall the fractured blocks carry the lighting, not the fine speckle of this second map.
+      on *= 1.0 - vExterior.x * (0.33 + 0.12 * vExterior.y);
       #endif
       cliff *= mix(1.0, 0.5 + 1.0 * fr.b, on);
       cliffNh.b = mix(cliffNh.b, cliffNh.b * (0.4 + 1.2 * fr.b), on);
@@ -777,7 +791,10 @@ void main() {
   #endif
 
   // Under an overhang of rock, or deep in a gap, less of everything arrives.
-  #ifdef FAR_LIGHT
+  #ifdef EXTERIOR
+  float recess = smoothstep(0.08, 0.68, vExterior.y);
+  float shade = 0.45 * recess;
+  #elif defined(FAR_LIGHT)
   // Nothing stands over the wall.
   const float shade = 0.0;
   #else
@@ -807,6 +824,9 @@ void main() {
   // read in all three axes so that nothing is drawn out down the slope. The ground between them is dark: the picture's is near black.
   #ifndef SHEER
   float longLens = smoothstep(0.3, 0.1, px) * (1.0 - steep) * smoothstep(110.0, 80.0, vWorld.y);
+  #ifdef EXTERIOR
+  longLens *= 1.0 - 0.28 * vExterior.y;
+  #endif
   if (longLens > 0.0) {
     float chips = smoothstep(0.63, 0.7, vnoise3(vWorld / 0.34 + 1.1));
     albedo *= mix(1.0, 0.47 * (1.0 + 3.6 * chips), longLens);
@@ -852,12 +872,22 @@ void main() {
   // The staged butte of the feeding picture stands dark against its smoke: sooted brown rock, a little paler on its ledges and its talus.
   albedo *= vec3(0.68, 0.6, 0.55) * mix(1.25, 0.9, steep);
   #endif
+  #ifdef EXTERIOR
+  // Freshly exposed basalt and sheltered soot keep texture at close range, but the lava sees the actual orientation of each face.
+  float plane = vExterior.x * (0.45 + 0.34 * recess);
+  n = normalize(mix(n, n0, plane));
+  vec3 basalt = vec3(0.102, 0.089, 0.080) * (0.78 + 0.39 * height);
+  albedo = mix(albedo, min(basalt, albedo * 1.1), 0.20 * vExterior.x + 0.48 * recess);
+  occ *= 1.0 - 0.36 * recess;
+  #endif
   // The fire lies low and its light comes in along the ground: on rough level ground the crowns of the rubble take it and the pits between them
   // lie in each other's shade. A face that stands up takes it whole.
   #ifdef BENCH
   float graze = mix(1.0, 0.2 + 0.8 * smoothstep(0.35, 0.8, height), (1.0 - steep) * smoothstep(0.5, 0.8, n0.y));
   // The crag of the line view stands behind its own fallen blocks and the fume of the vent: the fire reaches its face thinly.
   graze *= mix(1.0, 0.12, smoothstep(4.2, 2.4, sd));
+  #elif defined(EXTERIOR)
+  float graze = 1.0 - 0.31 * recess;
   #else
   const float graze = 1.0;
   #endif

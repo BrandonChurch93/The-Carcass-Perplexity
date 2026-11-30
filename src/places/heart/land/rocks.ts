@@ -8,6 +8,7 @@ import { CRUST_HEIGHT_GLSL, crustUniforms } from '../lake/index';
 import { CRACK_FOOT, SEAMS, UNIT, keySeconds } from '../shared/anchors';
 import { stagedSeconds } from '../shared/stage';
 import type { HeartContext } from '../shared/context';
+import { exteriorBedOffset } from './exterior';
 import { ROPY, SKERRY, landHeight, lineChannelDistance, lineOpen, linePathDistance, noise, routeDistance, widePath } from './height';
 import { CARPET_BAKE_VERTEX, ROCK_FRAGMENT, ROCK_VERTEX, carpetBakeFragment } from './rock-shader';
 import { ROCK_LEVELS, rockShape, type RockKind, type RockShape } from './rock-shape';
@@ -22,6 +23,8 @@ interface Rock {
   /** Seconds of the place between which the rock is on the set. */
   from: number;
   to: number;
+  /** Keep the earlier scatter outside the shot whose rock surface lies at a different height. */
+  except?: [number, number];
   /** A stone of the carpet on the lake: its number. Its place is then a place on the crust at the reference time, and it rides the crust. */
   afloat?: number;
   /** For a stone of the carpet: how much the place favours loose rock (0 to 1: by the seam, by the feet), or -1 for a plate that lies on a rim and nowhere else. */
@@ -167,7 +170,8 @@ export function scatterRocks(ctx: HeartContext, shared: Record<string, THREE.IUn
     // took a fiftieth of the fine contrast of its frame, which has none to spare. Not taken.)
     const dark = !o.stand && size < 0.5 && g > 0.9 && Math.hypot(x + 510.5, z - 215.5) < 20 ? 0.45 : 1;
     const seed: [number, number, number, number] = [rng.next(), size, base, (o.tone ?? rng.range(0.6, 1.25)) * dark];
-    if (now < g - 0.005 && !o.onLake) {
+    const raisedSeat = k.part === 'land' && now > g + 0.005;
+    if ((now < g - 0.005 || raisedSeat) && !o.onLake) {
       if (now < 0.05) return true;
       at.y -= g - Math.max(now, 0.04);
       seed[2] = Math.max(now, 0.04);
@@ -850,7 +854,85 @@ export function scatterRocks(ctx: HeartContext, shared: Record<string, THREE.IUn
     while (r > -7 && landHeight(-510.5 + 0.788 * a + 0.616 * r, 215.5 - 0.616 * a + 0.788 * r) < 0.15) r -= 0.05;
     const size = (a < 5 ? 0.3 : 0.42) * Math.pow(1.9, rng.next());
     r -= size * (i % 2 ? rng.range(0.9, 1.7) : rng.range(0.25, 0.5));
-    put(kinds.angular, -510.5 + 0.788 * a + 0.616 * r, 215.5 - 0.616 * a + 0.788 * r, size, { sink: rng.range(0.2, 0.26), flat: rng.range(0.6, 0.9), tone: rng.range(0.5, 0.8), stand: true });
+    const x = -510.5 + 0.788 * a + 0.616 * r;
+    const z = 215.5 - 0.616 * a + 0.788 * r;
+    const dealt = rocks.length;
+    put(kinds.angular, x, z, size, { sink: rng.range(0.2, 0.26), flat: rng.range(0.6, 0.9), tone: rng.range(0.5, 0.8), stand: true });
+    if (rocks.length === dealt || a < 3.42 || a > 5.68) continue;
+    // Leave the feet and the grit in place. The nearer buried blocks show low, uneven crowns, not a standing row across the vent.
+    const clearVent = Math.min(1, Math.max(0, (Math.hypot(x - CRACK_FOOT[0], z - CRACK_FOOT[1]) - 0.78) / 0.25));
+    if (clearVent <= 0) continue;
+    const high = Math.min(1, Math.max(0, (size - 0.26) / 0.36));
+    const flatten = 1 - clearVent * (0.18 + 0.32 * high);
+    const block = rocks[dealt] as Rock;
+    const e = block.m.elements;
+    const bed = block.seed[2];
+    e[1] *= flatten;
+    e[5] *= flatten;
+    e[9] *= flatten;
+    e[13] = bed + ((e[13] as number) - bed) * flatten - 0.027 * clearVent;
+    // The exposed block at the approach has lost its broad outer corner. Turn its shorter broken face into the grit.
+    // Keep the same ground anchor, leaving the separate sulphur block and the rest of the shore row alone.
+    const worn = Math.max(0, 1 - Math.hypot((a - 5.55) / 0.32, (r + 2.72) / 0.45));
+    if (worn <= 0) continue;
+    const fall = worn * worn * clearVent;
+    const centreY = (e[13] as number) - 0.087 * fall;
+    q.setFromAxisAngle(UP, -0.61 * fall);
+    axis.set(0.788, 0, -0.616).normalize();
+    tilt.setFromAxisAngle(axis, 0.26 * fall);
+    turned.makeRotationFromQuaternion(q.premultiply(tilt));
+    block.m.premultiply(turned).setPosition(x, centreY, z);
+    block.shape = CLINKERS + SLABS + 2;
+  }
+
+  // Rock on the exterior apron follows the slumped surface in the far view. The same scatter elsewhere remains in its original place.
+  {
+    rng = ctx.rng('land/exterior-fragments');
+    const staged = during('heart-05');
+    const cx = -188.4564;
+    const cz = -366.7741;
+    const keep = rocks.length;
+    for (let i = 0; i < keep; i++) {
+      const r = rocks[i] as Rock;
+      if (r.part !== 'land') continue;
+      const x = r.m.elements[12] as number, z = r.m.elements[14] as number;
+      const seat = exteriorBedOffset(x, r.seed[2], z);
+      const failed = r.shape === 11 && Math.hypot(x - cx, z - cz) < 0.035;
+      if (!failed && Math.abs(seat) < 0.13) continue;
+      if (!failed) {
+        const m = r.m.clone();
+        m.elements[13] = (m.elements[13] as number) + seat;
+        rocks.push({ ...r, m, seed: [r.seed[0], r.seed[1], r.seed[2] + seat, r.seed[3]], from: staged[0], to: staged[1] });
+      }
+      r.except = staged;
+    }
+    const seated = (x: number, z: number, size: number, flat: number, yaw: number, rise: number): void => {
+      const count = rocks.length;
+      put(kinds.crag, x, z, size, { only: staged, shade: false, flat, yaw, sink: rng.range(0.32, 0.5),
+        long: rng.range(0.83, 1.28), lean: [0.88, 0.31, rise], tone: rng.range(0.51, 0.82) });
+      if (rocks.length === count) return;
+      const r = rocks[count] as Rock;
+      const seat = exteriorBedOffset(x, r.seed[2], z);
+      r.m.elements[13] = (r.m.elements[13] as number) + seat;
+      r.seed[2] += seat;
+    };
+    for (const [dx, dz, size, flat, yaw, rise] of [
+      [-1.45, -1.23, 4.65, 0.87, 0.27, 0.73],
+      [1.63, -0.12, 3.72, 0.62, 1.48, 0.51],
+      [-0.49, 2.17, 2.41, 0.68, 2.07, 0.79],
+      [-2.8, 2.91, 1.94, 0.74, 2.64, 0.58],
+      [1.08, 3.49, 1.63, 0.69, -1.67, 0.60],
+    ] as [number, number, number, number, number, number][]) seated(cx + dx, cz + dz, size, flat, yaw, rise);
+    // Smaller blocks travel down the rills and settle along the backs of the surviving shoulders, in groups rather than a scatter.
+    for (const [x0, z0, length, width, count] of [[cx, cz, 12, 4.7, 27], [-134, -383, 23, 4.9, 31], [-110, -393, 18, 4.0, 26], [-112, -416, 15, 5.3, 19]]) {
+      for (let i = 0; i < (count as number); i++) {
+        const along = (length as number) * rng.next();
+        const off = (width as number) * (rng.next() + rng.next() - 1);
+        const size = i < 3 ? rng.range(1.7, 2.8) : sized(0.22, 1.45, 1.75);
+        seated((x0 as number) - 0.33 * along + off, (z0 as number) + 0.94 * along + 0.28 * off,
+          size, rng.range(0.57, 0.96), rng.range(0, 6.28), rng.range(0.28, 0.85));
+      }
+    }
   }
 
   const discs = ctx.rig.contactDiscs(shades.length);
@@ -1003,6 +1085,7 @@ function draw(ctx: HeartContext, shared: Record<string, THREE.IUniform>, shapes:
       want[i] = -1;
       const r = rocks[i] as Rock;
       if (seconds < r.from || seconds > r.to) continue;
+      if (r.except && seconds >= r.except[0] && seconds <= r.except[1]) continue;
       if (r.afloat !== undefined) {
         const k = r.afloat * 4;
         const bank = half(under[k + 1] as number);

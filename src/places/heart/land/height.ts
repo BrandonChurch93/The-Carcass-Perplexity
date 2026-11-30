@@ -482,8 +482,47 @@ export function benchAt(x: number, z: number, d0: number): number {
 
 const BUTTRESS = { root: [445, -322] as [number, number], tip: [222, 52] as [number, number], half: 66 };
 
+// Unequal tongues of slumped basalt. The debris falls down the flank and spreads as the slope runs out.
+function mesaRunout(along: number, out: number, head: number, start: number, reach: number, sweep: number, spread: number, rise: number): number {
+  const d = (out - start) / reach;
+  if (d <= -0.18 || d >= 1) return 0;
+  const t = Math.max(0, d);
+  const axis = head + sweep * t * (0.57 + 0.43 * t) + 4 * (noise(t * 4.3 + head, 7.2) - 0.5);
+  const width = lerp(10, spread, smooth(-0.10, 0.68, d));
+  const across = (along - axis) / width;
+  const flank = smooth(-1.14, -0.18, across) * smooth(1.03, 0.21, across);
+  const slope = (1 - t * t) * (1 - 0.42 * t);
+  return rise * flank * smooth(-0.18, 0.05, d) * slope * smooth(1, 0.86, t);
+}
+
+function mesaShoulder(along: number, out: number, cliff: number, top: number, base: number): number {
+  if (along <= -12 || along >= 199 || out <= 37 || out >= 149) return base;
+  const weight = smooth(-12, 24, along) * smooth(199, 163, along) * smooth(37, 45, out) * smooth(149, 138, out);
+  const west = mesaRunout(along, out, 43, 45, 108, -28, 35, 124);
+  const middle = mesaRunout(along, out, 103, 50, 88, 15, 27, 86);
+  const east = mesaRunout(along, out, 154, 45, 79, 20, 22, 62);
+  const apron = Math.max(west, middle, east);
+  const first = 61 + 0.64 * (out - 49) + 3.1 * (noise(out / 9.3, 3.8) - 0.5);
+  const second = 131 - 0.31 * (out - 45) + 3.8 * (noise(out / 11.7, 5.3) - 0.5);
+  const hollow = Math.max(smooth(19, 4, Math.abs(along - first)), 0.8 * smooth(24, 6, Math.abs(along - second)));
+  // The exposed flow edges alternate with shallow gullies and die into the uncut brow.
+  const lip = Math.max(0, 1 - Math.abs(along - 29 + 0.27 * (out - 47)) / 12);
+  const ledge = Math.max(0, 1 - Math.abs(along - 81 + 0.21 * (out - 49)) / 15);
+  const band = smooth(0.31, 0.45, cliff) * smooth(0.96, 0.68, cliff);
+  const crest = band * (9 * lip * lip + 6 * ledge * ledge);
+  const cut = (0.036 + 0.154 * hollow) * top * band;
+  const shoulder = base + weight * (crest - cut);
+  if (apron <= 0) return shoulder;
+
+  // A few buried blocks stand up through the fine debris. Each has a lee side in the actual mesh.
+  const coarse = 2.5 * smooth(0.39, 0.78, noise(along / 4.8 + out / 13 + 3.1, out / 3.8 + 7.3));
+  const small = 1.8 * (noise(along / 2.6 + 1.7, out / 2.8 + 4.2) - 0.5);
+  const litter = (coarse + small) * smooth(0, 9, apron);
+  return Math.max(shoulder, weight * Math.min(0.72 * top, apron + litter));
+}
+
 /** The buttress, as the layout shapes it, with its faces cut into the same flows as the wall and its foot carried under the lake. */
-export function buttressAt(x: number, z: number): number {
+export function buttressAt(x: number, z: number, withRunout = true): number {
   const [rx, rz] = BUTTRESS.root;
   const [tx, tz] = BUTTRESS.tip;
   const ex = tx - rx;
@@ -526,6 +565,7 @@ export function buttressAt(x: number, z: number): number {
   const lean = Math.min(1, Math.max(0, (1.85 - edge) / 0.9));
   const scree = across < 0 ? 0.4 * (0.3 * lean + 0.7 * lean * lean) : 0.3 * smooth(1.75, 0.95, edge);
   let h = top * Math.max(cliff, scree * smooth(1.2, 0.95, u) * smooth(-0.3, -0.1, u)) + 3 * wave(x * 3, z * 3) * cliff;
+  if (withRunout && across < 0) h = mesaShoulder(along, -across, cliff, top, h);
   h += smooth(0.95, 1.2, edge) * 2.2 * (fbm(x / 8, z / 8, 3) - 0.5) * smooth(0.5, 6, h);
   return h < 0.5 ? Math.max(-8, 0.5 - (0.5 - h) * 5) : h;
 }
@@ -542,7 +582,7 @@ export const SKERRY: [number, number] = [-518, 282.5];
 /** The true height of the land, metres. Zero or less is lake. */
 // The land with or without the buttress. The wall's ring is drawn without it and the buttress by its own mesh:
 // two meshes of one surface show each other through their joins as dotted lines.
-function compose(x: number, z: number, spur: boolean, alcove = true): number {
+function compose(x: number, z: number, spur: boolean, alcove = true, withRunout = true): number {
   const d = calderaDistance(x, z);
   let g = wallAt(x, z, d);
   const bd = benchDistance(x, z);
@@ -559,7 +599,7 @@ function compose(x: number, z: number, spur: boolean, alcove = true): number {
   const b = benchAt(x, z, bd);
   if (b > g) g = b;
   if (spur) {
-    const t = buttressAt(x, z);
+    const t = buttressAt(x, z, withRunout);
     if (t > g) g = t;
   }
   // The alcove the mouth opens into: the wall is cut back to the floor of the mouth, and the fall folder roofs it.
@@ -574,6 +614,11 @@ function compose(x: number, z: number, spur: boolean, alcove = true): number {
 
 export function landHeight(x: number, z: number): number {
   return compose(x, z, true);
+}
+
+/** Keep the earlier buttress height for selecting rocks, so the new runout does not reshuffle the scatter elsewhere. */
+export function landHeightForScatter(x: number, z: number): number {
+  return compose(x, z, true, true, false);
 }
 
 /** `landHeight` with the shore of the line view as it stood before it was drawn back for the channel. The rocks are dealt by this,
@@ -796,10 +841,21 @@ export function stagedButteHeight(x: number, z: number): number {
   const d2 = 4.5 * Math.max(0, blocks(b / 7.3 + 1.9, 3.3) - 0.4);
   const t = Math.min(1, Math.max(0, (s + 34) / 34));
   const apron = foot * Math.pow(t, 1.25) + 1.3 * t * (noise(x / 2.7, z / 2.7) - 0.5) + 0.5 * t * (noise(x / 0.9 + 3, z / 0.9) - 0.5);
+  // Runoff cuts two hollows into the talus. They widen toward the base and peter out before the toe.
+  const down = Math.max(0, -s);
+  const side = b - 1.8 * (noise(down / 8 + 2.1, 3.4) - 0.5);
+  const westCut = smooth(3.6 + 0.095 * down, 1.1, Math.abs(side - (13.5 - 0.23 * down)));
+  const eastCut = smooth(4.5 + 0.06 * down, 1.4, Math.abs(side - (35.5 + 0.13 * down)));
+  const runoff = Math.min(2.3, 0.32 * apron) * smooth(0.02, 0.35, t) * smooth(1, 0.76, t) * Math.max(westCut, 0.81 * eastCut);
   const ledge = 2.5 * Math.min(1, Math.max(0, s / d1)) + 0.8 * (noise(x / 1.7 + 5, z / 1.7) - 0.5) * smooth(0, 2, s);
-  const low = apron + (lower - foot) * smooth(0, 1.3, s + 0.5 * (noise(b / 0.7, 3.9) - 0.5)) + ledge;
+  const low = apron - runoff + (lower - foot) * smooth(0, 1.3, s + 0.5 * (noise(b / 0.7, 3.9) - 0.5)) + ledge;
   const mid = lower + 2.5 + (0.45 + 0.2 * (blocks(b / 9.1 + 4.4, 8.8) - 0.5)) * (top - lower - 2.5);
-  let upper = (mid - lower - 2.5) * smooth(d1, d1 + 1.5, s + 0.5 * (noise(b / 0.6 + 2, 1.1) - 0.5)) + (top - mid) * smooth(d1 + d2, d1 + d2 + 1.4, s + 0.4 * (noise(b / 0.5, 6.3) - 0.5));
+  // The lower flow survived in two separate shoulders. Their fronts stand out from the upper riser, whose position is unchanged.
+  const westShoulder = 3.3 * smooth(16, 22, b) * smooth(35, 28, b);
+  const eastShoulder = 2.6 * smooth(37, 43, b) * smooth(59, 50, b);
+  const shoulder = Math.min(d1 - 1.8, Math.max(westShoulder, eastShoulder) * (0.82 + 0.36 * noise(b / 6.8 + 1.4, 5.3)));
+  const riser = d1 - shoulder;
+  let upper = (mid - lower - 2.5) * smooth(riser, riser + 1.5, s + 0.5 * (noise(b / 0.6 + 2, 1.1) - 0.5)) + (top - mid) * smooth(d1 + d2, d1 + d2 + 1.4, s + 0.4 * (noise(b / 0.5, 6.3) - 0.5));
   // The left end of the cliff is sheer, and seen edge on by that lens. Left of it the low band comes down as a ridge of crags and talus.
   const end = 14 + 0.1 * Math.max(0, s) + 1.6 * (noise(s / 3 + 1.1, 7.7) - 0.5);
   const lean = (b - end + 0.6) * 22 + 6 * (blocks(s / 2.1 + 3.3, b / 1.7) - 0.5) + 2 * (noise(s / 0.6, b / 0.6 + 4.2) - 0.5);

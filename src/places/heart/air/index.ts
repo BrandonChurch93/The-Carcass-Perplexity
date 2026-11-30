@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { volumeUniforms } from '../../../core/engine';
 import { QUAD_VERTEX } from '../../../core/post';
 import { secondsInPlace, shotById } from '../../../film/cut';
+import { TUBE } from '../fall/path';
 import { CRACK_FOOT, CRACK_TOP, FALL_FOOT, GROUP, SPATTER_LEFT, SPATTER_RIGHT, SUNK, UNIT } from '../shared/anchors';
 import { stagedSeconds } from '../shared/stage';
 import type { HeartContext, HeartPiece, HeatSource, SteamSource } from '../shared/context';
@@ -12,7 +13,7 @@ import { blackbody, breath } from '../shared/rig';
 import { bakeLumps, bakeNoise } from './noise';
 import { createAsh } from './ash';
 import { createSky } from './sky';
-import { createSmoke, MAX_BODIES, MAX_STEAM } from './smoke';
+import { CASCADE_COLUMN, createSmoke, FAN_COLUMN, GROUND_PACKET, MAX_BODIES, MAX_STEAM } from './smoke';
 import { MAX_HEAT, VOLUME_FRAGMENT, WARP_FRAGMENT } from './volume';
 
 export const PARTS: readonly string[] = ['sky', 'air', 'fume', 'ash'];
@@ -51,6 +52,10 @@ interface Body {
   sparse?: number;
   /** Lit through its own foot by the fire under it: how fast each metre of its own smoke takes that light on the way up (0 not at all, 2 its base burns and its top is dark). */
   through?: number;
+  /** The banks that take their close-shot light directly from the fall. */
+  fallBank?: boolean;
+  /** The lee bank of the feeding mesa, broken into larger lobes in its own shot. */
+  feedingLee?: boolean;
   /** Staging by shot: its density in a shot, as a share; `rest` is every other shot. */
   shots?: Readonly<Record<string, number>>;
 }
@@ -72,6 +77,9 @@ const behind = (along: number, right: number): [number, number] => [GROUP[0] + a
 /** The wind along the crust, for the vapours it lays down: across the view of the walkers' key to its right and a little away from its lens, so that
  * a trail lies beside and behind what stands at a seam and never between it and the lens. A unit (x, z). */
 const GROUND_WIND = [0.966, 0.259] as const;
+const LEFT_FOUNDER = SPATTER_LEFT.reduce(([x, z], p): [number, number] => [x + p[0] / SPATTER_LEFT.length, z + p[2] / SPATTER_LEFT.length], [0, 0] as [number, number]);
+const nearSulphur = (x: number, z: number): boolean =>
+  Math.hypot(x - CRACK_TOP[0], z - CRACK_TOP[2]) < 6 || Math.hypot(x - CRACK_FOOT[0], z - CRACK_FOOT[1]) < 2;
 /** They lean with the low wind. */
 const BANK_LEAN = [-0.35, 0.12] as const;
 /** The long lens on the mouth looks along (0.582, -0.813): this is its right, and toward the camera. */
@@ -79,9 +87,9 @@ const fromFoot = (right: number, toward: number): [number, number] => [FALL_FOOT
 
 const BODIES: readonly Body[] = [
   // The banks that rise off the lake behind and beside the feeding group. The two far ones stand across the right edge of the long lens on the mouth, so they are not drawn there.
-  { at: behind(115, -12), radius: 30, height: 18, lean: BANK_LEAN, dense: 0.08, repeat: 28, hard: 3.2, climb: 2.2, colour: SOOT, foot: 0.06, lake: [0.6, 5], floor: [1.0, 4], lights: 0.2, tops: 0.9, solid: 0.22, shots: { 'heart-01': 0.01, 'heart-02': 1, 'heart-05': 0, rest: 0.15 } },
+  { at: behind(115, -12), radius: 30, height: 18, lean: BANK_LEAN, dense: 0.08, repeat: 28, hard: 3.2, climb: 2.2, colour: SOOT, foot: 0.06, lake: [0.6, 5], floor: [1.0, 4], lights: 0.2, tops: 0.9, solid: 0.22, shots: { 'heart-01': 0.01, 'heart-02': 0.67, 'heart-05': 0, rest: 0.15 } },
   // This one stands before the talus of the butte of that shot (its face is 205 m from the lens, right of the axis): lower than the butte's dark upper cliff, and the warmest of them.
-  { at: behind(97, 58), radius: 36, height: 23, lean: BANK_LEAN, dense: 0.085, repeat: 26, hard: 2.6, climb: 3, colour: SOOT, foot: 0.06, lake: [0.8, 10], floor: [4.0, 16], lights: 0.2, tops: 0.8, solid: 0.18, streak: 1.9, taper: 1.1, sparse: 0.04, shots: { 'heart-01': 0.01, 'heart-02': 1, 'heart-05': 0, rest: 0.15 } },
+  { at: behind(97, 58), radius: 36, height: 23, lean: BANK_LEAN, dense: 0.085, repeat: 26, hard: 2.6, climb: 3, colour: SOOT, foot: 0.06, lake: [0.8, 10], floor: [4.0, 16], lights: 0.2, tops: 0.8, solid: 0.18, streak: 1.9, taper: 1.1, sparse: 0.04, feedingLee: true, shots: { 'heart-01': 0.01, 'heart-02': 0.72, 'heart-05': 0, rest: 0.15 } },
   { at: behind(190, -8), radius: 44, height: 24, lean: BANK_LEAN, dense: 0.06, repeat: 36, hard: 3.2, climb: 2.2, colour: SOOT, foot: 0.06, lake: [0.6, 5], floor: [1.0, 4], lights: 0.2, tops: 0.9, solid: 0.22, shots: { 'heart-01': 0.01, 'heart-02': 1, 'heart-05': 0, rest: 0.15 } },
   { at: behind(240, 6), radius: 55, height: 32, lean: BANK_LEAN, dense: 0.05, repeat: 44, hard: 3.2, climb: 2.2, colour: SOOT, foot: 0.06, lake: [0.6, 5], floor: [1.0, 4], lights: 0.2, tops: 0.95, solid: 0.22, shots: { 'heart-01': 0.01, 'heart-02': 1, 'heart-05': 0, rest: 0.15 } },
   // What stands behind them in the feeding picture: grey-brown smoke over the open lake, warm only in its lowest metres. The far one on the right stands behind the butte: it is the pale smoke its dark top is cut against. Staged for that shot.
@@ -94,13 +102,13 @@ const BODIES: readonly Body[] = [
   // As thin streaks of many small lumps it added up, through its depth, to one even brown veil right of the cliff. It is fewer, rounder billows
   // 25 m across with air between them: each has an underside the flow lights and a top that is dark, the cliff shows between them, and the
   // fire is spent on the way up through it.
-  { at: fromFoot(42, 10), radius: 42, height: 152, lean: [0.17, 0.06], dense: 0.04, widen: 0.85, repeat: 165, hard: 7, climb: 13, colour: ROSE, foot: 0.22, lake: [0.7, 14], floor: [0.18, 22], lights: 0.9, tops: 0.5, solid: 0.2, streak: 1.3, taper: 1.0, sparse: 0.5, through: 1.0, shots: { 'heart-05': 1, rest: 0.08 } },
-  { at: fromFoot(14, -4), radius: 26, height: 62, lean: [0.5, 0.2], dense: 0.007, widen: 0.9, repeat: 64, hard: 3.2, climb: 9, colour: ROSE, foot: 0.2, lake: [0.5, 8], floor: [0.3, 30], lights: 0.9, tops: 0.7, solid: 0.12, streak: 2, taper: 1, shots: { 'heart-05': 1, rest: 0.08 } },
-  { at: fromFoot(58, 44), radius: 34, height: 38, lean: [0.5, 0.34], dense: 0.005, widen: 0.3, repeat: 64, hard: 3.2, climb: 7, colour: ROSE, foot: 0.3, lake: [0.5, 8], floor: [0.16, 22], lights: 0.9, tops: 0.6, solid: 0.12, streak: 1.6, shots: { 'heart-05': 1, rest: 0.08 } },
+  { at: fromFoot(42, 10), radius: 42, height: 152, lean: [0.17, 0.06], dense: 0.04, widen: 0.85, repeat: 165, hard: 7, climb: 13, colour: ROSE, foot: 0.22, lake: [0.7, 14], floor: [0.18, 22], lights: 0.9, tops: 0.5, solid: 0.2, streak: 1.3, taper: 1.0, sparse: 0.5, through: 1.0, fallBank: true, shots: { 'heart-05': 1, rest: 0.08 } },
+  { at: fromFoot(14, -4), radius: 26, height: 62, lean: [0.5, 0.2], dense: 0.007, widen: 0.9, repeat: 64, hard: 3.2, climb: 9, colour: ROSE, foot: 0.2, lake: [0.5, 8], floor: [0.3, 30], lights: 0.9, tops: 0.7, solid: 0.12, streak: 2, taper: 1, fallBank: true, shots: { 'heart-05': 1, rest: 0.08 } },
+  { at: fromFoot(58, 44), radius: 34, height: 38, lean: [0.5, 0.34], dense: 0.005, widen: 0.3, repeat: 64, hard: 3.2, climb: 7, colour: ROSE, foot: 0.3, lake: [0.5, 8], floor: [0.16, 22], lights: 0.9, tops: 0.6, solid: 0.12, streak: 1.6, fallBank: true, shots: { 'heart-05': 1, rest: 0.08 } },
   // The plume of the wide view: it stands behind the west shoulder of the buttress, its source hidden by it, and widens as it climbs out of the picture into the deck of smoke the sky draws (sky.ts). Off in the feeding shot, whose long lens would catch only one flank of it as a grey streak.
-  // As one dense mass with a hard edge it stood as a grey column cut out against the sky. It is smoke that is seen into: separate billows with air between them, thin enough to pass the sky at its rim,
-  // and the glowing floor lights its lower third, so that it is warm where it leaves the buttress and grey where it joins the deck.
-  { at: [571, -400], radius: 50, height: 1000, lean: [0.3, 0.4], dense: 0.028, widen: 10, foot: 0.1, repeat: 260, hard: 4, climb: 42, colour: UMBER, floor: [0.6, 180], tops: 2.0, solid: 0.2, sparse: 0.12, streak: 0.8, shots: { 'heart-02': 0, 'heart-05': 0 } },
+  // As one dense mass it stood cut out against the sky. A peeled edge and gaps between the rising streaks pass the distant deck.
+  // The glowing floor lights its lower third; by the time it joins the deck its warmth has been spent.
+  { at: [571, -400], radius: 46, height: 1000, lean: [0.47, 0.36], dense: 0.020, widen: 8.1, foot: 0.1, repeat: 280, hard: 3.5, climb: 39, colour: UMBER, floor: [0.78, 208], tops: 1.7, solid: 0.18, sparse: 0.17, streak: 1.14, shots: { 'heart-02': 0, 'heart-05': 0 } },
   // The smoke that rises from the seam the hero feeds at, lit by the melt in it: it lies low behind the animal in the feeding shot, under the horizon of that lens, and what is behind the animal is the dark of the far smoke.
   { at: [-397, 181], radius: 11, height: 6.5, lean: BANK_LEAN, dense: 0.035, repeat: 9, hard: 2.6, climb: 1.6, colour: SOOT, foot: 0.1, lake: [1.1, 3], floor: [1.6, 3], lights: 0.6, tops: 0.7, solid: 0.4, shots: { 'heart-02': 1, rest: 0 } },
   // The low haze east of the buttress, over the open lava there: the strongest colour of the wide view after the lava itself.
@@ -129,7 +137,8 @@ function standIns(ctx: HeartContext): { steam: SteamSource[]; heat: HeatSource[]
 
 export function create(ctx: HeartContext): HeartPiece {
   const noise = bakeNoise(ctx.rng('air/noise'));
-  const sky = createSky(ctx, noise);
+  const duskShare = { value: 0 };
+  const sky = createSky(ctx, noise, duskShare);
   ctx.scene.add(ctx.parts.built('sky', sky.dome));
   ctx.parts.effect('air', 'built');
   ctx.parts.effect('fume', 'built');
@@ -163,7 +172,10 @@ export function create(ctx: HeartContext): HeartPiece {
   const steamC = (su.uSteamC as THREE.IUniform<THREE.Vector4[]>).value;
   const bodyB = (su.uBodyB as THREE.IUniform<THREE.Vector4[]>).value;
   const bodyC = (su.uBodyC as THREE.IUniform<THREE.Vector4[]>).value;
+  const bodyD = (su.uBodyD as THREE.IUniform<THREE.Vector4[]>).value;
   const bodyF = (su.uBodyF as THREE.IUniform<THREE.Vector4[]>).value;
+  const bodyG = (su.uBodyG as THREE.IUniform<THREE.Vector4[]>).value;
+  const bodyDrawKind = (su.uBodyFallBank as THREE.IUniform<Int32Array>).value;
   const bodySeeds = ctx.rng('air/bodies');
   const count = Math.min(MAX_BODIES, BODIES.length);
   for (let i = 0; i < count; i++) {
@@ -172,10 +184,10 @@ export function create(ctx: HeartContext): HeartPiece {
     ((su.uBodyA as THREE.IUniform<THREE.Vector4[]>).value[i] as THREE.Vector4).set(b.at[0], b.at[1], b.radius, b.height);
     (bodyB[i] as THREE.Vector4).set(b.lean[0], b.lean[1], bodySeeds.next() * 5, b.dense);
     ((su.uBodyC as THREE.IUniform<THREE.Vector4[]>).value[i] as THREE.Vector4).set(b.lake?.[0] ?? 0, b.lake?.[1] ?? 10, b.lights ?? 0, base);
-    ((su.uBodyD as THREE.IUniform<THREE.Vector4[]>).value[i] as THREE.Vector4).set(b.climb ?? 2, b.widen ?? 0, b.repeat, b.hard ?? 2);
+    (bodyD[i] as THREE.Vector4).set(b.climb ?? 2, b.widen ?? 0, b.repeat, b.hard ?? 2);
     ((su.uBodyE as THREE.IUniform<THREE.Vector4[]>).value[i] as THREE.Vector4).set(b.colour[0], b.colour[1], b.colour[2], b.foot ?? 0);
     ((su.uBodyF as THREE.IUniform<THREE.Vector4[]>).value[i] as THREE.Vector4).set(b.floor?.[0] ?? 0, b.floor?.[1] ?? 100, b.tops ?? 2.2, b.solid ?? 1.4);
-    ((su.uBodyG as THREE.IUniform<THREE.Vector4[]>).value[i] as THREE.Vector4).set(Math.max(0.2, b.streak ?? 1), b.taper ?? 0, b.sparse ?? 0, b.through ?? 0);
+    (bodyG[i] as THREE.Vector4).set(Math.max(0.2, b.streak ?? 1), b.taper ?? 0, b.sparse ?? 0, b.through ?? 0);
   }
   (su.uBodyCount as THREE.IUniform<number>).value = count;
   // What the view can hold: the four sides of its frame, from the camera of the sample. A ball that lies wholly
@@ -192,6 +204,9 @@ export function create(ctx: HeartContext): HeartPiece {
   };
   const mix = (a: number, b: number, t: number): number => a + (b - a) * t;
   let phase = 0;
+  let fallView = false;
+  let feedingView = false;
+  let lineView = false;
   const show = { air: { value: 1 }, fume: { value: 1 } };
 
   const pass = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>): THREE.ShaderMaterial =>
@@ -205,8 +220,8 @@ export function create(ctx: HeartContext): HeartPiece {
       toneMapped: false,
     });
 
-  // The thin smoke that hangs before the butte of the feeding shot (its face is 205 m from that lens, right of its axis). It is marched with the air, to the scene's depth,
-  // so that it veils the cliff by how far in it the cliff stands: its middle (x, z), its radius, its thickness for a metre (set by shot).
+  // Two streams in the lee of the feeding-shot butte, marched with the air and clipped to the scene's depth:
+  // their anchor (x, z), reach, and density per metre (set by shot).
   const hang = new THREE.Vector4(...behind(99, 60), 75, 0);
   // How much of the fume stands in a shot. The long lens on the mouth looks along a kilometre of it: at full strength it lay over the whole wall
   // as one lit veil and took the dark out of the mouth. There the smoke at the foot of the fall is the bodies', and the wall above it is clear.
@@ -214,6 +229,7 @@ export function create(ctx: HeartContext): HeartPiece {
   const volume = pass(VOLUME_FRAGMENT, {
     uHang: { value: hang },
     uFumeShare: fumeShare,
+    uDuskShare: duskShare,
     uShowFume: show.fume,
     uSkyMean: { value: skyMean },
     ...smoke.layers,
@@ -235,16 +251,28 @@ export function create(ctx: HeartContext): HeartPiece {
     setTime: (seconds) => {
       const staged = stagedSeconds();
       const shot = shots.find((x) => staged >= x.from && staged <= x.to)?.id ?? '';
+      fallView = shot === 'heart-05';
+      feedingView = shot === 'heart-02';
+      lineView = shot === 'heart-03';
       for (let i = 0; i < count; i++) {
         const b = BODIES[i] as Body;
+        bodyDrawKind[i] = fallView && b.fallBank ? 1 : feedingView && b.feedingLee ? 2 : 0;
         (bodyB[i] as THREE.Vector4).w = b.dense * (b.shots?.[shot] ?? b.shots?.rest ?? 1);
+        if (b.feedingLee) {
+          (bodyD[i] as THREE.Vector4).z = feedingView ? 44 : b.repeat;
+          const g = bodyG[i] as THREE.Vector4;
+          g.x = feedingView ? 1.25 : (b.streak ?? 1);
+          g.y = feedingView ? 1.45 : (b.taper ?? 0);
+          g.z = feedingView ? 0.17 : (b.sparse ?? 0);
+        }
         // What the lake and the floor give a body of smoke swells and sinks with the fire's own light, as the round lights do.
         const swell = breath({ position: { x: b.at[0], y: b.base ?? 0, z: b.at[1] } }, seconds);
         (bodyC[i] as THREE.Vector4).x = (b.lake?.[0] ?? 0) * swell;
         (bodyF[i] as THREE.Vector4).x = (b.floor?.[0] ?? 0) * swell;
       }
       hang.w = shot === 'heart-02' ? 0.003 : 0;
-      fumeShare.value = shot === 'heart-05' ? 0.15 : 1;
+      fumeShare.value = shot === 'heart-05' ? 0.15 : shot === 'heart-02' ? 0.83 : 1;
+      duskShare.value = shot === 'heart-01' ? 1 : shot === 'heart-03' ? 0.72 : shot === 'heart-04' ? 0.86 : 0;
       // Where the near sheet of smoke ends and the far one begins, shot by shot: the banks go with the vapours at hand wherever rock stands between them and the far plume.
       (su.uSplit as THREE.IUniform<number>).value = shot === 'heart-05' ? 450 : shot === 'heart-02' ? 110 : 60;
       // The four offsets of the march are tied to the pixel alone. Moved on with each sample they made a thin vapour flicker from frame to frame.
@@ -271,15 +299,25 @@ export function create(ctx: HeartContext): HeartPiece {
       for (let i = 0; i < drawn; i++) {
         const { source: s, index } = order[i] as (typeof order)[number];
         const smoke = s.kind !== 'steam';
+        const [x, y, z] = s.at;
+        // Lake seam sources are placed 5 cm above the crust. The feeding tufts and sulphur vents retain their own draw.
+        const tuftPool = feedingView && Math.hypot(x + 401.5, z - 203.3) < 2.1;
+        const wetSeam = (feedingView || lineView) && !smoke && y === 0.05 && !tuftPool && !nearSulphur(x, z);
+        // The distant left fountain is behind the line's vent. Let its separate puff stay low over the hot break in the crust.
+        const distantSpatter = lineView && smoke && y === 0.5 && Math.hypot(x - LEFT_FOUNDER[0], z - LEFT_FOUNDER[1]) < 1;
         // A vapour whose foot is on the lake is laid down by the low wind and carried along the crust (smoke.ts, groundOne). One on the land stands as it did.
-        if (!smoke && s.at[1] < 0.6 && ctx.rig.land.height(s.at[0], s.at[2]) <= 0) {
+        if (distantSpatter || (!smoke && y < 0.6 && ctx.rig.land.height(x, z) <= 0)) {
           const own = (k: number): number => steamOwn[(index % 64) * 5 + k - 1] as number;
           const turn = (own(5) - 0.5) * 0.5;
           const windX = GROUND_WIND[0] * Math.cos(turn) - GROUND_WIND[1] * Math.sin(turn);
           const windZ = GROUND_WIND[0] * Math.sin(turn) + GROUND_WIND[1] * Math.cos(turn);
-          (steamA[i] as THREE.Vector4).set(s.at[0], s.at[1], s.at[2], Math.max(0.3, s.radius * (1 + 0.5 * own(1))));
-          (steamB[i] as THREE.Vector4).set(windX, windZ, Math.min(12, s.rise * (1.8 + 0.8 * own(2))), s.strength * (0.85 + 0.5 * own(3)));
-          (steamC[i] as THREE.Vector4).set(steamSeed[index % steamSeed.length] as number, 0.9 + 0.5 * own(4), 3.4, 3);
+          const reach = Math.min(12, s.rise * (1.8 + 0.8 * own(2)));
+          const strength = s.strength * (0.85 + 0.5 * own(3));
+          const packets = wetSeam || distantSpatter;
+          const radius = distantSpatter ? 1.4 : Math.max(0.3, s.radius * (1 + 0.5 * own(1)));
+          (steamA[i] as THREE.Vector4).set(x, y, z, radius);
+          (steamB[i] as THREE.Vector4).set(windX, windZ, distantSpatter ? 19 : reach, distantSpatter ? 1.85 * strength : wetSeam ? 0.76 * strength : strength);
+          (steamC[i] as THREE.Vector4).set(steamSeed[index % steamSeed.length] as number, packets ? 1.35 + 0.75 * own(4) : 0.9 + 0.5 * own(4), distantSpatter ? 13.6 : wetSeam ? 6.2 : 3.4, packets ? GROUND_PACKET : 3);
           continue;
         }
         // No two vents are alike. The sources of a row of pools come with one size, one height and no lean, and stood as the same upright puff
@@ -300,8 +338,11 @@ export function create(ctx: HeartContext): HeartPiece {
         // Smoke is held thin enough to see through across its own foot: no source stands as a dark trunk.
         (steamB[i] as THREE.Vector4).set(leanX, leanZ, rise, (smoke ? Math.min(s.strength * 2.4, 1) : strength * 1.4) / radius);
         // Steam is quick, smoke is slow; the grain of each is set by the size of its foot.
-        const speed = s.kind === 'fume' ? 4.5 : smoke ? Math.min(9, 2 + s.rise * 0.09) : Math.min(3, 1.2 + rise * 0.16);
-        (steamC[i] as THREE.Vector4).set(seed, speed, s.kind === 'fume' ? radius * 2.5 : smoke ? Math.max(3.5, radius * 3) : Math.max(2.2, radius * 6), s.kind === 'fume' ? 2 : smoke ? 1 : 0);
+        const speed = smoke ? Math.min(9, 2 + s.rise * 0.09) : Math.min(3, 1.2 + rise * 0.16);
+        // Only smoke from the fall corridor takes the close-shot treatment. Land steam and distant pools retain their own draw.
+        const fromFall = fallView && smoke && s.at[2] > TUBE.lipZ && s.at[2] < FALL_FOOT[1] + 35 && Math.abs(s.at[0] - FALL_FOOT[0]) < 115;
+        const drawKind = fromFall ? (s.at[1] > 4 ? CASCADE_COLUMN : FAN_COLUMN) : smoke ? 1 : 0;
+        (steamC[i] as THREE.Vector4).set(seed, speed, smoke ? Math.max(3.5, radius * 3) : Math.max(2.2, radius * 6), drawKind);
       }
       (su.uSteamCount as THREE.IUniform<number>).value = drawn;
       // The lists of what is in the view. The numbers are those of the bounds in smoke.ts (steamSpan, groundSpan, bodySpan).
@@ -333,7 +374,7 @@ export function create(ctx: HeartContext): HeartPiece {
         if (inView(b.at[0] + b.lean[0] * b.height * 0.5, (b.base ?? 0) + b.height * 0.5, b.at[1] + b.lean[1] * b.height * 0.5, b.height * 0.5 * Math.hypot(1, b.lean[0], b.lean[1]) + reach)) bodyLive[live++] = i;
       }
       (su.uBodyLiveCount as THREE.IUniform<number>).value = live;
-      if (show.fume.value > 0.5) smoke.render(renderer, camera, phase);
+      if (show.fume.value > 0.5) smoke.render(renderer, camera, phase, feedingView || lineView);
 
       const heat = ctx.sources.heat.length > 0 ? ctx.sources.heat : local.heat;
       const heats = Math.min(MAX_HEAT, heat.length);
