@@ -17,7 +17,7 @@ const WALL_B = { foot: 0.185, crest: 0.8, aspect: 2048 / 768, profile: Array.fro
   }),
 };
 import { BORE_SPEED, boreArrives, boreFront } from './tide';
-import { BORE, shotSpan } from '../shared/anchors';
+import { BORE, STATIONS, shotSpan } from '../shared/anchors';
 import { loopPhase, stagedSeconds } from '../shared/stage';
 
 const rand = (a: number, b: number): number => hash2(a, b) / 4294967296;
@@ -82,12 +82,36 @@ const tipAt = (x: number, t: number, focusX: number): [number, number] => {
   return [T * (-0.38 + 0.45 * curlAt(x, t)), T];
 };
 
+const FOLD_GLSL = /* glsl */ `
+// Rolls of water falling from the lip. The folds share the wall's vertices, broad near the head, drawn into narrower folds on the way down.
+float fallFold(float x, float a) {
+  float q = clamp(a / ${f(FACE)}, 0.0, 1.0);
+  if (q <= 0.14 || q >= 0.995) return 0.0;
+  float ridge = sin(0.225 * x + 1.12 * sin(0.075 * x - 1.3 * q) + 2.5 * q + 0.7 * uTime);
+  float split = sin(0.39 * x + 3.2 * q + 0.8 * sin(0.08 * x) + 0.38 * uTime);
+  float fold = smoothstep(0.12, 0.83, 0.62 * ridge + 0.38 * split);
+  return fold * smoothstep(0.14, 0.46, q) * (1.0 - smoothstep(0.69, 0.995, q));
+}`;
+
 const SHAPE_GLSL = /* glsl */ `
 uniform float uFront;
 uniform float uPoolLevel;
 uniform float uFocus;
 uniform sampler2D tFoam;
 uniform sampler2D tProfile;
+#ifdef BORE_CONTACT
+uniform vec4 uBanks;
+uniform float uDrive;
+${FOLD_GLSL}
+vec2 gateBank(vec2 p) {
+  vec2 left = p - uBanks.xy;
+  vec2 right = p - uBanks.zw;
+  return dot(left, left) < dot(right, right) ? left : right;
+}
+float runStretch(float a) {
+  return 1.0 + uDrive * (0.25 + 0.38 * smoothstep(0.0, ${f(APRON)}, -a));
+}
+#endif
 float boreLine(float x) {
   return 20.0 * sin(x * 0.0076 + 1.3) + 8.0 * sin(x * 0.021 + uTime * 0.25) + 3.0 * sin(x * 0.09 - uTime * 0.6);
 }
@@ -148,6 +172,25 @@ vec4 boreAt(float x, float a) {
   p.x += up * 0.09 * T * (1.2 * big + 0.8 * mid);
   p.y += 0.25 * (1.0 - smoothstep(-8.0, 2.0, a)) * mid;
   float z = uFront + boreLine(x) + p.x;
+#ifdef BORE_CONTACT
+  // Only the submerged shoulder and the run-out accelerate; no vertex of the pitching lip moves.
+  float edge = 1.0 - smoothstep(${f(APRON - 10)}, ${f(APRON)}, -a);
+  float toe = (1.0 - smoothstep(0.0, 11.0, a)) * edge;
+  float advance = max(-a, 0.0);
+  z += advance * (runStretch(a) - 1.0);
+  vec2 bank = gateBank(vec2(x, z));
+  float bankDist = length(bank);
+  float beside = 1.0 - smoothstep(28.0, 66.0, bankDist);
+  // The foot parts around a stack instead of advancing straight into its side. The run-up grows towards the bank, not towards the lens.
+  x += uDrive * toe * (2.3 * beside * bank.x / max(bankDist, 8.0) + 2.0 * big);
+  float phase = advance * (0.44 - 0.0035 * advance) + 0.05 * x - 2.4 * uTime + 4.0 * big;
+  float roll = max(sin(phase), 0.0);
+  float reach = max(0.0, sin(dot(bank, vec2(0.29, 0.36)) - 3.1 * uTime + 5.0 * mid));
+  float wrack = beside * (0.13 + reach * reach * 1.32);
+  p.y += uDrive * toe * (roll * roll * (0.21 + 0.4 * beside) + wrack) * (1.0 - smoothstep(14.0, 43.0, advance));
+  if (a < 0.0) p.y -= 0.16 * uDrive * smoothstep(29.0 + 20.0 * big, 44.0, advance);
+  if (a > 0.0 && a < ${f(FACE)}) z += uDrive * T * (0.12 + 0.17 * c) * fallFold(x, a);
+#endif
   float bed = max(texture2D(tLand, (vec2(x, z) - uLandRect.xy) * uLandRect.zw).r, uPoolLevel);
   float base = a < 0.0 ? p.y : ${f(SWELL)} * T * 0.95;
   return vec4(x, bed + p.y, z, (p.y - base) / (T / ${f(UNDER)} - base));
@@ -160,6 +203,9 @@ varying vec3 vWorld;
 varying vec3 vNormalW;
 varying vec3 vRide;
 varying float vLift;
+#ifdef BORE_CONTACT
+varying vec2 vBoreLens;
+#endif
 void main() {
   float x = position.x;
   float a = position.y;
@@ -193,6 +239,9 @@ void main() {
   // lens saw under it, the feet of the bursts behind as pale strips and the shade as black gaps. Its rim now goes down into the flat.
   if (a < 0.0) vWorld.y -= 0.25 * (1.0 - smoothstep(0.25, 1.0, vLift));
 #endif
+#ifdef BORE_CONTACT
+  vBoreLens = vec2(projectionMatrix[2][2], projectionMatrix[3][2]);
+#endif
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }`;
 
@@ -211,6 +260,22 @@ varying vec3 vWorld;
 varying vec3 vNormalW;
 varying vec3 vRide;
 varying float vLift;
+#ifdef BORE_CONTACT
+uniform vec4 uBanks;
+uniform float uDrive;
+uniform highp sampler2D tBoreDepth;
+uniform float uBoreDepth;
+varying vec2 vBoreLens;
+${FOLD_GLSL}
+float depthGap() {
+  if (uBoreDepth < 0.5) return 1e4;
+  float there = texelFetch(tBoreDepth, ivec2(gl_FragCoord.xy), 0).r;
+  if (there >= 1.0) return 1e4;
+  float seen = vBoreLens.y / (2.0 * there - 1.0 + vBoreLens.x);
+  float here = vBoreLens.y / (2.0 * gl_FragCoord.z - 1.0 + vBoreLens.x);
+  return max(seen - here, 0.0) * length(cameraPosition - vWorld) / here;
+}
+#endif
 // The breaking wave as the two sheets show it, at x and at the height t (0 the foot, 1 the crest, more is the thrown water over it).
 // The white water in it works: two readings slide past each other down the face, each fading in as the other fades out.
 // The same clock as the built lip (boreCurl): 0 the wall stands clean, 1 its lip has fallen.
@@ -274,6 +339,9 @@ void main() {
   pic = mix(vec3(0.16, 0.2, 0.19), pic, smoothstep(0.0, 0.3, dot(pic, vec3(0.3, 0.5, 0.2))));
   float lum = dot(pic, vec3(0.3, 0.5, 0.2));
 #ifndef CURTAIN
+#ifdef BORE_CONTACT
+  float faceLace = 0.0;
+#endif
   // The face is water at work, and the sheets give only its large form: how white it is at each place. The white itself is broken water
   // photographed (the foam tile) at two sizes, running down the face at the pace water falls; on the dark band between the falling lip
   // and the pile at the foot it is thin streaks, long up the face, that the wave draws toward its lip.
@@ -287,6 +355,9 @@ void main() {
     float lace = mix(0.5 * streak + 0.5 * big, 0.55 * big + 0.45 * fine, white);
     // The tile is nearly all white: its range is opened so that the foam has lumps, shade and holes at this distance.
     float n = clamp((lace - 0.24) / 0.32, 0.0, 1.0);
+#ifdef BORE_CONTACT
+    faceLace = n;
+#endif
     // The pile at the foot: white the whole width of the wall, in heads that stand and sink, higher after the lip has come down on it.
     float pileTop = 0.26 + 0.2 * curlAt(x, -0.45) + 0.24 * (heads - 0.6);
     // The white of the lip hangs down the face to where it has fallen, and its lower edge is foam, not a line.
@@ -338,6 +409,23 @@ void main() {
   bool bare = a < 0.0 && apron < 0.3 && lifted <= 0.0;
   float foot = a < 0.0 ? 1.0 : smoothstep(0.1, 0.0, t);
   pic = mix(pic, max(churn, vec3(0.5) * step(a, 0.0) * 0.0) + 0.25 * apron * step(a, 0.0), foot);
+#ifdef BORE_CONTACT
+  // A broad aerated toe flowers into tongues as the flow accelerates over the flat. The hollows between tongues stay slate water.
+  float advance = max(-a, 0.0);
+  float head = 10.0 + 21.0 * tongue + 7.0 * (churnLum - 0.45);
+  float wet = 1.0 - smoothstep(0.4 * head, head + 7.0, advance);
+  float lobe = smoothstep(0.28, 0.64, churnLum + 0.19 * (tongue - 0.6));
+  float shelve = a < 0.0 ? 1.0 : 1.0 - smoothstep(0.035, 0.29, t);
+  float runFoam = wet * (0.18 + 0.82 * lobe);
+  vec3 rolled = mix(vec3(0.18, 0.23, 0.22), vec3(0.78, 0.81, 0.77), lobe) * (0.8 + 0.57 * wet);
+  pic = mix(pic, rolled, uDrive * shelve * wet * (0.38 + 0.62 * lobe));
+  float fold = uDrive * fallFold(x, a);
+  // Air loads a fold's protruding shoulder, while its hollow passes the darker water below the overturn.
+  float thrown = smoothstep(0.40, 0.85, faceLace + 0.15 * fold);
+  pic = mix(pic, mix(vec3(0.10, 0.15, 0.13), vec3(1.06, 1.10, 1.06), thrown), fold * (0.14 + 0.32 * thrown));
+  apron = max(apron, uDrive * runFoam);
+  bare = bare && uDrive * runFoam < 0.12;
+#endif
   // No wave has an outline: the top of the wall is churned white with holes in it, torn lower in one place than the next.
   vec3 top = texture2D(tFoamPic, vec2(x / 9.0, t * 2.2 - uTime * 0.3)).rgb;
   float torn = smoothstep(0.7, 1.0, t) * 1.3 - dot(top, vec3(0.3333)) - 0.25 * (tongue - 0.8);
@@ -349,6 +437,9 @@ void main() {
   if (dot(n, v) < 0.0) n = -n;
   // The picture has its own form: the built face lights it broadly, and only the dark water takes the sky's glint.
   vec3 nf = normalize(mix(n, vec3(0.0, 0.45, 0.89), 0.6 + 0.3 * foam));
+#ifdef BORE_CONTACT
+  nf = normalize(mix(nf, n, 0.32 * fold));
+#endif
   // Under the falling lip the face is in its shade: a dark trough before the white of the run-out.
   float trough = smoothstep(0.02, 0.16, t) * (1.0 - smoothstep(0.3, 0.62, t)) * step(0.0, a);
   // The dark water is torn and aerated, not glass: the sun lies on it as a broad sheen, never as bright threads.
@@ -364,6 +455,20 @@ void main() {
     vec3 water = fr * over + (1.0 - fr) * vec3(0.05, 0.065, 0.06) * (lightUp + uSunColour * 0.3 * sun) / 3.14159;
     col = mix(water, col, smoothstep(0.3, 0.6, apron));
   }
+#ifdef BORE_CONTACT
+  // The posts guide the flow, but do not stand in for the rock. Use this sample's true opaque depth for the thin impact seam.
+  vec2 dl = vWorld.xz - uBanks.xy;
+  vec2 dr = vWorld.xz - uBanks.zw;
+  float bank = 1.0 - smoothstep(48.0, 77.0, sqrt(min(dot(dl, dl), dot(dr, dr))));
+  if (bank > 0.0 && shelve > 0.0) {
+    float gap = depthGap();
+    float skirt = (1.0 - smoothstep(0.7, 6.0 + 4.0 * tongue, gap)) * uDrive * bank * shelve;
+    float caught = smoothstep(0.15, 0.75, gap) * smoothstep(0.27, 0.66, churnLum + 0.19 * (tongue - 0.6));
+    vec3 shadow = vec3(0.16, 0.21, 0.20) * lightUp / 3.14159;
+    vec3 aerated = vec3(0.85, 0.91, 0.89) * (lightUp * 1.23 + uSunColour * 0.20 * sun) / 3.14159;
+    col = mix(col, mix(shadow, aerated, 0.22 + 0.78 * caught), skirt * (0.46 + 0.51 * lobe));
+  }
+#endif
   gl_FragColor = vec4(rigOut(col), 1.0);
   if (bare) discard;
 #endif
@@ -669,6 +774,7 @@ export function createBore(
   }
   const profile = profileTexture();
   const last = { value: 0 };
+  const drive = { value: 0 };
   const lastShot = shotSpan('ribs-06');
   const uniforms = {
     ...rigUniforms,
@@ -683,8 +789,22 @@ export function createBore(
     tWallB: { value: pictures.wallB },
   };
   const wallMaterial = new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms, side: THREE.DoubleSide });
+  const contactDepth: THREE.IUniform<THREE.Texture | null> = { value: null };
+  const contactOn = { value: 0 };
+  const [left, right] = STATIONS.posts as [[number, number], [number, number]];
+  const contactMaterial = new THREE.ShaderMaterial({
+    vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide,
+    defines: { BORE_CONTACT: 1 },
+    uniforms: { ...uniforms, uDrive: drive, uBanks: { value: new THREE.Vector4(...left, ...right) }, tBoreDepth: contactDepth, uBoreDepth: contactOn },
+  });
   const wall = new THREE.Mesh(sheet(focus[0]), wallMaterial);
   wall.frustumCulled = false;
+  wall.onBeforeRender = () => {
+    if (wall.material !== contactMaterial) return;
+    // The engine attaches the prepass to the active material; the alias is safe when a diagnostic omits that pass.
+    contactDepth.value = contactMaterial.uniforms.tSeen?.value ?? null;
+    contactOn.value = contactDepth.value ? Number(contactMaterial.uniforms.uSeen?.value ?? 0) : 0;
+  };
   const curtainMaterial = new THREE.ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
@@ -723,6 +843,11 @@ export function createBore(
       // The wave of the last shot: from its first frame on, and never in the card loop.
       const late = loopPhase() === null && stagedSeconds() >= lastShot.from;
       last.value = late ? 1 : 0;
+      // Pressure builds as the bore reaches the gate and is spent when it runs past the shoal.
+      // Its travel and the accepted lofted crest are independent of this gate wash.
+      const eventLead = front - BORE;
+      drive.value = late ? smooth(-0.4, -0.04, eventLead) * (1 - smooth(0.29, 0.60, eventLead)) : 0;
+      wall.material = drive.value > 0 ? contactMaterial : wallMaterial;
       cards.begin();
       if (DEBUG_NO_CARDS) { cards.end(); return; }
       // What stands close to the last lens has a lee: the wall goes round it and its thrown water with it, so none is ever seen before the rock
@@ -862,7 +987,6 @@ export function createBore(
         }
       };
       const thrownNow = (): void => {
-        const eventLead = front - BORE;
         const flare = smooth(-0.72, -0.42, eventLead) * (1 - smooth(0.08, 0.62, eventLead));
         // Mist: water too fine to fall. Most of it hangs over and behind the crest and is left there as the wall runs on, and the white of the
         // crest stands against it; one card in four rolls low over the flat ahead of the foot.
@@ -996,6 +1120,7 @@ export function createBore(
     dispose: () => {
       wall.geometry.dispose();
       wallMaterial.dispose();
+      contactMaterial.dispose();
       curtain.geometry.dispose();
       curtainMaterial.dispose();
       backMaterial.dispose();
