@@ -653,7 +653,15 @@ void main() {
       float creased = fold.b;
       float thick = 0.14 + 1.05 * smoothstep(0.0, 0.85, leanN) + 0.8 * (age - 0.42) + 0.55 * (creased - 0.45) + 0.2 * (film - 0.3);
       // In the furrow of a crease the skin is thin: there the melt shows as a thread.
-      thick -= 0.6 * (1.0 - smoothstep(0.16, 0.42, creased)) * smoothstep(0.25, 0.6, age);
+      float furrowThick = 1.0 - smoothstep(0.16, 0.42, creased);
+      float ripe = smoothstep(0.25, 0.6, age);
+      thick -= 0.6 * furrowThick * ripe;
+      // The open plug carries patches of older skin that interrupt the folds without erasing their hot threads.
+      float openCore = inPlug * (1.0 - smoothstep(0.52, 0.98, leanN));
+      float patchShare = openCore * mix(0.22, 0.52, smoothstep(0.36, 0.64, age));
+      float agePatch = 0.34 * (2.0 * smoothstep(0.35, 0.65, age) - 1.0);
+      float foldThick = 0.55 * (creased - 0.45) - 0.6 * (furrowThick - 0.30) * ripe;
+      thick += patchShare * (agePatch - foldThick);
       // Pulled apart: gashes across the flow, open to the melt, most where the skin is still thin.
       float gash = smoothstep(0.6, 0.7, 0.75 * vnoise(vec2(sk.x * 2.4, sk.y * 0.8) + 37.0) + 0.25 * vnoise(sk * 6.5 + 3.0));
       thick -= 0.7 * gash * (1.0 - smoothstep(0.5, 1.1, leanN));
