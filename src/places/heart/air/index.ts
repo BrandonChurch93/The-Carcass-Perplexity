@@ -79,9 +79,9 @@ const fromFoot = (right: number, toward: number): [number, number] => [FALL_FOOT
 
 const BODIES: readonly Body[] = [
   // The banks that rise off the lake behind and beside the feeding group. The two far ones stand across the right edge of the long lens on the mouth, so they are not drawn there.
-  { at: behind(115, -12), radius: 30, height: 18, lean: BANK_LEAN, dense: 0.08, repeat: 28, hard: 3.2, climb: 2.2, colour: SOOT, foot: 0.06, lake: [0.6, 5], floor: [1.0, 4], lights: 0.2, tops: 0.9, solid: 0.22, shots: { 'heart-01': 0.01, 'heart-02': 1, 'heart-05': 0, rest: 0.15 } },
+  { at: behind(115, -12), radius: 30, height: 18, lean: BANK_LEAN, dense: 0.08, repeat: 28, hard: 3.2, climb: 2.2, colour: SOOT, foot: 0.06, lake: [0.6, 5], floor: [1.0, 4], lights: 0.2, tops: 0.9, solid: 0.22, shots: { 'heart-01': 0.01, 'heart-02': 0.67, 'heart-05': 0, rest: 0.15 } },
   // This one stands before the talus of the butte of that shot (its face is 205 m from the lens, right of the axis): lower than the butte's dark upper cliff, and the warmest of them.
-  { at: behind(97, 58), radius: 36, height: 23, lean: BANK_LEAN, dense: 0.085, repeat: 26, hard: 2.6, climb: 3, colour: SOOT, foot: 0.06, lake: [0.8, 10], floor: [4.0, 16], lights: 0.2, tops: 0.8, solid: 0.18, streak: 1.9, taper: 1.1, sparse: 0.04, shots: { 'heart-01': 0.01, 'heart-02': 1, 'heart-05': 0, rest: 0.15 } },
+  { at: behind(97, 58), radius: 36, height: 23, lean: BANK_LEAN, dense: 0.085, repeat: 26, hard: 2.6, climb: 3, colour: SOOT, foot: 0.06, lake: [0.8, 10], floor: [4.0, 16], lights: 0.2, tops: 0.8, solid: 0.18, streak: 1.9, taper: 1.1, sparse: 0.04, shots: { 'heart-01': 0.01, 'heart-02': 0.72, 'heart-05': 0, rest: 0.15 } },
   { at: behind(190, -8), radius: 44, height: 24, lean: BANK_LEAN, dense: 0.06, repeat: 36, hard: 3.2, climb: 2.2, colour: SOOT, foot: 0.06, lake: [0.6, 5], floor: [1.0, 4], lights: 0.2, tops: 0.9, solid: 0.22, shots: { 'heart-01': 0.01, 'heart-02': 1, 'heart-05': 0, rest: 0.15 } },
   { at: behind(240, 6), radius: 55, height: 32, lean: BANK_LEAN, dense: 0.05, repeat: 44, hard: 3.2, climb: 2.2, colour: SOOT, foot: 0.06, lake: [0.6, 5], floor: [1.0, 4], lights: 0.2, tops: 0.95, solid: 0.22, shots: { 'heart-01': 0.01, 'heart-02': 1, 'heart-05': 0, rest: 0.15 } },
   // What stands behind them in the feeding picture: grey-brown smoke over the open lake, warm only in its lowest metres. The far one on the right stands behind the butte: it is the pale smoke its dark top is cut against. Staged for that shot.
@@ -98,9 +98,9 @@ const BODIES: readonly Body[] = [
   { at: fromFoot(14, -4), radius: 26, height: 62, lean: [0.5, 0.2], dense: 0.007, widen: 0.9, repeat: 64, hard: 3.2, climb: 9, colour: ROSE, foot: 0.2, lake: [0.5, 8], floor: [0.3, 30], lights: 0.9, tops: 0.7, solid: 0.12, streak: 2, taper: 1, shots: { 'heart-05': 1, rest: 0.08 } },
   { at: fromFoot(58, 44), radius: 34, height: 38, lean: [0.5, 0.34], dense: 0.005, widen: 0.3, repeat: 64, hard: 3.2, climb: 7, colour: ROSE, foot: 0.3, lake: [0.5, 8], floor: [0.16, 22], lights: 0.9, tops: 0.6, solid: 0.12, streak: 1.6, shots: { 'heart-05': 1, rest: 0.08 } },
   // The plume of the wide view: it stands behind the west shoulder of the buttress, its source hidden by it, and widens as it climbs out of the picture into the deck of smoke the sky draws (sky.ts). Off in the feeding shot, whose long lens would catch only one flank of it as a grey streak.
-  // As one dense mass with a hard edge it stood as a grey column cut out against the sky. It is smoke that is seen into: separate billows with air between them, thin enough to pass the sky at its rim,
-  // and the glowing floor lights its lower third, so that it is warm where it leaves the buttress and grey where it joins the deck.
-  { at: [571, -400], radius: 50, height: 1000, lean: [0.3, 0.4], dense: 0.028, widen: 10, foot: 0.1, repeat: 260, hard: 4, climb: 42, colour: UMBER, floor: [0.6, 180], tops: 2.0, solid: 0.2, sparse: 0.12, streak: 0.8, shots: { 'heart-02': 0, 'heart-05': 0 } },
+  // As one dense mass it stood cut out against the sky. A peeled edge and gaps between the rising streaks pass the distant deck.
+  // The glowing floor lights its lower third; by the time it joins the deck its warmth has been spent.
+  { at: [571, -400], radius: 46, height: 1000, lean: [0.47, 0.36], dense: 0.020, widen: 8.1, foot: 0.1, repeat: 280, hard: 3.5, climb: 39, colour: UMBER, floor: [0.78, 208], tops: 1.7, solid: 0.18, sparse: 0.17, streak: 1.14, shots: { 'heart-02': 0, 'heart-05': 0 } },
   // The smoke that rises from the seam the hero feeds at, lit by the melt in it: it lies low behind the animal in the feeding shot, under the horizon of that lens, and what is behind the animal is the dark of the far smoke.
   { at: [-397, 181], radius: 11, height: 6.5, lean: BANK_LEAN, dense: 0.035, repeat: 9, hard: 2.6, climb: 1.6, colour: SOOT, foot: 0.1, lake: [1.1, 3], floor: [1.6, 3], lights: 0.6, tops: 0.7, solid: 0.4, shots: { 'heart-02': 1, rest: 0 } },
   // The low haze east of the buttress, over the open lava there: the strongest colour of the wide view after the lava itself.
@@ -205,8 +205,8 @@ export function create(ctx: HeartContext): HeartPiece {
       toneMapped: false,
     });
 
-  // The thin smoke that hangs before the butte of the feeding shot (its face is 205 m from that lens, right of its axis). It is marched with the air, to the scene's depth,
-  // so that it veils the cliff by how far in it the cliff stands: its middle (x, z), its radius, its thickness for a metre (set by shot).
+  // Two streams in the lee of the feeding-shot butte, marched with the air and clipped to the scene's depth:
+  // their anchor (x, z), reach, and density per metre (set by shot).
   const hang = new THREE.Vector4(...behind(99, 60), 75, 0);
   // How much of the fume stands in a shot. The long lens on the mouth looks along a kilometre of it: at full strength it lay over the whole wall
   // as one lit veil and took the dark out of the mouth. There the smoke at the foot of the fall is the bodies', and the wall above it is clear.
@@ -244,7 +244,7 @@ export function create(ctx: HeartContext): HeartPiece {
         (bodyF[i] as THREE.Vector4).x = (b.floor?.[0] ?? 0) * swell;
       }
       hang.w = shot === 'heart-02' ? 0.003 : 0;
-      fumeShare.value = shot === 'heart-05' ? 0.15 : 1;
+      fumeShare.value = shot === 'heart-05' ? 0.15 : shot === 'heart-02' ? 0.83 : 1;
       // Where the near sheet of smoke ends and the far one begins, shot by shot: the banks go with the vapours at hand wherever rock stands between them and the far plume.
       (su.uSplit as THREE.IUniform<number>).value = shot === 'heart-05' ? 450 : shot === 'heart-02' ? 110 : 60;
       // The four offsets of the march are tied to the pixel alone. Moved on with each sample they made a thin vapour flicker from frame to frame.
