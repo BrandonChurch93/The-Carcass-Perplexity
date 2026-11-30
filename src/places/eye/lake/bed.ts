@@ -489,6 +489,118 @@ Bed bedAt(vec2 b, vec3 lip, float inShore, float depth, float away, float barsAt
   return o;
 }
 
+#if EYE_EDGE
+// Under the bay the ledges stand on short angular buttresses. The lip itself is still the shelf above them.
+// The setback is zero at the lip, then increases with depth as the lower beds step into the shaft.
+vec2 bayLimestone(float along) {
+  float block = (along + 149.8) / 2.8;
+  float cell = floor(block);
+  float peak = mix(0.28, 0.68, hash12(vec2(cell, 6.7)));
+  float t = fract(block);
+  float shoulder = min(t / peak, (1.0 - t) / (1.0 - peak));
+  float height = hash12(vec2(cell, 3.9)) * smoothstep(0.0, 1.0, shoulder);
+  return vec2(0.36 + 0.13 * height, 0.86 + 0.13 * height);
+}
+
+// Intersect the refracted look with the section out(d) = a*d + b*d*d/(d+k).
+// Its positive root continues through the former tread-to-wall jump even when the view grazes the upper stone.
+float bayLimestoneDepth(vec2 bed, float inside, float across, out float reciprocal, out float setback) {
+  const float k = 3.15;
+  float a = max(bed.x + bed.y + across, 0.12);
+  float b = (bed.x + across) * k - inside;
+  float root = sqrt(b * b + 4.0 * a * k * inside);
+  float d = b > 0.0 ? (2.0 * k * inside) / (root + b) : (root - b) / (2.0 * a);
+  float bent = d / (d + k);
+  setback = bed.x + bed.y * bent * (2.0 - bent);
+  reciprocal = 1.0 / max(setback + across, 0.06);
+  return d;
+}
+
+// Half-space clipping in the lip chart (along, inward, depth), with depth as the ray parameter.
+void bayCut(vec3 face, vec3 origin, vec3 ray, float offset, inout vec2 interval, inout vec3 normal) {
+  float side = dot(face, origin) - offset;
+  float stepAt = dot(face, ray);
+  if (abs(stepAt) < 1e-5) {
+    if (side > 0.0) interval.y = -1.0;
+    return;
+  }
+  float d = -side / stepAt;
+  if (stepAt > 0.0) interval.y = min(interval.y, d);
+  else if (d > interval.x) {
+    interval.x = d;
+    normal = face;
+  }
+}
+
+// A broken buttress attached to the shaft, not an image layer. The two oblique faces meet at a ridge,
+// and the broad cap continues behind the existing irregular shelf instead of making a second lip.
+vec4 bayButtress(vec3 p, vec3 ray, vec4 shape, float slope, float cant, float stop) {
+  p.x -= shape.x;
+  vec2 interval = vec2(0.0, stop);
+  vec3 face = vec3(0.0);
+  bayCut(vec3(-1.0, 0.0, -0.065), p, ray, shape.y, interval, face);
+  bayCut(vec3(1.0, 0.0, -0.025), p, ray, shape.y * 0.76, interval, face);
+  vec3 cap = vec3(cant, 0.06, -1.0);
+  vec3 east = vec3(0.52, 1.0, -slope);
+  vec3 west = vec3(-0.32, 1.0, -slope);
+  bayCut(cap, p, ray, -shape.z, interval, face);
+  float nose = shape.w - slope * shape.z;
+  bayCut(east, p, ray, nose, interval, face);
+  bayCut(west, p, ray, nose, interval, face);
+  bayCut(east + 0.47 * cap, p, ray, nose - 0.47 * shape.z - 0.13, interval, face);
+  bayCut(west + 0.69 * cap, p, ray, nose - 0.69 * shape.z - 0.22, interval, face);
+  return interval.x > 0.0 && interval.x < interval.y ? vec4(face, interval.x) : vec4(0.0, 0.0, 0.0, stop);
+}
+
+// Project the rock material in the plane of the individual face. Its texel footprint comes from the
+// differentiated ray/plane intersection, including the depth changing over a pixel that grazes an edge.
+vec3 bayButtressAt(vec2 hit, vec2 slide, float d, vec3 face, vec3 ray, vec2 around, vec2 inward) {
+  vec2 sideways = face.x * around + face.y * inward;
+  vec3 normal = normalize(vec3(sideways.x, -face.z, sideways.y));
+  float inv = 1.0 / max(-dot(face, ray), 0.08);
+  float dx = dot(sideways, gFx) * inv;
+  float dy = dot(sideways, gFy) * inv;
+  vec3 wx = vec3(gFx.x + slide.x * dx, -dx, gFx.y + slide.y * dx);
+  vec3 wy = vec3(gFy.x + slide.x * dy, -dy, gFy.y + slide.y * dy);
+  vec3 point = vec3(hit.x + 140.0, -d, hit.y - 454.0);
+  vec3 t = vec3(-around.x, 0.0, -around.y);
+  t -= normal * dot(t, normal);
+  if (dot(t, t) < 0.06) t = cross(normal, vec3(0.0, 1.0, 0.0));
+  t = normalize(t);
+  vec3 h = cross(normal, t);
+  vec2 a = vec2(dot(point, t), dot(point, h)) / vec2(2.9, 2.5);
+  vec2 size = vec2(textureSize(tSinter, 0));
+  vec2 tx = vec2(dot(wx, t), dot(wx, h)) * size / vec2(2.9, 2.5);
+  vec2 ty = vec2(dot(wy, t), dot(wy, h)) * size / vec2(2.9, 2.5);
+  vec3 raw = textureLod(tSinter, a + 0.37, levelOf(tx, ty) + 0.35).rgb;
+  float lit = max(dot(normal, normalize(vec3(uSunDir.x, 0.63, uSunDir.z))), 0.0);
+  float joint = vnoise(vec2(dot(hit, around) / 1.15, d / 1.7));
+  vec3 pale = mix(raw, vec3(dot(raw, vec3(0.35, 0.5, 0.15))), 0.55);
+  return pale * vec3(0.79, 0.95, 0.95) * (0.57 + 0.66 * lit + 0.24 * joint);
+}
+
+// Read the existing front-on rock sheet in the tangent section of the bed hit, not in the water plane's radial chart.
+vec3 bayLimestoneAt(vec2 hit, vec2 along, vec2 inward, vec2 slide, float d, float response, float setback) {
+  float r2 = max(dot(hit, hit), 1.0);
+  vec2 tangent = vec2(hit.y, -hit.x) * (480.0 / r2);
+  float at = atan(hit.x, hit.y) * 480.0;
+  float cut = vnoise(vec2(at / 2.0, 5.7));
+  float fold = vnoise(vec2(at / 0.95, 11.6));
+  vec2 uv = vec2(0.51 + (at + 143.7) / 16.0, 1.0 - (d + (1.5 * cut + 0.4 * fold) * smoothstep(0.0, 4.5, d)) / 13.0);
+  float dx = dot(inward, gFx) * response;
+  float dy = dot(inward, gFy) * response;
+  vec2 tx = vec2(dot(tangent, gFx + slide * dx) / 16.0, -dx / 13.0);
+  vec2 ty = vec2(dot(tangent, gFy + slide * dy) / 16.0, -dy / 13.0);
+  vec2 size = vec2(textureSize(tWall, 0));
+  vec3 plate = textureLod(tWall, clamp(uv, vec2(0.01), vec2(0.99)), levelOf(tx * size, ty * size) + 0.15).rgb;
+  // Open faces take bent light; recesses facing down the shaft do not. This is in addition to the optical path in the water.
+  vec3 normal = normalize(vec3(inward.x, setback, inward.y));
+  float open = 0.42 + 0.58 * normal.y;
+  float joint = 0.55 + 0.45 * smoothstep(0.32, 0.65, 0.68 * cut + 0.32 * vnoise(vec2(dot(hit, along) / 1.55, d / 2.7)));
+  return plate * (1.5 * open * joint);
+}
+#endif
+
 // The wall of the shaft, seen down through the water from over it: pale rock that falls away, green with the water.
 // fell: how fast the wall falls for a metre out from the lip here, across and up the frame (told at the top of the branch that calls this, from gFx and gFy).
 Bed wallAt(vec2 b, float down, float inside, vec2 fell) {

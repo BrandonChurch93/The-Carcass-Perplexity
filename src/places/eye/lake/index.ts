@@ -717,6 +717,46 @@ void main() {
       deep += bed.albedo * e * (bed.occ / 3.14159) * through;
     }
 #if EYE_EDGE
+    // Only the submerged rock of the ground's lip bay is relaid. The original optical interval remains the
+    // background limit for the separate deep structures below it; neither their material nor the water plane moves.
+    float stoneBay = smoothstep(-154.0, -149.0, lapAt) * (1.0 - smoothstep(-140.3, -137.7, lapAt))
+      * (1.0 - smoothstep(9.0, 17.0, inside)) * (1.0 - smoothstep(21.0, 34.0, away));
+    if (stoneBay > 0.0) {
+      vec2 square = vec2(lip.z, -lip.y);
+      vec2 slide = rf.xz / fall;
+      float response;
+      float setback;
+      float depth = bayLimestoneDepth(bayLimestone(lapAt), inside, towards, response, setback);
+      float stride = dot(vec2(p.z, -p.x), slide) * (480.0 / max(dot(p.xz, p.xz), 1.0));
+      depth = bayLimestoneDepth(bayLimestone(lapAt + stride * depth), inside, towards, response, setback);
+      vec4 buttress = vec4(0.0, 0.0, 0.0, depth);
+      vec3 trace = vec3(stride, -towards, 1.0);
+      if (lapAt < -142.2 && inside < 6.6) {
+        vec3 origin = vec3(lapAt, inside, 0.0);
+        vec4 f0 = bayButtress(origin, trace, vec4(-149.12, 1.26, 1.90, 2.70), 0.86, 0.18, buttress.w);
+        if (f0.w < buttress.w) buttress = f0;
+        vec4 f1 = bayButtress(origin, trace, vec4(-147.05, 0.98, 2.25, 2.62), 0.96, -0.29, buttress.w);
+        if (f1.w < buttress.w) buttress = f1;
+        vec4 f2 = bayButtress(origin, trace, vec4(-145.03, 1.28, 2.65, 2.80), 0.99, 0.18, buttress.w);
+        if (f2.w < buttress.w) buttress = f2;
+      }
+      bool splitStone = buttress.w < depth;
+      depth = buttress.w;
+      vec3 trans = exp(-uAbsorb * 0.8 * depth * (1.0 + 1.0 / fall));
+      vec3 ray = uDeep * skyDown * open * (1.0 - trans);
+      if (trans.b > 0.015) {
+        vec2 hit = p.xz + slide * depth;
+        vec3 limestone = splitStone
+          ? bayButtressAt(hit, slide, depth, buttress.xyz, trace, vec2(p.z, -p.x) * (480.0 / max(dot(p.xz, p.xz), 1.0)), -square)
+          : bayLimestoneAt(hit, lip.yz, -square, slide, depth, response, setback);
+        // The near corner turns into an unlit overhang as the side of the bay curves away from the evening sky.
+        float exposed = 0.28 + 0.72 * (1.0 - smoothstep(-145.0, -140.3, lapAt));
+        float shade = exp(-depth / mix(3.4, 9.0, exposed)) * (1.0 - smoothstep(3.0, 7.5, inside));
+        vec3 daylight = (skyDown * open * 2.1 + uSunColour * (0.105 + 0.14 * exp(-depth / 6.0))) * shade * exposed;
+        ray += limestone * daylight * trans * (1.0 / 3.14159);
+      }
+      deep = mix(deep, ray, stoneBay);
+    }
     // Far down in the shaft a few pale things stand upright, each on its own, seen only as far as the water lets them be.
     {
       float cellAt = floor(lapAt / 8.0);
