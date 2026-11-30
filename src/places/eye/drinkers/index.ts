@@ -12,6 +12,7 @@ import { FAR_DATA, LEVELS, MID_DATA } from './body.data';
 import { createCards } from './cards';
 import { createDrips, fallen } from './drips';
 import { CLOSE_COUNT, footfalls, herd, standPose, wadeOf, type Drinker } from './herd';
+import { leadHock } from './leadHock';
 import { neckFlex, shoreNeck } from './neckMesh';
 import { rearMesh } from './rearMesh';
 import { bakeShoreContacts, makeLipSlice, MUZZLE, shinAtSurface, shoreContactStrength, shoreLipStrength } from './shoreWater';
@@ -23,6 +24,10 @@ const VERTEX = /* glsl */ `
 attribute vec4 aBones;
 attribute vec4 aWeights;
 attribute vec2 aShade;
+#ifdef LEAD_HOCK
+attribute vec3 aHockShift;
+attribute vec3 aHockTurn;
+#endif
 uniform vec4 uBones[${BONES * 3}];
 uniform vec4 uOwn;
 varying vec3 vWorld;
@@ -50,6 +55,12 @@ void main() {
 #else
   // The final shot's loft and normals are fitted together on the rest mesh.
   vec3 made = normalize(normal);
+#endif
+#ifdef LEAD_HOCK
+  if (cameraPosition.y >= 0.0 && dot(aHockShift, aHockShift) > 0.0) {
+    p.xyz += aHockShift;
+    made = normalize(made + aHockTurn);
+  }
 #endif
   vec3 world = vec3(0.0);
   vec3 n = vec3(0.0);
@@ -256,6 +267,22 @@ void main() {
   float root = 1.0 - smoothstep(0.2, 1.3 + 1.2 * near, along);
   float joint = exp(-pow((vRest.y - 0.78) / 0.17, 2.0)) + exp(-pow((vRest.y - 0.14) / 0.09, 2.0)) + 0.6 * exp(-pow((vRest.y - 1.36) / 0.14, 2.0));
   float legRings = crease(vRest.y * 46.0 + 3.0 * w1 + 1.2 * w2, 46.0 * px);
+#ifdef LEAD_HOCK
+  // The loose skin gathers on the inside of each bend; two shallower folds peter out into the tendon.
+  float drySide = step(0.0, cameraPosition.y) * smoothstep(0.10, 0.24, vWorld.y);
+  float hock = drySide * (1.0 - smoothstep(-0.86, -0.58, vRest.z))
+    * smoothstep(0.32, 0.55, vRest.y) * (1.0 - smoothstep(0.95, 1.33, vRest.y + 0.06 * (w1 - 0.5)));
+  float outer = rn.x * sign(vRest.x);
+  float way = vRest.y + 0.42 * (vRest.z + 1.08) + 0.027 * (w1 - 0.5);
+  float crease0 = shallowFold((way - 0.800 + 0.032 * outer) / 0.013) * smoothstep(-0.33, 0.43, outer);
+  float crease1 = shallowFold((way - 0.856 - 0.039 * outer) / 0.017) * smoothstep(-0.52, 0.22, outer) * (1.0 - smoothstep(0.66, 0.98, outer));
+  float crease2 = shallowFold((way - 0.939 - 0.021 * outer) / 0.020) * smoothstep(-0.18, 0.65, outer);
+  float wrap = 0.72 * crease0 + 0.61 * crease1 + 0.50 * crease2;
+  float cordWay = vRest.z + 1.059 + 0.15 * (vRest.y - 0.72) + 0.014 * (w1 - 0.5);
+  float cord = shallowFold(cordWay / 0.026) * shallowFold((vRest.y - 0.72) / 0.22) * smoothstep(0.1, 0.58, outer);
+  float hockHeight = hock * (0.008 * cord - 0.009 * wrap + 0.003 * (w2 - 0.5));
+  float hockResolve = 1.0 - smoothstep(0.008, 0.024, px);
+#endif
   float ribs = (1.0 - step(0.01, uOwn.w)) * flank * smoothstep(-0.12, 0.05, vRest.z) * smoothstep(0.6, 0.42, vRest.z) * smoothstep(1.42, 1.62, vRest.y) * smoothstep(2.16, 1.86, vRest.y);
   // The hide hangs loose where the body bends: at the root of the neck, behind the shoulder, in front of the stifle, under the belly. Over the
   // ribs, the hip and the rump it is drawn tight.
@@ -300,6 +327,9 @@ void main() {
   float groove = max(0.5 * neck * root * (1.0 - rings), 0.5 * leg * joint * (1.0 - legRings));
   // Every slope across the screen is taken here, above the first branch.
   vec2 slope = vec2(dFdx(relief), dFdy(relief));
+#ifdef LEAD_HOCK
+  slope += hockResolve * vec2(dFdx(hockHeight), dFdy(hockHeight));
+#endif
 #ifdef BACK
   // A footprint attenuates each slope after differentiation, not inside another derivative.
   float foldValley = -0.0095 * neck * rearFold;
@@ -423,6 +453,16 @@ void main() {
   float ragged = n3(at * 9.0);
   float knee = leg * (exp(-pow((vRest.y - 0.78) / 0.12, 2.0)) + exp(-pow((vRest.y - 0.14) / 0.07, 2.0)));
   skin *= 1.0 - 0.3 * knee * (0.4 + 0.6 * ragged);
+#ifdef LEAD_HOCK
+  if (hock > 0.0) {
+    // Streaked old silt lies in the coat instead of breaking into bright beads.
+    float strands = n3(at * vec3(25.0, 7.0, 25.0) + vec3(1.3, 0.1, -2.6));
+    float silt = smoothstep(0.45, 0.74, 0.58 * w2 + 0.42 * strands);
+    float neutral = dot(skin, vec3(0.29, 0.53, 0.18));
+    skin = mix(skin, neutral * vec3(1.04, 1.0, 0.96), 0.27 * hock);
+    skin *= 1.0 + hock * (0.13 * cord - 0.15 * wrap * hockResolve - 0.27 * silt + 0.16 * (strands - 0.5) * hockResolve);
+  }
+#endif
   // Wet and dark where it has stood in the lake, and flecked with the mud it kicked up, thinning to the knee; dry above. The horn of the hoof is dark.
   float wet = 1.0 - smoothstep(0.14 + 0.16 * near, 0.4 + 0.4 * near, above + 0.2 * ragged);
   // Where the leg goes into the lake the water climbs it a finger's width and is dark with the leg's own shade.
@@ -468,6 +508,9 @@ void main() {
 #ifdef SHORE_HIDE
   // The damp hide scatters broadly. Only the water gathered in a drop makes a sharp light.
   float roughness = mix(mix(0.83, 0.65, wet), 0.32, max(damp * (0.36 + 0.18 * ragged), drop));
+#ifdef LEAD_HOCK
+  roughness = mix(roughness, 0.86, 0.89 * hock);
+#endif
 #elif defined(BACK)
   float roughness = mix(0.96, 0.68, max(capWet, max(0.62 * damp, wet)));
 #else
@@ -505,7 +548,11 @@ void main() {
   float turned = max((sunward + 0.42) / 1.42, 0.0) - max(sunward, 0.0);
   c += albedo * uSunColour * vec3(1.0, 0.7, 0.52) * (0.4 * (1.0 - 0.6 * near) * turned * sunHere * lit * (0.4 + 0.6 * occ) / 3.14159);
   // The wet of the leg takes the sun as a film of water does.
+#ifdef LEAD_HOCK
+  c += (1.0 - 0.84 * hock) * ((0.25 + 0.35 * near) * wet + 0.24 * damp * (1.0 - wet) + 0.5 * drop) * lit * rigGlint(p, n, v, 0.16);
+#else
   c += ((0.25 + 0.35 * near) * wet + 0.24 * damp * (1.0 - wet) + 0.5 * drop) * lit * rigGlint(p, n, v, 0.16);
+#endif
   // Seen close, what is turned from the sun is lit by the sky and the lake and not by the warm wall: cool against the rim.
   c *= mix(vec3(1.0), vec3(0.84, 0.93, 1.08), near * (1.0 - 0.85 * under05) * smoothstep(0.25, -0.35, sunward));
 #ifdef BACK
@@ -599,10 +646,13 @@ export function create(ctx: Context): Piece {
   const mid = bodyGeometry(MID_DATA, LEVELS.mid);
   const far = bodyGeometry(FAR_DATA, LEVELS.far);
   const shore = shoreNeck(mid);
+  const withHock = leadHock(shore);
   const rear = rearMesh(mid);
   const tHide = { value: ctx.assets.texture('drinker/hide.png', { repeat: true, anisotropy: 1 }) };
   const tFolds = { value: ctx.assets.texture('drinker/folds.jpg', { repeat: true, anisotropy: 1 }) };
   const tSlope = { value: ctx.assets.texture('drinker/folds-n.png', { kind: 'data', repeat: true, anisotropy: 1 }) };
+  const shoreHide = { SHORE_HIDE: 1 };
+  const leadHide = { SHORE_HIDE: 1, LEAD_HOCK: 1 };
   const drawn: Drawn[] = animals.map((animal, i) => {
     const index = cast[i] as number;
     const bones = new Float32Array(BONES * 12);
@@ -614,15 +664,23 @@ export function create(ctx: Context): Piece {
     const kindOf = (animal.own * 37.7) % 1;
     const tone = animal.level !== undefined ? new THREE.Vector3(1.02, 1.04, 1.02) : index < CLOSE ? new THREE.Vector3(1, 1, 1) : kindOf < 0.4 ? new THREE.Vector3(1.1, 1.08, 1.04) : kindOf < 0.75 ? new THREE.Vector3(1.0, 0.95, 0.88) : new THREE.Vector3(0.86, 0.87, 0.9);
     const near = new THREE.Vector2(index < CLOSE ? 1 : 0, 0);
+    const lead = animal.shoreBeat === 'near';
     const material = new THREE.ShaderMaterial({
       uniforms: { ...ctx.rig.uniforms, uBones: { value: bones }, uOwn: { value: own }, uPose: { value: pose }, uFlex: { value: flex }, uTone: { value: tone }, uKin: { value: near }, tHide, tFolds, tSlope },
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
-      defines: index < 4 ? { SHORE_HIDE: 1 } : animal.level === undefined ? {} : { BACK: 1 },
+      defines: lead ? leadHide : index < 4 ? shoreHide : animal.level === undefined ? {} : { BACK: 1 },
       // The surface is wound with its outside as its back: only that side is drawn.
       side: THREE.BackSide,
     });
-    const mesh = new THREE.Mesh(index < 4 ? shore : animal.level !== undefined ? rear : index < CLOSE ? mid : far, material);
+    // Give the mirror the stock program, not just the zero limit of the direct coat.
+    if (lead) material.onBeforeRender = (_renderer, _scene, camera) => {
+      const variant = camera.position.y < 0 ? shoreHide : leadHide;
+      if (material.defines === variant) return;
+      material.defines = variant;
+      material.needsUpdate = true;
+    };
+    const mesh = new THREE.Mesh(lead ? withHock : index < 4 ? shore : animal.level !== undefined ? rear : index < CLOSE ? mid : far, material);
     mesh.frustumCulled = false;
     mesh.visible = false;
     ctx.scene.add(mesh);
@@ -853,6 +911,7 @@ export function create(ctx: Context): Piece {
       cards.dispose();
       drips.dispose();
       shore.dispose();
+      withHock.dispose();
       rear.dispose();
       mid.dispose();
       far.dispose();
