@@ -758,7 +758,7 @@ void main() {
  * The card loop keeps the sheet's text as it was.
  */
 const WET_EDGE: [string, string][] = [
-  ['uniform sampler2D tFoamPic;\nvarying vec3 vWorld;', 'uniform sampler2D tFoamPic;\nuniform highp sampler2D tWetSeen;\nuniform float uWetSeen;\nvarying vec2 vLens;\nvarying vec3 vWorld;'],
+  ['uniform sampler2D tFoamPic;\nvarying vec3 vWorld;', 'uniform sampler2D tFoamPic;\nuniform highp sampler2D tWetSeen;\nuniform float uWetSeen;\n#ifdef RIBS_GATE_CONTACT\nuniform vec3 uGateContact;\n#endif\nvarying vec2 vLens;\nvarying vec3 vWorld;'],
   [
     '  float film = 0.09 + 0.3 * under;',
     `  float standing = 1e3;
@@ -769,6 +769,12 @@ const WET_EDGE: [string, string][] = [
   }
   // Only what stands up out of the bed: over the bed itself the water thins as the land's own height says, and that edge is drawn already.
   float stone = (1.0 - smoothstep(0.3, 0.8, standing * max(v.y, 0.02) / max(depth, 0.01))) * (1.0 - smoothstep(120.0, 260.0, dist));
+#ifdef RIBS_GATE_CONTACT
+  vec2 bank = (p - uGateContact.xy) / vec2(3.8, 6.2);
+  float overShoal = uGateContact.z * (1.0 - smoothstep(0.58, 1.0, length(bank)));
+  // The bore draws its own wet lip here. Keep the pool's depth-inferred contact from making a second glassy edge.
+  stone *= 1.0 - 0.94 * overShoal;
+#endif
   float film = 0.09 + 0.3 * under;`,
   ],
   [
@@ -885,7 +891,15 @@ const WET_EDGE: [string, string][] = [
     vec3 glaze = glazeAlpha * (vec3(0.10, 0.125, 0.115) * e / 3.14159 + (0.10 + 0.36 * catches) * refl);
     col = mix(col, glaze, taper);
     alpha = mix(alpha, glazeAlpha, taper);
-  }`,
+  }
+#ifdef RIBS_GATE_CONTACT
+  // The approaching wash has stirred silt along this shoulder. Hide the submerged rock faces at this grazing angle,
+  // without shifting the waterline: the real emergent stones still occlude the film.
+  float torn = smoothstep(0.38, 0.72, 0.54 * lace + 0.46 * c1.a);
+  float scatter = (1.0 - alpha) * overShoal * mix(0.91, 0.985, torn);
+  col += scatter * mix(body, refl, 0.52 + 0.11 * torn);
+  alpha += scatter;
+#endif`,
   ],
 ];
 export const POOL_FRAGMENT = (rings: number): string =>
