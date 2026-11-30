@@ -21,16 +21,15 @@ describe('the orders the desktop waits for', () => {
     expect(wait.isOrder(' READY with a space before it')).toBe(false);
   });
 
-  it('reads the log oldest first and leaves out what was reported before', () => {
+  it('reads the log oldest first and keeps every order that is ahead', () => {
     const commits = wait.parseLog('aaa1111\tStatus 325\r\nbbb2222\tREADY: tools\nccc3333\tCURE 1\twith a tab\n\n');
     expect(commits).toEqual([
       { hash: 'aaa1111', subject: 'Status 325' },
       { hash: 'bbb2222', subject: 'READY: tools' },
       { hash: 'ccc3333', subject: 'CURE 1\twith a tab' },
     ]);
-    expect(wait.newOrders(commits, []).map((c) => c.hash)).toEqual(['bbb2222', 'ccc3333']);
-    expect(wait.newOrders(commits, ['bbb2222']).map((c) => c.hash)).toEqual(['ccc3333']);
-    expect(wait.newOrders(commits, ['bbb2222', 'ccc3333'])).toEqual([]);
+    expect(wait.openOrders(commits).map((c) => c.hash)).toEqual(['bbb2222', 'ccc3333']);
+    expect(wait.openOrders(commits.slice(0, 1))).toEqual([]);
   });
 });
 

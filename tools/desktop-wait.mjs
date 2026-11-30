@@ -1,16 +1,20 @@
 // Waits for an order of the Builder on origin/main. It fetches and reads the log only: no file of the
-// working tree changes, so it is safe while a gate or a capture runs.
+// working tree changes and it writes nothing, so it is safe while a gate or a capture runs.
 // An order is a commit whose message starts with READY, CURE, HALT or FINISH. Every other commit on main
 // is a status note of the Builder and is not an order.
+// An order counts as open for as long as it is ahead of this checkout. It is closed by checking that very
+// commit out, and by nothing else: so an order that was printed but not acted on is printed again by the
+// next call, and nothing is remembered in a file that could lose it.
 // usage: node tools/desktop-wait.mjs [--minutes 9] [--every 60] [--all]
 //   --minutes N  give up after N minutes with a WAIT line (default 9, so one call fits a 10 minute limit)
 //   --every S    seconds between two looks (default 60)
-//   --all        list every order that is ahead of this checkout, also those reported before, and do not wait
+//   --all        list every open order, oldest first, and do not wait
+// last line: "ORDER: <40 hex> <subject>" for the newest open order, which replaces the older ones,
+//            or "WAIT: ..." when there is none, or "WAIT: FAULT ..." when git itself failed.
 import { spawnSync } from 'node:child_process';
-import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROOT, rel } from './lib/paths.mjs';
+import { ROOT } from './lib/paths.mjs';
 
 export const ORDER_WORDS = ['READY', 'CURE', 'HALT', 'FINISH'];
 export const isOrder = (subject) => ORDER_WORDS.some((w) => subject === w || subject.startsWith(`${w} `) || subject.startsWith(`${w}:`));
@@ -18,15 +22,8 @@ export const parseLog = (text) => String(text ?? '').split(/\r?\n/).filter(Boole
   const at = line.indexOf('\t');
   return { hash: line.slice(0, at), subject: line.slice(at + 1) };
 });
-export const newOrders = (commits, seen) => commits.filter((c) => isOrder(c.subject) && !seen.includes(c.hash));
+export const openOrders = (commits) => commits.filter((c) => isOrder(c.subject));
 
-const SEEN = rel('out', 'work', 'desktop', 'orders-seen.json');
-const readSeen = () => {
-  try {
-    const list = JSON.parse(fs.readFileSync(SEEN, 'utf8'));
-    return Array.isArray(list) ? list.filter((h) => typeof h === 'string') : [];
-  } catch { return []; }
-};
 const git = (args) => spawnSync('git', args, { cwd: ROOT, encoding: 'utf8', timeout: 120000, windowsHide: true });
 const clock = () => new Date().toLocaleTimeString('en-GB', { hour12: false });
 const one = (text) => String(text ?? '').replace(/[\r\n]+/g, ' ').trim();
@@ -56,13 +53,17 @@ async function main(argv) {
     if (log.status !== 0) throw new Error(`git log failed: ${one(log.stderr || log.error?.message)}`);
     const commits = parseLog(log.stdout);
     ahead = commits.length;
-    const seen = readSeen();
-    const orders = all ? commits.filter((c) => isOrder(c.subject)) : newOrders(commits, seen);
-    if (orders.length || all) {
-      for (const c of orders) console.log(`ORDER: ${c.hash.slice(0, 7)} ${c.subject}`);
-      if (!orders.length) console.log(`WAIT: no order is ahead of this checkout (${ahead} commits ahead, looked at ${clock()})`);
-      fs.mkdirSync(path.dirname(SEEN), { recursive: true });
-      fs.writeFileSync(SEEN, `${JSON.stringify([...new Set([...seen, ...orders.map((c) => c.hash)])], null, 2)}\n`);
+    const orders = openOrders(commits);
+    if (all) {
+      for (const c of orders) console.log(`ORDER: ${c.hash} ${c.subject}`);
+      if (!orders.length) console.log(`WAIT: no order is ahead of this checkout (${ahead} commits ahead, looked at ${clock()}${lastFault ? `, the fetch failed: ${lastFault}` : ''})`);
+      return;
+    }
+    if (orders.length) {
+      const newest = orders[orders.length - 1];
+      if (orders.length > 1) console.log(`NOTE: ${orders.length} orders are ahead of this checkout. The newest replaces the older ones.`);
+      if (lastFault) console.log(`NOTE: the last fetch failed (${lastFault}); this order was fetched before.`);
+      console.log(`ORDER: ${newest.hash} ${newest.subject}`);
       return;
     }
     if (Date.now() + every * 1000 > until) break;

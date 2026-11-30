@@ -89,6 +89,8 @@ powershell -NoProfile -Command "powercfg /change standby-timeout-ac 0"
 powershell -NoProfile -Command "powercfg /change monitor-timeout-ac 0"
 ```
 
+After the two changes run the two `/query` lines again and check that the line "Current AC Power Setting Index" shows `0x00000000` in both. If a change was refused, say so in the setup report and go on. The old values go into the setup report, so that Brandon can set them back by hand if this run should end without its last order.
+
 The film is drawn in a visible Chrome window. Leave that window alone when it appears: do not minimise it, do not cover it on purpose, and do not lock the screen.
 
 ## S6. Nothing else heavy on the graphics card
@@ -118,24 +120,29 @@ Every later report is pushed the same way. If a push is refused because the bran
 
 ## S8. Wait for the order
 
-In the film's clone, run this again and again until it prints a line that starts with `ORDER:`:
+In the film's clone, run this again and again until its last line starts with `ORDER:`:
 
 ```
 node tools/desktop-wait.mjs
 ```
 
 - One call looks at `main` once a minute for at most 9 minutes and then ends with a line that starts with `WAIT:`. That is not a fault and not a reason to stop: start it again at once. The first order is expected between 9:30 and 10:30 PM Mountain Time on 2026-11-29; if it is later, go on waiting, all night if need be.
-- `ORDER: <commit> READY ...` means the tools are there. Then, with nothing running in the film's clone:
+- `WAIT: FAULT ...` means Git itself failed, for instance because the network was away for a moment. Wait a minute and run it again. After ten such lines in a row, put the line into a report (S7) and go on trying.
+- `ORDER: <40 characters> <message>` names one commit. It is the newest order; if older ones were waiting, it replaces them. The tool keeps printing it on every call until you have brought exactly that commit in, so an order cannot get lost. Bring it in with nothing running in the film's clone, with the 40 characters in place of `ORDER_COMMIT`:
 
 ```
-git rev-parse HEAD
-git fetch origin main
-git checkout -B main origin/main
-git log -1 --format="%H %s"
 git status --short
-git diff --name-only HEAD@{1} HEAD -- package-lock.json
+old=$(git rev-parse HEAD)
+git checkout -B main ORDER_COMMIT
+git log -1 --format="%H %s"
+git diff --name-only "$old" HEAD -- package-lock.json
+node tools/desktop-identity.mjs
 ```
 
-- If the last line prints `package-lock.json`, run `npm ci` once more.
-- Then read this file again from the top. It will hold the sections for the test and for the capture, and you go on there without waiting for anybody.
-- An order that starts with `CURE`, `HALT` or `FINISH` before any `READY` has come is handled the same way: bring `main` in and read this file again.
+- `git status --short` must print nothing before the checkout. If it lists files, something changed tracked files by accident: put the list into a report (S7), run `git checkout -- .` (it restores tracked files only and leaves your outputs alone) and go on.
+- Check out the named commit, not `origin/main`: commits after the order may hold work that is not ready.
+- `git log -1` must then show the order's 40 characters and its message.
+- If the `git diff` line prints `package-lock.json`, run `npm ci` once more.
+- The identity line must again start with `IDENTITY: OK`. The Builder may change the picture with a `CURE`; then the order's file names the new engine value, and the line of the tool must show that value.
+- Then read this file again from the top. After the `READY` order it holds the sections for the test and for the capture, and you go on there without waiting for anybody.
+- Every order is handled this way, also one that starts with `CURE`, `HALT` or `FINISH` before any `READY` has come.
