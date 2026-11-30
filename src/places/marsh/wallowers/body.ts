@@ -278,6 +278,10 @@ varying float vRaise;
 varying vec2 vBlade;
 uniform float uTileGain;
 uniform vec3 uShade;
+#ifdef STUCK_FRONT
+uniform sampler2D tCake;
+uniform sampler2D tCakeNh;
+#endif
 #ifdef CRUSTED
 uniform sampler2D tRime;
 uniform sampler2D tRimeNh;
@@ -298,6 +302,29 @@ void main() {
   float fold = vInfo.x;
   float horn = vInfo.y;
   float foreHide = stuckFront(vRest, vInfo.z);
+  float wy = vWorld.y - vRaise;
+  #ifdef STUCK_FRONT
+  // The exposed shoulder wears a plate of dried slurry, not a stretched part of the flank photograph.
+  // Leave its roots and the low, wet contact untouched. Use the same rest-space footprint through the lift.
+  float shoulder = smoothstep(0.25, 0.51, wy - uLine) * smoothstep(0.9, 1.39, vRest.y)
+    * (1.0 - smoothstep(1.02, 1.48, vRest.x)) * (1.0 - 0.8 * vInfo.z) * (1.0 - horn);
+  vec3 cq = 0.76 * q + vec3(0.31, 0.58, 0.22);
+  float footprint = max(length(dFdx(cq)), length(dFdy(cq)));
+  float cakeLod = log2(max(1.0, footprint * float(textureSize(tCake, 0).x)));
+  vec3 coatRgb = vec3(0.277, 0.205, 0.171);
+  vec3 coatBump = vec3(0.0);
+  float coatHeight = 0.5;
+  if (shoulder > 0.0) {
+    coatRgb = w.x * textureLod(tCake, cq.zy, cakeLod).rgb + w.y * textureLod(tCake, cq.xz, cakeLod).rgb + w.z * textureLod(tCake, cq.xy, cakeLod).rgb;
+    vec3 cx = textureLod(tCakeNh, cq.zy, cakeLod).rgb;
+    vec3 cy = textureLod(tCakeNh, cq.xz, cakeLod).rgb;
+    vec3 cz = textureLod(tCakeNh, cq.xy, cakeLod).rgb;
+    coatHeight = dot(w, vec3(cx.b, cy.b, cz.b));
+    coatBump = w.x * vec3(0.0, cx.g - 0.5, cx.r - 0.5) + w.y * vec3(cy.r - 0.5, 0.0, cy.g - 0.5) + w.z * vec3(cz.rg - 0.5, 0.0);
+  }
+  float coatEdge = 0.6 * vnoise3(q * 2.7 + uSeed) + 0.4 * coatHeight + 0.08 * max(nr.y, 0.0);
+  float shoulderCoat = shoulder * mix(0.44, 0.96, smoothstep(0.37, 0.65, coatEdge));
+  #endif
 
   // The picture, on the flank it was taken of and on the other. Where the skin turns away from the side (the back, the brow, the breast, between
   // the legs) the picture would smear: there the hide tile carries the grain and the picture, blurred, only the colour.
@@ -310,7 +337,6 @@ void main() {
     pr.y += 0.9 * belly;
   }
   // A leg that is lifted takes with it the wet and the mud of where it stood: they are measured from where it would be on the ground.
-  float wy = vWorld.y - vRaise;
   vec2 uv = picAt(pr, vInfo.z);
   float cover = smoothstep(0.8, 0.97, textureLod(tPicA, uv, 4.0).r);
   float top = max(smoothstep(0.25, 0.6, nr.y) * smoothstep(1.2, 1.6, vRest.y) * (1.0 - vInfo.z), smoothstep(0.0, 0.25, belly));
@@ -325,6 +351,9 @@ void main() {
   // Under the trunk the picture is pulled out into streaks: the tile takes over there.
   side *= mix(smoothstep(0.6, 0.95, vRest.y), 1.0, max(vInfo.z, uMudded));
   side *= 1.0 - foreHide;
+  #ifdef STUCK_FRONT
+  side *= 1.0 - 0.92 * shoulder;
+  #endif
   // On a young one the plate is a third the size: its pores would read as down, so it is taken softer and the folds are left.
   // By the lens it is taken a little soft as well: its finest lines run all one way and read as a coat of hair.
   vec3 pic = texture2D(tPic, uv, max(1.7 * (1.0 - smoothstep(0.4, 0.8, uK)), 0.7 * nearK)).rgb;
@@ -381,6 +410,9 @@ void main() {
   vec2 slope = vec2(lx - l0, ly - l0) / (l0 + 0.04);
   // In the picture u runs from the muzzle back and v up.
   bump += vec3(slope.x, -slope.y * (1.0 - top), slope.y * top * sign(vRest.z)) * mix(0.25, 1.5, folds) * side;
+  #ifdef STUCK_FRONT
+  bump = mix(bump, 2.15 * coatBump, shoulderCoat);
+  #endif
   bump += vec3(vBlade, 0.0);
   // The hide of a leg is too wide for it: it lies in rings where the leg folds, at the elbow or the knee and above the pad.
   if (nearK > 0.0) {
@@ -459,6 +491,12 @@ void main() {
   // The cake has cracked as it dried: fine dark lines through each plate.
   float crack = abs(vnoise3(q * 11.0 + uSeed * 7.0) - 0.5);
   albedo *= 1.0 - 0.55 * cake * (1.0 - smoothstep(0.0, 0.035, crack));
+  #ifdef STUCK_FRONT
+  vec3 mudTone = coatRgb / vec3(0.277, 0.205, 0.171);
+  vec3 brittle = mix(vec3(0.135, 0.087, 0.064), vec3(0.245, 0.203, 0.168), smoothstep(0.2, 0.72, coatHeight));
+  brittle *= mix(vec3(dot(mudTone, LUMA)), mudTone, 0.48) * mix(0.95, 0.68, damp);
+  albedo = mix(albedo, brittle, shoulderCoat);
+  #endif
   // On the ones that feed, mud is daubed and clotted on the lower third, where they have lain in it.
   float daub = (1.0 - uMudded) * damp * (1.0 - wet) * (1.0 - horn) * smoothstep(0.42, 0.52, plate);
   albedo = mix(albedo, vec3(0.095, 0.052, 0.042) * (0.55 + 0.7 * grain), 0.7 * daub);
@@ -536,6 +574,9 @@ void main() {
   rough = mix(rough, 0.3, 0.6 * sunkIn);
   rough = mix(rough, mix(mix(0.62, 0.38, uMudded), mix(0.92, 0.8, uMudded), smoothstep(0.35, 0.7, clod)), deep);
   rough = mix(rough, mix(0.6, 0.92, vInfo.z), horn * mix(1.0 - deep, 1.0, vInfo.z));
+  #ifdef STUCK_FRONT
+  rough = mix(rough, mix(0.96, 0.79, coatHeight), shoulderCoat * (1.0 - 0.72 * damp));
+  #endif
   rough = mix(rough, 1.0, max(0.7 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0), graze));
   // What a fold hides from the sky, and what the body hides from it: the belly, the throat, the insides of the legs. The picture brings its own shade.
   float occ = mix(1.0, 0.55 + 0.45 * smoothstep(0.0, 0.85, fold), mix(0.45, 1.0, smoothstep(0.4, 0.9, uNear))) * (0.5 + 0.5 * smoothstep(-0.95, 0.25, ng.y)) * mix(crease, 1.0, side);
@@ -621,6 +662,10 @@ void main() {
   // The middle of an end has no way out from the line: it faces along it. (Left without one, it has no direction at all, and the end of a finger
   // seen from behind stood on the muzzle as a white tooth.)
   if (dot(facing, facing) < 1e-6) facing = s > 0.5 ? tangent : -tangent;
+  #ifdef STUCK_FRONT
+  // At the seat the strand turns out of the same hide, so its first exposed slope meets the head's slope.
+  facing = normalize(mix(facing, iOut, 0.46 * (1.0 - smoothstep(0.025, 0.18, s))));
+  #endif
   vNormal = normalize(mat3(uHead) * facing);
   vLook = vec3(s, atan(position.z, position.y), iShape.w);
   gl_Position = projectionMatrix * viewMatrix * world;
@@ -651,10 +696,6 @@ void main() {
   float crease = exp(-pow((s - 0.26) / 0.012, 2.0)) + exp(-pow((s - 0.34) / 0.012, 2.0)) + exp(-pow((s - 0.55) / 0.012, 2.0)) + exp(-pow((s - 0.62) / 0.012, 2.0));
   albedo *= 1.0 - 0.5 * min(crease, 1.0) * (1.0 - uHang);
   albedo = mix(albedo, mix(vec3(0.1, 0.06, 0.035), vec3(0.2, 0.14, 0.07), smoothstep(0.05, 0.4, s)) * (0.7 + 0.5 * groove), min(1.0, 1.6 * uHang));
-  #ifdef STUCK_FRONT
-  vec3 stainedRoot = vec3(0.136, 0.089, 0.068) * (0.63 + 0.35 * groove + 0.2 * ring);
-  albedo = mix(albedo, stainedRoot, 0.86 * (1.0 - smoothstep(0.03, 0.27, s)));
-  #endif
   albedo = mix(albedo, vec3(0.1, 0.075, 0.06), 0.5 * smoothstep(0.45, 0.7, vnoise(vec2(s * 9.0 + vLook.z * 30.0, vLook.y * 1.5))));
   float wet = 1.0 - smoothstep(uWet - 0.05, uWet + 0.12 + 0.1 * groove, vWorld.y);
   // One that wades rakes the mud all day: they carry it when the head comes up, thinner toward the root.
@@ -684,6 +725,16 @@ void main() {
   float rough = mix(0.95, mix(0.9, mix(0.93, 0.58, smoothstep(0.6, 0.9, uTint)), clamp(groove * ring * 2.0, 0.0, 1.0)), wet);
   rough = mix(rough, 0.92, wade);
   rough = mix(rough, 1.0, wade * 0.8 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.0));
+  #ifdef STUCK_FRONT
+  // A dirty, folded junction gives way to the strand's paler interior. The grain follows each circumference.
+  float seat = 1.0 - smoothstep(0.03, 0.24, s);
+  vec2 around = vec2(cos(vLook.y), sin(vLook.y));
+  float grit = vnoise3(vec3(s * 67.0 + vLook.z * 31.0, around * 6.2));
+  float gum = vnoise3(vec3(s * 22.0 + vLook.z * 11.3, around * 2.8));
+  vec3 stainedRoot = mix(vec3(0.083, 0.048, 0.035), vec3(0.192, 0.129, 0.099), smoothstep(0.26, 0.73, 0.56 * gum + 0.44 * grit));
+  albedo = mix(albedo, stainedRoot * (1.0 - 0.27 * wet), 0.94 * seat);
+  rough = mix(rough, mix(0.91, 0.75, smoothstep(0.38, 0.7, grit)), seat);
+  #endif
   if (uTrailMud > 0.5) {
     vec2 uv = vec2(s * 23.0 + vLook.z * 17.0, 8.0 * cos(vLook.y) + 5.0 * sin(vLook.y));
     float crumbs = 0.66 * vnoise(uv) + 0.34 * vnoise(2.6 * uv + vLook.z * 7.0);
@@ -859,14 +910,13 @@ export class Beast {
         uFloorY: { value: look.wet + 5 },
         uSeed: { value: seed },
         uNear: { value: look.relief ? 1 : 0.4 },
-        ...(look.coat
+        ...(look.coat || stuckStrands
           ? {
-              uCoat: { value: new THREE.Vector4(...look.coat) },
-              uStrand: { value: look.strand ?? 1 },
               tCake: { value: ctx.assets.texture('mat/mudhide.jpg', { kind: 'colour', anisotropy: 4 }) },
               tCakeNh: { value: ctx.assets.texture('mat/mudhide-nh.png', { kind: 'data', anisotropy: 4 }) },
             }
           : {}),
+        ...(look.coat ? { uCoat: { value: new THREE.Vector4(...look.coat) }, uStrand: { value: look.strand ?? 1 } } : {}),
         ...(look.crust
           ? {
               tRime: { value: ctx.assets.texture('mat/rime.jpg', { kind: 'colour', anisotropy: 4 }) },
