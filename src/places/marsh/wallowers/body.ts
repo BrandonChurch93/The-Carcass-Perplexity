@@ -554,6 +554,7 @@ uniform float uWet;
 uniform float uHang;
 uniform float uSalted;
 uniform float uTint;
+uniform float uTrailMud;
 ${NOISE_GLSL}
 ${RIG_GLSL}
 void main() {
@@ -598,10 +599,24 @@ void main() {
   float rough = mix(0.95, mix(0.9, mix(0.93, 0.58, smoothstep(0.6, 0.9, uTint)), clamp(groove * ring * 2.0, 0.0, 1.0)), wet);
   rough = mix(rough, 0.92, wade);
   rough = mix(rough, 1.0, wade * 0.8 * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.0));
+  if (uTrailMud > 0.5) {
+    vec2 uv = vec2(s * 23.0 + vLook.z * 17.0, 8.0 * cos(vLook.y) + 5.0 * sin(vLook.y));
+    float crumbs = 0.66 * vnoise(uv) + 0.34 * vnoise(2.6 * uv + vLook.z * 7.0);
+    float cover = smoothstep(0.53, 0.75, crumbs + 0.14 * s) * wet;
+    float stained = smoothstep(0.23, 0.9, s) * wet * (0.31 + 0.69 * ring);
+    albedo = mix(albedo, vec3(0.078, 0.030, 0.018) * (0.65 + 0.6 * groove), stained * 0.56);
+    albedo = mix(albedo, vec3(0.066, 0.034, 0.024) * (0.61 + 0.75 * crumbs), 0.81 * cover);
+    rough = mix(rough, 0.62, 0.63 * stained * (1.0 - 0.8 * cover));
+  }
   float occ = (0.5 + 0.5 * smoothstep(0.0, 0.3, s)) * (0.55 + 0.45 * smoothstep(-0.9, 0.3, n.y));
   // The head stands over them and shuts off most of the sky: darkest at the lip, more open toward the tips.
   occ *= mix(1.0, mix(0.38, 0.72, s) * (0.75 + 0.25 * folds), wade);
   vec3 c = rigShade(vWorld, n, v, albedo, rough, occ);
+  if (uTrailMud > 0.5) {
+    // Warm return from the surrounding mire on the exposed half of the fingers; no isolated white knuckle.
+    float return_ = smoothstep(0.12, 0.70, s) * smoothstep(-0.40, 0.30, n.y);
+    c += albedo * skyIrradiance(vec3(0.0, 1.0, 0.0)) * vec3(0.022, 0.017, 0.014) * return_;
+  }
   c = clamp(c, 0.0, 8.0);
   gl_FragColor = vec4(rigOut(c), 1.0);
 }`;
@@ -698,6 +713,7 @@ export class Beast {
   readonly material: THREE.ShaderMaterial;
   readonly feelerMaterial: THREE.ShaderMaterial;
   readonly stood: Stood = { x: 0, z: 0, yaw: 0, feet: [0, 1, 2, 3].map(() => ({ x: 0, z: 0, lift: 0 })), muzzle: { x: 0, y: 0, z: 0 }, belly: { x: 0, y: 0, z: 0 } };
+  readonly padLoads = new THREE.Vector4(0, 0, 0, 0);
   private readonly skeleton: Skeleton;
   private readonly spans: (readonly [number, number])[];
   private readonly bones = new Float32Array(BONES * 16);
@@ -745,8 +761,9 @@ export class Beast {
         uSalt: { value: b.salt },
         uMudded: { value: look.mudded ?? 0 },
         uRaise: { value: new THREE.Vector4(0, 0, 0, 0) },
-        uBlade: { value: new THREE.Vector4(0, 0, 0, 0) },
+        uBlade: { value: this.padLoads },
         uGirdle: { value: new THREE.Vector2((this.skeleton.ankle[1] as V3)[0] - 0.03, (this.skeleton.ankle[0] as V3)[0] - 0.03) },
+        uBank: { value: 0 },
         uTurned: { value: new THREE.Vector2(0, 0) },
         uMud: { value: -1e9 },
         uCrust: { value: look.crust ?? 0 },
@@ -815,7 +832,7 @@ export class Beast {
     geometry.setAttribute('iShape', new THREE.InstancedBufferAttribute(shape, 4));
     geometry.instanceCount = lip.length;
     this.feelerMaterial = new THREE.ShaderMaterial({
-      uniforms: { ...ctx.rig.uniforms, uHead: { value: this.head }, uSeconds: { value: 0 }, uSplay: { value: 0.3 }, uCurl: { value: 1 }, uFloor: { value: -1e9 }, uWet: { value: look.wet }, uHang: { value: many ? (look.hang ?? 1) : 0 }, uDroop: { value: look.droop ?? 0 }, uSalted: { value: look.crust ? 1 : 0 }, uTint: { value: look.coat ? (look.tint ?? 0.3) : look.shade ? 0.75 : 1 }, uTrail: { value: 0 } },
+      uniforms: { ...ctx.rig.uniforms, uHead: { value: this.head }, uSeconds: { value: 0 }, uSplay: { value: 0.3 }, uCurl: { value: 1 }, uFloor: { value: -1e9 }, uWet: { value: look.wet }, uHang: { value: many ? (look.hang ?? 1) : 0 }, uDroop: { value: look.droop ?? 0 }, uSalted: { value: look.crust ? 1 : 0 }, uTint: { value: look.coat ? (look.tint ?? 0.3) : look.shade ? 0.75 : 1 }, uTrail: { value: 0 }, uTrailMud: { value: 0 } },
       vertexShader: FEELER_VERTEX,
       fragmentShader: FEELER_FRAGMENT,
     });
@@ -926,7 +943,8 @@ export class Beast {
       const stress = support ? 0.28 * support.fore * (l % 2 ? 1 : -1) + 0.26 * support.side * (l < 2 ? -1 : 1) : 0;
       return (1 - up(l)) * Math.min(1, Math.max(0, 0.3 + 0.7 * up((l + 2) % 4) + (l < 2 ? -2 : 2) * (d.shift / k) + stress));
     };
-    (u.uBlade as THREE.IUniform<THREE.Vector4>).value.set(load(0), load(1), load(2), load(3));
+    this.padLoads.set(load(0), load(1), load(2), load(3));
+    (u.uBank as THREE.IUniform<number>).value = support ? 1 : 0;
     (u.uTurned as THREE.IUniform<THREE.Vector2>).value.set(d.acted > 0 && d.under !== 0 ? 1 : 0, d.under);
     (u.uMud as THREE.IUniform<number>).value = d.acted > 0 ? d.mud : -1e9;
     (u.uSeconds as THREE.IUniform<number>).value = seconds;
@@ -936,6 +954,7 @@ export class Beast {
     (fu.uCurl as THREE.IUniform<number>).value = d.curl[0] ?? 1;
     (fu.uFloor as THREE.IUniform<number>).value = d.floor;
     (fu.uTrail as THREE.IUniform<number>).value = support?.trail ?? 0;
+    (fu.uTrailMud as THREE.IUniform<number>).value = support ? 1 : 0;
 
     const s = this.stood;
     va.set(0, 0, 0).applyMatrix4(m.multiplyMatrices(this.world, this.trunk));
