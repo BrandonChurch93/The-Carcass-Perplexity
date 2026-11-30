@@ -12,17 +12,18 @@ import { CRAG } from '../shared/crag';
 import type { Context, Piece } from '../shared/context';
 import { FLOCK, OPENING_END, inOpening } from '../shared/opening';
 import { gone, leaving, type Leaver } from './leaving';
-import { loopPhase } from '../shared/stage';
+import { loopPhase, stagedSeconds } from '../shared/stage';
 import { variant } from '../shared/variant';
 import { partAtHeight, ribByName, surface } from '../layout';
 import { foamTexture } from '../sea/chop';
 import { Spray, rand } from '../sea/spray';
 import { RING_SOURCE } from '../sea/tide';
 import type { Ring } from '../sea/tide';
-import { BONES, Bodies, HEAD_REST, bodyMaterials, headInPlace, pose } from './body';
+import { BONES, Bodies, HEAD_REST, WaderWater, bodyMaterials, headInPlace, pose } from './body';
 import type { Pose } from './body';
 import { CONTACTS, MAX_CONTACTS } from './contacts';
 import type { Contact } from './contacts';
+import { FEED_PULLS, weightFeed } from './feeding';
 import { FEEDER_C, FLIERS, Figures, PERCHED, figureMaterials, placed } from './figure';
 import type { Placed } from './figure';
 import { Flight, flierMaterials, flying } from './flier';
@@ -243,6 +244,8 @@ export function create(ctx: Context): Piece {
     else if (i === 1) addFeeder(x, z, sideOn(x, z, -0.25), 1, 1);
     else addFeeder(x, z, sideOn(x, z, 0.12), 0.95, 2, feedKey, 2.2);
   });
+  const feederHero = feeders[second - 1] as Feeder;
+  const feederMiddle = feeders[second] as Feeder;
   for (let tries = 0; feeders.length < FEEDERS && tries < 4000; tries++) {
     const x = scatter.range(-200, 300);
     const z = scatter.range(-1150, 90);
@@ -263,14 +266,15 @@ export function create(ctx: Context): Piece {
   const runnerSheet = figureMaterials(ctx, FEEDER_C, LEVELS.pool, 0.4);
   const runners = new Figures(runnerSheet, feeders.length, { mirror: true });
   const bodySheet = bodyMaterials(ctx, LEVELS.pool, 0.3);
-  const bodies = new Bodies(bodySheet, feeders.length);
+  const bodies = new Bodies(bodySheet, feeders.length, true);
+  const waderWater = new WaderWater(bodies, bodySheet);
   const discs = rig.contactDiscs(feeders.length + 4);
 
   const fig = placed();
   /** The body of the feeder last asked for. */
   const P: Pose = pose();
   /** Where the end of the tuft is, and how far it is in the water (0 to 1); for a runner, how hard its feet strike. */
-  const tuft = { x: 0, y: 0, z: 0, wet: 0, shake: 0, here: true };
+  const tuft = { x: 0, y: 0, z: 0, dx: 0, dz: 0, wet: 0, reach: 0, shake: 0, here: true };
   const stood: Step = { x: 0, z: 0, yaw: 0, carry: 0, roll: 0 };
   const hips: At = { x: 0, z: 0, yaw: 0 };
   const moved: [number, number, number] = [0, 0, 0];
@@ -330,6 +334,8 @@ export function create(ctx: Context): Piece {
     return { from: span.from, to: span.to, key: shot.key ? keySeconds(shot.key) : T0 };
   });
   const carcass = shotSpan('ribs-05');
+  const feeding = shotSpan('ribs-04');
+  const byFeedingLens = (): boolean => lp === null && stagedSeconds() >= feeding.from && stagedSeconds() <= feeding.to;
   /** A step is not gone through evenly: the animal gathers on both feet, goes over the one that bears it, and gathers again. */
   const surge = (steps: number): number => {
     const n = Math.floor(steps);
@@ -467,7 +473,8 @@ export function create(ctx: Context): Piece {
 
     // The feet.
     let lift = 0;
-    let highest = 0;
+    let left = 0;
+    let right = 0;
     lean.off = 0;
     lean.dip = 0;
     let bed = 0;
@@ -527,7 +534,9 @@ export function create(ctx: Context): Piece {
       foot.yaw = stood.yaw;
       foot.droop = droop;
       bed += 0.5 * g;
-      highest = Math.max(highest, raised);
+      // A carried or peeling leg cannot bear the same mass as a planted one.
+      if (leg === 0) left = 1 - smooth(0.025, 0.25, raised / size);
+      else right = 1 - smooth(0.025, 0.25, raised / size);
     }
 
     // The hips: over the way, off towards the foot that bears the weight, and highest as they pass over it.
@@ -596,9 +605,14 @@ export function create(ctx: Context): Piece {
     }
     p.clock = lp === null ? t : T0 + LOOP_SECONDS * lp;
     p.beat = lp === null ? 0 : TAU / LOOP_SECONDS;
+    p.open[0] = p.open[1] = 0;
     tuft.wet = f.habit === 0 && !walker ? 1 - smooth(0.02, 0.3, up) : dipHead;
     tuft.shake = shake;
-    void highest;
+    if (byFeedingLens()) {
+      // The water queries use the same neck length as the visible mesh. Elsewhere the accepted staging keeps its old resolution.
+      p.neck = f === feederMiddle ? 0.86 : 1;
+      if (f === feederHero || f === feederMiddle) weightFeed(p, t - feedKey, f === feederHero, left, right);
+    }
   };
 
   /** `stand` a little earlier: in the loop, earlier in the loop. */
@@ -650,6 +664,8 @@ export function create(ctx: Context): Piece {
     p.shake = 0.25;
     p.clock = t;
     p.beat = 0;
+    p.open[0] = p.open[1] = 0;
+    if (byFeedingLens()) p.neck = f === feeders[third] ? 1.14 : 1;
   };
 
   /** One feeder at t: its body into `P`, its tuft into `tuft`. */
@@ -658,9 +674,9 @@ export function create(ctx: Context): Piece {
     if (f.habit === 2) {
       if (lp === null) {
         runs(f, t - 0.12, Q);
-        const was = headInPlace(Q).at;
+        const was = headInPlace(Q);
         runs(f, t, P);
-        const head = headInPlace(P).at;
+        const head = headInPlace(P);
         P.trail[0] = Math.max(-0.6, Math.min(0.6, (was[0] - head[0]) * 1.2)) * f.size;
         P.trail[1] = 0.1 * f.size;
         P.trail[2] = Math.max(-0.6, Math.min(0.6, (was[2] - head[2]) * 1.2)) * f.size;
@@ -681,9 +697,9 @@ export function create(ctx: Context): Piece {
     }
     // The strands trail after the head: where it was a moment ago.
     standEarlier(f, t, 0.12, Q);
-    const was = headInPlace(Q).at;
+    const was = headInPlace(Q);
     stand(f, t, P);
-    const head = headInPlace(P).at;
+    const head = headInPlace(P);
     const k = 1.6;
     P.trail[0] = Math.max(-0.5, Math.min(0.5, (was[0] - head[0]) * k)) * f.size;
     P.trail[1] = Math.max(-0.1, Math.min(0.3, (was[1] - head[1]) * k * 0.5)) * f.size;
@@ -691,6 +707,13 @@ export function create(ctx: Context): Piece {
     tuft.x = head[0];
     tuft.z = head[2];
     tuft.y = Math.max(LEVELS.pool + 0.02, head[1] - 0.95 * f.size);
+    tuft.dx = (head[0] - was[0]) / 0.12;
+    tuft.dz = (head[2] - was[2]) / 0.12;
+    tuft.reach = head[1] - LEVELS.pool;
+    if (byFeedingLens()) {
+      const depth = LEVELS.pool - ground(head[0], head[2]);
+      tuft.wet *= smooth(-0.02, 0.025, depth) * (1 - smooth(0.05, 0.18, head[1] - TUFT_HIGH * f.size - LEVELS.pool));
+    }
   };
 
   // The pools ring the legs of the feeders nearest the feeding camera.
@@ -740,7 +763,7 @@ export function create(ctx: Context): Piece {
         (where[leg] as [number, number])[0] = foot.x;
         (where[leg] as [number, number])[1] = foot.z;
       }
-      const head = headInPlace(R).at;
+      const head = headInPlace(R);
       wet[2] = head[1] - TUFT_HIGH * f.size < LEVELS.pool - 0.005 && R.floor < LEVELS.pool;
       (where[2] as [number, number])[0] = head[0];
       (where[2] as [number, number])[1] = head[2];
@@ -1213,11 +1236,85 @@ export function create(ctx: Context): Piece {
   const FOOT_SHEETS = 3;
   const thrown = new Thrown(wet.length * (SHEETS + 2 * 2 * FOOT_SHEETS), rig.uniforms);
   const lands: At = { x: 0, z: 0, yaw: 0 };
+  /** A pull spends its energy once. The trailing skin tears into a few slivers and the drops follow ballistic arcs from that contact. */
+  const pullWater = (f: Feeder, seconds: number): void => {
+    for (let i = 0; i < FEED_PULLS.length; i++) {
+      const pull = FEED_PULLS[i] as (typeof FEED_PULLS)[number];
+      const at = feedKey + pull.start;
+      const t = seconds - at;
+      if (t <= 0 || t >= 0.69) continue;
+      feederAt(f, at);
+      if (!tuft.here || tuft.reach > 1.38 * f.size) continue;
+      const slip = Math.hypot(tuft.dx, tuft.dz);
+      const along = slip > 0.65 ? Math.atan2(tuft.dx, tuft.dz) : P.yaw + P.headYaw;
+      const throwWay = along + pull.lean;
+      // The strands descend ahead of the neck root. Sample the film within that bundle, not where the root projects behind it.
+      const fw = P.yaw + P.headYaw;
+      const dx = Math.sin(fw);
+      const dz = Math.cos(fw);
+      let x = 0;
+      let z = 0;
+      let total = 0;
+      let depth = -1e3;
+      for (const spread of [-0.15, 0, 0.15]) {
+        for (const off of [0.24, 0.37, 0.5]) {
+          const sx = tuft.x + (dx * off + dz * spread) * f.size;
+          const sz = tuft.z + (dz * off - dx * spread) * f.size;
+          const d = LEVELS.pool - ground(sx, sz);
+          const wet = 0.015 + smooth(-0.045, 0.04, d) * (1 - 1.4 * Math.abs(spread)) * (off === 0.37 ? 1 : 0.7);
+          total += wet;
+          x += wet * sx;
+          z += wet * sz;
+          depth = Math.max(depth, d);
+        }
+      }
+      x /= total;
+      z /= total;
+      const strength = pull.power * (0.51 + 0.49 * smooth(-0.055, 0.045, depth));
+      const level = Math.max(LEVELS.pool, ground(x, z)) + 0.013;
+      for (let n = 0; n < 5; n++) {
+        const s = 6120 + i * 43 + n;
+        const delay = n * 0.014;
+        const high = (1.8 + 1.25 * rand(s, 3)) * strength;
+        const life = 0.37 + 0.16 * rand(s, 5);
+        const dir = throwWay + (rand(s, 8) - 0.5) * (1.5 + 0.2 * n);
+        thrown.put(x + dz * (n - 2) * 0.024, level, z - dx * (n - 2) * 0.024, t - delay, dir, 0.16 + 0.24 * rand(s, 11), (0.48 + 0.84 * rand(s, 16) + 0.23 * slip) * strength, high, life, rand(s, 14), 0.63 + 0.25 * rand(s, 15), 0.04 + 0.014 * n);
+      }
+      for (let n = 0; n < 32; n++) {
+        const s = 7200 + i * 83 + n;
+        const age = t - rand(s, 8) * 0.16;
+        if (age <= 0) continue;
+        const fly = throwWay + (rand(s, 9) - 0.5) * (0.55 + 4.8 * rand(s, 10));
+        const out = 1.1 + 1.66 * rand(s, 12) + 0.22 * slip;
+        const up = (0.85 + 2.25 * rand(s, 13)) * strength;
+        const height = (up - 4.9 * age) * age;
+        if (height <= 0.01) {
+          // A few of the larger drops leave small, finite rings where they really fall back.
+          const landAt = up / 4.9;
+          const since = age - landAt;
+          if (n % 4 === 0 && since > 0 && since < 0.23) {
+            const bx = x + Math.sin(fly) * (0.075 + landAt * out);
+            const bz = z + Math.cos(fly) * (0.075 + landAt * out);
+            if (ground(bx, bz) < LEVELS.pool) splash.put(bx, LEVELS.pool + 0.009, bz, 0.035 + 0.31 * since, 0.20 * (1 - since / 0.23), rand(s, 16), 0, -100.22);
+          }
+          continue;
+        }
+        const reach = 0.075 + age * out;
+        const dot = 0.0044 + 0.0095 * rand(s, 15) ** 2;
+        splash.put(x + Math.sin(fly) * reach, level + height, z + Math.cos(fly) * reach, dot, (0.38 + 0.39 * rand(s, 14)) * smooth(0.005, 0.035, height), rand(s, 16), 0, -(1.16 + 0.7 * Math.abs(up - 9.8 * age)));
+      }
+    }
+  };
   /** The water thrown by one feeder: where its tuft goes in and works, sheets off the strands; under a runner, a sheet off every footfall. */
   const throwsAt = (f: Feeder, i: number, seconds: number): void => {
     if (f.habit === 0) {
+      const near = byFeedingLens();
+      if (near && f === feederHero) {
+        pullWater(f, seconds);
+        return;
+      }
       const shot = SPANS.find((span) => seconds >= span.from && seconds <= span.to);
-      for (let n = 0; n < SHEETS; n++) {
+      for (let n = 0; n < (near ? 8 : SHEETS); n++) {
         const key = i * 53 + n + 700;
         // In the loop a whole number are thrown to the loop, and the run of them comes round.
         const count = Math.max(1, Math.round(LOOP_SECONDS / (0.42 + 0.4 * rand(key, 1))));
@@ -1234,10 +1331,10 @@ export function create(ctx: Context): Piece {
         feederAt(f, seconds - age);
         lp = keep;
         if (!tuft.here || tuft.wet < 0.6) continue;
-        const hard = (0.9 + 0.6 * Math.min(1, tuft.shake)) * Math.sqrt(f.size) * (0.7 + 0.6 * rand(key, born + 4));
+        const hard = (near ? 0.68 : 1) * (0.9 + 0.6 * Math.min(1, tuft.shake)) * Math.sqrt(f.size) * (0.7 + 0.6 * rand(key, born + 4));
         // Off to one side of the neck or the other, and ahead of it more often than back.
         const way = P.yaw + P.headYaw + (rand(key, born + 5) < 0.5 ? 1 : -1) * (0.3 + 2.8 * rand(key, born + 7) * (0.4 + 0.6 * rand(key, born + 8)));
-        thrown.put(tuft.x, LEVELS.pool + 0.01, tuft.z, age, way, 0.6 + 1.1 * rand(key, born + 9), (0.9 + 1.3 * rand(key, born + 11)) * hard, (1.7 + 1.7 * rand(key, born + 13)) * hard, life, rand(key, born + 15), 2.2, (0.12 + 0.18 * rand(key, born + 17)) * f.size);
+        thrown.put(tuft.x, LEVELS.pool + 0.01, tuft.z, age, way, 0.6 + 1.1 * rand(key, born + 9), (0.9 + 1.3 * rand(key, born + 11)) * hard, (1.7 + 1.7 * rand(key, born + 13)) * hard, life, rand(key, born + 15), near ? 0.85 : 2.2, (0.12 + 0.18 * rand(key, born + 17)) * f.size);
       }
     } else if (f.habit === 2 && lp === null) {
       const step = RUN_STEP * f.size;
@@ -1270,6 +1367,7 @@ export function create(ctx: Context): Piece {
     for (const i of wet) {
       const f = feeders[i] as Feeder;
       throwsAt(f, i, seconds);
+      if (f === feederHero && byFeedingLens()) continue; // The hero's settling water has its own origins, not the repeating spray clock.
       feederAt(f, seconds);
       if (!tuft.here) continue;
       const fx = Math.sin(f.yaw);
@@ -1665,8 +1763,11 @@ export function create(ctx: Context): Piece {
   ctx.scene.add(ctx.parts.built('kite-wings', group, splash.mesh, thrown.mesh), splash.mesh, thrown.mesh);
 
   return {
+    resize: (width, height) => waderWater.resize(width, height),
+    beforeSample: (renderer, camera) => waderWater.beforeSample(renderer, camera),
     setTime: (seconds) => {
       lp = loopPhase();
+      waderWater.use(byFeedingLens());
       const eye = eyeAt(lp === null ? seconds : T0);
       // In the loop what flies straight through the film is where the key has it, and from there flies its closed turn.
       const at = lp === null ? seconds : T0;
@@ -1979,6 +2080,7 @@ export function create(ctx: Context): Piece {
       fleet.dispose();
       escort.dispose();
       bodySheet.mirror.dispose();
+      waderWater.dispose();
       bodies.dispose();
       for (const figures of [runners, colonyFigures, standers, flockFigures, skeinFigures, swoopFigures]) figures.dispose();
       roostBodies.dispose();
