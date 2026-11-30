@@ -164,7 +164,13 @@ void main() {
   float onBed = step(50.0, vRelief);
   if (ground) {
     float cut = max(onBed, smoothstep(0.48, 0.13, smoothN.y));
-    n0 = normalize(mix(n0, ng, smoothstep(0.19, 0.54, n0.y - ng.y) * cut));
+    float tilt = n0.y - ng.y;
+    // The steep saddle below the mouth is outside the packed crest. Its
+    // averaged vertex normal can face the sky even where the bed is a wall.
+    float wall = smoothstep(-5.0, -2.0, dCanal) * (1.0 - smoothstep(4.2, 7.1, dCanal))
+      * smoothstep(104.0, 110.0, vSL.y) * (1.0 - smoothstep(160.0, 169.0, vSL.y))
+      * (1.0 - smoothstep(0.26, 0.43, ng.y));
+    n0 = normalize(mix(n0, ng, mix(smoothstep(0.19, 0.54, tilt) * cut, smoothstep(0.12, 0.4, tilt), wall)));
   }
   // (Taken here, before any branch: what a branch needs of them it is handed.)
   vec2 snowQ = vec2(dot(vWorld.xz, vec2(0.98, -0.2)), dot(vWorld.xz, vec2(0.2, 0.98))) + 7.0 * vec2(vnoise(vWorld.xz / 63.0 + 3.1), vnoise(vWorld.xz / 63.0 + 17.7));
