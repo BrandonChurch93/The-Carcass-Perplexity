@@ -2,7 +2,7 @@
 // the spires built round the fins of the layout, and the canal: its wall, the rock over its mouths, and its floor.
 import * as THREE from 'three';
 import type { Rng } from '../../../core/rng';
-import { EXIT, FIN_DEEP, FIN_ROOT, FIN_SECTION, FLOOR, MOUTH_S, S_MAX, S_MIN, canalInFin, canalL, fin, finAxes, first, flare, frameAt, locate, sheetAt, type Spire } from '../ridge';
+import { EXIT, FIN_DEEP, FIN_ROOT, FIN_SECTION, FLOOR, MOUTH_S, S_MAX, S_MIN, canalFloorFrame, canalInFin, canalL, fin, finAxes, first, flare, frameAt, locate, sheetAt, type Spire } from '../ridge';
 import { SHEETS, type SheetData } from '../shared/sheets';
 import { FIELD_FROM, FIELD_TO, FIELD_WIDE, driftAt } from './drift';
 import { height, heightAt, landAt, slab, vnoise } from './height';
@@ -668,7 +668,7 @@ export function canalFloor(): THREE.BufferGeometry {
   const rows: number[] = [];
   for (let d = D_LIST[0] as number; d <= (D_LIST[D_LIST.length - 1] as number) + 1e-6; d += 0.625) rows.push(d);
   rows.forEach((d, i) => {
-    const f = frameAt(MOUTH_S + d);
+    const f = canalFloorFrame(d);
     const w = 0.79 * flare(d) + 0.6;
     const c = canalL(d);
     for (let a = 0; a <= ACROSS; a++) {
@@ -703,16 +703,16 @@ export function canalFloor(): THREE.BufferGeometry {
     [row(178.125), row(223.125), 11, ACROSS],
     [row(205.625), row(223.125), 0, 7],
   ] as const;
-  // Where the old, offset ridge frame doubles back on itself, keep the two
-  // overlapping strips at their old heights. Fine relief in only one layer
-  // would make its edge show through the other. This is not a fix to the fold.
+  // Keep the bank relief and material weights of the previous draw. These
+  // tapers refer to the legacy folded strips, not the swept positions above.
   const folded: number[] = [];
   for (let i = patches[0][0]; i < patches[0][1]; i++) {
-    const f = frameAt(MOUTH_S + (rows[i] as number));
-    const j = (i * across + ACROSS / 2) * 3, k = j + across * 3;
-    if (f.tx * ((pos[k] as number) - (pos[j] as number)) + f.tz * ((pos[k + 2] as number) - (pos[j + 2] as number)) < 0) {
-      folded.push((rows[i] as number) + 0.3125);
-    }
+    const d = rows[i] as number, next = rows[i + 1] as number;
+    const a = frameAt(MOUTH_S + d), b = frameAt(MOUTH_S + next);
+    const c = canalL(d), e = canalL(next);
+    const dx = (b.x + b.nx * e) - (a.x + a.nx * c);
+    const dz = (b.z + b.nz * e) - (a.z + a.nz * c);
+    if (a.tx * dx + a.tz * dz < 0) folded.push(0.5 * (d + next));
   }
   const material = new Array<number>(pos.length / 3 * 2).fill(0);
   const normals = Array.from(stock);
