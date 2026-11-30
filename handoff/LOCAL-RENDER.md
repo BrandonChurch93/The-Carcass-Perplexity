@@ -25,7 +25,7 @@ Brandon's words for this run, 2026-11-29: "it would be awesome to go ahead and s
 
 Make the film's clone in a new folder on the internal SSD, not on a network drive and not in a folder that OneDrive syncs. Unless Brandon's line names another place, use `C:\Users\Brandon\Desktop\The-Carcass-4K`. Keep the path short. The drive needs at least 100 GB free; the Solar System run left about 1.2 TB.
 
-If the line Brandon gave you has made this clone already, do not clone a second time: go into it and run the lines from `git config core.autocrlf false` on. If `git config core.autocrlf` printed `true` or `input` in that clone before you set it, delete the clone and make it again with the lines below, because its files were written with changed line endings.
+If the line Brandon gave you has made this clone already, do not clone a second time: go into it and run the lines from `git config core.autocrlf false` on. Whether its files are right is decided by the identity check of S4, not by a setting.
 
 ```
 mkdir -p /c/Users/Brandon/Desktop/The-Carcass-4K
@@ -77,7 +77,7 @@ node -e "import('playwright-core').then(p=>console.log(p.chromium.executablePath
 node tools/desktop-identity.mjs
 ```
 
-It must print `IDENTITY: OK engine=4c711b8d6f06f3f4`. If it prints `IDENTITY: WRONG`, a file of the picture differs from the Builder's: check `git status --short` and `git config core.autocrlf` (must be `false`), and if both are clean, clone again into an empty folder. Do not go on with a wrong identity; put the whole line into the setup report.
+It must print `IDENTITY: OK engine=4c711b8d6f06f3f4`. If it prints `IDENTITY: WRONG`, a file of the picture differs from the Builder's: note what `git status --short` and `git config core.autocrlf` print, then make a second clone with the lines of S1 in a new empty folder beside the first (for instance `The-Carcass-4K-b`), delete nothing, and check the identity there. Go on in the clone whose identity is right. If none is right, put the lines into the setup report, push it, and wait as S8 says in the newest clone. Never draw with a wrong identity.
 
 ## S5. Keep the PC awake
 
@@ -140,7 +140,7 @@ git diff --name-only "$old" HEAD -- package-lock.json
 node tools/desktop-identity.mjs
 ```
 
-- `git status --short` must print nothing before the checkout. If it lists files, something changed tracked files by accident: put the list into a report (S7), run `git checkout -- .` (it restores tracked files only and leaves your outputs alone) and go on.
+- `git status --short` must print nothing before the checkout. If it lists files, something changed files of this clone by accident. Overwrite nothing: save the list and `git diff` into a report (S7) and push it. Then make a fresh clone with the lines of S1 in a new empty folder beside this one, run S3 and S4 there, bring the order in there, and go on in the fresh clone. Leave the old clone as it is.
 - Check out the named commit, not `origin/main`: commits after the order may hold work that is not ready.
 - `git log -1` must then show the order's 40 characters and its message.
 - If the `git diff` line prints `package-lock.json`, run `npm ci` once more.
