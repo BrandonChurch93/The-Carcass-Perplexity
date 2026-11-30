@@ -83,6 +83,11 @@ export const STRIKE = {
   lesser: 1.5,
 };
 
+const OR_SLAM = {
+  blade: 'OR', foot: [466, 0, 626] as [number, number, number], out: [-0.3, 0.954] as [number, number],
+  half: 30, time: -0.95, height: 90, lean: [0.5, -0.3] as [number, number],
+};
+
 /**
  * What the sea draws of the approach, in order: the slam and then the breaker. Each is one sea of the set: `blade` the stone it meets,
  * `foot` where it meets it at the waterline, `out` the way from the stone to the open water there (a unit vector, x and z), `half` its
@@ -102,9 +107,26 @@ export const STRIKE = {
  * the fog.
  */
 export const STRIKES: readonly { blade: string; foot: [number, number, number]; out: [number, number]; half: number; time: number; height: number; lean?: [number, number] }[] = [
-  { blade: 'OR', foot: [466, 0, 626], out: [-0.3, 0.954], half: 30, time: -0.95, height: 90, lean: [0.5, -0.3] },
+  OR_SLAM,
   { blade: STRIKE.blade, foot: STRIKE.foot, out: [0, 1], half: STRIKE.half, time: STRIKE.times[1], height: STRIKE.height * STRIKE.lesser },
 ];
+
+/** The low break on the torn seaward side of the OR slam. The lit strip follows the foot and lean of the existing strike. */
+const gl = (n: number): string => Number.isInteger(n) ? `${n}.0` : `${n}`;
+export const OR_CATCH_GLSL = /* glsl */ `
+float openingOrCatch(vec3 p, float seconds) {
+  float age = seconds - (${gl(OR_SLAM.time)});
+  float turns = smoothstep(0.23, 1.32, age) * (1.0 - smoothstep(1.54, 2.78, age));
+  if (turns <= 0.0) return 0.0;
+  vec2 outToSea = vec2(${gl(OR_SLAM.out[0])}, ${gl(OR_SLAM.out[1])});
+  vec2 fromClimb = p.xz - vec2(${gl(OR_SLAM.foot[0])}, ${gl(OR_SLAM.foot[2])}) - p.y * vec2(${gl(OR_SLAM.lean[0])}, ${gl(OR_SLAM.lean[1])});
+  float along = dot(fromClimb, vec2(-outToSea.y, outToSea.x));
+  float seaward = dot(fromClimb, outToSea);
+  vec2 strip = vec2((along + 10.0 + 0.12 * p.y) / 31.0, (seaward - 7.0) / 26.0);
+  float pool = 1.0 - smoothstep(0.18, 1.0, dot(strip, strip));
+  float aboveFoot = smoothstep(1.2, 11.0, p.y) * (1.0 - smoothstep(42.0, 86.0, p.y));
+  return turns * pool * aboveFoot;
+}`;
 
 /** Seconds since strike `n` (0 or 1) left the sea, negative before it. */
 export function strikeAge(seconds: number, n: 0 | 1): number {

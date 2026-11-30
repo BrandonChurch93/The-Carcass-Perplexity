@@ -7,14 +7,8 @@ const smooth = (a: number, b: number, x: number): number => {
 };
 const pulse = (t: number, a: number, b: number, c: number, d: number): number => smooth(a, b, t) * (1 - smooth(c, d, t));
 
-/** The two finite pool actions, in seconds from the feeding key. One close probe, then the tug that follows the shoulder. */
-export const FEED_PULLS = [
-  { start: -0.12, lean: -0.64, power: 0.94 },
-  { start: 0.78, lean: 0.54, power: 1 },
-] as const;
-
 /** Water still held by the distal strands before the first pull drains back into the pool. */
-export const attachedFilm = (t: number): number => pulse(t - FEED_PULLS[0].start, -0.035, 0.095, 0.18, 0.40);
+export const attachedFilm = (t: number): number => pulse(t + 0.12, -0.035, 0.095, 0.18, 0.40);
 
 /** Waders use the floor points already solved by the gait. Shift the pelvis, not the prints. */
 export function weightFeed(p: Pose, t: number, hero: boolean, left: number, right: number): void {
