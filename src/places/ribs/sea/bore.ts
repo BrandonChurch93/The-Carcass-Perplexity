@@ -105,6 +105,13 @@ float rollGain(float x) {
   return uDrive * lipScope(x) * mix(0.27, 1.0, rollPocket(x));
 }`;
 
+// The runout carries unequal shallow tongues. The same lane that pushes farther also takes its foam farther.
+const SHOAL_LANES_GLSL = /* glsl */ `
+float shoalLane(float x) {
+  return 0.58 * sin(0.62 * x + 0.92 * sin(0.20 * x) + 0.43 * uTime)
+       + 0.42 * sin(1.16 * x - 0.91 * uTime + 1.5);
+}`;
+
 const SHAPE_GLSL = /* glsl */ `
 uniform float uFront;
 uniform float uPoolLevel;
@@ -125,6 +132,20 @@ vec2 gateBank(vec2 p) {
 }
 float runStretch(float a) {
   return 1.0 + uDrive * (0.25 + 0.38 * smoothstep(0.0, ${f(APRON)}, -a));
+}
+#endif
+#ifdef BORE_SHOAL
+uniform vec2 uShoalCenter;
+uniform float uShoalRun;
+${SHOAL_LANES_GLSL}
+float shoalWeight(vec2 p, float ahead) {
+  vec2 from = abs(p - uShoalCenter);
+  return uShoalRun * smoothstep(2.0, 8.0, ahead)
+    * (1.0 - smoothstep(14.0, 28.0, from.x)) * (1.0 - smoothstep(17.0, 36.0, from.y));
+}
+float shoalLift(float x, float a, float T) {
+  // The low sand and stones take the runout's momentum: channels carry it a little farther than their shoulders.
+  return ${f(SWELL)} * T * max(exp(a / (5.8 + 1.3 * shoalLane(x))) - 0.018, 0.0);
 }
 #endif
 float boreLine(float x) {
@@ -238,6 +259,15 @@ vec4 boreAt(float x, float a) {
   }
 #endif
   float bed = max(texture2D(tLand, (vec2(x, z) - uLandRect.xy) * uLandRect.zw).r, uPoolLevel);
+#ifdef BORE_SHOAL
+  if (a < -2.0) {
+    // A shallow rise crosses the shoal at the pool level and intersects the bed, rather than hovering a fixed depth above it.
+    float runout = shoalWeight(vec2(x, z), -a);
+    float shallow = 0.064 + 0.20 * exp(a / 5.0) + shoalLift(x, a, T);
+    p.y = mix(p.y, shallow, runout);
+    bed = mix(bed, uPoolLevel + 0.018, runout);
+  }
+#endif
   float base = a < 0.0 ? p.y : ${f(SWELL)} * T * 0.95;
   return vec4(x, bed + p.y, z, (p.y - base) / (T / ${f(UNDER)} - base));
 }`;
@@ -249,7 +279,10 @@ varying vec3 vWorld;
 varying vec3 vNormalW;
 varying vec3 vRide;
 varying float vLift;
-#ifdef BORE_CONTACT
+#ifdef BORE_SHOAL
+varying float vShoal;
+#endif
+#if defined(BORE_CONTACT) || defined(BORE_SHOAL)
 varying vec2 vBoreLens;
 #endif
 void main() {
@@ -281,11 +314,19 @@ void main() {
   vNormalW = normalize(cross(aa, ax));
   vRide = vec3(x, a, at.w);
   vLift = ${f(SWELL)} * boreHigh(x) * ${f(UNDER)} * max(exp(min(a, 0.0) / ${f(SWELL_RUN)}) - 0.05, 0.0);
+#ifdef BORE_SHOAL
+  vShoal = shoalWeight(at.xz, -a);
+  if (a < -2.0) vLift = mix(vLift, shoalLift(x, a, boreHigh(x) * ${f(UNDER)}), vShoal);
+#endif
   // The lifted sea ahead of the foot is cut away where it has hardly lifted, and its cut rim hung a hand over the flat: along the flat the
   // lens saw under it, the feet of the bursts behind as pale strips and the shade as black gaps. Its rim now goes down into the flat.
+#ifdef BORE_SHOAL
+  if (a < 0.0) vWorld.y -= 0.25 * (1.0 - smoothstep(0.25, 1.0, vLift)) * (1.0 - 0.48 * vShoal);
+#else
   if (a < 0.0) vWorld.y -= 0.25 * (1.0 - smoothstep(0.25, 1.0, vLift));
 #endif
-#ifdef BORE_CONTACT
+#endif
+#if defined(BORE_CONTACT) || defined(BORE_SHOAL)
   vBoreLens = vec2(projectionMatrix[2][2], projectionMatrix[3][2]);
 #endif
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
@@ -309,11 +350,17 @@ varying float vLift;
 #ifdef BORE_CONTACT
 uniform vec4 uBanks;
 uniform float uDrive;
+${FOLD_GLSL}
+${ROLL_SCOPE_GLSL}
+#endif
+#ifdef BORE_SHOAL
+varying float vShoal;
+${SHOAL_LANES_GLSL}
+#endif
+#if defined(BORE_CONTACT) || defined(BORE_SHOAL)
 uniform highp sampler2D tBoreDepth;
 uniform float uBoreDepth;
 varying vec2 vBoreLens;
-${FOLD_GLSL}
-${ROLL_SCOPE_GLSL}
 float depthGap() {
   if (uBoreDepth < 0.5) return 1e4;
   float there = texelFetch(tBoreDepth, ivec2(gl_FragCoord.xy), 0).r;
@@ -472,11 +519,22 @@ void main() {
   float tongue = texture2D(tFoam, vec2(x, uTime * 2.0) / 53.0).r + 0.6 * texture2D(tFoam, vec2(x, a + uTime * 5.0) / 19.0).r;
   float run = 1.3 - 2.2 * ahead / (0.2 + tongue);
   float apron = smoothstep(0.3, 0.8, run + 0.9 * (churnLum - 0.45));
+#ifdef BORE_SHOAL
+  float advance = max(-a, 0.0);
+  float lace = smoothstep(0.30, 0.67, churnLum + 0.26 * (tongue - 0.60));
+  float reach = 11.8 + 4.2 * shoalLane(x) + 2.0 * (tongue - 0.62);
+  float shoalFoam = (1.0 - smoothstep(reach - 2.2, reach + 2.1, advance)) * (0.40 + 0.60 * lace);
+  // Thin wrack advances with the low rise, not across the sheet long before it reaches the outcrops.
+  apron = mix(apron, max(apron * (1.0 - smoothstep(5.0, 11.5, advance)), shoalFoam), vShoal);
+#endif
   // Ahead of the white the lifted sea is dark water; where it has not yet lifted the flat's own sheet shows.
   float lifted = smoothstep(0.05, 0.4, vLift - 0.12 * tongue);
   bool bare = a < 0.0 && apron < 0.3 && lifted <= 0.0;
   float foot = a < 0.0 ? 1.0 : smoothstep(0.1, 0.0, t);
   pic = mix(pic, max(churn, vec3(0.5) * step(a, 0.0) * 0.0) + 0.25 * apron * step(a, 0.0), foot);
+#ifdef BORE_SHOAL
+  pic = mix(pic, churn * 1.15 + 0.06 * lace, 0.60 * vShoal * shoalFoam);
+#endif
 #ifdef BORE_CONTACT
   // A broad aerated toe flowers into tongues as the flow accelerates over the flat. The hollows between tongues stay slate water.
   float advance = max(-a, 0.0);
@@ -544,6 +602,16 @@ void main() {
     vec3 water = fr * over + (1.0 - fr) * vec3(0.05, 0.065, 0.06) * (lightUp + uSunColour * 0.3 * sun) / 3.14159;
     col = mix(water, col, smoothstep(0.3, 0.6, apron));
   }
+#ifdef BORE_SHOAL
+  if (vShoal * shoalFoam > 0.002) {
+    // The opaque depth is the actual gravel and floor. It catches only the torn bright part of the advancing tongue.
+    float gap = depthGap();
+    float contact = smoothstep(0.015, 0.12, gap) * (1.0 - smoothstep(0.24, 0.88, gap));
+    float caught = vShoal * shoalFoam * contact * lace;
+    vec3 froth = vec3(0.83, 0.89, 0.86) * (1.22 * lightUp + 0.23 * uSunColour * sun) / 3.14159;
+    col = mix(col, froth, 0.68 * caught);
+  }
+#endif
 #ifdef BORE_CONTACT
   // The posts guide the flow, but do not stand in for the rock. Use this sample's true opaque depth for the thin impact seam.
   vec2 dl = vWorld.xz - uBanks.xy;
@@ -930,6 +998,17 @@ export function createBore(
   const profile = profileTexture();
   const last = { value: 0 };
   const drive = { value: 0 };
+  const shoalRun = { value: 0 };
+  const gateStones = STATIONS.foreground.filter(([x, z]) => Math.hypot(x - focus[0], z - focus[1]) < 24);
+  const shoalCenter = new THREE.Vector2(focus[0], focus[1]);
+  if (gateStones.length > 0) {
+    shoalCenter.set(0, 0);
+    for (const [x, z] of gateStones) {
+      shoalCenter.x += x;
+      shoalCenter.y += z;
+    }
+    shoalCenter.multiplyScalar(1 / gateStones.length);
+  }
   const lastShot = shotSpan('ribs-06');
   const uniforms = {
     ...rigUniforms,
@@ -952,13 +1031,19 @@ export function createBore(
     defines: { BORE_CONTACT: 1 },
     uniforms: { ...uniforms, uDrive: drive, uBanks: { value: new THREE.Vector4(...left, ...right) }, tBoreDepth: contactDepth, uBoreDepth: contactOn },
   });
+  const shoalMaterial = new THREE.ShaderMaterial({
+    vertexShader: VERTEX, fragmentShader: FRAGMENT, side: THREE.DoubleSide,
+    defines: { BORE_SHOAL: 1 },
+    uniforms: { ...uniforms, uShoalCenter: { value: shoalCenter }, uShoalRun: shoalRun, tBoreDepth: contactDepth, uBoreDepth: contactOn },
+  });
   const wall = new THREE.Mesh(sheet(focus[0]), wallMaterial);
   wall.frustumCulled = false;
   wall.onBeforeRender = () => {
-    if (wall.material !== contactMaterial) return;
+    const active = wall.material;
+    if (active !== contactMaterial && active !== shoalMaterial) return;
     // The engine attaches the prepass to the active material; the alias is safe when a diagnostic omits that pass.
-    contactDepth.value = contactMaterial.uniforms.tSeen?.value ?? null;
-    contactOn.value = contactDepth.value ? Number(contactMaterial.uniforms.uSeen?.value ?? 0) : 0;
+    contactDepth.value = active.uniforms.tSeen?.value ?? null;
+    contactOn.value = contactDepth.value ? Number(active.uniforms.uSeen?.value ?? 0) : 0;
   };
   const curtainMaterial = new THREE.ShaderMaterial({
     vertexShader: VERTEX,
@@ -1014,7 +1099,8 @@ export function createBore(
       // Its travel and the accepted lofted crest are independent of this gate wash.
       const eventLead = front - BORE;
       drive.value = late ? smooth(-0.4, -0.04, eventLead) * (1 - smooth(0.29, 0.60, eventLead)) : 0;
-      wall.material = drive.value > 0 ? contactMaterial : wallMaterial;
+      shoalRun.value = late ? smooth(1.09, 1.36, eventLead) : 0;
+      wall.material = drive.value > 0 ? contactMaterial : shoalRun.value > 0 ? shoalMaterial : wallMaterial;
       fall.visible = drive.value > 0;
       cards.begin();
       if (DEBUG_NO_CARDS) { cards.end(); return; }
@@ -1289,6 +1375,7 @@ export function createBore(
       wall.geometry.dispose();
       wallMaterial.dispose();
       contactMaterial.dispose();
+      shoalMaterial.dispose();
       curtain.geometry.dispose();
       curtainMaterial.dispose();
       backMaterial.dispose();
