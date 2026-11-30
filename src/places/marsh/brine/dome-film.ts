@@ -88,7 +88,28 @@ float filmFresnel(float nv) {
   return 0.0204 + 0.49 * g * g * g * g * g;
 }
 
-vec3 filmLight(vec3 ray, float detail, float runs, float glints, float intact) {
+float catchSpot(vec2 delta, vec2 scale) {
+  vec2 q = delta / scale;
+  return exp2(-2.0 * dot(q, q));
+}
+
+float wetCatch(vec3 ray) {
+  float key = dot(ray, FILM_KEY);
+  if (key <= 0.966) return 0.0;
+  // The sharp catch is a tight, soft reflection with a few uneven reflections of the same light
+  // on adjoining folds. Work in angular space so the glints slide with the growing film, not its silt grid.
+  vec2 p = vec2(dot(ray, vec3(0.5397, 0.0, 0.8418)), dot(ray, vec3(0.7469, -0.4630, -0.4788)));
+  float core = 18.4 * catchSpot(p - vec2(-0.008, 0.006), vec2(0.070, 0.058));
+  core += 4.9 * catchSpot(p - vec2(0.027, -0.017), vec2(0.038, 0.029));
+  float spill = 13.4 * catchSpot(p - vec2(-0.101, 0.059), vec2(0.022, 0.016));
+  spill += 10.2 * catchSpot(p - vec2(0.082, 0.064), vec2(0.017, 0.021));
+  spill += 8.7 * catchSpot(p - vec2(0.106, -0.042), vec2(0.018, 0.013));
+  spill += 7.1 * catchSpot(p - vec2(-0.060, -0.083), vec2(0.013, 0.015));
+  spill += 6.2 * catchSpot(p - vec2(-0.025, 0.102), vec2(0.011, 0.011));
+  return (core + spill) * smoothstep(0.966, 0.978, key);
+}
+
+vec3 filmLight(vec3 ray, vec3 sharpRay, float detail, float runs, float glints, float intact, float direct) {
   float horizon = ray.y + (detail - 0.5) * 0.055;
   vec3 cloud = skyRadiance(normalize(vec3(ray.x, max(ray.y, 0.0) + 0.015, ray.z)));
   vec3 water = vec3(0.061, 0.021, 0.015) * uSkyZenith;
@@ -102,6 +123,7 @@ vec3 filmLight(vec3 ray, float detail, float runs, float glints, float intact) {
     float pin = smoothstep(0.990, 0.999, key);
     float pepper = smoothstep(0.45, 0.72, glints);
     float scattered = (0.9 + 5.1 * pepper) * silverWindow * silverWindow + 18.0 * pin * pin * (0.58 + 0.42 * pepper);
+    if (direct > 0.0) scattered = mix(scattered, wetCatch(sharpRay), direct);
     bright = mix(bright, scattered, intact);
   }
   return field + uSkyZenith * (1.15 * diffuseWindow * diffuseWindow + bright) * (1.0 - 0.48 * runs);
@@ -161,7 +183,7 @@ void main() {
     kF.x += vIntact * (0.087 * billow * dF.r);
     glints = 0.75 * spark + 0.25 * pepper;
     wrinkle = vIntact * (vec3(folds, 0.51 * mass + 0.245, 1.0 - folds) - 0.5) * 0.074;
-    // These smaller folds scatter only the highlight; they do not drag the distant refraction into scratches.
+    // Keep the broad reflection's original small folds; they do not bend transmitted light.
     facets = vIntact * (vec3(spark, 0.65 * pepper + 0.175, 0.7 * pepper + 0.3 * (1.0 - spark)) - 0.5) * (0.090 + 0.10 * floc);
   }
 
@@ -187,8 +209,14 @@ void main() {
   vec3 dirt = vec3(0.1, 0.028, 0.02) * above;
   vec3 glintNormal = nN;
   if (vIntact > 0.0) glintNormal = normalize(nN + facets);
-  vec3 lightN = filmLight(reflect(-view, glintNormal), dN.r, kN.y, glints, vIntact) * fN;
-  vec3 lightF = filmLight(reflect(-view, nF), dF.r, kF.y, flecks.g, vIntact) * fF;
+  vec3 rayN = reflect(-view, glintNormal);
+  vec3 rayF = reflect(-view, nF);
+  vec3 sharpN = rayN;
+  // Only the directly seen upper catch changes. The rear wall and mirror keep their original light path.
+  float direct = uMirror < 0.5 ? smoothstep(0.26, 0.38, vLocal.y) : 0.0;
+  if (vIntact > 0.0 && direct > 0.0) sharpN = reflect(-view, normalize(mix(nN, normalize(vNormal), 0.76)));
+  vec3 lightN = filmLight(rayN, sharpN, dN.r, kN.y, glints, vIntact, direct) * fN;
+  vec3 lightF = filmLight(rayF, rayF, dF.r, kF.y, flecks.g, vIntact, 0.0) * fF;
   vec3 lit = (lightN + (1.0 - fN) * tN * lightF) * mix(0.58, 1.0, open);
   lit += dirt * ((1.0 - tN.g) + tN.g * (1.0 - tF.g) * 0.52);
   lit += vIntact * vec3(0.093, 0.048, 0.032) * above * floc * front.x;
