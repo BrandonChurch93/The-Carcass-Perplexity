@@ -176,6 +176,35 @@ vec3 flatsAt(vec2 b) {
   return mix(readAt(tFlat, qa, ma).rgb, readAt(tFlat, qb, mb).rgb, pick);
 }
 
+#if EYE_OPEN
+// Height and gradient together: mineral benches break into smaller plates, and water remains in the joints.
+vec3 bankHeight(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  vec2 du = 6.0 * f * (1.0 - f);
+  float a = hash12(i);
+  float b = hash12(i + vec2(1.0, 0.0));
+  float c = hash12(i + vec2(0.0, 1.0));
+  float d = hash12(i + vec2(1.0, 1.0));
+  return vec3(mix(mix(a, b, u.x), mix(c, d, u.x), u.y), du.x * mix(b - a, d - c, u.y), du.y * mix(c - a, d - b, u.x));
+}
+
+vec4 bankReliefAt(vec2 b, float lip, float inShore, float away, out float gullies) {
+  float bank = smoothstep(5.0, 28.0, inShore) * smoothstep(7.0, 36.0, lip) * (1.0 - smoothstep(190.0, 730.0, away));
+  gullies = 0.0;
+  if (bank <= 0.0) return vec4(0.0);
+  vec3 beds = bankHeight(b / 17.0 + 13.0);
+  vec3 plates = bankHeight(b / 3.8 + vec2(4.7, 21.3));
+  float finePlate = 1.0 - smoothstep(1.2, 4.2, gCovers);
+  float cut = mix(beds.x, mix(beds.x, plates.x, 0.42), finePlate);
+  gullies = 1.0 - smoothstep(0.30, 0.47, cut);
+  vec3 relief = bank * (0.60 * (beds - vec3(0.47, 0.0, 0.0)) * vec3(1.0, 1.0 / 17.0, 1.0 / 17.0) +
+                        0.23 * (plates - vec3(0.47, 0.0, 0.0)) * vec3(1.0, 1.0 / 3.8, 1.0 / 3.8) * finePlate);
+  return vec4(relief, bank);
+}
+#endif
+
 // barsAt: what shelfBars gives here (the depth was told from it, and the pale slabs are the same bars).
 Bed bedAt(vec2 b, vec3 lip, float inShore, float depth, float away, float barsAt) {
   Bed o;
@@ -276,6 +305,14 @@ Bed bedAt(vec2 b, vec3 lip, float inShore, float depth, float away, float barsAt
   thin = mix(thin, smoothstep(8.0, 60.0, inShore + 44.0 * (blobs - 0.5)), rimEye);
   float edge = mix(0.53, 0.35, toLip) - 0.13 * smoothstep(8.0, 40.0, cameraPosition.y);
   float cover = smoothstep(edge - 0.02, edge + 0.07, field) * thin * (1.0 - 0.92 * lanes);
+#if EYE_OPEN
+  float gullies;
+  vec4 relief = bankReliefAt(b, wLip, inShore, away, gullies);
+  float bank = relief.w;
+  cover *= 1.0 - 0.74 * gullies * bank;
+  bare *= 1.0 - 0.36 * gullies * bank;
+  depth -= relief.x;
+#endif
   // Toward the lip the weed thins to loose strands over the pale crust.
   // An eye that stands on the lip sees them run over the whole of it to the edge.
   float onFoot = smoothstep(12.0, 4.0, cameraPosition.y);
@@ -423,6 +460,12 @@ Bed bedAt(vec2 b, vec3 lip, float inShore, float depth, float away, float barsAt
     o.glow = 0.16 * lies * smoothstep(0.35, 0.8, high);
     strand = lies;
   }
+#if EYE_OPEN
+  o.tilt -= relief.yz;
+  o.occ *= 1.0 - 0.26 * gullies * bank;
+  float rimWet = bank * (1.0 - smoothstep(0.012, 0.09, abs(o.depth))) * gullies;
+  o.albedo *= 1.0 - 0.32 * rimWet;
+#endif
   // The crust of the lip itself, from its plate: pale rimmed pools and broken ledges that stand out of the water, the weed lying over them.
   float onLip = smoothstep(LIP_DEEP - LIP_OUT - 0.2, LIP_DEEP - LIP_OUT - 1.5, wLip + 0.5 * (vnoise(b / 1.1 + 4.0) - 0.5));
   if (onLip > 0.0) {
