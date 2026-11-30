@@ -15,6 +15,7 @@ import { COAST_MIST_GLSL } from './coastWeather';
 import { MIST_SUN_GLSL, mistSunTexture } from './light';
 import { mistNoise } from './noise';
 import { PLATES, plateFor } from './plates';
+import { SHORE_DEPTH_GLSL } from './shoreDepth';
 import { WIDE_CIRRUS_GLSL, WIDE_MIST_GLSL } from './wideWeather';
 import { WIDE_RELIEF_GLSL } from './wideRelief';
 import type { Context, Piece } from '../shared/context';
@@ -158,6 +159,9 @@ uniform float uMist;
 uniform float uThin;
 // How far the lens has climbed over the lake: from above the mist is seen on the water all round the shore, not only before the far wall.
 uniform float uMistRound;
+#if EYE_SHORE_DEPTH == 2
+uniform float uShoreDepth;
+#endif
 varying vec2 vUv;
 ${NOISE_GLSL}
 ${RIG_GLSL}
@@ -283,6 +287,7 @@ float mistAt(vec3 q, out float h) {
 ${MIST_SUN_GLSL}
 ${WIDE_MIST_GLSL}
 ${COAST_MIST_GLSL}
+${SHORE_DEPTH_GLSL}
 
 void main() {
   ivec2 pixel = 2 * ivec2(gl_FragCoord.xy);
@@ -324,6 +329,18 @@ void main() {
   }
   vec3 light = (low * vec3(0.8, 0.8, 0.84) + uSunColour * (0.016 + 0.03 * toSun * toSun + 0.05 * pow(max(toSun, 0.0), 6.0)) * inSun) * (1.0 - through);
 
+  // Where the lens is low, the bank's optical depth is integrated separately from its image in the water.
+#if EYE_SHORE_DEPTH
+  vec4 depthBank = shoreMist(ro, rd, far, wall, shore, low, toSun);
+#if EYE_SHORE_DEPTH == 2
+  vec3 depthLight = light * depthBank.a + depthBank.rgb;
+  float depthThrough = through * depthBank.a;
+#else
+  light = light * depthBank.a + depthBank.rgb;
+  through *= depthBank.a;
+#endif
+#endif
+#if EYE_SHORE_DEPTH != 1
   // The mist, marched through the ring of water it lies on.
 #if EYE_WIDE_WEATHER
   vec4 mist = wideMist(ro, rd, far, shore, vec3(qa, qb, qc), jitter, low, toSun);
@@ -440,6 +457,11 @@ void main() {
   }
 #endif
 #endif
+#endif
+#if EYE_SHORE_DEPTH == 2
+  light = mix(light, depthLight, uShoreDepth);
+  through = mix(through, depthThrough, uShoreDepth);
+#endif
   // The lid of cloud over the socket, once the lens has climbed into it: it is nearer than everything else in the air.
   // Until then (EYE_LID 0, the same test of uLid.x made of the frame) it is left out of the program.
 #if EYE_LID
@@ -465,7 +487,7 @@ export function create(ctx: Context): Piece {
   ctx.parts.effect('air', 'built');
   ctx.parts.effect('mist', 'built');
 
-  const show = { uHaze: { value: 1 }, uMist: { value: 1 }, uThin: { value: 1 }, uMistRound: { value: 0 } };
+  const show = { uHaze: { value: 1 }, uMist: { value: 1 }, uThin: { value: 1 }, uMistRound: { value: 0 }, uShoreDepth: { value: 0 } };
   // The lid is measured from the camera of the last frame of the place: straight over the centre, the view on the water 424 m high.
   const lid = lidUniforms(handoff.lid, [0, 0], handoff.eyeHalfHeightMetres, handoff.eyeHalfHeightMetres / Math.tan((FLIGHT.endFov * Math.PI) / 360));
   const lidState = (lid.uLid as THREE.IUniform<THREE.Vector4>).value;
@@ -473,7 +495,7 @@ export function create(ctx: Context): Piece {
   const volume = new THREE.ShaderMaterial({
     vertexShader: QUAD_VERTEX,
     fragmentShader: VOLUME_FRAGMENT,
-    uniforms: { ...ctx.rig.uniforms, ...volumeUniforms(), ...show, ...lid },
+    uniforms: { ...ctx.rig.uniforms, ...volumeUniforms(), ...show, ...lid, uShoreGap: { value: layered?.cut?.gap ?? 0 } },
     defines: { EYE_MIST_ROUND: 1, EYE_MIST_TONGUES: 1, EYE_LID: 1, EYE_TALL: -1 },
     depthTest: false,
     depthWrite: false,
@@ -495,8 +517,11 @@ export function create(ctx: Context): Piece {
       show.uThin.value = 1 - smooth(end - 3, end - 1.3, t);
       // The lid is read only once the camera has climbed to its foot: below that it is over and behind the lens.
       const now = lidAt(t - end, handoff.lid, FPS);
-      const high = during('eye-05') && flight(FLIGHT.riseFrame + (t - end) * FPS, FLIGHT).y > lidBase;
+      const centreShot = during('eye-05');
+      const height = centreShot ? flight(FLIGHT.riseFrame + (t - end) * FPS, FLIGHT).y : 0;
+      const high = centreShot && height > lidBase;
       lidState.set(high ? 1 : 0, now.tau, now.eroded, 0);
+      show.uShoreDepth.value = centreShot ? 1 - smooth(7, 25, height - KEYS.centre.position[1]) : Number(during('eye-02'));
       // The mist as each key has it: a veil spreading out over the water from the rim, a broad soft bank from the shallows,
       // a thin ribbon tight to the lake under the long lens.
       const form = MIST[during('eye-01') ? 'wide' : during('eye-03') ? 'edge' : during('eye-04') ? 'shore' : during('eye-05') ? 'centre' : 'low'];
@@ -508,9 +533,9 @@ export function create(ctx: Context): Piece {
       (rig.uMistD as THREE.IUniform<THREE.Vector4>).value.fromArray(form.d ?? [0, 0, 0, 0]);
       (rig.uMistE as THREE.IUniform<THREE.Vector4>).value.fromArray(form.e ?? [0, 0, 0, 0]);
       (rig.uMistTone as THREE.IUniform<number>).value = form.tone ?? 1;
-      if (during('eye-05')) {
+      if (centreShot) {
         // By the height of the camera over the water, so that the bank is one thing at every frame of the climb.
-        const over = smooth(OVER[0], OVER[1], flight(FLIGHT.riseFrame + (t - end) * FPS, FLIGHT).y);
+        const over = smooth(OVER[0], OVER[1], height);
         (rig.uMistA as THREE.IUniform<THREE.Vector4>).value.lerp(HIGH.a, over);
         (rig.uMistB as THREE.IUniform<THREE.Vector4>).value.lerp(HIGH.b, over);
         (rig.uMistC as THREE.IUniform<THREE.Vector4>).value.lerp(HIGH.c, over);
@@ -573,6 +598,7 @@ export function create(ctx: Context): Piece {
         EYE_MIST_TONGUES: on((rig.uMistD as THREE.IUniform<THREE.Vector4>).value.x),
         EYE_WIDE_WEATHER: wideWeather ? 1 : 0,
         EYE_COAST_WEATHER: edgeWeather ? 1 : 0,
+        EYE_SHORE_DEPTH: Math.fround(show.uShoreDepth.value) === 1 ? 1 : 2 * on(show.uShoreDepth.value),
         EYE_LID: on(lidState.x),
         EYE_TALL: tone.w > 1.5 ? 1 : 0,
         ...far,
