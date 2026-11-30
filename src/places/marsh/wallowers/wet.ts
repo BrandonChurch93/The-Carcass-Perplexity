@@ -76,6 +76,19 @@ void main() {
     return;
   }
   float r = length(vAt);
+  if (vB.x > 2.5) {
+    // Only a sleeve of displaced brine at the loaded pad. Broader wake and reflection remain with the brine.
+    float tear = vnoise(vAt * 3.8 + vB.w * 13.7);
+    float at = r + 0.09 * (tear - 0.5);
+    float dip = 1.0 - smoothstep(0.35, 0.69, at);
+    float rim = smoothstep(0.34, 0.62, at) * (1.0 - smoothstep(0.65, 1.0, at)) * smoothstep(0.2, 0.63, tear);
+    float a = clamp(vB.y, 0.0, 1.0) * (0.53 * dip + 0.32 * rim) * (1.0 - uSolo);
+    if (a < 0.004) discard;
+    vec3 sky = skyIrradiance(vec3(0.0, 1.0, 0.0)) * skyOpen(vWorld) / 3.14159;
+    vec3 c = mix(vec3(0.023, 0.006, 0.005), vec3(0.072, 0.031, 0.024), rim) * sky;
+    gl_FragColor = vec4(rigOut(c), a);
+    return;
+  }
   if (vB.x > 1.5) {
     // Mud a foot has lifted: a brown cloud under the top of the brine, torn at its edge.
     float blot = fbm(vAt * 2.3 + vB.w * 7.0);
@@ -165,7 +178,7 @@ export class Wet {
    * The drops and rings of animal `i`, standing as `stood` at `seconds`. `alive` 0 leaves it dry. One caked in mud does not drip: `drips` false.
    * One that stands in a wallow drips onto its local sheet, and the mud leaves its belly in strings: `strings` true.
    */
-  set(i: number, stood: Stood, k: number, seconds: number, alive = 1, drips = true, floor = -1e9, strings = false, mire?: Mire): void {
+  set(i: number, stood: Stood, k: number, seconds: number, alive = 1, drips = true, floor = -1e9, strings = false, mire?: Mire, padLoads?: THREE.Vector4): void {
     const land = this.ctx.rig.land;
     const fx = Math.cos(stood.yaw);
     const fz = -Math.sin(stood.yaw);
@@ -249,8 +262,11 @@ export class Wet {
       const wade = alive > 0.5 && land.shore(foot.x, foot.z) < -0.02;
       for (let r = 0; r < FOOT_RINGS; r++) {
         if (!wade) this.put(o, 0, -1000, 0, 0, 1, 0, 0.05, 0);
-        // No ring hugs a leg that stands still: the brine steepens about it by the contact map, and that is the ground's.
-        else if (r === 0) this.put(o, 0, -1000, 0, 0, 1, 0, 0.05, 0);
+        else if (r === 0) {
+          const pressure = padLoads?.getComponent(l) ?? 0;
+          if (pressure > 0) this.put(o, foot.x + fx * 0.064 * k, 0.004, foot.z + fz * 0.064 * k, (0.25 + 0.15 * pressure) * k, 3, 0.65 * Math.sqrt(pressure), 0, i * 4.2 + l);
+          else this.put(o, 0, -1000, 0, 0, 1, 0, 0.05, 0);
+        }
         else if (r === 3) this.put(o, foot.x + fx * 0.1 * k, 0.003, foot.z + fz * 0.1 * k, 0.8 * k, 2, 0.62, 0, l * 3.1 + i * 1.7);
         else {
           // Each goes out in its own time and dies before it has gone a pace: no two rings of a leg keep step.
