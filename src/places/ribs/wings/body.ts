@@ -224,6 +224,8 @@ export interface Pose {
   rise: number;
   /** How dark it is close over its floor (0 to 1): the shade of one that stands on rock, where no shade is laid for it. */
   shade: number;
+  /** Close colony contact can shape the hock and toes without altering their resolved points. */
+  perchClose?: number;
   /** Each animal's own number, for what differs strand by strand. */
   seed: number;
   /** Its build: how deep and wide the trunk is and how long the neck, 1 as the feeder's. */
@@ -994,12 +996,21 @@ export class Bodies {
     for (let leg = 0; leg < 2; leg++) {
       const foot = p.feet[leg] as Foot;
       const hip = out(HIP[0], HIP[1], leg === 0 ? HIP[2] : -HIP[2]);
-      const l1 = BONES.thigh * size;
-      const l2 = BONES.shank * size;
+      const perch = p.perchClose ?? 0;
+      let l1 = BONES.thigh * size;
+      let l2 = BONES.shank * size;
       let ax = foot.x - hip[0];
       let ay = foot.y - hip[1];
       let az = foot.z - hip[2];
       let far = Math.hypot(ax, ay, az) || 1e-6;
+      if (perch > 0) {
+        // Do not shorten a real ankle target when the trunk rocks beyond the nominal stylized leg reach.
+        const extend = Math.max(1, 1.012 * far / (l1 + l2));
+        l1 *= extend;
+        l2 *= extend;
+        if (l2 > l1) l2 = Math.min(l2, l1 + 0.88 * far);
+        else l1 = Math.min(l1, l2 + 0.88 * far);
+      }
       const most = (l1 + l2) * 0.999;
       const least = Math.abs(l2 - l1) * 1.05;
       const want = Math.min(most, Math.max(least, far));
@@ -1057,7 +1068,8 @@ export class Bodies {
         const sx = ty * pz - tz * py;
         const sy = tz * px - tx * pz;
         const sz = tx * py - ty * px;
-        const w = (wide / PX) * size * (1 + (p.thigh - 1) * (upper ? 1 - 0.55 * part : lower ? 0.2 : 0.4)) * (1 + (p.shank - 1) * (upper ? part : 1));
+        const shell = perch === 0 ? 1 : lower ? 1 + perch * (0.50 * Math.exp(-12 * (part - 0.24) ** 2) + 0.31 * Math.exp(-30 * (part - 0.88) ** 2)) : 1 + perch * (upper ? 0.14 : 0.28);
+        const w = (wide / PX) * size * (1 + (p.thigh - 1) * (upper ? 1 - 0.55 * part : lower ? 0.2 : 0.4)) * (1 + (p.shank - 1) * (upper ? part : 1)) * shell;
         if (p.drape && lower && part > 0 && part < 1) {
           const calf = Math.sin(Math.PI * part) * (1 - part);
           const pad = size * 0.042 * calf;
@@ -1085,9 +1097,9 @@ export class Bodies {
         const sz = tx * uy2 - ty * ux2;
         for (let r = 0; r < TOE_RINGS; r++) {
           const part = [0, 0.4, 0.82, 1][r] as number;
-          const wide = (([10.5, 6.8, 4.2, 0.8][r] as number) / PX) * size;
+          const wide = (([10.5, 6.8, 4.2, 0.8][r] as number) / PX) * size * (1 + perch * (r === 1 ? 0.48 : r === 2 ? 0.37 : 0.25));
           // The toe comes down from the ankle to the ground and ends in a claw.
-          const drop = (BONES.ankle - 0.014) * size * ([0.25, 0.9, 1, 1.25][r] as number);
+          const drop = (BONES.ankle - 0.014) * size * ([0.25, 0.9, 1, 1.25][r] as number) - perch * size * (r === 1 ? 0.035 : r === 2 ? 0.017 : 0);
           const far2 = long * size * part;
           this.ring(ex + tx * far2 - ux2 * drop, ey + ty * far2 - uy2 * drop, ez + tz * far2 - uz2 * drop, ux2, uy2, uz2, sx, sy, sz, wide * 0.8, wide, TOE_SIDES, COS.toe, SIN.toe);
         }

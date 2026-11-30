@@ -1026,6 +1026,13 @@ export function create(ctx: Context): Piece {
   const roostMaterials = bodyMaterials(ctx, LEVELS.pool, 0.3, 'feeder-a', undefined, 0.12);
   roostMaterials.body.defines = { ...roostMaterials.body.defines, PERCH_DETAIL: 1 };
   const roostBodies = new Bodies(roostMaterials, ROOSTING + MATES);
+  // Detail is assigned from the surveyed key, not from the moving camera or per-sample time.
+  const closeRoosts = roosts.map((site, i) => ({
+    detail: 1 - smooth(28, 49, Math.hypot(site.x - colonyEye[0], site.y - colonyEye[1], site.z - colonyEye[2])),
+    open: smooth(0.36, 0.72, hash(i, 324)),
+    pitch: 0.17 + 0.11 * hash(i, 325),
+    side: hash(i, 326) < 0.5 ? 0 : 1,
+  }));
   const roostContacts = perchContacts(roosts, contactRock);
   const sheetFloor = sitters.map((s) => contactRock?.(s.x, s.z, s.y + 0.40, 0.9) ?? s.y);
   const R: Pose = pose();
@@ -1954,8 +1961,17 @@ export function create(ctx: Context): Piece {
       mats.draw(false);
       if (roost) {
         for (let i = 0; i < roosts.length; i++) {
-          roostPose(R, roosts[i] as Roosting, seconds, { wave, held: heldAt }, WIND.to);
-          perchWeight(R, (roosts[i] as Roosting).stance, seconds - colonySpan.from);
+          const site = roosts[i] as Roosting;
+          roostPose(R, site, seconds, { wave, held: heldAt }, WIND.to);
+          perchWeight(R, site.stance, seconds - colonySpan.from);
+          const close = closeRoosts[i] as (typeof closeRoosts)[number];
+          R.perchClose = close.detail;
+          const open = close.open * close.detail;
+          if (open > 0) {
+            R.y += R.size * open * (site.stance === 2 ? 0.15 : site.stance === 0 ? 0.25 : 0.07);
+            R.pitch += open * close.pitch;
+            if (site.stance !== 1) R.open[close.side] = Math.min(1.45, (R.open[close.side] as number) + 0.29 * open);
+          }
           roostBodies.put(i, R);
         }
         roostBodies.commit();
