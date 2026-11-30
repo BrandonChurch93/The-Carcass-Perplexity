@@ -155,6 +155,12 @@ export const BODY_GROUND = /* glsl */ `
     smoothstep(-65.0, -47.0, xz.x) * (1.0 - smoothstep(149.0, 171.0, xz.x));
   float ribLips = max(max(spineLip, forkLip), max(max(innerLip, outerLip), max(westLip, bendLip))) *
     (1.0 - smoothstep(0.20, 0.30, height)) * (1.0 - smoothstep(0.205, 0.29, broad));
+  // The bend's higher exit still lies below its rocky shoulder. Keep the guard on the bank alone.
+  float exitBed = 1.0 + 25.0 * smoothstep(55.0, 95.0, xz.x) - 9.0 * smoothstep(96.0, 123.0, xz.x) +
+    7.0 * smoothstep(123.0, 143.0, xz.x);
+  float exitLip = (1.0 - smoothstep(10.0, 22.0, abs(xz.y - exitBed))) *
+    smoothstep(46.0, 59.0, xz.x) * (1.0 - smoothstep(137.0, 147.0, xz.x)) * (1.0 - smoothstep(0.31, 0.40, height));
+  ribLips = max(ribLips, exitLip);
   highCountry = smoothstep(1380.0, 1408.0, uViewKm) * inWide * daylight * inland * land * saltGuard * shelfGuard *
     (1.0 - max(max(upperShelf, coveRun), max(max(capeRun, ribLips), max(eastFans, westFan))));
   if (highCountry > 0.0) {
