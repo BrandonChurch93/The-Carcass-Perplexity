@@ -343,6 +343,51 @@ float steamAt(vec3 p, int i) {
   return B.w * shape * body * pow(1.0 - h, 1.2) * smoothstep(-0.02, 0.1, h + 0.02);
 }
 
+vec3 pocketSpace(vec3 p, vec3 radii, vec2 along) {
+  return vec3(dot(p.xz, along), p.y, dot(p.xz, vec2(-along.y, along.x))) / radii;
+}
+
+// A short march inside each seep's finite cloud. The crown rolls and the stem thins towards the brine, rather than cutting the ray at fixed heights.
+void poolPocket(vec3 ro, vec3 rd, float far, float jitter, vec3 root, vec3 radii, vec2 along, float phase, float strength, vec3 foot, vec3 crown, inout vec3 sum, inout float trans) {
+  vec2 crawl = along * (0.19 * uTime + 0.22 * sin(0.52 * uTime + phase));
+  vec3 centre = root + vec3(crawl.x, 0.13 * sin(0.38 * uTime + phase), crawl.y);
+  vec3 o = pocketSpace(ro - centre, radii, along);
+  vec3 v = pocketSpace(rd, radii, along);
+  float a = max(dot(v, v), 1e-6);
+  float b = dot(o, v);
+  float disc = b * b - a * (dot(o, o) - 1.0);
+  if (disc <= 0.0) return;
+  float edge = sqrt(disc);
+  float lo = max(0.35, (-b - edge) / a);
+  float hi = min(far, (-b + edge) / a);
+  if (hi <= lo) return;
+  float dt = (hi - lo) / 7.0;
+  for (int i = 0; i < 7; i++) {
+    float t = lo + (float(i) + mix(0.34, 0.66, jitter)) * dt;
+    vec3 p = ro + rd * t;
+    vec3 q = o + v * t;
+    vec3 flow = vec3(p.xz - crawl * 0.5, p.y - 0.29 * uTime).xzy;
+    vec3 tex = flow * vec3(0.26, 0.19, 0.26) + vec3(phase);
+    vec4 folded = textureLod(tNoise, tex, 0.0);
+    vec4 fringe = textureLod(tNoise, tex * 2.35 + folded.gba * 0.25, 0.0);
+    float loft = smoothstep(-0.58, 0.44, q.y);
+    float fold = sin(q.y * 2.8 + phase * 8.0 - uTime * 0.26);
+    vec2 core = q.xz - vec2(0.29 * loft, 0.24 * fold * loft) + (folded.ga - 0.5) * 0.80;
+    vec2 tuck = core / mix(0.49, 0.87, loft);
+    float outer = 1.0 - dot(q, q);
+    float stem = max(0.0, 1.0 - dot(tuck, tuck) - q.y * q.y);
+    vec2 wing = (core + vec2(0.34, -0.46)) * vec2(1.95, 2.15);
+    float raised = (q.y - 0.37) * 1.62;
+    float curl = max(0.0, 1.0 - dot(wing, wing) - raised * raised);
+    float body = max(stem, loft * curl * (0.48 + 0.22 * fold)) * smoothstep(0.0, 0.36, outer);
+    float rag = smoothstep(0.33, 0.66, 0.37 * folded.r + 0.27 * folded.g + 0.36 * fringe.r);
+    float cover = 1.0 - exp(-strength * rag * body * body * smoothstep(-0.02, 0.35, p.y) * dt);
+    float light = smoothstep(-0.6, 0.85, q.y + 0.53 * dot(p.xz - centre.xz, RIG_KEY) / radii.x + 0.78 * (fringe.a - 0.5));
+    sum += trans * cover * mix(foot * 0.69, crown * 0.90, light);
+    trans *= 1.0 - cover;
+  }
+}
+
 void main() {
   vec3 ro;
   vec3 rd;
@@ -411,9 +456,11 @@ void main() {
         trans *= 1.0 - a;
       }
     }
-    // The low steam: it lies on the warm brine in sheets a hand to a stride up, torn into wisps and carried by the wind. Each sheet is met
-    // by the view exactly, so a wisp keeps its edge at any distance.
-    if (uMistCount > 0 && abs(rd.y) > 1e-4) {
+    // From the high opening lens, separate pockets rise over the inner brine. The lower lenses keep their current low sheets.
+    if (uShotTime < WIDE_END) {
+      poolPocket(ro, rd, far, jitter, vec3(0.05, 1.85, 2.98), vec3(3.05, 2.55, 2.45), vec2(-0.88, -0.475), 0.14, 0.58, steamFoot, steamLit, sum, trans);
+      poolPocket(ro, rd, far, jitter, vec3(-3.6, 1.05, -1.55), vec3(3.4, 1.35, 2.0), vec2(-0.62, -0.7846), 0.61, 0.20, steamFoot, steamLit, sum, trans);
+    } else if (uMistCount > 0 && abs(rd.y) > 1e-4) {
       vec2 wind = vec2(-0.96, -0.27);
       for (int k = 0; k < 6; k++) {
         // Below the lens the sheets are met from the top one down, above it from the lowest up.
