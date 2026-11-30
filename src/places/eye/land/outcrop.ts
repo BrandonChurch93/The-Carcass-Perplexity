@@ -148,7 +148,7 @@ function bank(along: number, across: number): number {
     const d = Math.hypot(along - a, across - c) / (wide * 1.6);
     if (d < 2.5) b += 0.9 * Math.exp(-d * d) * side;
   }
-  const clear = smooth(1.2, 3.2, Math.abs(across - streamAcross(along)));
+  const clear = smooth(1.8, 4.4, Math.abs(across - streamAcross(along)));
   return Math.min(1.4, b) * edge * clear;
 }
 
@@ -197,7 +197,7 @@ export function outcropAt(along: number, across: number, cell = 0): number {
   const C = scree as Lattice;
   const amount = bank(along, across);
   const edge = smooth(CROP.along0, CROP.along0 + 6, along) * smooth(CROP.along1, CROP.along1 - 6, along) * smooth(CROP.across0, CROP.across0 + 6, across) * smooth(CROP.across1, CROP.across1 - 6, across);
-  const clear = smooth(1.5, 3.4, Math.abs(across - streamAcross(along)));
+  const clear = smooth(1.8, 4.5, Math.abs(across - streamAcross(along)));
   // The joints are not straight: the ground is pulled about before it is cut.
   const wx = along + 1.5 * (vnoise(along / 4.7 + 9, across / 4.7 + 2) - 0.5) + 0.14 * (vnoise(along / 0.9, across / 0.9 + 4) - 0.5);
   const wy = across + 1.5 * (vnoise(along / 4.7 + 31, across / 4.7 + 17) - 0.5) + 0.14 * (vnoise(along / 0.9 + 13, across / 0.9) - 0.5);
