@@ -307,6 +307,130 @@ void main() {
   gl_FragColor = vec4(rigOut(col), 1.0);
 }`;
 
+// The near strike's runout is on the swell instead of a row of upright cards. A pressure ridge goes out from the impact, leaving a
+// shallower rotating blanket of aerated water. The same world field lifts the mesh and lays its foam, so the lace cannot slide off it.
+const SLAM_RUNOUT_GLSL = /* glsl */ `
+uniform vec4 uSlamFoot;
+uniform vec2 uSlamRun;
+const float RETURN_OFFSET = 14.8;
+const float RETURN_HALF_WIDTH = 0.23;
+// The local knot where the falling water lands: out from the foot, metres above the swell, and density. The sea and the torn
+// lower fold use the same knot, so the white water delivered by the fold does not have a separate trajectory.
+vec3 slamReturn(float along) {
+  float s = (along - RETURN_OFFSET) / (RETURN_HALF_WIDTH * uSlamRun.x);
+  if (abs(s) >= 1.0 || uSlamRun.y < 1.12 || uSlamRun.y > 3.68) return vec3(0.0);
+  float lay = textureLod(tChop, vec2(along / 20.0, 0.13), 0.0).b - 0.5;
+  float t = uSlamRun.y - 0.18 * abs(s) + 0.16 * lay;
+  float span = 1.0 - smoothstep(0.32, 1.0, abs(s));
+  float fall = smoothstep(1.18, 1.85, t) * (1.0 - smoothstep(2.46, 3.52, t));
+  float fingers = smoothstep(-0.28, 0.63, 0.69 * sin(along * 0.46 + 1.4 * lay) + 0.56 * lay);
+  float outwards = 5.5 + 3.6 * (1.0 - exp(-max(t - 1.3, 0.0))) + 1.9 * lay;
+  float high = span * fall * (2.1 + 3.2 * fingers + 1.05 * lay);
+  return vec3(outwards, high, span * fall * (0.25 + 0.75 * fingers));
+}
+vec4 slamRunout(vec2 p, float depth) {
+  if (uSlamRun.y < -0.12 || uSlamRun.y > 5.8) return vec4(0.0);
+  vec2 d = p - uSlamFoot.xy;
+  vec2 outwards = uSlamFoot.zw;
+  vec2 span = vec2(-outwards.y, outwards.x);
+  vec2 q = vec2(dot(d, span), dot(d, outwards));
+  float side = q.x / (0.5 * uSlamRun.x);
+  if (abs(side) > 1.32 || q.y > 33.0 || q.y < -4.0) return vec4(0.0);
+  float rag = textureLod(tChop, vec2(q.x / 19.0, q.y / 31.0) + 0.27, 0.0).b - 0.5;
+  float bend = sin(q.x * 0.32 + rag * 2.2);
+  float t = max(uSlamRun.y + 0.10 - 0.38 * abs(side) - 0.19 * (bend * 0.5 + 0.5), 0.0);
+  float fade = smoothstep(0.0, 0.33, t) * (1.0 - smoothstep(2.9, 5.25, t));
+  float centre = 1.0 - smoothstep(0.05, 1.14, abs(side));
+  float shoulder = 1.0 - smoothstep(0.72, 1.27, abs(side + 0.16 * rag));
+  float wet = smoothstep(-0.24, 0.65, depth) * smoothstep(-3.9, 1.4, q.y);
+  float reach = 1.6 + (10.6 + 6.6 * centre + 2.3 * bend + 3.3 * rag) * (1.0 - exp(-0.9 * t));
+  float nose = (q.y - reach) / (3.3 + 1.8 * (1.0 - centre) + 1.4 * rag);
+  float ridge = exp(-nose * nose);
+  float tail = 1.0 - smoothstep(-2.0, 0.35, nose);
+  float power = fade * shoulder * wet;
+  float mass = power * (0.56 + 0.44 * centre);
+  vec3 hit = slamReturn(q.x);
+  float drop = (q.y - hit.x) * 0.37;
+  float impact = hit.z * wet * exp(-drop * drop);
+  float height = mass * (2.05 * ridge + 0.41 * tail) + 0.42 * impact;
+  float slope = -mass * 1.12 * nose * ridge;
+  return vec4(height, mass * tail, max(power * ridge, 0.86 * impact), slope - 0.31 * drop * impact);
+}
+`;
+
+export const SLAM_RETURN_VERTEX = /* glsl */ `
+${RIG_GLSL}
+uniform sampler2D tChop;
+uniform vec4 uOpenSea;
+${SWELL_GLSL}
+${SLAM_RUNOUT_GLSL}
+varying vec3 vWorld;
+varying vec3 vFold;
+varying vec2 vLens;
+void main() {
+  float s = position.x;
+  float y = position.y + 0.5;
+  float along = RETURN_OFFSET + RETURN_HALF_WIDTH * uSlamRun.x * s;
+  vec3 knot = slamReturn(along);
+  vec2 outwards = uSlamFoot.zw;
+  vec2 span = vec2(-outwards.y, outwards.x);
+  // The last of the coherent sheet folds toward the blade above and overturns seaward below.
+  float roll = knot.y * (sin(3.14159 * y) * (0.44 + 0.25 * sin(along * 0.37 - 2.1 * uTime)) - 0.48 * y);
+  vec2 p = uSlamFoot.xy + span * (along + 0.33 * knot.y * y * sin(along * 0.43 + 1.2 * uTime)) + outwards * (knot.x + roll);
+  float bed = landAt(p).r;
+  float calm = smoothstep(0.2, 4.5, -bed);
+  float range = length(p - cameraPosition.xz);
+  float ring = range * 0.02 + 0.1;
+  vec2 g;
+  vec2 q = p - swellPush(p, uTime, ring, 0.5, 1.3) * calm * uOpenSea.w;
+  float sea = swellAt(q, uTime, ring, 0.5, 1.3, g) * calm * uOpenSea.w + slamRunout(p, -bed).x;
+  vWorld = vec3(p.x, sea - 0.25 + knot.y * y, p.y);
+  vFold = vec3(along, y, knot.z);
+  vLens = vec2(projectionMatrix[2][2], projectionMatrix[3][2]);
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+}`;
+
+export const SLAM_RETURN_FRAGMENT = /* glsl */ `
+precision highp float;
+${RIG_GLSL}
+uniform sampler2D tFoam;
+uniform highp sampler2D tSlamSeen;
+uniform float uSlamSeen;
+varying vec3 vWorld;
+varying vec3 vFold;
+varying vec2 vLens;
+void main() {
+  vec3 view = cameraPosition - vWorld;
+  float range = length(view);
+  vec3 v = view / max(range, 1e-4);
+  vec3 crossN = cross(dFdx(vWorld), dFdy(vWorld));
+  vec3 n = crossN * inversesqrt(max(dot(crossN, crossN), 1e-8));
+  n = dot(n, v) < 0.0 ? -n : n;
+  vec2 q = vFold.xy;
+  vec4 flow = texture2D(tFoam, vec2(q.x * 0.093, q.y * 0.46 + uTime * 0.33));
+  vec4 fine = texture2D(tFoam, vec2(q.x * 0.24, q.y * 0.76 + uTime * 0.60) + vec2(0.28, 0.61));
+  float lace = 0.58 * flow.g + 0.42 * fine.a;
+  float torn = smoothstep(0.21 + 0.26 * q.y, 0.57 + 0.29 * q.y, lace);
+  float raggedTop = 1.0 - smoothstep(0.57, 1.0, q.y + 0.28 * (flow.r - 0.5));
+  float base = smoothstep(0.015, 0.26, q.y);
+  float depthFade = 1.0;
+  if (uSlamSeen > 0.5) {
+    float there = texelFetch(tSlamSeen, ivec2(gl_FragCoord.xy), 0).r;
+    float solid = vLens.y / (2.0 * there - 1.0 + vLens.x);
+    float here = vLens.y / (2.0 * gl_FragCoord.z - 1.0 + vLens.x);
+    depthFade = there >= 1.0 ? 1.0 : smoothstep(0.05, 1.25, max(solid - here, 0.0) * range / here);
+  }
+  vec4 land = landAt(vWorld.xz);
+  float sun = sunAt(vWorld, land);
+  vec3 daylight = skyIrradiance(normalize(n + vec3(0.0, 0.38, 0.0))) / 3.14159;
+  daylight *= 0.75 + 0.25 * land.g;
+  daylight += uSunColour * sun * (0.08 + 0.18 * max(dot(n, uSunDir), 0.0));
+  float darkFace = 0.7 + 0.35 * fine.g;
+  vec3 col = daylight * mix(vec3(0.49, 0.60, 0.60), vec3(0.91, 0.94, 0.94), torn) * darkFace;
+  float alpha = 0.51 * vFold.z * base * raggedTop * depthFade * (0.29 + 0.71 * torn);
+  gl_FragColor = vec4(rigOut(col) * alpha, alpha * (1.0 - uSolo));
+}`;
+
 /**
  * The open sea in the approach. The shut cloud lies over the blades, not over the mile of water before them, which keeps more of the sky's
  * light (uOpenSea.x times what the rig gives the ground under the cloud; 1 once the cloud has opened).
@@ -317,8 +441,15 @@ export const SEA_OPENING_FRAGMENT = openingText(
   // More of the wind sea breaks: a gale's sea, white to the horizon in drifts.
   SEA_FRAGMENT.replace(/float on = smoothstep\(([0-9.]+), ([0-9.]+), torn/g, (_m, lo: string, hi: string) => `float on = smoothstep(${lo} - 0.3 * uOpenSea.z, ${hi} - 0.3 * uOpenSea.z, torn`),
   [
-    ['uniform float uFeetReach;', 'uniform float uFeetReach;\nuniform vec4 uOpenSea;\nuniform float uOpenGlint;\nuniform vec4 uWash[3];'],
+    ['uniform float uFeetReach;', `uniform float uFeetReach;\nuniform vec4 uOpenSea;\nuniform float uOpenGlint;\nuniform vec4 uWash[3];\n${SLAM_RUNOUT_GLSL}`],
     ['  float h = swellAt(p, uTime, px, 0.9, 2.4, g) * calm;\n  g *= calm;', '  float h = swellAt(p, uTime, px, 0.9, 2.4, g) * calm * uOpenSea.w;\n  g *= calm * uOpenSea.w;'],
+    [
+      '  vec3 n = normalize(vec3(-(g.x + chop.x), 1.0, -(g.y + chop.y)));',
+      `  vec4 cliffRun = slamRunout(p, depth);
+  h += cliffRun.x;
+  g += uSlamFoot.zw * cliffRun.w;
+  vec3 n = normalize(vec3(-(g.x + chop.x), 1.0, -(g.y + chop.y)));`,
+    ],
     [
       '  float lively = 0.3 + 0.7 * smoothstep(0.0, 2.5, depth);',
       `  float lively = 0.3 + 0.7 * smoothstep(0.0, 2.5, depth);
@@ -362,6 +493,7 @@ export const SEA_OPENING_FRAGMENT = openingText(
     float off = length((p - uWash[i].xy) * vec2(1.0, 1.8)) / uWash[i].z;
     amount = max(amount, uWash[i].w * (1.0 - smoothstep(0.3, 1.0, off + 0.5 * (lacePic - 0.5) + 0.25 * (c1.b - 0.5))));
   }
+  amount = max(amount, cliffRun.y * (0.56 + 0.37 * smoothstep(0.23, 0.72, lacePic)) + cliffRun.z * 0.48);
   float foam = smoothstep(1.0 - amount, 1.3 - amount, lace) * smoothstep(0.0, 0.25, amount);`,
     ],
     [
@@ -371,7 +503,11 @@ export const SEA_OPENING_FRAGMENT = openingText(
   float heaped = spill * smoothstep(0.34, 0.62, 0.5 * lacePic + 0.5 * laceFine + 0.3 * spill);
   fresh = max(fresh, heaped);
   foam = max(foam, 0.82 * fresh);
-  foam = max(foam, 0.95 * heaped);`,
+  foam = max(foam, 0.95 * heaped);
+  // A dark shoulder, then lace on the rolling front, then dirty aeration behind: no independent bright curtain.
+  float cliffLace = smoothstep(0.3, 0.74, 0.6 * lacePic + 0.4 * laceFine + 0.16 * (c2.b - 0.5));
+  fresh = max(fresh, 0.72 * cliffRun.z * cliffLace);
+  foam = max(foam, cliffLace * (0.56 * cliffRun.z + 0.38 * cliffRun.y));`,
     ],
   ],
 );
@@ -379,8 +515,10 @@ export const SEA_OPENING_FRAGMENT = openingText(
 /** The sea of the approach stands higher: the long swell of the open strait, uOpenSea.w times the film's, 1 from the sixteenth second. */
 export const SEA_OPENING_VERTEX = openingText(SEA_VERTEX, [
   ['uniform vec3 uEye;', 'uniform vec3 uEye;\nuniform vec4 uOpenSea;'],
+  ['varying vec3 vWorld;', `varying vec3 vWorld;\n${SLAM_RUNOUT_GLSL}`],
   ['float h = swellAt(p, uTime, r * 0.02 + 0.1, 0.5, 1.3, g) * calm;', 'float h = swellAt(p, uTime, r * 0.02 + 0.1, 0.5, 1.3, g) * calm * uOpenSea.w;'],
   ['vec2 push = swellPush(p, uTime, r * 0.02 + 0.1, 0.5, 1.3) * calm;', 'vec2 push = swellPush(p, uTime, r * 0.02 + 0.1, 0.5, 1.3) * calm * uOpenSea.w;'],
+  ['  vWorld = vec3(p.x + push.x, h, p.y + push.y);', '  h = min(h + slamRunout(p + push, -bed).x, mix(uEye.y - 1.4, 1e3, smoothstep(12.0, 55.0, r)));\n  vWorld = vec3(p.x + push.x, h, p.y + push.y);'],
 ]);
 
 export const POOL_VERTEX = /* glsl */ `
