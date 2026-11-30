@@ -214,6 +214,13 @@ vec3 printToe(vec3 c, float y, float contrast, float amount) {
 `;
 
 export const PRINT_FINISH_GLSL = /* glsl */ `
+#ifdef LOOK_HALATION
+float printHalationScatter(float localLuma, float haloSignal) {
+  // The exposed-light surround is bounded and kept off the bright core.
+  float surround = max(haloSignal, 0.0);
+  return (1.0 - smoothstep(0.20, 1.25, localLuma)) * surround / (1.0 + 2.0 * surround);
+}
+#endif
 #ifdef LOOK_PRINT_VIGNETTE
 float printFalloff(float radius2, float cornerLoss) {
   float slope = inversesqrt(1.0 - cornerLoss) - 1.0;
@@ -349,8 +356,7 @@ void main() {
   vec3 lit = c * uExposure;
 #ifdef LOOK_HALATION
   float localLuma = dot(clean(raw) * uExposure, vec3(0.2126, 0.7152, 0.0722));
-  float surround = max(textureLod(tHalation, vUv, 0.0).r, 0.0);
-  float edge = (1.0 - smoothstep(0.20, 1.25, localLuma)) * surround / (1.0 + 2.0 * surround);
+  float edge = printHalationScatter(localLuma, textureLod(tHalation, vUv, 0.0).r);
 #ifdef LOOK_PRINT_VIGNETTE
   edge *= lensTransmission;
 #endif
@@ -478,6 +484,10 @@ export function printShoulderParams(input: Look['printShoulder']): [number, numb
 
 export function printToeAmount(input: Look['printToe']): number {
   return typeof input === 'number' && Number.isFinite(input) ? Math.min(0.6, Math.max(-0.45, input)) : 0;
+}
+
+export function printHalationGain(input: Look['halation']): number {
+  return positive(input) ? Math.min(0.18, input) : 0;
 }
 
 export function printSplitParams(input: Look['printSplitTone']): Look['printSplitTone'] {
@@ -671,7 +681,7 @@ export class Post {
   private renderFinal(accum: THREE.Texture, depth: THREE.Texture | null, look: Look, seq: number, diag: Diagnostic, near: number, far: number, target: THREE.WebGLRenderTarget | null, plain: boolean, coc: THREE.Texture | null, maxCoc: number, optics: FinalOptics): void {
     const shoulder = printShoulderParams(look.printShoulder);
     const toe = printToeAmount(look.printToe);
-    const halation = optics.halation && positive(look.halation) ? Math.min(0.18, look.halation) : 0;
+    const halation = optics.halation ? printHalationGain(look.halation) : 0;
     const split = printSplitParams(look.printSplitTone);
     const vignette = positive(look.printVignette) ? Math.min(0.6, look.printVignette) : 0;
     const grain = printGrainParams(look.printGrain);

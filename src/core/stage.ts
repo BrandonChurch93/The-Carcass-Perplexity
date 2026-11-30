@@ -25,7 +25,7 @@ export interface Look {
   fire?: [number, number, number];
   /** Exposed scene-linear shoulder start and headroom above it. A smaller headroom gives stronger compression. */
   printShoulder?: [start: number, headroom: number];
-  /** Shadow slope reduction near black. Positive deepens the toe; negative preserves more near-black separation. */
+  /** Near-black display luma slope is one minus this amount. Positive deepens the toe; negative opens separation. */
   printToe?: number;
   /** Signed relative sRGB biases in shadows and highlights, clamped to ±0.32 and projected off Rec. 709 display luma. */
   printSplitTone?: [shadows: [number, number, number], highlights: [number, number, number]];
@@ -33,7 +33,7 @@ export interface Look {
   printVignette?: number;
   /** Peak-to-peak full-scale sRGB grain before filtering and the luma envelope. The pitch in UHD pixels defaults to 1.5. */
   printGrain?: [amplitude: number, pitchUhd?: number];
-  /** The amount of warm light scattered immediately outside a bright source. */
+  /** Gain (0 to 0.18) on the exposed-linear warm scatter immediately outside a bright source. */
   halation?: number;
 }
 
