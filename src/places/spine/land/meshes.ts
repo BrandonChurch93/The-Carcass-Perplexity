@@ -1005,7 +1005,7 @@ export function crag(rng: Rng, at: readonly [number, number, number], wide: numb
   for (let j = 0; j < RINGS; j++) {
     for (let a = 0; a < SEG; a++) {
       const p = j * (SEG + 1) + a;
-      index.push(p, p + SEG + 1, p + 1, p + 1, p + SEG + 1, p + SEG + 2);
+      index.push(p, p + 1, p + SEG + 1, p + 1, p + SEG + 2, p + SEG + 1);
     }
   }
   const g = new THREE.BufferGeometry();

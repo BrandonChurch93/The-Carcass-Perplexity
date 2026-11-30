@@ -1252,26 +1252,51 @@ export const CRAG_FRAGMENT = /* glsl */ `
 precision highp float;
 varying vec3 vWorld;
 varying vec3 vNormal;
+uniform vec3 uCrag;
+uniform sampler2D tGran;
+uniform sampler2D tGranNh;
 ${RIG_GLSL}
 ${NOISE_GLSL}
 void main() {
   vec3 n = normalize(vNormal);
-  vec3 v = normalize(cameraPosition - vWorld);
-  vec2 at = vec2(vWorld.x * 0.8 + vWorld.z * 0.6, vWorld.y);
-  float broad = fbm(at * 1.7 + 4.0);
-  float fine = fbm(at * 6.5 + 11.0);
-  // Snow lies where the rock is level and in its hollows; the faces between are bare.
-  // (In its hollows: the rock's edges stand dark out of it, as veins between the drifts, and it is thin old snow, not white.)
-  float veins = smoothstep(0.07, 0.025, abs(fine - 0.5)) + smoothstep(0.05, 0.02, abs(broad - 0.52));
-  float snow = smoothstep(0.5, 0.42, 0.55 * broad + 0.45 * fbm(at * 3.4 + 7.0)) * smoothstep(-0.25, 0.25, n.y) * (1.0 - min(veins, 1.0)) * 0.75;
-  vec3 rock = mix(vec3(0.07, 0.052, 0.045), vec3(0.34, 0.23, 0.16), smoothstep(0.3, 0.75, fine) * smoothstep(0.35, 0.6, broad + 0.2));
-  vec3 albedo = mix(rock, vec3(0.5, 0.53, 0.6), snow);
-  n = normalize(n + (1.0 - snow) * 0.9 * (vec3(fine, broad, 1.0 - fine) - 0.5));
-  // It stands in the open off the spire's edge: the sky lights it whole (the land's own shelter is of the ground under it, far below),
-  // and the stroke lights the side that looks at it.
-  float occ = mix(0.55 + 0.45 * fine, 1.0, snow);
-  // Its tone is set by number against its picture, where it is lit brown stone and pale snow: the snow of the spire's shoulder under it
-  // throws the sky back up at it.
-  vec3 c = albedo * (skyIrradiance(n) * 3.6 + emitterIrradiance(vWorld, n)) * occ / 3.14159;
+  const vec3 axis = vec3(0.8, 0.0, 0.6);
+  const mat2 turn = mat2(0.93, -0.3676, 0.3676, 0.93);
+  vec3 p = vWorld - uCrag;
+  vec2 at = vec2(dot(p, axis), p.y - 9.4);
+  vec2 q = turn * at;
+  vec2 dx = dFdx(q) / 2.55, dy = dFdy(q) / 2.55;
+  float lod = 0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1e-12)) + log2(float(textureSize(tGran, 0).x));
+  vec2 uv = q / vec2(2.55, 1.70) + vec2(0.44, 0.63);
+  vec3 colour = textureLod(tGran, uv, lod).rgb;
+  vec3 nh = textureLod(tGranNh, uv, lod).rgb;
+  // Two split shelves, not a dusting over the whole face: the narrow belt below each shelf is a sheltered fracture.
+  float broad = vnoise(at * vec2(0.92, 1.21) + 7.2);
+  float grit = vnoise(at * vec2(4.5, 5.8) - 3.9);
+  float ripple = vnoise(at * vec2(1.9, 3.0) + 14.3);
+  float bed = at.y + 0.43 * at.x + 0.39 * (broad - 0.5) + 0.115 * (ripple - 0.5);
+  float lower = bed + 0.57 + 0.18 * (grit - 0.5) + 0.15 * (ripple - 0.5);
+  float upper = bed - 0.43 - 0.19 * (ripple - 0.5);
+  float shelfA = (1.0 - smoothstep(0.10, 0.25 + 0.19 * broad, abs(lower)))
+    * (0.52 + 0.48 * smoothstep(0.29, 0.60, 0.54 * ripple + 0.30 * broad + 0.16 * nh.b));
+  float shelfB = (1.0 - smoothstep(0.045, 0.21, abs(upper))) * smoothstep(0.31, 0.69, broad);
+  float gap = (1.0 - smoothstep(0.027, 0.094, abs(lower + 0.26))) * (0.7 + 0.3 * ripple);
+  vec2 caught = at - vec2(-1.29, -0.64);
+  float pile = (1.0 - smoothstep(0.24, 0.62, length(vec2(caught.x * 1.10, caught.y * 1.48)) + 0.12 * (grit - 0.5)))
+    * (0.62 + 0.28 * broad);
+  vec2 rib = caught - vec2(-0.25, 0.21);
+  float uncovered = 1.0 - smoothstep(0.064, 0.25, max(abs(rib.x + 0.49 * rib.y), 1.36 * abs(rib.y)));
+  float pocket = max(smoothstep(0.64, 0.79, 0.70 * broad + 0.3 * nh.b) * 0.57, pile);
+  float snow = max(max(shelfA, shelfB) * (0.71 + 0.29 * grit), pocket)
+    * smoothstep(0.035, 0.30, n.y + 0.16 * (nh.b - 0.5)) * (1.0 - 0.87 * uncovered);
+  vec3 rock = clamp(colour * vec3(0.77, 0.89, 0.98), vec3(0.048, 0.045, 0.049), vec3(0.29, 0.26, 0.24));
+  rock *= 0.65 + 0.35 * smoothstep(0.23, 0.65, 0.64 * nh.b + 0.36 * ripple);
+  vec3 crust = vec3(0.60, 0.70, 0.81) * (0.82 + 0.30 * ripple);
+  vec3 albedo = mix(rock, crust, snow);
+  vec2 lean = transpose(turn) * vec2(0.5 - nh.r, nh.g - 0.5);
+  n = normalize(n + (axis * lean.x + vec3(0.0, lean.y, 0.0)) * mix(1.0, 0.30, snow));
+  float occ = (0.68 + 0.32 * nh.b) * (1.0 - 0.43 * gap * (1.0 - snow));
+  // Scale the sky to this exposed face, rather than compensating for an inward normal.
+  vec3 sky = skyIrradiance(n) * vec3(0.76, 1.00, 1.24);
+  vec3 c = albedo * (sky + emitterIrradiance(vWorld, n) * 0.65) * occ / 3.14159;
   gl_FragColor = vec4(rigOut(c), 1.0);
 }`;
