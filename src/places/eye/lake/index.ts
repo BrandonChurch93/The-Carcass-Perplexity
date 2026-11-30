@@ -579,6 +579,9 @@ void main() {
   vec3 skyDown = skyIrradiance(vec3(0.0, 1.0, 0.0));
   vec3 under = vec3(0.0);
   float dry = 0.0;
+#if EYE_RUFFLED
+  float matVeil = 0.0;
+#endif
   if (crusted > 0.0) {
     // The bed is seen where the bent look meets it, a little way off from under the pixel. The shelf is nowhere deeper than 0.6 m: where
     // that way is less than a third of what the pixel covers, the bed under the pixel is the same bed, and nothing is asked a second time.
@@ -656,6 +659,7 @@ void main() {
     // mats to the mirror at thirty metres, an eye at three at a hundred.
 #if EYE_RUFFLED
     dry *= mix(1.0, smoothstep(0.05, 0.15, v.y), smoothstep(12.0, 4.0, cameraPosition.y));
+    matVeil = 0.69 * bed.matClear * (1.0 - smoothstep(5.2, 9.3, away));
 #else
     dry *= mix(1.0, smoothstep(0.022, 0.085, v.y), smoothstep(12.0, 4.0, cameraPosition.y));
 #endif
@@ -908,6 +912,8 @@ void main() {
       seen.a *= inside.x * inside.y;
 #if EYE_RUFFLED
       // What stands in ruffled water is given back dim, and far off hardly at all.
+      // Keep the posed reflection even where it lies across the clear part of the mat.
+      matVeil *= 1.0 - smoothstep(0.006, 0.32, seen.a);
       seen.rgb *= mix(vec3(1.0), vec3(0.36, 0.39, 0.46), staged);
       seen.a *= 1.0 - 0.8 * staged * smoothstep(uMirrorSpan.y * 0.7, uMirrorSpan.y * 2.2, away);
 #endif
@@ -916,6 +922,9 @@ void main() {
     }
 #endif
   }
+#if EYE_RUFFLED
+  f *= 1.0 - matVeil;
+#endif
   vec3 c = mix(under, refl, f);
 #if EYE_OPEN
   // The tilted face of a crest catches another part of the evening sky, even in stretches without a cliff to mirror.

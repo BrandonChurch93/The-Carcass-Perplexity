@@ -60,6 +60,9 @@ struct Bed {
   float dry;
   // Metres of water over it.
   float depth;
+#if EYE_RUFFLED
+  float matClear;
+#endif
 };
 
 // How much water one pixel covers, across and up the frame (metres, x and z), and the longer of the two. Set once at the top of main, before
@@ -208,6 +211,9 @@ vec4 bankReliefAt(vec2 b, float lip, float inShore, float away, out float gullie
 // barsAt: what shelfBars gives here (the depth was told from it, and the pale slabs are the same bars).
 Bed bedAt(vec2 b, vec3 lip, float inShore, float depth, float away, float barsAt) {
   Bed o;
+#if EYE_RUFFLED
+  o.matClear = 0.0;
+#endif
   float wLip = lip.x;
   float w = max(wLip, 0.0);
   float r = length(b);
@@ -445,6 +451,12 @@ Bed bedAt(vec2 b, vec3 lip, float inShore, float depth, float away, float barsAt
     // From the rim it is the picture of the flats that says where the weed is: its channels are open water even in the thick of a bed.
     lies = mix(lies, smoothstep(0.0, 0.2, cover * 1.15 - (1.0 - combed) * 0.6) * (1.0 - 0.8 * threads), fromRim * (1.0 - told));
     o.albedo = mix(bare, weed, lies);
+#if EYE_RUFFLED
+    // The wet mesh damps the fine scattering across its own troughs. Read the gaps from the same plate as the cords, not from a screen mask.
+    float gaps = 1.0 - smoothstep(0.045, 0.16, dot(near3, vec3(0.40, 0.52, 0.08)));
+    float interior = smoothstep(0.21, 0.68, cover);
+    o.matClear = interior * lies * told * (1.0 - slabby) * (0.42 + 0.58 * gaps);
+#endif
     // Its relief says what lies where: the strands that stand highest lie in the surface, the gaps between are a hand deeper.
     float up = (high - 0.62) * 0.34;
     // Where a slab or a tuft comes out of the water it is ringed dark and wet at the waterline.
@@ -493,6 +505,9 @@ Bed bedAt(vec2 b, vec3 lip, float inShore, float depth, float away, float barsAt
 // fell: how fast the wall falls for a metre out from the lip here, across and up the frame (told at the top of the branch that calls this, from gFx and gFy).
 Bed wallAt(vec2 b, float down, float inside, vec2 fell) {
   Bed o;
+#if EYE_RUFFLED
+  o.matClear = 0.0;
+#endif
 #if EYE_EDGE || EYE_LEAVE
   // From beside the edge the wall is rock under the eye, a few metres off: broken pale stone that falls away in ledges, seen from over it.
   // The Builder's picture of the wall is a face seen from in front; laid down under the eye its beds are the lines of a map and its shading
