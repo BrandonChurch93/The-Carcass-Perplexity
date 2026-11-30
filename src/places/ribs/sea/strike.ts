@@ -3,6 +3,7 @@
 // a speed, gravity and the drag of the air, in closed form), and drawn out along its own way across the picture.
 import * as THREE from 'three';
 import { RIG_GLSL, RIG_UNIFORMS_GLSL } from '../shared/glsl';
+import { OR_CATCH_GLSL } from '../shared/opening';
 import { rand } from './spray';
 
 /** One sea of the set breaking on a foot. */
@@ -35,6 +36,7 @@ export interface Strike {
 
 const VERTEX = /* glsl */ `
 ${RIG_GLSL}
+${OR_CATCH_GLSL}
 attribute vec4 aAt;
 attribute vec4 aVel;
 attribute vec4 aLook;
@@ -47,6 +49,7 @@ varying float vLong;
 varying float vBead;
 varying float vDense;
 varying float vNear;
+varying float vCatch;
 void main() {
   vec4 centre = viewMatrix * vec4(aAt.xyz, 1.0);
   vec3 way = mat3(viewMatrix) * aVel.xyz;
@@ -97,6 +100,13 @@ void main() {
   float throughSun = pow(max(dot(ray, uSunDir), 0.0), 3.0);
   float throughBreak = pow(max(dot(ray, uSkyBreak), 0.0), 3.0);
   vBack = uSunColour * throughSun * sun * 0.3 + skyRadiance(uSkyBreak) * throughBreak * 0.22 * open;
+  vCatch = 0.0;
+  if (slam > 0.0 && kind < 1.5) {
+    float caught = openingOrCatch(aAt.xyz, uTime);
+    float litFace = smoothstep(0.28, 0.78, aLook.w);
+    vLight *= 1.0 - 0.14 * caught * (1.0 - litFace);
+    vCatch = caught * (0.12 + 0.88 * litFace);
+  }
   gl_Position = projectionMatrix * centre;
 }`;
 
@@ -114,6 +124,7 @@ varying float vLong;
 varying float vBead;
 varying float vDense;
 varying float vNear;
+varying float vCatch;
 void main() {
   float r2 = dot(vUv, vUv);
   vec2 seed = vLook.y * vec2(3.1, 7.3);
@@ -133,6 +144,12 @@ void main() {
     float fold = 0.55 + 0.45 * smoothstep(0.25, 0.75, fine.r) + 0.3 * (t.g - 0.4);
     float heart = smoothstep(0.35, 0.9, thick * web * 1.6);
     col = vec3(0.95, 0.96, 0.96) * vLight * fold * (0.7 + 0.3 * vUv.y) * (1.0 - 0.32 * heart * (1.0 - 0.7 * vDense)) + vBack * (1.6 - 1.1 * heart);
+    if (vCatch > 0.0) {
+      // The low sun slips through torn water, not through the sheet's solid heart. Coverage is still the water's own.
+      float thin = smoothstep(0.05, 0.32, thick) * (1.0 - smoothstep(0.42, 0.74, thick));
+      float strand = smoothstep(0.32, 0.72, 0.56 * fine.r + 0.44 * t.g);
+      col += uSunColour * (vCatch * 0.091 * thin * (0.29 + 0.71 * strand));
+    }
   } else if (vKind < 1.5) {
     // Droplets: a handful to a card, each its own bead, drawn out along its flight.
     vec2 q = vUv * vec2(0.3, 0.3 / vBead) + seed;
@@ -142,6 +159,7 @@ void main() {
     float soft = textureLod(tDrops, q * 0.45 + 0.37, 2.5).r;
     alpha = mix(clamp(beads * 1.5, 0.0, 1.0), clamp(soft * 2.6, 0.0, 1.0) * 0.55, vNear) * lobe * vLook.x;
     col = vec3(0.97, 0.98, 0.98) * (vLight * 1.15 + vBack * 2.2);
+    if (vCatch > 0.0) col += uSunColour * (0.026 * vCatch);
   } else if (vKind < 2.5) {
     // What is too fine to fall: mist, grey, with the light coming through it.
     vec4 t = texture2D(tFoam, vUv * 0.19 + seed);
