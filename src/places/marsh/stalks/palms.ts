@@ -267,7 +267,7 @@ ${HEAD_CUT}
 
 // Where a stalk meets the ground: a low collar of the salt that has grown round its foot, lumpy, stained where the brine wicks into it.
 // Where it stands in the brine the collar ends at the water and a ring lies on the water round it: dark and wet, with a ragged line of froth at its edge.
-// aFoot: x, the level it stands at, z, its radius. aFoot2: its height, its seed, 1 in the brine. The last quarter of the sheet is the ring.
+// aFoot: x, the level it stands at, z, its radius. aFoot2: its height, its seed, 1 in the brine, 1 in the seep gap.
 const COLLAR_SHAPE = /* glsl */ `
 attribute vec4 aFoot;
 attribute vec4 aFoot2;
@@ -283,6 +283,7 @@ vec3 collarAt(float a, float v) {
 
 export const COLLAR_VERTEX = /* glsl */ `
 ${COLLAR_SHAPE}
+uniform float uSeepGap;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec4 vFoot;
@@ -299,6 +300,7 @@ void main() {
   vFoot = vec4(v, aFoot2.y, aFoot2.z, p.y - aFoot.y);
   vRing = vec2(max(v - 0.75, 0.0) / 0.25, a);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+  if (uSeepGap * aFoot2.w > 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 
 export const COLLAR_FRAGMENT = /* glsl */ `
