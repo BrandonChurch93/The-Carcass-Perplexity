@@ -17,6 +17,7 @@ precision highp sampler3D;
 varying vec3 vDir;
 uniform sampler2D tSky;
 uniform highp sampler3D tNoise;
+uniform float uDuskShare;
 ${RIG_GLSL}
 
 // Thin cloud on a level sheet far above: long streaks that close up toward the horizon as real ones do.
@@ -64,7 +65,6 @@ vec3 deck(vec3 d, float t, vec3 sky) {
     float upper = smoothstep(0.36, 0.70, height) * (1.0 - smoothstep(0.81, 1.0, height));
     float profile = lower + upper * (0.25 + 0.40 * curls.g);
     float sigma = 0.0030 * mass * profile * (1.0 - smoothstep(3100.0, DECK_FAR, range));
-    float alpha = 1.0 - exp(-sigma * dt);
 
     // Density a short way up toward the pale western sky shadows the side away from it.
     float west = textureLod(tNoise, q + vec3(0.13, 0.24, 0.37), 0.0).g;
@@ -73,6 +73,17 @@ vec3 deck(vec3 d, float t, vec3 sky) {
     float glow = (1.0 - smoothstep(0.08, 0.72, height)) / (1.0 + dot(fireFrom, fireFrom));
     vec3 soot = mix(vec3(0.81, 0.85, 0.91), vec3(0.35, 0.42, 0.52), shade);
     vec3 light = sky * soot + vec3(0.125, 0.052, 0.025) * glow * (1.0 - 0.45 * mass);
+    if (uDuskShare > 0.0) {
+      // An upwind lobe of the lower deck, not a change to the dome or to the sky that lights the rig.
+      vec2 off = (p.xz - vec2(260.0, -1310.0) - 12.0 * DECK_WIND * t) / vec2(820.0, 870.0);
+      float lobe = 1.0 - smoothstep(0.10, 1.0, dot(off, off));
+      float cap = 0.00335 * uDuskShare * lobe * lower * (0.22 + 0.78 * mass);
+      float underside = glow * (1.0 - smoothstep(0.19, 0.45, height));
+      vec3 capLight = sky * vec3(0.20, 0.26, 0.26) + underside * vec3(0.031, 0.014, 0.006);
+      light = mix(light, capLight, cap / max(sigma + cap, 0.000001));
+      sigma += cap;
+    }
+    float alpha = 1.0 - exp(-sigma * dt);
     scattered += through * alpha * light;
     through *= 1.0 - alpha;
   }
@@ -122,7 +133,7 @@ export interface Sky {
   dispose(): void;
 }
 
-export function createSky(ctx: HeartContext, noise: THREE.Data3DTexture): Sky {
+export function createSky(ctx: HeartContext, noise: THREE.Data3DTexture, duskShare: THREE.IUniform<number>): Sky {
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
@@ -130,6 +141,7 @@ export function createSky(ctx: HeartContext, noise: THREE.Data3DTexture): Sky {
       ...ctx.rig.uniforms,
       tSky: { value: ctx.assets.texture('mat/sky.jpg', { repeat: false }) },
       tNoise: { value: noise },
+      uDuskShare: duskShare,
     },
     side: THREE.BackSide,
     // At the far plane and drawn last, so that the engine can reject it wherever anything stands in front.
