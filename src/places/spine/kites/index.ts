@@ -13,6 +13,7 @@ import { stagedSeconds } from '../shared/stage';
 import { FIRST, finAxes, finEdge, spires, tipOf } from '../ridge';
 import { flashAt } from '../strikes/bolt';
 import { during } from '../strikes/where';
+import { TISSUE_GLSL } from './tissue';
 
 export const PARTS: readonly string[] = ['tether-kites'];
 
@@ -277,6 +278,7 @@ void main() {
 const BLADE_FRAGMENT = /* glsl */ `
 ${RIG_GLSL}
 ${NOISE_GLSL}
+${TISSUE_GLSL}
 uniform vec4 uStruck;
 uniform vec3 uStruckAt;
 uniform vec3 uGlowTint;
@@ -296,64 +298,82 @@ void main() {
   float vFar = vKite.z;
   // Where on the skin, in widths of it: the same measure down it and across it, so nothing in it is pulled long.
   vec2 q = vec2(vAt.z / vSkin.x, 0.5 * v);
-  // Everything that asks how fast a thing runs over the screen is asked here, before any branch.
+  // No footprint after a coverage decision. Both material paths below are uniform for the whole shot.
   float vW = fwidth(v);
-  // One torn place on some of them: long down the blade, its outline uneven. How far a point is from it, 1 at its lip.
-  float tornAt = 0.42 + 0.3 * fract(seed * 1.93);
-  float tornLong = 0.55 + 0.6 * fract(seed * 2.77);
-  vec2 tornOff = vec2((q.x - tornAt * vSkin.y / vSkin.x) / tornLong, (v - 0.5 * (fract(seed * 4.31) - 0.5)) / (0.3 + 0.2 * fract(seed * 6.13)));
-  float tear = length(tornOff) + 0.5 * (vnoise(q * vec2(2.6, 3.4) + vec2(seed * 9.1, seed * 4.0)) - 0.5) + 0.25 * (vnoise(q * vec2(7.0, 9.0) + seed * 2.0) - 0.5);
-  float tearW = fwidth(tear);
   float sW = fwidth(s);
-  // The edge is not ruled: it comes in and goes out along the blade, each side its own way, with a nick here and there.
-  float side = smoothstep(-0.3, 0.3, v);
-  float ragA = vnoise(vec2(q.x * 1.3 + seed * 2.0, 3.0));
-  float ragB = vnoise(vec2(q.x * 1.3 + seed * 5.0, 11.0));
-  float nickA = vnoise(vec2(q.x * 2.9 + seed * 7.0, 17.0));
-  float nickB = vnoise(vec2(q.x * 2.9 + seed * 3.0, 29.0));
-  float toTail = smoothstep(0.5, 1.0, s);
-  float rim = 1.0 - (1.0 + 1.6 * toTail) * mix(0.2 * ragA + 0.1 * smoothstep(0.5, 1.0, nickA), 0.2 * ragB + 0.1 * smoothstep(0.5, 1.0, nickB), side);
   // Its end is torn: tongues of it run on, each to its own length, and between them it is gone.
   float endAt = 0.8 + 0.19 * vnoise(vec2(v * 2.6 + seed * 3.0, seed)) - 0.1 * vnoise(vec2(v * 9.0 + seed, 5.0)) ;
-  float edgeAt = abs(v) / rim;
-  float edgeW = clamp(2.5 * fwidth(edgeAt), 0.03, 1.0);
   // Which way across the skin lies in the world, from how the point and v run over the screen.
   vec3 acrossWay = (dFdx(vWorld) * dFdy(s) - dFdy(vWorld) * dFdx(s)) * sign(dFdx(v) * dFdy(s) - dFdy(v) * dFdx(s));
+  vec3 acrossN = dot(acrossWay, acrossWay) > 1e-20 ? normalize(acrossWay) : vec3(0.0);
   vec3 toCamera = normalize(cameraPosition - vWorld);
   // A normal that came out nothing (two faces met in one pixel) looks at the lens: nothing here divides by nothing.
   vec3 n = dot(vNormal, vNormal) > 1e-10 ? normalize(vNormal) : toCamera;
-  // Creases: the skin is drawn long by the gale and wrinkles down its length, finely. The light catches along them.
-  float broad = vnoise(q * vec2(1.1, 2.0) + seed);
-  // They are not pleats: a patch is wrinkled close, the next lies smooth, and the wrinkles run a little aslant and into each other.
-  float warp = 3.2 * broad + 2.4 * vnoise(q * vec2(2.3, 1.1) + seed * 7.0);
-  float patchy = smoothstep(0.3, 0.72, vnoise(q * vec2(0.8, 1.5) + seed * 11.0));
-  float pitch = 3.2 + 3.0 * fract(seed * 0.73);
-  float crease = vnoise(vec2(q.x * 0.45 + seed * 3.0, v * pitch + warp)) + 0.5 * vnoise(vec2(q.x * 1.7 + 0.8 * v + seed, v * 2.4 * pitch - 1.3 * q.x + warp));
-  float creaseB = vnoise(vec2(q.x * 0.45 + seed * 3.0, (v + 0.06) * pitch + warp)) + 0.5 * vnoise(vec2(q.x * 1.7 + 0.8 * (v + 0.06) + seed, (v + 0.06) * 2.4 * pitch - 1.3 * q.x + warp));
-  float creaseOn = (1.0 - vKite.z) * (1.0 - smoothstep(0.02, 0.09, vW)) * (0.25 + 1.3 * patchy);
-  // A crease is a fold: the lens looks through more of the skin along it, and it stands dark in the clear body.
-  float fold = creaseOn * smoothstep(0.035, 0.11, abs(creaseB - crease));
-  n = normalize(n - (dot(acrossWay, acrossWay) > 1e-20 ? normalize(acrossWay) : vec3(0.0)) * ((creaseB - crease) * 2.2 * creaseOn));
-  n *= dot(n, toCamera) < 0.0 ? -1.0 : 1.0;
-  float nv = clamp(dot(n, toCamera), 0.0, 1.0);
   // How much of the fine work of the skin a pixel can hold: none far off.
   float fine = (1.0 - vFar) * (1.0 - smoothstep(0.015, 0.06, vW));
-
-  // The thickness: broad slow swells, a rib down the middle, fibres that run its length, veins that leave the rib aslant, and an edge
-  // that is rolled. All of it smooth.
-  float swell = vnoise(q * vec2(3.6, 4.4) + seed * 1.7);
-  float fibre = vnoise(vec2(q.x * 1.2 + seed * 3.0, v * 9.0 + 2.5 * broad));
-  float branch = q.x * 3.2 - 1.5 * abs(v) + 0.9 * swell + seed;
-  float vein = (1.0 - smoothstep(0.03, 0.2, abs(fract(branch) - 0.5))) * smoothstep(0.05, 0.3, abs(v)) * (1.0 - 0.6 * abs(v));
-  float rib = exp(-v * v / 0.006);
-  float rolled = smoothstep(0.78, 1.0, edgeAt);
-  // Where it is torn: toward its tail the thin places have gone, long ways down it, and the skin round each is drawn thin and rolled.
-  float torn = fract(seed * 0.61);
-  float isTorn = step(0.55, torn);
-  float tearEdge = max(0.04, 2.0 * tearW);
-  float hole = isTorn * (1.0 - smoothstep(1.0 - tearEdge, 1.0, tear));
-  float lip = isTorn * (1.0 - smoothstep(1.0, 1.22, tear)) * (1.0 - hole);
-  float thick = 0.08 + 0.5 * smoothstep(0.15, 0.9, broad) + 1.5 * fold + 0.25 * (swell - 0.5) + fine * (0.3 * (fibre - 0.5) + 0.55 * vein + 0.7 * rib) + 0.6 * rolled * (0.4 + 0.6 * fine) + 0.5 * lip;
+  float broad, swell, fibre, vein, rib, rolled, lip, hole, thick, edge;
+  float fold = 0.0;
+  float grit = 0.0;
+  float bead = 0.0;
+  float beadRim = 0.0;
+  if (uFilm.x > 0.5) {
+    float closeDetail = (1.0 - vFar) * (1.0 - smoothstep(0.14, 0.48, vW));
+    KiteTissue t = tissueAt(s, v, q, vSkin.y / vSkin.x, seed, fine, closeDetail, -acrossN.y);
+    broad = t.panel;
+    swell = t.fibre;
+    fibre = t.fibre;
+    vein = t.vein;
+    rib = t.rib;
+    rolled = t.rim;
+    lip = t.lip;
+    hole = t.hole;
+    thick = t.thick;
+    edge = t.edge;
+    grit = t.grit;
+    bead = t.bead;
+    beadRim = t.beadRim;
+    // The free sheet rolls as before. Minute panel tension only roughens the way that moving surface takes the light.
+    n = normalize(n + acrossN * (fine * (0.17 * (t.panel - 0.5) + 0.21 * (t.fibre - 0.5))));
+  } else {
+    // In the wider shots, the existing simple shading and silhouette are unchanged.
+    float tornAt = 0.42 + 0.3 * fract(seed * 1.93);
+    float tornLong = 0.55 + 0.6 * fract(seed * 2.77);
+    vec2 tornOff = vec2((q.x - tornAt * vSkin.y / vSkin.x) / tornLong, (v - 0.5 * (fract(seed * 4.31) - 0.5)) / (0.3 + 0.2 * fract(seed * 6.13)));
+    float tear = length(tornOff) + 0.5 * (vnoise(q * vec2(2.6, 3.4) + vec2(seed * 9.1, seed * 4.0)) - 0.5) + 0.25 * (vnoise(q * vec2(7.0, 9.0) + seed * 2.0) - 0.5);
+    float tearW = fwidth(tear);
+    float side = smoothstep(-0.3, 0.3, v);
+    float ragA = vnoise(vec2(q.x * 1.3 + seed * 2.0, 3.0));
+    float ragB = vnoise(vec2(q.x * 1.3 + seed * 5.0, 11.0));
+    float nickA = vnoise(vec2(q.x * 2.9 + seed * 7.0, 17.0));
+    float nickB = vnoise(vec2(q.x * 2.9 + seed * 3.0, 29.0));
+    float toTail = smoothstep(0.5, 1.0, s);
+    float rim = 1.0 - (1.0 + 1.6 * toTail) * mix(0.2 * ragA + 0.1 * smoothstep(0.5, 1.0, nickA), 0.2 * ragB + 0.1 * smoothstep(0.5, 1.0, nickB), side);
+    float edgeAt = abs(v) / rim;
+    float edgeW = clamp(2.5 * fwidth(edgeAt), 0.03, 1.0);
+    edge = 1.0 - smoothstep(1.0 - edgeW, 1.0, edgeAt);
+    broad = vnoise(q * vec2(1.1, 2.0) + seed);
+    float warp = 3.2 * broad + 2.4 * vnoise(q * vec2(2.3, 1.1) + seed * 7.0);
+    float patchy = smoothstep(0.3, 0.72, vnoise(q * vec2(0.8, 1.5) + seed * 11.0));
+    float pitch = 3.2 + 3.0 * fract(seed * 0.73);
+    float crease = vnoise(vec2(q.x * 0.45 + seed * 3.0, v * pitch + warp)) + 0.5 * vnoise(vec2(q.x * 1.7 + 0.8 * v + seed, v * 2.4 * pitch - 1.3 * q.x + warp));
+    float creaseB = vnoise(vec2(q.x * 0.45 + seed * 3.0, (v + 0.06) * pitch + warp)) + 0.5 * vnoise(vec2(q.x * 1.7 + 0.8 * (v + 0.06) + seed, (v + 0.06) * 2.4 * pitch - 1.3 * q.x + warp));
+    float creaseOn = (1.0 - vKite.z) * (1.0 - smoothstep(0.02, 0.09, vW)) * (0.25 + 1.3 * patchy);
+    fold = creaseOn * smoothstep(0.035, 0.11, abs(creaseB - crease));
+    n = normalize(n - acrossN * ((creaseB - crease) * 2.2 * creaseOn));
+    swell = vnoise(q * vec2(3.6, 4.4) + seed * 1.7);
+    fibre = vnoise(vec2(q.x * 1.2 + seed * 3.0, v * 9.0 + 2.5 * broad));
+    float branch = q.x * 3.2 - 1.5 * abs(v) + 0.9 * swell + seed;
+    vein = (1.0 - smoothstep(0.03, 0.2, abs(fract(branch) - 0.5))) * smoothstep(0.05, 0.3, abs(v)) * (1.0 - 0.6 * abs(v));
+    rib = exp(-v * v / 0.006);
+    rolled = smoothstep(0.78, 1.0, edgeAt);
+    float isTorn = step(0.55, fract(seed * 0.61));
+    float tearEdge = max(0.04, 2.0 * tearW);
+    hole = isTorn * (1.0 - smoothstep(1.0 - tearEdge, 1.0, tear));
+    lip = isTorn * (1.0 - smoothstep(1.0, 1.22, tear)) * (1.0 - hole);
+    thick = 0.08 + 0.5 * smoothstep(0.15, 0.9, broad) + 1.5 * fold + 0.25 * (swell - 0.5) + fine * (0.3 * (fibre - 0.5) + 0.55 * vein + 0.7 * rib) + 0.6 * rolled * (0.4 + 0.6 * fine) + 0.5 * lip;
+  }
+  n *= dot(n, toCamera) < 0.0 ? -1.0 : 1.0;
+  float nv = clamp(dot(n, toCamera), 0.0, 1.0);
   thick = mix(thick, 0.8, 0.6 * vFar);
   // The lens looks through more of it where it is seen aslant.
   float path = thick / max(nv, 0.5);
@@ -382,6 +402,8 @@ void main() {
   // edge are a little darker: more skin, wet.
   vec3 c = own * (uBody.x * onNear * (0.75 + 0.25 * nv) + uBody.y * onFar * through * vec3(0.97, 0.94, 1.03));
   c *= (1.0 - fine * (0.3 * vein + 0.3 * rib + 0.2 * (fibre - 0.5)) - 0.15 * rolled - 0.12 * lip) * (1.0 - 0.6 * fold);
+  c *= mix(vec3(1.0), mix(vec3(0.76, 0.69, 0.88), vec3(1.05, 0.86, 1.19), broad)
+    * (1.0 - fine * (0.39 * grit + 0.25 * vein + 0.23 * lip)), uFilm.x);
   // The last light of the dusk comes through a skin that stands between it and the lens.
   float toDusk = pow(clamp(dot(-toCamera, uWarmDir), 0.0, 1.0), 3.0);
   c += 2.0 * uFilm.y * uWarmColour * toDusk * through;
@@ -404,20 +426,25 @@ void main() {
   key /= 1.0 + dot(key, vec3(0.3, 0.5, 0.2)) / 0.6;
   float ndh = clamp(dot(n, normalize(above + toCamera)), 0.0, 1.0);
   float ndw = clamp(dot(n, normalize(uWarmDir + vec3(0.0, 0.25, 0.0) + toCamera)), 0.0, 1.0);
-  vec3 shine = mirror * fres * mix(vec3(1.0), pearl, 0.5 * uFilm.z)
-    + key * uFilm.z * (0.4 * pow(max(ndh, 1e-4), 9.0) + 0.5 * pearl * aslant * aslant * sqrt(aslant))
-    + key * (0.3 * rolled * fine)
-    + key * uFilm.w * (1.6 * pow(max(ndh, 1e-4), 90.0) + 0.9 * pow(max(ndw, 1e-4), 60.0) * vec3(1.3, 0.9, 0.6))
+  float reflectWet = mix(1.0, 0.13 + 0.44 * broad, uFilm.x);
+  vec3 caught = key * (fine * (0.58 * lip + 0.48 * vein + 0.27 * rolled + 0.23 * grit * grit))
+    * mix(vec3(0.91, 0.68, 1.20), vec3(0.91, 0.95, 1.08), fibre) * (0.47 + 0.53 * ndh);
+  caught += 0.23 * key * fine * (vein + lip + 0.5 * grit) * pow(max(ndw, 0.0001), 14.0) * vec3(1.20, 0.76, 0.51);
+  vec3 shine = reflectWet * mirror * fres * mix(vec3(1.0), pearl, 0.5 * uFilm.z)
+    + key * uFilm.z * (0.4 * pow(max(ndh, 1e-4), 9.0) + 0.5 * pearl * aslant * aslant * sqrt(aslant)) * reflectWet
+    + mix(key * (0.3 * rolled * fine), caught, uFilm.x)
+    + key * uFilm.w * ((1.6 - 1.27 * uFilm.x) * pow(max(ndh, 1e-4), 90.0) + 0.9 * pow(max(ndw, 1e-4), 60.0) * vec3(1.3, 0.9, 0.6))
     + stroke * (0.2 * aslant * aslant + 0.25 * pow(max(ndh, 1e-4), 9.0)) * mix(vec3(1.0), pearl, 0.4);
   shine *= (1.0 - 0.5 * vFar) * (1.0 - 0.45 * uVeil);
   // The sheen is on the film, not in it: it shows at its full strength however thin the film.
   c = (c * cover + shine) / max(cover, 0.05);
 
   // Its edge is let go over a pixel or two, never cut; a strip finer than a pixel is drawn a pixel wide and fainter; its tail runs out.
-  float edge = 1.0 - smoothstep(1.0 - edgeW, 1.0, edgeAt);
   float thin = clamp(vKite.w, 0.0, 1.0);
   float ends = smoothstep(0.0, max(0.02, 3.0 * sW), s) * (1.0 - smoothstep(endAt - max(0.012, 3.0 * sW), endAt, s));
   float alpha = cover * edge * ends * (1.0 - hole) * (0.25 + 0.75 * thin) * uBody.w;
+  c = mix(c, 0.36 * mirror + key * (0.68 + 1.95 * beadRim) * vec3(0.87, 0.96, 1.10), bead);
+  alpha = max(alpha, bead * (0.14 + 0.52 * beadRim) * ends);
   alpha *= mix(1.0, 0.78, vFar);
   // From inside the canal the kites stand far off in the bright mouth: there they are let into the air, pale wisps of the sky's own tone.
   c = mix(c, 1.2 * skyRadiance(-toCamera), 0.8 * uInside);
@@ -812,7 +839,8 @@ export function create(ctx: Context): Piece {
   const closeShot = during('spine-02');
   const veil = { value: 0 };
   const inside = { value: 0 };
-  const film = new THREE.Vector4(1.0, 0.05, 0.5, 0.6);
+  // Close membrane treatment, warm transmission, pearlescence, grazing shine.
+  const film = new THREE.Vector4(0.0, 0.05, 0.5, 0.6);
   // What the near face scatters back, what comes through from the far one, how dense the skin is, and how much of it is drawn.
   const body = new THREE.Vector4(1.05, 1.5, 0.9, 1);
   const struck = new THREE.Vector4(0, 0, 0, 0);
@@ -958,6 +986,7 @@ export function create(ctx: Context): Piece {
       // Seen close the skin is thin and shows its colours; far off it is more of a body.
       // Seen close the film shows its oil colours.
       body.z = inStrike ? 0.3 : inClose ? 0.3 : 1.0;
+      film.x = inClose ? 1 : 0;
       film.z = inClose ? 0.7 : 0.35;
       film.w = inClose ? 0.85 : 0.7;
       veil.value = inStrike ? 1 : 0;

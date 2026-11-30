@@ -50,12 +50,33 @@ vec3 runnerLight(vec3 p, vec3 n) {
 }`;
 
 export const BONES_GLSL = /* glsl */ `
+#ifdef CANAL_WALKER
+uniform mat4 uBones[16];
+uniform vec3 uAnkles[4];
+uniform float uPawBlend;
+uniform vec3 uCoatDrag;
+#else
 uniform mat4 uBones[12];
+#endif
 uniform vec4 uGround;
 // b: the two bones of a place and the weight of the first.
 mat4 boneOf(vec3 b) {
   return uBones[int(b.x + 0.5)] * b.z + uBones[int(b.y + 0.5)] * (1.0 - b.z);
 }
+#ifdef CANAL_WALKER
+mat4 pawBone(int i, vec3 p, float claw) {
+  mat4 leg = uBones[i];
+  if (i < 8) return leg;
+  vec3 d = p - uAnkles[i - 8];
+  // Keep the ankle seam with the shank. Only the pad and the toes roll independently.
+  float follows = max(claw, smoothstep(-0.012, 0.048, d.x) * (1.0 - smoothstep(0.015, 0.087, d.y)));
+  return leg + follows * (uBones[i + 4] - leg);
+}
+mat4 walkerBone(vec3 b, vec3 p, float claw) {
+  if (uPawBlend < 0.001) return boneOf(b);
+  return pawBone(int(b.x + 0.5), p, claw) * b.z + pawBone(int(b.y + 0.5), p, claw) * (1.0 - b.z);
+}
+#endif
 // The ground under an animal is a plane: its height at the world's origin, and its slope along x and z.
 float groundY(vec3 p) {
   return uGround.x + dot(uGround.yz, p.xz);
@@ -91,8 +112,15 @@ varying vec3 vNormal;
 varying vec3 vRest;
 varying vec3 vRestNormal;
 flat varying float vKind;
+#ifdef CAVE_NEAR_FEET
+varying float vPawBlendMask;
+#endif
 void main() {
+#ifdef CANAL_WALKER
+  mat4 bone = walkerBone(aBones, position, step(5.5, aKind) * (1.0 - step(6.5, aKind)));
+#else
   mat4 bone = boneOf(aBones);
+#endif
   vec4 w = modelMatrix * bone * vec4(position, 1.0);
   vNormal = normalize(mat3(modelMatrix) * mat3(bone) * normal);
   // The dead one's wound is a hollow in its flank, not a mark on it: the hide is gone there and the lens looks into the body.
@@ -114,6 +142,9 @@ void main() {
   vRest = position;
   vRestNormal = normal;
   vKind = aKind;
+#ifdef CAVE_NEAR_FEET
+  vPawBlendMask = step(4.5, aKind);
+#endif
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
@@ -139,6 +170,9 @@ varying vec3 vNormal;
 varying vec3 vRest;
 varying vec3 vRestNormal;
 flat varying float vKind;
+#ifdef CAVE_NEAR_FEET
+varying float vPawBlendMask;
+#endif
 const vec3 SHAG_MEAN = vec3(0.237, 0.215, 0.232);
 void main() {
   // Where the picture of the burn lies, and how fast that runs over the screen: worked out here, before any branch, so that the
@@ -185,11 +219,18 @@ void main() {
   float rough = 0.95;
   float occ = 0.55;
   vec3 pelt = albedo;
+#ifdef CAVE_NEAR_FEET
+  float footFur = 1.0 - smoothstep(0.23, 0.40, vRest.y);
+  float pawCoat = mix(step(4.5, vKind), smoothstep(0.13, 0.87, vPawBlendMask), footFur);
+  albedo = mix(albedo, mix(vec3(0.035, 0.03, 0.028), uTone.rgb * shag * 0.75, 0.55 + 0.3 * fine), pawCoat);
+  occ = mix(occ, 0.75, pawCoat);
+#else
   if (vKind > 4.5) {
     // The paw: a short close coat, wet and dark toward the pads.
     albedo = mix(vec3(0.035, 0.03, 0.028), uTone.rgb * shag * 0.75, 0.55 + 0.3 * fine);
     occ = 0.75;
   }
+#endif
   if (vKind > 5.5) {
     // A claw: dark horn, ridged along its length, worn pale at the tip, wet.
     albedo = mix(vec3(0.03, 0.026, 0.024), vec3(0.12, 0.1, 0.08), smoothstep(0.45, 0.9, grain) * 0.6);
@@ -214,16 +255,23 @@ void main() {
   if (uWhole > 0.5 && vKind > 6.5) rime *= 0.15;
 #ifdef CAVE_TUFT_PELT
   // Hoar binds the short wool of the huddled coats in connected patches, with dirt still showing through.
+#ifdef CAVE_NEAR_FEET
+  // No hard paw/shank cutoff: at the feet, only small grains remain between the fibers.
+  float pawRime = 0.22 * smoothstep(0.49, 0.73, fine) * smoothstep(0.08, 0.67, normalize(vRestNormal).y);
+  rime = mix(rime, pawRime, footFur);
+#else
+  const float footFur = 0.0;
+#endif
   if (vKind < 4.5) {
     float crustSeed = vnoise3(vRest * vec3(7.0, 13.0, 9.0) + uTone.w * 13.0);
     float crest = smoothstep(0.35, 0.72, normalize(vRestNormal).y + 0.96 * (crustSeed - 0.5));
     float grainSize = length(qDx) + length(qDy);
     float grit = mix(fine, 0.5, smoothstep(0.009, 0.029, grainSize));
-    float woolCrust = crest * smoothstep(0.28, 0.69, 0.57 * grit + 0.34 * grain + 0.17 * crustSeed);
-    n = normalize(mix(n, normalize(vNormal), 0.36 + 0.38 * woolCrust));
+    float woolCrust = (1.0 - footFur) * crest * smoothstep(0.28, 0.69, 0.57 * grit + 0.34 * grain + 0.17 * crustSeed);
+    n = normalize(mix(n, normalize(vNormal), (1.0 - footFur) * (0.36 + 0.38 * woolCrust)));
     albedo = mix(albedo, vec3(0.54, 0.58, 0.65) * (0.66 + 0.58 * grit), 0.85 * woolCrust);
     occ = mix(occ, 0.76, woolCrust);
-    rime = max(rime * 0.65, 0.61 * woolCrust);
+    rime = max(rime * mix(0.65, 1.0, footFur), 0.61 * woolCrust);
   }
 #endif
   // The dead one is seen close: what shows between its locks is the under-coat, pale and matted, with the rime in it in patches.
@@ -361,11 +409,22 @@ varying vec3 vFrostLight;
 varying vec4 vAt;
 varying vec4 vInfo;
 void main() {
+#ifdef CANAL_WALKER
+  mat4 bone = modelMatrix * walkerBone(aLockBones.xyz, aRoot, 0.0);
+#else
   mat4 bone = modelMatrix * boneOf(aLockBones.xyz);
+#endif
   float size = length(modelMatrix[0].xyz);
   vec3 r = (bone * vec4(aRoot, 1.0)).xyz;
   vec3 c = (bone * vec4(aCtrl, 1.0)).xyz;
   vec3 e = (bone * vec4(aTip, 1.0)).xyz;
+#ifdef CANAL_WALKER
+  // The roots stay with the skin. The loose flank follows a fraction of a stride later.
+  float flank = 1.0 - step(1.5, aLockBones.w);
+  vec3 drag = mat3(modelMatrix) * uCoatDrag * flank;
+  c += 0.27 * drag;
+  e += drag;
+#endif
   float seed = aCard.y;
   float hair = aStrand.x;
   float hairAng = fract(aStrand.y + seed * 7.0);
@@ -902,6 +961,7 @@ varying vec3 vWorld;
 void main() {
   float r = length(vUv);
   float grain = vnoise(vUv * 3.0 + vLook.w * 31.0);
+  float grainFade = 1.0 - smoothstep(0.44, 1.3, 74.0 * max(fwidth(vWorld.x), fwidth(vWorld.z)));
   float a;
   vec3 c = vec3(0.0);
   if (vLook.y < 0.5) {
@@ -914,18 +974,31 @@ void main() {
     float fine = vnoise(vWorld.xz * 9.0);
     a = vLook.x * (1.0 - vUv.x * vUv.x) * (1.0 - vUv.x * vUv.x) * smoothstep(0.0, 0.04, along) * pow(1.0 - along, 1.6) * (0.75 + 0.5 * fine);
   } else {
-    // A print: the rime trodden down under the pad and the four toes ahead of it, not through to the ice, and what was trodden pushed up
-    // pale behind it. Its outline is the paw's, broken by the grain of the rime.
+    // A print: pressed rime under the pad and divided toes, and pale dry grains pushed out at the heel.
     vec2 q = vUv + 0.14 * (vec2(grain, vnoise(vUv * 3.0 + vLook.w * 17.0)) - 0.5);
     float pad = 1.0 - smoothstep(0.6, 1.0, length((q - vec2(-0.2, 0.0)) / vec2(0.4, 0.5)));
+    float toeRim = 0.0;
     float toes = 1.0 - smoothstep(0.5, 1.0, length((q - vec2(0.42, 0.17)) / 0.19));
     toes = max(toes, 1.0 - smoothstep(0.5, 1.0, length((q - vec2(0.42, -0.17)) / 0.19)));
     toes = max(toes, 1.0 - smoothstep(0.5, 1.0, length((q - vec2(0.22, 0.47)) / 0.17)));
     toes = max(toes, 1.0 - smoothstep(0.5, 1.0, length((q - vec2(0.22, -0.47)) / 0.17)));
+    if (vLook.y > 3.5) {
+      toes = 1.0 - smoothstep(0.52, 1.0, length((q - vec2(0.53, 0.0)) / vec2(0.16, 0.13)));
+      toes = max(toes, 1.0 - smoothstep(0.52, 1.0, length((q - vec2(0.43, 0.27)) / vec2(0.15, 0.13))));
+      toes = max(toes, 1.0 - smoothstep(0.52, 1.0, length((q - vec2(0.43, -0.27)) / vec2(0.15, 0.13))));
+      toeRim = 1.0 - smoothstep(0.49, 1.0, length((q - vec2(0.55, 0.0)) / vec2(0.25, 0.18)));
+      toeRim = max(toeRim, 1.0 - smoothstep(0.49, 1.0, length((q - vec2(0.45, 0.28)) / vec2(0.23, 0.17))));
+      toeRim = max(toeRim, 1.0 - smoothstep(0.49, 1.0, length((q - vec2(0.45, -0.28)) / vec2(0.23, 0.17))));
+    }
     float trod = max(pad, 0.85 * toes);
     float pressed = 0.42 * trod * (0.7 + 0.3 * grain) * vLook.x;
     float heap = 1.0 - smoothstep(0.75, 1.0, length((q - vec2(-0.25, 0.0)) / vec2(0.62, 0.7)));
     float rim = (1.0 - trod) * heap * (0.2 + 0.8 * smoothstep(0.1, -0.7, vUv.x)) * (0.45 + 0.55 * grain) * 0.75 * vLook.x;
+    if (vLook.y > 3.5) {
+      float broken = smoothstep(0.49, 0.74, vnoise(vWorld.xz * 74.0 + vec2(17.31, 5.9)));
+      rim = max(rim, 0.60 * toeRim * (1.0 - trod) * vLook.x);
+      rim *= mix(0.61, 0.34 + 1.12 * broken, grainFade);
+    }
     a = 1.0 - (1.0 - pressed) * (1.0 - rim);
     c = rim * rigShade(vWorld, vec3(0.0, 1.0, 0.0), normalize(cameraPosition - vWorld), vec3(0.8, 0.84, 0.9), 1.0, 1.0);
   }
