@@ -1,8 +1,8 @@
-# Status 350
+# Status 351
 
-2026-11-30 12:27 UTC. Phase 6, polish and deliver.
+2026-11-30 12:51 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-681.jpg`: Blood Marsh wallower rising from 1:54 to 1:56 in twelve frames of Preview 12, where its front reads as a face. The film as it is
-- `02-the-carcass-still-682.jpg`: Heart near walker's leg at 0:52 in twelve frames in a row of Preview 12. The film as it is
-- `03-the-carcass-still-683.jpg`: Breath wader stepping from 1:28 to 1:29 in twelve frames of Preview 12. The film as it is
-- `04-the-carcass-still-684.jpg`: Blood Marsh wallower front at 1:54 in four frames at full 4K size, on the commit wave 5 starts from. Not in the film
+- `01-the-carcass-still-685.jpg`: Blood Marsh red growth at 1:42 in three frames in a row at full 4K size, before and after the flicker mend. Not in the film's main line
+- `02-the-carcass-still-686.jpg`: Ribs sky behind the lead feeder at 0:29, approved picture beside wave 5's start at full 4K size. On the team's branch
+- `03-the-carcass-still-687.jpg`: Ribs left cliff at 0:40, approved picture beside wave 5's start at full 4K size. On the team's branch
+- `04-the-carcass-still-688.jpg`: Heart arch rim at 1:06, approved picture beside wave 5's start at full 4K size. On the team's branch
