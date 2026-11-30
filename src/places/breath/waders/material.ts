@@ -14,7 +14,7 @@ attribute float aLimb;
 attribute vec3 aBake;
 varying vec3 vBake;
 varying vec4 vPic;
-varying float vLimb;
+varying vec2 vLimb;
 varying vec3 vRest;
 varying vec3 vRestN;
 uniform float uPixel;
@@ -46,7 +46,7 @@ void main() {
   vRest = aRest;
   vRestN = aRestN;
   vPic = aPic;
-  vLimb = aLimb;
+  vLimb = vec2(aLimb, aWho);
   vBake = aBake;
   // The mirror image: the same animal upside down under the level of the water.
   if (uMirror > 0.5) p.y = 2.0 * uSea - p.y;
@@ -80,7 +80,7 @@ uniform sampler2D tWaderA;
 uniform sampler2D tRelief;
 varying vec3 vBake;
 varying vec4 vPic;
-varying float vLimb;
+varying vec2 vLimb;
 ${NOISE_GLSL}
 ${RIG_GLSL}
 // A relief given as a height in metres turns the face: the slope is taken on the screen.
@@ -167,6 +167,9 @@ void main() {
     float legT = vInfo.x;
     float neckU = vLook.y;
     float cage = vUv.y;
+    // On these three torsos the live ribs provide the spacing; the common side plate supplies flesh, not another set of ribs.
+    float fascia = (1.0 - step(2.5, vLimb.y)) * (1.0 - uDead) * (1.0 - smoothstep(0.05, 0.18, legT))
+      * (1.0 - smoothstep(0.015, 0.10, neckU)) * smoothstep(0.06, 0.45, cage) * mix(0.48, 0.76, blotch);
     float each = 0.45 + 0.55 * hash12(vec2(floor(vUv.x + 0.5) * 3.7, seed));
     float rib = pow(0.5 + 0.5 * cos(vUv.x * 6.2832), 1.6) * each;
     float between = cage * (each - rib);
@@ -178,7 +181,7 @@ void main() {
     float fold = 0.5 * (vnoise(vec2(dot(vRest.xy, vec2(0.89, 0.45)) * 46.0 + 3.0 * vnoise(q * 7.0), vRest.z * 9.0 + dot(vRest.xy, vec2(-0.45, 0.89)) * 7.0) + seed) - 0.5) * smoothstep(0.02, 0.12, neckU);
     // Its own relief, sculpted on its own shape and baked as seen from the side: every rib its own height, the folds where a leg leaves the
     // trunk, cords and plates down the shank, old scars. Read at the size a pixel covers here, so it asks nothing of the pixels beside it.
-    float flank = smoothstep(0.1, 0.42, abs(rn.z)) * vBake.z * (1.0 - uDead);
+    float flank = smoothstep(0.1, 0.42, abs(rn.z)) * vBake.z * (1.0 - uDead) * (1.0 - 0.91 * fascia);
     vec3 cut = textureLod(tRelief, vBake.xy, clamp(log2(px / 0.0023), 0.0, 7.0)).rgb;
     float sculpt = (cut.r - 0.5) * 0.0132 * flank;
     float open = mix(1.0, min(cut.g / 0.88, 1.15), flank * mid);
@@ -204,10 +207,10 @@ void main() {
     rough = mix(rough, 0.45, horn);
     // The side view picture of a living one, laid on the skin where it is at rest: the trunk in its box, each leg down its own line,
     // the neck along its arc. It gives the skin its wrinkles, its ribs as soft shadows, its knees and its hooves.
-    float limb = smoothstep(0.2, 0.8, vLimb);
+    float limb = smoothstep(0.2, 0.8, vLimb.x);
     vec3 shot = mix(texture2D(tWader, vPic.xy).rgb, texture2D(tWader, vPic.zw).rgb, limb);
     float cover = mix(texture2D(tWaderA, vPic.xy).r, texture2D(tWaderA, vPic.zw).r, limb);
-    float shown = smoothstep(0.5, 0.95, cover) * smoothstep(0.02, 0.06, dot(shot, vec3(0.333))) * mid * (1.0 - uDead);
+    float shown = smoothstep(0.5, 0.95, cover) * smoothstep(0.02, 0.06, dot(shot, vec3(0.333))) * mid * (1.0 - uDead) * (1.0 - 0.84 * fascia);
     // The picture is of a whole animal and gives out before the lens is close: the sheet of bare skin, pores, creases, veins and blotches, is laid over it.
     albedo = mix(albedo, mix(shot, dot(shot, vec3(0.333)) * vec3(1.04, 1.0, 0.93), 0.66) * 3.0 * (0.92 + 0.16 * mottle) * mix(vec3(1.0), clamp(told, 0.0, 2.0), 0.8), 0.88 * shown * (1.0 - 0.6 * vBake.z * (1.0 - limb)));
     // Bare skin with little blood in it: grey cream, the red left to the blotches and the creases.
