@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DEG, shoreAt, smooth } from '../layout';
+import { during } from '../shared/anchors';
 import type { Context, Piece } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL, RIG_VERTEX } from '../shared/glsl';
 import { vnoise } from '../shared/noise';
@@ -16,6 +17,7 @@ import { ROCK_GLSL, rockUniforms } from './rock';
 import { createStream, standingStones } from './stream';
 import { CROP, CROP_FRAGMENT, CROP_VERTEX, cropGround, outcropAt } from './outcrop';
 import { createKnobs } from './knob';
+import { createFanScree } from './fan';
 
 export const PARTS: readonly string[] = ['land', 'brow', 'scree', 'stream'];
 
@@ -55,6 +57,19 @@ void main() {
   vec3 v = normalize(cameraPosition - vWorld);
   float face = smoothstep(0.8, 0.52, n.y);
   Rock k = rockAt(vWorld, n, face);
+  if (cameraPosition.y > 20.0) {
+    vec2 q = vWorld.xz - uAxis.xy;
+    float a = dot(q, uAxis.zw);
+    float c = dot(q, vec2(uAxis.w, -uAxis.z));
+    if (a > 10.0 && a < 130.0 && c > -65.0 && c < 102.0) {
+      float lean = c - 0.57 * a;
+      float on = smoothstep(10.0, 23.0, a) * smoothstep(130.0, 112.0, a) * smoothstep(-65.0, -43.0, c) * smoothstep(102.0, 88.0, c);
+      float fines = smoothstep(0.41, 0.69, 0.69 * vnoise(vec2(a / 10.5, lean / 5.8) + 2.0) + 0.31 * vnoise(vec2(a / 2.9, lean / 1.9) + 11.0));
+      float hollows = smoothstep(0.22, 0.5, vnoise(vec2(a / 6.2, lean / 3.7) + 3.9));
+      k.albedo *= mix(vec3(1.0), mix(vec3(0.89, 1.00, 1.09), vec3(1.18, 1.16, 1.07), fines) * mix(0.78, 1.12, hollows), on);
+      k.occ *= 1.0 - 0.18 * on * (1.0 - hollows);
+    }
+  }
   // The damp line at the water, and the stone that the lake has wetted darker.
   vec4 land = landAt(vWorld.xz);
   float damp = smoothstep(1.35, 0.7, vWorld.y + 0.7 * vnoise(vWorld.xz * 0.11) + 0.12 * vnoise(vWorld.xz * 1.3)) * (1.0 - face);
@@ -281,6 +296,8 @@ export function create(ctx: Context): Piece {
     const [along, across] = axisOf(x, z);
     return landHeight(x, z) + outcropAt(along, across);
   };
+  const fan = createFanScree(ctx, block, groundAt, NEAR_DEPTH);
+  const rightKnob = knobs.meshes[1];
 
   const browMaterial = new THREE.ShaderMaterial({ uniforms: { ...ctx.rig.uniforms, ...rock }, vertexShader: RIG_VERTEX, fragmentShader: BROW_FRAGMENT, side: THREE.DoubleSide });
   const brow = new THREE.Mesh(browGeometry(), browMaterial);
@@ -620,7 +637,8 @@ export function create(ctx: Context): Piece {
       balls.push(ball);
     }
   }
-  ctx.parts.built('scree', scree[0] as THREE.InstancedMesh, ...scree.slice(1));
+  ctx.parts.built('scree', scree[0] as THREE.InstancedMesh, ...scree.slice(1), fan.mesh);
+  ctx.scene.add(fan.mesh);
   const shade = ctx.rig.contactDiscs(discs.length * 2);
   discs.forEach((s, i) => {
     // Under the stone itself the sky is hidden whatever the sun does.
@@ -639,6 +657,12 @@ export function create(ctx: Context): Piece {
   ctx.scene.add(ctx.parts.built('stream', stream.mesh));
 
   return {
+    setTime: () => {
+      const wide = during('eye-01');
+      fan.mesh.visible = wide;
+      fan.shade.visible = wide;
+      if (rightKnob) rightKnob.visible = !wide;
+    },
     beforeSample: () => {
       // While a picture of the far world is hung, the brow is in the picture.
       brow.visible = (ctx.rig.uniforms.uNear as THREE.IUniform<THREE.Vector4>).value.w < 0.5;
@@ -649,6 +673,7 @@ export function create(ctx: Context): Piece {
       for (const m of [socketMaterial, patchMaterial, cropMaterial, lipMaterial, browMaterial, stoneMaterial, ...blockMaterials]) m.dispose();
       stream.dispose();
       knobs.dispose();
+      fan.dispose();
     },
   };
 }
