@@ -72,6 +72,13 @@ const FORE_PLANT = shoreFrame(8990);
 const FORE_SETTLED = shoreFrame(9001);
 /** And at the key of the wide shot (frame 8412). */
 const WIDE_KEY = (8412 - 8305) / 60;
+const wideFrame = (frame: number): number => (frame - 8305) / 60;
+const wideBeat = (on: number, arrive: number, hold: number, off: number): [number, number, number, number] =>
+  [wideFrame(on), wideFrame(arrive), wideFrame(hold), wideFrame(off)];
+const WIDE_STRIDE = wideBeat(8472, 8481, 8519, 8540);
+const WIDE_FRONT_LOAD = wideBeat(8472, 8477, 8480, 8490);
+const WIDE_HIP_LOAD = wideBeat(8478, 8491, 8502, 8510);
+const WIDE_RESEAT = wideBeat(8508, 8513, 8517, 8528);
 /** The first of the list are the animals the close shots are about; the herd of the wide shot follows them. */
 export const CLOSE_COUNT = 9;
 /** How long the herd is looked at, seconds into the place: the wide shot, and the six seconds a critic holds its key with the world running on. */
@@ -319,9 +326,14 @@ export function herd(rng: Rng, riseAt: number): Drinker[] {
   for (const [id, wideRole] of [[5, 'resting'], [8, 'walker'], [14, 'scout'], [23, 'sentinel']] as const) {
     const i = id + CLOSE_COUNT;
     const d = list[i] as Drinker;
+    const gait = d.gait;
     if (wideRole === 'scout') list[i] = { ...d, wideRole, moves: [WIDE_REPLANT] };
     else if (wideRole === 'sentinel') list[i] = { ...d, wideRole, down: (t) => d.down(t) - 0.40 * bell([2.44, 2.98, 3.57, 4.42], t) };
-    else list[i] = { ...d, wideRole };
+    else if (wideRole === 'walker' && gait) {
+      const [on, full, easeOff, settle] = WIDE_STRIDE;
+      const station = (t: number): number => goneAt(gait, d.build.size, t);
+      list[i] = { ...d, wideRole, gait: { ...gait, stride: [station(on), station(full), station(easeOff), station(settle), 0.54] } };
+    } else list[i] = { ...d, wideRole };
   }
   return list;
 }
@@ -481,6 +493,17 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number, 
     roll -= 0.082 * pressureAcross / (load * s) * pace;
     tip += 0.065 * pressureAlong / (load * s) * pace;
   }
+  // Put the ribs over the bearing left foreleg before the right one lands. The hips follow across the new support.
+  const frontLoad = trackedWalker ? bell(WIDE_FRONT_LOAD, t) : 0;
+  if (trackedWalker) {
+    const hipLoad = bell(WIDE_HIP_LOAD, t);
+    const replanted = bell(WIDE_RESEAT, t);
+    shift[0] -= 0.031 * s * hipLoad;
+    shift[1] -= s * (0.042 * hipLoad + 0.027 * replanted);
+    shift[2] += s * (0.043 * hipLoad - 0.016 * replanted);
+    roll -= 0.030 * frontLoad;
+    tip += 0.046 * frontLoad - 0.034 * hipLoad;
+  }
   // What takes its attention sets it back on its haunches: the weight goes onto the hind legs and the croup sinks a little, then it eases.
   const taken = d.alert === undefined ? 0 : ease(d.alert - 0.05, d.alert + 0.5, t) * (1 - 0.45 * ease(d.alert + 1.6, d.alert + 4.2, t));
   shift[2] -= 0.075 * s * taken;
@@ -614,6 +637,7 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number, 
     yaw: 0.01 * Math.sin(t * 0.37 + o * 3),
     // In a walk the hind end swings with the hind legs and the fore end against it: the spine bends from side to side once in a round.
     chest,
+    ...(frontLoad > 0 ? { chestCarry: [0.055 * s * frontLoad, -0.054 * s * frontLoad, 0.086 * s * frontLoad] as V3 } : {}),
     pelvis: [0.3 * roll + 0.07 * pace * Math.sin(round * Math.PI * 2 + 0.9) + croup, 0],
     neck,
     turn,
