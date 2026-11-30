@@ -316,6 +316,8 @@ void main() {
   // given its level from these (levelOf): a step taken inside a branch is not the same twice in the software renderer.
   vec3 px3 = dFdx(p);
   vec3 py3 = dFdy(p);
+  vec3 faceN = cross(px3, py3);
+  float faceUp = abs(faceN.y) / max(length(faceN), 1e-10);
   vec2 px = px3.xz;
   vec2 py = py3.xz;
   fieldDx = px;
@@ -512,6 +514,9 @@ void main() {
     vec3 mudCol = silt * mix(vec3(0.33, 0.255, 0.225), vec3(0.33, 0.27, 0.24), stirred) * mix(vec3(1.0), vec3(0.5, 0.42, 0.38), sunk);
     vec2 grain = -(nS.rg - 0.5) * 0.35;
     float mudH = nS.b;
+    float chips = 0.0;
+    float washed = 0.0;
+    float spread = 0.0;
     if (close > 0.0) {
       // Close to the lens the mud is the trodden mud's own sheet (mat/slick) at its own size, turned: clods and dishes, kept grey.
       vec2 uM = knobUv(p.xz, KNOB_B, 0.9) + 0.31;
@@ -523,6 +528,21 @@ void main() {
       vec2 sM = nM.rg - 0.5;
       grain -= vec2(KNOB_B.x * sM.x + KNOB_B.y * sM.y, KNOB_B.x * sM.y - KNOB_B.y * sM.x) * 0.9 * close;
       mudH = mix(mudH, 0.5 * nS.b + 0.5 * nM.b, close);
+      // The dry lip leaves grit on the settled mud, between the standing water and the intact plate.
+      float margin = close * smoothstep(0.35, 0.75, t) * smoothstep(1.55, 2.55, distance(p.xz, HOLE)) * (1.0 - sunk);
+      if (margin > 0.0) {
+        vec2 across = vec2(-STUCK_DIR.y, STUCK_DIR.x);
+        vec2 uQ = vec2(dot(p.xz, STUCK_DIR), dot(p.xz, across)) / vec2(0.99, 0.43) + 0.37;
+        vec2 xQ = vec2(dot(px, STUCK_DIR), dot(px, across)) / vec2(0.99, 0.43);
+        vec2 yQ = vec2(dot(py, STUCK_DIR), dot(py, across)) / vec2(0.99, 0.43);
+        vec4 rind = textureLod(tKnobN, uQ, levelSkim(tKnobN, xQ, yQ, 2.0));
+        washed = margin * smoothstep(0.28, 0.66, 0.68 * nM.b + 0.32 * nS.b);
+        chips = margin * smoothstep(0.44, 0.68, rind.b + 0.13 * (sh - 0.5))
+          * smoothstep(0.30, 0.57, 0.48 * nM.b + 0.52 * fine.a) * (1.0 - smoothstep(0.035, 0.29, abs(ep)));
+        spread = washed * smoothstep(0.33, 0.65, 0.52 * rind.b + 0.48 * fine.g) * (1.0 - smoothstep(0.02, 0.23, ep));
+        mudCol *= mix(vec3(1.0), vec3(0.74, 0.57, 0.51), washed * 0.59);
+        grain += (-STUCK_DIR * (rind.r - 0.5) - across * (rind.g - 0.5)) * (0.75 * chips + 0.28 * washed);
+      }
     }
     mudCol *= mix(vec3(1.0), vec3(0.72, 0.46, 0.4), seep);
     // Only the exposed part of a fracture overhangs the wet silt.
@@ -537,7 +557,20 @@ void main() {
     vec3 face = mix(vec3(0.1, 0.068, 0.058), vec3(0.028, 0.015, 0.013), smoothstep(0.15, 0.75, wallDown)) * (0.7 + 0.6 * fine.a);
     face = mix(face, vec3(0.35, 0.31, 0.279) * (0.72 + 0.5 * sh), (1.0 - smoothstep(0.08, 0.3, wallDown)) * (0.34 + 0.66 * smoothstep(0.38, 0.65, fine.b)));
     face = mix(face, vec3(0.075, 0.016, 0.012), 0.8 * smoothstep(0.8, 1.0, wallDown));
+    if (wall * close > 0.02) {
+      // Rind is read in the section's own plane, not along its projection on the flat.
+      vec2 along = vec2(-wallOut.y, wallOut.x);
+      vec2 uv = vec2(dot(p.xz, along) / 0.24, p.y * 12.0 - wallDown * 0.46) + plateR;
+      vec2 gx = vec2(dot(px, along) / 0.24, px3.y * 12.0);
+      vec2 gy = vec2(dot(py, along) / 0.24, py3.y * 12.0);
+      vec4 shell = textureLod(tKnobN, uv, levelSkim(tKnobN, gx, gy, 2.0));
+      float grit = smoothstep(0.44, 0.68, shell.b);
+      vec3 section = mix(vec3(0.093, 0.045, 0.031), vec3(0.37, 0.304, 0.26), grit * (1.0 - smoothstep(0.17, 0.81, wallDown))) * (0.73 + 0.54 * shell.g);
+      face = mix(face, section, close * (0.36 + 0.41 * flake));
+    }
     face *= 1.0 + 0.3 * dot(wallOut, vec2(-0.86, 0.5));
+    vec3 debris = mix(vec3(0.11, 0.067, 0.045), vec3(0.32, 0.265, 0.216), smoothstep(0.35, 0.65, nS.b));
+    mudCol = mix(mudCol, debris, chips * 0.93);
     mudCol = mix(mudCol, face, wall);
     // (A plate sags in its middle, one plate much and the next not at all: a hair of grey water lies in the sag and gives back the
     // sky, the plate is damp and dark round it, and only its lifted lip stands dry.)
@@ -546,11 +579,13 @@ void main() {
     panC *= mix(1.0, mix(0.79, 1.34, up), lip);
     panC = mix(panC, mudCol * 1.5, drape * smoothstep(0.16, -0.03, ep) * 0.69);
     panC = mix(panC, colour, rim * 0.32) * mix(vec3(1.0), vec3(0.6, 0.36, 0.31), 0.9 * seep * smoothstep(0.7, 0.35, sh + (nS.b - 0.5) * 0.5));
+    panC = mix(panC, mix(mudCol * 1.09, debris * 1.12, 0.62), max(spread * 0.53, chips * 0.62));
     colour = mix(colour, mix(mudCol, panC, slab), k);
     // (The wallow itself is liquid: all of it stands under the level, and the mud the stuck one has thrown up lies on it in clods.)
     hgt = mix(hgt, mix(mix(0.08 + 0.3 * mudH - 0.3 * sunk, 0.6, wall), max(hgt, 0.5) - 0.34 * sag, slab), k);
     bend = mix(bend, mix(grain, bend - tilt * 4.0, slab), k);
     occ = mix(occ, mix(0.78 - 0.24 * shade, occ, slab), k);
+    rough = mix(rough, mix(0.78, 0.95, chips), washed * k * (1.0 - slab) * 0.42);
   }
 
   // Rock: weathered bedded stone. Its grain is two tiled sheets: what lies level carries the sheet of the stone's top (mat/rocktop), laid
@@ -565,7 +600,9 @@ void main() {
     vec2 rux = vec2(dot(px, RISE_F), dot(px, RISE_S)) / RISE_SIZE;
     vec2 ruy = vec2(dot(py, RISE_F), dot(py, RISE_S)) / RISE_SIZE;
     float onR = riseOn(ru, vBase);
-    vec2 lie = (textureLod(tRiseN, ru, levelOf(tRiseN, rux, ruy)).rg - 0.5) * 2.0;
+    float slopeGrain = onR * (1.0 - smoothstep(0.37, 0.8, faceUp));
+    float riseLevel = levelOf(tRiseN, rux, ruy);
+    vec2 lie = (textureLod(tRiseN, ru, max(riseLevel, 2.3 * slopeGrain)).rg - 0.5) * 2.0;
     lie *= onR / sqrt(max(1.0 - dot(lie, lie), 0.03));
     vec3 rm = mix(vec3(1.0, 0.0, 0.0), textureLod(tRiseM, ru, levelOf(tRiseM, rux, ruy)).rgb, onR);
     vec2 fall = RISE_F * lie.x + RISE_S * lie.y;
@@ -611,6 +648,13 @@ void main() {
       patS = mix(textureLod(tRockS, uZ, levelOf(tRockSN, uZx, uZy)).rgb, textureLod(tRockS, uX, levelOf(tRockSN, uXx, uXy)).rgb, ax);
       pitS = mix(nZ.b, nX.b, ax);
       bendS = mix(vec3(nZ.r - 0.5, nZ.g - 0.5, 0.0), vec3(0.0, nX.g - 0.5, nX.r - 0.5), ax) * 2.6;
+      float grains = slopeGrain * close;
+      if (grains > 0.0) {
+        vec4 gX = textureLod(tKnobN, uX * 7.2 + 0.19, levelSkim(tKnobN, uXx * 7.2, uXy * 7.2, 2.0));
+        vec4 gZ = textureLod(tKnobN, uZ * 7.2 + 0.61, levelSkim(tKnobN, uZx * 7.2, uZy * 7.2, 2.0));
+        bendS += mix(vec3(gZ.r - 0.5, gZ.g - 0.5, 0.0), vec3(0.0, gX.g - 0.5, gX.r - 0.5), ax) * 1.64 * grains;
+        patS *= mix(1.0, 0.77 + 0.46 * mix(gZ.b, gX.b, ax), grains);
+      }
     }
     // The stone: grey, tan and ochre by its beds (a bed keeps its tone as far as it runs), mottled wide, and the grain of the two tiled
     // sheets on it as light and dark only.
@@ -646,8 +690,7 @@ void main() {
   // silt's pits and ripple marks on the mud.
   // A face too steep for a picture laid on from above shows the crust's own section: salt in thin beds, stained between them.
   // (A lip that only leans is already too steep for it when it faces the lens: the picture's grain would run down it in streaks.)
-  vec3 gn = normalize(cross(px3, py3));
-  float sheer = smoothstep(0.86, 0.62, min(abs(gn.y), ng.y)) * (1.0 - rock) * smoothstep(120.0, 60.0, dist) * (1.0 - k);
+  float sheer = smoothstep(0.86, 0.62, min(faceUp, ng.y)) * (1.0 - rock) * smoothstep(120.0, 60.0, dist) * (1.0 - k);
   if (sheer > 0.0) {
     vec4 gb = textureLod(tGrain, vec2(dot(p.xz, vec2(0.7, 0.71)) / 0.9, p.y / 0.11), levelOf(tGrain, vec2(dot(px, vec2(0.7, 0.71)) / 0.9, px3.y / 0.11), vec2(dot(py, vec2(0.7, 0.71)) / 0.9, py3.y / 0.11)));
     vec3 section = mix(vec3(0.17, 0.085, 0.07), vec3(0.4, 0.365, 0.34), 0.35 * smoothstep(0.35, 0.65, gb.r) + 0.65 * smoothstep(0.03, 0.07, p.y - vBase + 0.02)) * (0.7 + 0.5 * gb.g);

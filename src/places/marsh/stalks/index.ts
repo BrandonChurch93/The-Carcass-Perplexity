@@ -8,7 +8,7 @@ import { Fronds, crownOf, dropMesh, frondMesh, matOf, plumeDrawn, plumeOf, stemM
 import { COLLAR_FRAGMENT, COLLAR_VERTEX } from './palms';
 import { insectMesh } from './insects';
 import { INSECT_DEPTH, INSECT_FRAGMENT, INSECT_VERTEX } from './shaders';
-import { growStands, lineAt, type Wild } from './stands';
+import { growStands, lineAt, type CrownHabit, type Wild } from './stands';
 
 export const PARTS: readonly string[] = ['stalks', 'insects'];
 
@@ -193,8 +193,9 @@ export function create(ctx: Context): Piece {
     const levelAt = (x: number, z: number): number => ctx.rig.land.height(x, z) - 0.05;
     // Its own stream: what `wild` gives each stalk stays what it gave before the cards had a shape of their own.
     const shapes = ctx.rng('stalks-cards');
-    const dress = (w: Wild, style: number, scale: number): void => {
+    const dress = (w: Wild, style: CrownHabit, scale: number): void => {
       // style: 0 a full mop, 1 ragged, 2 spent and hanging, 3 young and tight, 4 a bud, 5 half out.
+      w.crown = style;
       const turn = wild.range(0, TAU);
       const card = (k: number, n: number, droop: number, size: number, lock: number, ragged: number, spent: number): void => {
         w.cards.push([turn + ((k + wild.range(-0.3, 0.3)) / n) * TAU, droop, size * scale, lock + shapes.range(0, 0.45), wild.next(), ragged, spent, wild.range(-0.035, 0.035)]);
@@ -224,7 +225,7 @@ export function create(ctx: Context): Piece {
     };
     // A short stalk carries a small head: the head is as wide as the trunk is thick, and no wider than the stalk can hold up.
     const headFor = (tall: number): number => Math.pow(Math.min(1.1, Math.max(0.12, tall / 2.6)), 0.9);
-    const headOf = (kind: number): number => {
+    const headOf = (kind: number): CrownHabit => {
       if (kind === 1) return 4;
       if (kind === 3) return 5;
       const roll = wild.next();
@@ -404,7 +405,7 @@ export function create(ctx: Context): Piece {
             ...w, x, y: Math.abs(level - w.y) < 0.3 ? Math.min(level, w.y + 0.05) : w.y, z, h, dx: Math.cos(yaw), dz: Math.sin(yaw), lean: thick.range(0.03, 0.32), R: w.R * thick.range(0.6, 0.9),
             kind, phase: thick.range(0, TAU), seed: thick.next(), bowA: thick.range(0, TAU), bowM: thick.range(0.05, 0.3),
             kinkT: kinks ? thick.range(0.25, 0.8) : 2, kinkM: kinks ? thick.range(0.08, 0.3) : 0, kinkA: thick.range(0, TAU), swayA: thick.range(0, TAU),
-            age: kind === 2 ? 2 : thick.range(0, 0.6), stain: thick.range(0.12, 1.1), uvo: thick.range(0, 2), fork: [0, 0, 0], collar: thick.range(0.5, 1.2), cards: [], foot: true,
+            age: kind === 2 ? 2 : thick.range(0, 0.6), stain: thick.range(0.12, 1.1), uvo: thick.range(0, 2), fork: [0, 0, 0], collar: thick.range(0.5, 1.2), cards: [], crown: undefined, foot: true,
           };
           if (kind !== 2) c.cards = [[thick.range(0, TAU), 0.3, (0.8 + 0.35 * thick.next()) * headFor(h) * (kind === 1 ? 0.5 : 1), 0.2, 0, thick.next() < 0.3 ? thick.range(0.2, 0.6) : 0, thick.next() < 0.15 ? 0.5 : 0, 0]];
           // Trunks, each with room for its head: half of the kin that were cast are grown.
@@ -444,7 +445,7 @@ export function create(ctx: Context): Piece {
             kind, phase: band.range(0, TAU), seed, bowA: band.range(0, TAU), bowM: band.range(0.04, 0.28),
             kinkT: kinks ? band.range(0.25, 0.8) : 2, kinkM: kinks ? 0.6 * band.range(0.12, 0.45) : 0, kinkA: band.range(0, TAU), swayA: band.range(0, TAU),
             age: kind === 2 ? 2 : band.range(0, 0.7), stain: band.range(0.12, 1.1), uvo: band.range(0, 2), fork: [0, 0, 0], collar: band.range(0.5, 1.2),
-            cards: kind === 2 ? [] : [[turn, 0.3, head, 0.2, 0, 0, band.next() < 0.12 ? 0.5 : 0, 0]], foot: true, bare: false,
+            cards: kind === 2 ? [] : [[turn, 0.3, head, 0.2, 0, 0, band.next() < 0.12 ? 0.5 : 0, 0]], crown: undefined, foot: true, bare: false,
           });
         }
       }
@@ -486,7 +487,7 @@ export function create(ctx: Context): Piece {
             kind, phase: band.range(0, TAU), seed, bowA: band.range(0, TAU), bowM: band.range(0.04, 0.28),
             kinkT: kinks ? band.range(0.25, 0.8) : 2, kinkM: kinks ? band.range(0.12, 0.45) : 0, kinkA: band.range(0, TAU), swayA: band.range(0, TAU),
             age: kind === 2 ? 2 : band.range(0, 0.7), stain: band.range(0.12, 1.1), uvo: band.range(0, 2), fork: [0, 0, 0], collar: band.range(0.5, 1.2),
-            cards: kind === 2 ? [] : [[turn, 0.3, head, 0.2, 0, 0, band.next() < 0.12 ? 0.5 : 0, 0]], foot: true, bare: false,
+            cards: kind === 2 ? [] : [[turn, 0.3, head, 0.2, 0, 0, band.next() < 0.12 ? 0.5 : 0, 0]], crown: undefined, foot: true, bare: false,
           });
         }
       }
@@ -580,24 +581,26 @@ export function create(ctx: Context): Piece {
         'marsh-05': wedge(k4, (k4to[0] - k4[0]) / k4l, (k4to[1] - k4[1]) / k4l, 12, 1.12, 5),
       };
       SHOTS.forEach((shot, which) => {
+        const isWide = shot.id === 'marsh-01';
+        const skin = isWide ? 'wide' : 'stock';
         const from = lensOf[shot.id] ?? reach;
         const nearF = new Fronds();
         const midF = new Fronds();
         const farF = new Fronds();
         const own = ctx.rng('stalks-fronds-' + shot.id);
         const sees = seesOf[shot.id] ?? ((): boolean => true);
-        const fineIn = (w: Wild): number => (shot.id === 'marsh-01' ? wideFine(from(w)) : fineOf(from(w)));
+        const fineIn = (w: Wild): number => (isWide ? wideFine(from(w)) : fineOf(from(w)));
         // A head outside the wedge is still grown, into a list that is never drawn, so that every head that is seen keeps its own strands.
         const unseen = new Fronds();
-        for (const w of wilds) crownOf(from(w) < 22 ? nearF : !sees(w) ? unseen : from(w) < 60 ? midF : farF, w, own, fineIn(w), broadOf(from(w)), false);
+        for (const w of wilds) crownOf(from(w) < 22 ? nearF : !sees(w) ? unseen : from(w) < 60 ? midF : farF, w, own, fineIn(w), broadOf(from(w)), false, 0, isWide);
         // The stems the same way: by the lens of the shot the ledges of the bark are the mesh, far off a stem is a plain tube.
         const closeW = wilds.filter((w) => from(w) < 7);
         const nearW = wilds.filter((w) => from(w) >= 7 && from(w) < 22);
         const farW = wilds.filter((w) => from(w) >= 22 && from(w) < 90 && sees(w));
         const awayW = wilds.filter((w) => from(w) >= 90 && sees(w));
         const meshes = [
-          frondMesh(ctx, growth, nearF, 7, { wet: 0.5 }), frondMesh(ctx, growth, midF, 4, { small: true }), frondMesh(ctx, growth, farF, 2, { small: true }),
-          stemMesh(ctx, growth, closeW.length, lines(closeW), 150, 24, 2), stemMesh(ctx, growth, nearW.length, lines(nearW), 24, 9, 1), stemMesh(ctx, growth, farW.length, lines(farW), 6, 5, 0, true), stemMesh(ctx, growth, awayW.length, lines(awayW), 3, 4, 0, true),
+          frondMesh(ctx, growth, nearF, 7, { wet: 0.5, still: isWide }), frondMesh(ctx, growth, midF, 4, { small: true, still: isWide }), frondMesh(ctx, growth, farF, 2, { small: true, still: isWide }),
+          stemMesh(ctx, growth, closeW.length, lines(closeW), 150, 24, 2, false, skin), stemMesh(ctx, growth, nearW.length, lines(nearW), 24, 9, 1, false, skin), stemMesh(ctx, growth, farW.length, lines(farW), 6, 5, 0, true, skin), stemMesh(ctx, growth, awayW.length, lines(awayW), 3, 4, 0, true, skin),
         ];
         crowns[which] = meshes;
         group.add(...meshes);
@@ -615,14 +618,14 @@ export function create(ctx: Context): Piece {
       };
       const nearS = stands.stems.slice(0, stands.near).filter((w) => seen(w.x, w.z));
       const farS = stands.stems.slice(stands.near).filter((w) => seen(w.x, w.z));
-      wide.add(stemMesh(ctx, growth, nearS.length, lines(nearS), 8, 5, 0, true), stemMesh(ctx, growth, farS.length, lines(farS), 4, 5, 0, true));
+      wide.add(stemMesh(ctx, growth, nearS.length, lines(nearS), 8, 5, 0, true, 'wide'), stemMesh(ctx, growth, farS.length, lines(farS), 4, 5, 0, true, 'wide'));
       const nearF = new Fronds();
       const midF = new Fronds();
       const farF = new Fronds();
       const low = new Fronds();
       const listOf = (d: number): Fronds => (d < 20 ? nearF : d < 38 ? midF : farF);
       const wideOf = lensOf['marsh-01'] ?? reach;
-      for (const w of stands.stems) if (seen(w.x, w.z)) crownOf(listOf(wideOf(w)), w, fronds, wideFine(wideOf(w)), broadOf(wideOf(w)), false, 0.75);
+      for (const w of stands.stems) if (seen(w.x, w.z)) crownOf(listOf(wideOf(w)), w, fronds, wideFine(wideOf(w)), broadOf(wideOf(w)), false, 0.75, true);
       // No leaf hangs down these stems in the wide: its picture has pale bare stalks under a small red tuft.
       // The understorey near the lens: each tuft a few straps from one foot.
       const t0 = stands.tufts[0] as number[];
@@ -646,8 +649,8 @@ export function create(ctx: Context): Piece {
         if (d > 60 || !seen(x, z)) continue;
         matOf(creep, fronds, (px, pz) => ctx.rig.land.height(px, pz), x, z, m0[i * 4 + 3] as number, m1[i * 4] as number, m1[i * 4 + 3] as number, d < 10 ? 130 : d < 22 ? 42 : d < 40 ? 15 : 6, d < 10 ? 1.2 : d < 22 ? 1.9 : d < 40 ? 3.6 : 5.5);
       }
-      wide.add(frondMesh(ctx, growth, creep, 2, { dry: true, small: true, low: true }));
-      wide.add(frondMesh(ctx, growth, nearF, 5), frondMesh(ctx, growth, midF, 3, { small: true }), frondMesh(ctx, growth, farF, 2, { dry: true, small: true }), frondMesh(ctx, growth, low, 2, { dry: true, small: true, low: true }), stands.group);
+      wide.add(frondMesh(ctx, growth, creep, 2, { dry: true, small: true, low: true, still: true }));
+      wide.add(frondMesh(ctx, growth, nearF, 5, { still: true }), frondMesh(ctx, growth, midF, 3, { small: true, still: true }), frondMesh(ctx, growth, farF, 2, { dry: true, small: true, still: true }), frondMesh(ctx, growth, low, 2, { dry: true, small: true, low: true }), stands.group);
     }
     wideShade = stands.shade;
     group.add(wide);
@@ -684,7 +687,7 @@ export function create(ctx: Context): Piece {
       plumeDrawn(w, own);
       plumeOf(blades, beads, w, ctx.rng('stalks-plume-' + closeW.length), (s.kind === 0 ? 0.52 : s.kind === 3 ? 0.46 : 0.6) * s.size * (0.75 + 0.5 * ((seed * 71.3) % 1)), comb);
     }
-    closeSet.add(stemMesh(ctx, growth, closeW.length, lines(closeW), 150, 28, 2, false, true), frondMesh(ctx, growth, blades, 24, { wet: 1 }), dropMesh(ctx, growth, beads));
+    closeSet.add(stemMesh(ctx, growth, closeW.length, lines(closeW), 150, 28, 2, false, 'colony'), frondMesh(ctx, growth, blades, 24, { wet: 1 }), dropMesh(ctx, growth, beads));
     // Seen from the other shots they are far off, and are made as the far ones are.
     const plain = new Fronds();
     const less = ctx.rng('stalks-close-far');
