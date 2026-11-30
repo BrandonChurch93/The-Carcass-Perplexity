@@ -117,6 +117,23 @@ ${RIG_GLSL}
 ${LOD_GLSL}
 ${WARM_GLSL}
 ${ATLAS_GLSL}
+#ifdef LEFT_KNOB_SKIN
+// The value and slope of the same three-dimensional grain field, independent of the radial atlas.
+vec4 mineralGrain(vec3 p) {
+  vec3 i = floor(p);
+  vec3 f = fract(p);
+  vec3 u = f * f * (3.0 - 2.0 * f);
+  vec3 du = 6.0 * f * (1.0 - f);
+  vec4 a = vec4(hash13(i), hash13(i + vec3(0., 1., 0.)), hash13(i + vec3(0., 0., 1.)), hash13(i + vec3(0., 1., 1.)));
+  vec4 b = vec4(hash13(i + vec3(1., 0., 0.)), hash13(i + vec3(1., 1., 0.)), hash13(i + vec3(1., 0., 1.)), hash13(i + 1.0));
+  vec4 x = mix(a, b, u.x);
+  vec4 dx = b - a;
+  vec2 xy = mix(x.xz, x.yw, u.y);
+  vec2 dxy = mix(dx.xz, dx.yw, u.y);
+  vec2 dy = x.yw - x.xz;
+  return vec4(mix(xy.x, xy.y, u.z), du * vec3(mix(dxy.x, dxy.y, u.z), mix(dy.x, dy.y, u.z), xy.y - xy.x));
+}
+#endif
 void main() {
   // The lie of the crag across the screen is taken before any branch, and every sheet is read at the level it gives: see lod.ts.
 #ifdef LEFT_KNOB_SKIN
@@ -143,7 +160,7 @@ void main() {
   float offShell = abs(shellR - length(samplePoint)) * length(d * uKnobSize);
   float steep = 1.0 - smoothstep(0.10, 0.39, abs(dot(shellNormal, normalize(vLocal))));
   float bridge = smoothstep(0.040, 0.21, offShell) * mix(0.60, 1.0, steep);
-  lod = min(5.0, lod + 1.3 + 0.55 * bridge);
+  lod = min(5.0, lod + 1.65 * bridge);
 #endif
   vec2 uv = knobUv(d, uKnob.x, 0.002 * exp2(lod));
   vec3 no = normalize(textureLod(tKnobN, uv, lod).rgb * 2.0 - 1.0);
@@ -151,17 +168,20 @@ void main() {
   float ao = form.r;
   float edge = form.g * 2.0 - 1.0;
 #ifdef LEFT_KNOB_SKIN
-  float bedLod = min(5.0, lod + 2.0);
+  float bedLod = min(5.0, lod + 3.1);
   vec2 bedUv = knobUv(d, uKnob.x, 0.002 * exp2(bedLod));
-  vec2 bed = textureLod(tKnobM, bedUv, bedLod).rg;
-  // A bridging facet identifies suspect fine shading, not another sharp face to light.
-  vec3 bedNormal = textureLod(tKnobN, bedUv, bedLod).rgb * 2.0 - 1.0;
-  vec3 supported = mix(no, bedNormal, 0.90 * bridge);
+  vec3 bed = textureLod(tKnobM, bedUv, bedLod).rgb;
+  float bedEdge = bed.g * 2.0 - 1.0;
+  // Reject sharp cavity outliers as evidence of another baked face, even where the shell sits near the right radius.
+  float clearBake = 1.0 - smoothstep(0.055, 0.20, abs(ao - bed.r) + 0.21 * abs(edge - bedEdge));
+  float bakeTrust = clearBake * (1.0 - bridge);
+  vec3 bedNormal = normalize(textureLod(tKnobN, bedUv, bedLod).rgb * 2.0 - 1.0);
+  vec3 nick = no - bedNormal;
+  vec3 supported = bedNormal + nick * (min(1.0, 0.38 / max(length(nick), 1e-4)) * (0.25 + 0.75 * bakeTrust) * (1.0 - 0.86 * bridge));
   no = dot(supported, supported) > 1e-6 ? normalize(supported) : no;
-  ao = mix(ao, bed.r, 0.68 + 0.24 * bridge);
-  edge = mix(edge, bed.g * 2.0 - 1.0, 0.78) * (0.63 - 0.22 * bridge);
-  ao = mix(ao, 0.78, 0.82 * bridge);
-  form.b = mix(form.b, 0.5, 0.94 * bridge);
+  ao = mix(mix(0.74, bed.r, 0.71), 0.78, 0.60 * bridge) + 0.26 * bakeTrust * clamp(ao - bed.r, -0.10, 0.12);
+  edge = bedEdge * (0.46 - 0.15 * bridge) + 0.40 * bakeTrust * clamp(edge - bedEdge, -0.11, 0.16);
+  form.b = mix(mix(bed.b, 0.5, 0.83 * bridge), form.b, 0.27 * bakeTrust);
 #endif
 
   // The skin: the rock sheet at a metre and a half a repeat on the faces of the crag's own frame that the point looks out of most,
@@ -216,7 +236,13 @@ void main() {
   float seam = (1.0 - smoothstep(0.012, 0.061 + footprint, gap)) * hold;
   float shoulder = smoothstep(0.012, 0.045, gap) * (1.0 - smoothstep(0.045, 0.12, gap)) * hold;
   vec3 acrossBed = bedAxis - no * dot(no, bedAxis);
-  no = normalize(no + lean * 1.23 - 0.37 * sign(ledge) * shoulder * acrossBed);
+  vec4 mottle = mineralGrain(vLocal * 1.70 + vec3(4.6, 17.2, 8.1));
+  vec4 grain = mineralGrain(vLocal * 6.25 + vec3(14.1, 31.8, 6.4));
+  float mottleHold = (1.0 - smoothstep(0.13, 0.36, footprint)) * (1.0 - 0.30 * bridge);
+  float grainHold = (1.0 - smoothstep(0.031, 0.098, footprint)) * (1.0 - 0.71 * bridge);
+  vec3 relief = mottle.yzw * (0.18 * mottleHold) + grain.yzw * (0.12 * grainHold);
+  relief -= no * dot(relief, no);
+  no = normalize(no + lean * 1.37 - relief - 0.37 * sign(ledge) * shoulder * acrossBed);
 #else
   no = normalize(no + lean * 0.9);
 #endif
@@ -228,6 +254,7 @@ void main() {
   vec3 albedo = tone * mix(vec3(1.0), skin / vec3(0.34, 0.33, 0.31), 0.75) * (0.72 + 0.56 * broad);
 #ifdef LEFT_KNOB_SKIN
   albedo *= 0.90 + 0.20 * pull;
+  albedo *= 1.0 + 0.50 * (mottle.x - 0.5) * mottleHold + 0.35 * (grain.x - 0.5) * grainHold;
   albedo *= 1.0 - (0.23 + 0.22 * sweep) * seam;
 #endif
   // Broad stains in the crag's own frame, so that a large face is not one tone, and the dark that rain leaves down a standing face.
