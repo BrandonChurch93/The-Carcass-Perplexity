@@ -11,12 +11,14 @@ import { WEATHER_GLSL } from '../shared/weather';
 import { LEVELS, pairFor, type Level } from './levels';
 import { OCEAN_GLSL, oceanUniforms } from './ocean';
 import { GEOLOGY_GLSL } from './geology';
-import { BODY_BIAS, BODY_CAST, BODY_FROM, BODY_COARSE, BODY_GROUND, BODY_LIGHT, BODY_PAN, BODY_PILE, BODY_PILE_END, BODY_READ, BODY_SURF, BODY_UNIFORMS, BODY_VENTS, BODY_WET } from './body';
+import { BODY_BIAS, BODY_CAST, BODY_FROM, BODY_COARSE, BODY_GROUND, BODY_LIGHT, BODY_PAN, BODY_PILE, BODY_PILE_END, BODY_PROVINCES, BODY_READ, BODY_SURF, BODY_UNIFORMS, BODY_VENTS, BODY_WET } from './body';
 
 // The window of the first approved picture in the master (references/approved/7-reveal/pullback.json): the bed map covers it.
 const BED = { x: 1126.18, y: 1498.28, w: 293.34, h: 165.09 };
 // The window of the map of the basins (land/basins.png) in the master: that of the second approved picture.
 const BASINS = { x: 737.71, y: 1279.65, w: 1070.28, h: 602.35 };
+// Footprint of the local facies bake in master pixels (land/body/make_provinces.py).
+const PROVINCES = { x: 1480, y: 1000, w: 1190, h: 830 };
 // The feeder of the lake, traced on that picture from its head in the valley to its mouth on the upper left shore: master px.
 const FEEDER: [number, number][] = [[1224.0, 1440.0], [1226.8, 1468.5], [1221.0, 1484.0], [1218.81, 1498.28], [1220.92, 1508.81], [1224.25, 1518.81], [1229.87, 1524.95], [1233.2, 1532.14], [1234.95, 1542.32], [1235.3, 1550.91], [1233.55, 1558.81], [1233.9, 1562.4]];
 
@@ -776,6 +778,7 @@ ${BODY_LIGHT}
     ground = mix(ground, vec3(0.62, 0.57, 0.5) * (0.5 + 1.3 * dot(ground, vec3(0.3, 0.55, 0.15))), 0.6 * wall * rimSeen);
   }
 #endif
+${BODY_PROVINCES}
   // The throat: dark round mouths in the ground, each in its own steps of pale terrace that go down to it.
   float mouths = 0.0;
   vec3 mouthTone = vec3(0.0);
@@ -1096,6 +1099,11 @@ ${BODY_VENTS}
   lakeFinish = smoothstep(0.80, 1.11, uTime) * (1.0 - smoothstep(610.0, 1030.0, uViewKm))
     * inBed * (1.0 - isPool) * (1.0 - smoothstep(1.07, 1.40, lakeR));
 #endif
+#ifdef BODYONLY
+  // From orbit the Eye still shoals over its own bed, but the sediment below the centre never glows through.
+  float eyeOrbit = 0.38 * provinceSeen * inBed * (1.0 - isPool)
+    * (1.0 - smoothstep(1.07, 1.40, lakeR)) * (1.0 - 0.90 * uEmber.x);
+#endif
   if (inBed > 0.0 && land < 1.0) {
     float depthKm = max(-bedKm, 0.0);
     float grainA = vnoise(xz * 0.9 + 3.0 + vec2(uTime * 0.01, 0.0));
@@ -1130,7 +1138,11 @@ ${BODY_VENTS}
     vec3 eye = mix(deep, amber, dens);
     float bars = smoothstep(0.12, 0.55, bedMap.b * (0.75 + 0.5 * grainB));
     eye = mix(eye, mix(vec3(0.16, 0.115, 0.06), vec3(0.34, 0.28, 0.18), smoothstep(0.45, 0.9, bedMap.b)) * (0.7 + 0.6 * grainB), 0.85 * bars);
-    if (lakeFinish > 0.0) {
+    float bottomSeen = lakeFinish;
+#ifdef BODYONLY
+    bottomSeen = max(bottomSeen, eyeOrbit);
+#endif
+    if (bottomSeen > 0.0) {
       vec3 bottom = textureLod(uBathymetry, clamp(uvBed, 0.0, 1.0),
         groundLevel + log2(uBedRect.z * float(textureSize(uBathymetry, 0).x))).rgb;
       // The east wall's notches are made at run time. Correct just their lip, not the enclosed floor of the lake.
@@ -1147,7 +1159,7 @@ ${BODY_VENTS}
         * smoothstep(0.14, 0.40, lakeAt.y) * (1.0 - smoothstep(0.62, 0.83, lakeAt.y))
         * smoothstep(0.22, 0.65, bedMap.g);
       bathColour = mix(bathColour, eye, max(0.95 * hook, 0.87 * bars));
-      eye = mix(eye, bathColour, lakeFinish);
+      eye = mix(eye, bathColour, bottomSeen);
     }
     bed = mix(bed, eye, inBed);
   }
@@ -1439,6 +1451,8 @@ export function create(ctx: Context): Piece {
   uniforms.uBodyMap = { value: bodyMap };
   uniforms.uBodyRelief = { value: bodyRelief };
   uniforms.uBodyLight = { value: bodyLight };
+  uniforms.uBodyProvinces = { value: ctx.assets.texture('land/provinces.png', { kind: 'data', repeat: false }) };
+  uniforms.uProvinceRect = { value: new THREE.Vector4(X(PROVINCES.x), Z(PROVINCES.y), 1 / (PROVINCES.w * KM), 1 / (PROVINCES.h * KM)) };
   uniforms.uBodyRelief2 = { value: new THREE.Vector4(BODY_RELIEF, BODY_SHADOW, BODY_FINE, BODY_NIGHT) };
   const crossing = new THREE.ShaderMaterial({ uniforms, vertexShader: RIG_VERTEX, fragmentShader: FRAGMENT, defines: { ORBIT: 1, BODY: 1 } });
   const whole = new THREE.ShaderMaterial({ uniforms, vertexShader: RIG_VERTEX, fragmentShader: FRAGMENT, defines: { ORBIT: 1, BODY: 1, BODYONLY: 1 } });
