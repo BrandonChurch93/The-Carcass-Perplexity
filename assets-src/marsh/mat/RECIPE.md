@@ -541,9 +541,9 @@ Date: 2026-11-26
 
 ## `public/assets/marsh/mat/rise-nh.jpg` and `public/assets/marsh/mat/rise-m.jpg`
 
-Made by: `assets-src/marsh/mat/make-rise.py` on Python 3.14.8 with Pillow 13.0.0 and numpy 2.5.5. No image model and no picture goes in: every number comes from the seed in the script.
-From: nothing but the script.
+Made by: `assets-src/marsh/mat/make-rise.py` on Python 3.14.8 with Pillow 13.0.0 and NumPy 2.5.5. Deterministic procedural geology, seed 5725; no image model.
+From: the script only. Its local datum matches the existing rise in `src/places/marsh/land/field.ts` and `src/places/marsh/shared/anchors.ts`.
 Prompt or command: `python3 assets-src/marsh/mat/make-rise.py`
-Takes: 3 made (the first two to set the reach of the occlusion and the way the rows are written), take 3 kept.
-Why this one: the one sheet of the rock rise the first camera leaves, 21.5 m by 16 m and not repeating: `rise-nh.jpg` is the surface's normal (red, green) and its height (blue, 1.8 m for the whole of blue) that the fine patch's vertices are raised by, `rise-m.jpg` is how open each spot is to the sky (red), where red water gathers and dries (green) and where salt dries (blue). It replaces the jointed blocks that read as paving (made by `marsh_ground_builder_w2`).
-Date: 2026-11-27
+Takes: 5 in wave 4. Take 5 restores the original wave-start crown joints from seed 5725 while replacing periodic height benches with short joint shoulders. It blends onto take 4 above the wet foot; take 4's local wedge scatter still uses its seed-derived substream.
+Why this one: the 21.5 m by 16 m nonrepeating rise retains broad broken shoulders, deep crevices, and individual shallow pits at the toe, without carving horizontal steps across each shoulder. `rise-nh.jpg` packs differential normal in red and green and displacement in blue (1.8 m full range) for the fine mesh. `rise-m.jpg` packs sky exposure, brine staining and dry salt nucleation.
+Date: 2026-11-30

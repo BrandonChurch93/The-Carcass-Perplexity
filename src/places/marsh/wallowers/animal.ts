@@ -131,6 +131,8 @@ export interface Drive {
   under: number;
   /** For an acted one: the level in the world of the top of the mud its feet stand in. A leg it lifts is dark with mud to there. */
   mud: number;
+  /** The two planted actors pass load through their girdles. Positive fore loads the shoulders, positive side the right legs. */
+  support: { fore: number; side: number; ribs: number; trail: number } | null;
 }
 
 export interface Stood {
@@ -707,5 +709,6 @@ export function newDrive(): Drive {
     toe: [0, 0, 0, 0],
     under: 0,
     mud: -1e9,
+    support: null,
   };
 }

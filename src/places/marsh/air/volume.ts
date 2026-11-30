@@ -2,6 +2,7 @@
 // through in alpha: the haze that pales the flats toward the escarpment, the rain that hangs as a curtain over the far flats, and the steam
 // of every source any folder has named (ctx.sources.steam).
 import { HASH_GLSL } from '../../../core/post';
+import { rel } from '../shared/anchors';
 import { RIG_GLSL } from '../shared/glsl';
 
 export const MAX_STEAM = 12;
@@ -97,7 +98,7 @@ export const BANKS = {
   drift: 0.9,
   rise: 0.3,
   shots: [
-    { from: 0, amount: 0.06, start: [120, 500] },
+    { from: 0, amount: 0.22, start: [90, 210] },
     { from: (5833 - 5618) / 60, amount: 0.7, start: [16, 60] },
     { from: (6048 - 5618) / 60, amount: 0.15, start: [60, 220] },
     { from: (6263 - 5618) / 60, amount: 1.0, start: [26, 80] },
@@ -113,6 +114,24 @@ export const CLEAR_FROM = { wallow: (6263 - 5618) / 60, colony: [(5833 - 5618) /
 
 const f = (v: number): string => v.toFixed(5);
 const v3 = (v: readonly number[]): string => `vec3(${v.map(f).join(', ')})`;
+const v4 = (v: readonly number[]): string => `vec4(${v.map(f).join(', ')})`;
+// Round the new cut gates as the shader uniform does, including a draw at the exact first frame time.
+const cutAt = (seconds: number): string => Math.fround(seconds).toFixed(8);
+const DRY_FROM = (6586 - 5618) / 60;
+
+// World footprints on opposite sides of open gaps, each behind the subjects the lens holds.
+const BANK_FOOTPRINTS = {
+  flats: [[...rel(148, -39), 49, 55], [...rel(245, 47), 61, 54]],
+  colony: [[10, -101, 36, 37], [77, -184, 47, 59]],
+  wallow: [[47, -41, 26, 31], [118, -39, 30, 43]],
+  crust: [[-14, -30, 26, 30], [8, -91, 29, 41]],
+} as const;
+
+/** Keep the seep close-up's shallow air and its open view through the far shore. */
+export const LAYERED_AIR_GLSL = /* glsl */ `
+bool layeredAirAt(float t) {
+  return t < ${cutAt(CLEAR_FROM.colony[1])} || t >= ${cutAt(CLEAR_FROM.wallow)};
+}`;
 
 export const VOLUME_FRAGMENT = /* glsl */ `
 precision highp float;
@@ -162,6 +181,7 @@ precision highp float;
 #define BANK_RISE ${f(BANKS.rise)}
 #define NEAR_CLEAR_A ${f(NEAR_CLEAR[0])}
 #define NEAR_CLEAR_B ${f(NEAR_CLEAR[1])}
+#define WIDE_END ${f(CLEAR_FROM.colony[0])}
 precision highp sampler3D;
 uniform highp sampler2D tDepth;
 uniform mat4 uInvProjection;
@@ -187,6 +207,7 @@ varying vec2 vUv;
 ${HASH_GLSL}
 ${RIG_GLSL}
 ${DUSK_GLSL}
+${LAYERED_AIR_GLSL}
 ${RAIN_DECK_GLSL}
 
 void viewRay(out vec3 ro, out vec3 rd, out float far, out float open) {
@@ -342,6 +363,81 @@ float steamAt(vec3 p, int i) {
   return B.w * shape * body * pow(1.0 - h, 1.2) * smoothstep(-0.02, 0.1, h + 0.02);
 }
 
+vec3 pocketSpace(vec3 p, vec3 radii, vec2 along) {
+  return vec3(dot(p.xz, along), p.y, dot(p.xz, vec2(-along.y, along.x))) / radii;
+}
+
+// A short march inside each seep's finite cloud. The crown rolls and the stem thins towards the brine, rather than cutting the ray at fixed heights.
+void poolPocket(vec3 ro, vec3 rd, float far, float jitter, vec3 root, vec3 radii, vec2 along, float phase, float strength, vec3 foot, vec3 crown, inout vec3 sum, inout float trans) {
+  vec2 crawl = along * (0.19 * uTime + 0.22 * sin(0.52 * uTime + phase));
+  vec3 centre = root + vec3(crawl.x, 0.13 * sin(0.38 * uTime + phase), crawl.y);
+  vec3 o = pocketSpace(ro - centre, radii, along);
+  vec3 v = pocketSpace(rd, radii, along);
+  float a = max(dot(v, v), 1e-6);
+  float b = dot(o, v);
+  float disc = b * b - a * (dot(o, o) - 1.0);
+  if (disc <= 0.0) return;
+  float edge = sqrt(disc);
+  float lo = max(0.35, (-b - edge) / a);
+  float hi = min(far, (-b + edge) / a);
+  if (hi <= lo) return;
+  float dt = (hi - lo) / 7.0;
+  for (int i = 0; i < 7; i++) {
+    float t = lo + (float(i) + mix(0.34, 0.66, jitter)) * dt;
+    vec3 p = ro + rd * t;
+    vec3 q = o + v * t;
+    vec3 flow = vec3(p.xz - crawl * 0.5, p.y - 0.29 * uTime).xzy;
+    vec3 tex = flow * vec3(0.26, 0.19, 0.26) + vec3(phase);
+    vec4 folded = textureLod(tNoise, tex, 0.0);
+    vec4 fringe = textureLod(tNoise, tex * 2.35 + folded.gba * 0.25, 0.0);
+    float loft = smoothstep(-0.58, 0.44, q.y);
+    float fold = sin(q.y * 2.8 + phase * 8.0 - uTime * 0.26);
+    vec2 core = q.xz - vec2(0.29 * loft, 0.24 * fold * loft) + (folded.ga - 0.5) * 0.80;
+    vec2 tuck = core / mix(0.49, 0.87, loft);
+    float outer = 1.0 - dot(q, q);
+    float stem = max(0.0, 1.0 - dot(tuck, tuck) - q.y * q.y);
+    vec2 wing = (core + vec2(0.34, -0.46)) * vec2(1.95, 2.15);
+    float raised = (q.y - 0.37) * 1.62;
+    float curl = max(0.0, 1.0 - dot(wing, wing) - raised * raised);
+    float body = max(stem, loft * curl * (0.48 + 0.22 * fold)) * smoothstep(0.0, 0.36, outer);
+    float rag = smoothstep(0.33, 0.66, 0.37 * folded.r + 0.27 * folded.g + 0.36 * fringe.r);
+    float cover = 1.0 - exp(-strength * rag * body * body * smoothstep(-0.02, 0.35, p.y) * dt);
+    float light = smoothstep(-0.6, 0.85, q.y + 0.53 * dot(p.xz - centre.xz, RIG_KEY) / radii.x + 0.78 * (fringe.a - 0.5));
+    sum += trans * cover * mix(foot * 0.69, crown * 0.90, light);
+    trans *= 1.0 - cover;
+  }
+}
+
+float bankFootprint(vec2 p, vec4 shape) {
+  vec2 q = (p - shape.xy) / shape.zw;
+  return 1.0 - smoothstep(0.08, 1.0, dot(q, q));
+}
+
+// How much of a shallow fold's shade the ray crosses, clipped by the surface it really meets. A stalk before the fold
+// keeps its light, and the salt that crosses it takes the shade a little at a time.
+vec2 farFold(vec3 ro, vec3 rd, float reach, vec3 centre, vec3 radii, float strength) {
+  vec3 q = (ro - centre) / radii;
+  vec3 v = rd / radii;
+  float speed2 = dot(v, v);
+  float middle = -dot(q, v) / speed2;
+  vec3 closest = q + v * middle;
+  float across = 1.0 - dot(closest, closest);
+  if (middle < 0.0 || across <= 0.0) return vec2(0.0);
+  float span = sqrt(across / speed2);
+  float entry = max(middle - span, 0.0);
+  float end = min(middle + span, reach);
+  if (entry >= end) return vec2(0.0);
+  // Integral of the parabolic profile along this chord. There is neither a screen-space seam nor a single common upper edge.
+  float a = (entry - middle) / span;
+  float b = (end - middle) / span;
+  float crossed = across * span * max(0.0, (b - a) - (b * b * b - a * a * a) / 3.0);
+  vec3 p = ro + rd * (0.45 * entry + 0.55 * end);
+  vec4 folds = textureLod(tNoise, vec3(p.xz / 113.0 + vec2(0.19, 0.47), 0.64 + uTime * 0.002), 1.1);
+  float flight = 0.54 + 0.58 * smoothstep(0.28, 0.68, folds.g * 0.61 + folds.r * 0.39);
+  float top = smoothstep(0.13, 0.96, (p.y - centre.y) / radii.y + 0.39 * (folds.a - 0.5));
+  return vec2(strength * crossed * flight, top);
+}
+
 void main() {
   vec3 ro;
   vec3 rd;
@@ -351,7 +447,8 @@ void main() {
   viewRay(ro, rd, far, open);
   vec3 airLight = uAirColour;
   // The far air greys with the sky as the rain comes on.
-  float dusk = duskAt(uTime);
+  float dusk = duskAt(uShotTime);
+  bool layeredAir = layeredAirAt(uShotTime);
   vec3 sum = vec3(0.0);
   float trans = 1.0;
 
@@ -410,9 +507,11 @@ void main() {
         trans *= 1.0 - a;
       }
     }
-    // The low steam: it lies on the warm brine in sheets a hand to a stride up, torn into wisps and carried by the wind. Each sheet is met
-    // by the view exactly, so a wisp keeps its edge at any distance.
-    if (uMistCount > 0 && abs(rd.y) > 1e-4) {
+    // From the high opening lens, separate pockets rise over the inner brine. The lower lenses keep their current low sheets.
+    if (uShotTime < WIDE_END) {
+      poolPocket(ro, rd, far, jitter, vec3(0.05, 1.85, 2.98), vec3(3.05, 2.55, 2.45), vec2(-0.88, -0.475), 0.14, 0.58, steamFoot, steamLit, sum, trans);
+      poolPocket(ro, rd, far, jitter, vec3(-3.6, 1.05, -1.55), vec3(3.4, 1.35, 2.0), vec2(-0.62, -0.7846), 0.61, 0.20, steamFoot, steamLit, sum, trans);
+    } else if (uMistCount > 0 && abs(rd.y) > 1e-4) {
       vec2 wind = vec2(-0.96, -0.27);
       for (int k = 0; k < 6; k++) {
         // Below the lens the sheets are met from the top one down, above it from the lowest up.
@@ -518,6 +617,7 @@ void main() {
   // Over it and to either hand of it the overcast is a heavy mass with a ragged underside; under that underside the rain comes down as
   // veils of unlike width and weight, whole under the cloud and thinner toward the flats, where much of it never arrives.
   float rain = 0.0;
+  float rainDepth = curtain;
   float u0 = lean / (uRain.y * (0.9 + 0.4 * own));
   if (uShow.y > 0.5 && far > curtain && rd.y > -0.02 && elev < RAIN_TOP * 2.0 && abs(u0) < 2.6 && abs(shaft) < 0.5) {
     float el = elev;
@@ -537,6 +637,18 @@ void main() {
     float reachDown = smoothstep(0.25, 0.7, torn * 0.6 + fine * 0.4);
     float hang = mix(0.25 + 0.75 * reachDown, 1.0, smoothstep(0.0, base * 0.8, el)) * smoothstep(-0.006, 0.012, el);
     rain = uRain.w * 1.6 * (0.7 + 0.6 * own) * body * hang * trails * (1.0 - above);
+    if (layeredAir && uShotTime < ${cutAt(DRY_FROM)}) {
+      // Two overlapping runs inside the original curtain. The farther one is wider, lower on the cloud and sheds out above the flats.
+      // Keep the common belly and soft footprint; the thinner core between them admits a view through to the escarpment.
+      float frontU = (u + 0.34 - 0.17 * (torn - 0.5)) / 0.40;
+      float rearU = (u - 0.48 + 0.20 * (veils - 0.5)) / 0.57;
+      float frontHang = smoothstep(0.006 + 0.012 * (1.0 - torn), 0.039, el);
+      float rearHang = smoothstep(0.018 + 0.019 * (1.0 - fine), 0.065, el);
+      float front = 0.81 * exp(-frontU * frontU) * mix(0.32, 1.0, frontHang);
+      float rear = 0.84 * exp(-rearU * rearU) * rearHang * smoothstep(curtain * 1.03, curtain * 1.25, far);
+      rain *= 0.58 + front + rear;
+      rainDepth *= (0.58 + 0.84 * front + 1.24 * rear) / (0.58 + front + rear);
+    }
   }
   float show = uShow.x;
   // Where the view ends on the sky only the near air lies over it (the far picture has its own), but for its foot: there the air closes
@@ -555,6 +667,13 @@ void main() {
   float grain = along * along / max(ro.y, 1.0) * 0.0009;
   vec2 patchy = smoothstep(vec2(0.32), vec2(0.68), textureLod(tNoise, vec3(over / 900.0, 0.23 + uTime * 0.004), clamp(log2(grain / 14.0), 0.0, 6.0)).rg);
   vec2 banks = smoothstep(vec2(0.32), vec2(0.68), textureLod(tNoise, vec3(over / 240.0 + 0.37, 0.57 + uTime * 0.006), clamp(log2(grain / 3.75), 0.0, 6.0)).rg);
+  if (layeredAir) {
+    // Break the old uniform strip at the sky's foot into patches that thin at different heights. This is sky only, not fog over a subject.
+    float skirt = 0.006 + 0.006 * banks.r + 0.003 * patchy.r;
+    float crest = elev + 0.003 * (0.5 - banks.g);
+    float ascent = 0.5 * (crest + sqrt(crest * crest + 0.000004));
+    foot = (1.62 + 0.47 * patchy.g) * exp(-ascent / skirt) * open * show;
+  }
   float strata = smoothstep(0.32, 0.68, textureLod(tNoise, vec3(az * 1.3 + uTime * 0.003, elev * 22.0, 0.61 + uTime * 0.006), 0.0).b);
   float lightField = 0.5 * patchy.r + 0.5 * banks.r;
   float airLit = mix(1.0, 0.8 + 0.4 * lightField, farShare);
@@ -562,16 +681,29 @@ void main() {
   // (Low over the flats the far air takes the warm light of the low air: the flats fade into pink grey, not into white.)
   // (The first lens stands high and looks over kilometres of flat: from there the far air is the sky's, cool and grey, and the warm
   // light of the low air is seen only near. The far flats lie in plainer stretches of light and shade under it.)
-  float first = step(uTime, ${f((5833 - 5618) / 60)});
+  float first = step(uShotTime, WIDE_END);
   float farCool = first * smoothstep(120.0, 500.0, far);
   vec3 farLight = mix(airLight, LOW_LIGHT * 1.18, 0.55 * (1.0 - 0.6 * first) * exp(-abs(elev) / 0.03)) * airLit;
+  // The same overcast lights the upper side of a shallow fold and shades the salt out beneath it. That overlapping light,
+  // from two widely spaced places, interrupts the straight salt-to-sky boundary without drawing another layer over the hills.
+  float foldShade = 0.0;
+  float foldGlow = 0.0;
+  if (uShotTime >= ${cutAt(CLEAR_FROM.wallow)} && uShotTime < ${cutAt(DRY_FROM)} && show > 0.5 && far > 120.0 && abs(elev) < 0.10) {
+    vec3 drift = vec3(-0.47, 0.0, -0.13) * uTime;
+    vec2 nearFold = farFold(ro, rd, far, vec3(150.0, 3.4, -192.0) + drift, vec3(57.0, 6.8, 43.0), 0.010);
+    vec2 deepFold = farFold(ro, rd, far, vec3(274.0, 5.8, -120.0) + drift, vec3(57.0, 8.3, 37.0), 0.009);
+    float shadow = nearFold.x * (1.0 - 0.64 * nearFold.y) + deepFold.x * (1.0 - 0.64 * deepFold.y);
+    foldShade = 1.0 - exp(-1.75 * shadow);
+    foldGlow = (1.0 - exp(-1.55 * (nearFold.x + deepFold.x))) * smoothstep(210.0, 1200.0, far);
+    farLight *= 1.0 + 0.28 * foldGlow;
+  }
 
   // The banks. A bank is a body: it stands where the slow fields say, as high as it is thick, its crown is cut into lumps that climb and
   // turn over, and the sky lights it from above, so its crown is white and its heart and its foot are grey and warm. The view is cut
   // into stretches that lengthen with distance, and each reads the fields no finer than its own length (the noise's smaller copies):
   // a near bank has its lumps, a far one is the mean of what the stretch crosses, and nothing in it can flicker.
   vec3 weather = vec3(0.0, 1.0, 2.0);
-${BANKS.shots.map((shot) => `  weather = mix(weather, vec3(${f(shot.amount)}, ${f(shot.start[0])}, ${f(shot.start[1])}), step(${f(shot.from)}, uTime));`).join('\n')}
+${BANKS.shots.map((shot) => `  weather = mix(weather, vec3(${f(shot.amount)}, ${f(shot.start[0])}, ${f(shot.start[1])}), step(${f(shot.from)}, uShotTime));`).join('\n')}
   float ta = BANK_NEAR;
   // (Over the sky the banks are marched to their own far end: they stand in front of the far picture and take its hills.)
   float tb = min(mix(reach, BANK_FAR, open), BANK_FAR);
@@ -590,6 +722,21 @@ ${BANKS.shots.map((shot) => `  weather = mix(weather, vec3(${f(shot.amount)}, ${
     float ratio = pow(tb / ta, 1.0 / float(BANK_STEPS));
     float t0 = ta;
     vec2 wind = vec2(-0.96, -0.27) * BANK_DRIFT * uTime;
+    vec4 bankA = ${v4(BANK_FOOTPRINTS.flats[0])};
+    vec4 bankB = ${v4(BANK_FOOTPRINTS.flats[1])};
+    float shoulder = 0.0;
+    if (uShotTime >= ${cutAt(CLEAR_FROM.colony[0])} && uShotTime < ${cutAt(CLEAR_FROM.colony[1])}) {
+      bankA = ${v4(BANK_FOOTPRINTS.colony[0])};
+      bankB = ${v4(BANK_FOOTPRINTS.colony[1])};
+    } else if (uShotTime >= ${cutAt(DRY_FROM)}) {
+      bankA = ${v4(BANK_FOOTPRINTS.crust[0])};
+      bankB = ${v4(BANK_FOOTPRINTS.crust[1])};
+      shoulder = 0.68;
+    } else if (uShotTime >= ${cutAt(CLEAR_FROM.wallow)}) {
+      bankA = ${v4(BANK_FOOTPRINTS.wallow[0])};
+      bankB = ${v4(BANK_FOOTPRINTS.wallow[1])};
+      shoulder = 0.84;
+    }
     // (Seen from high up and far off the banks are thin and take the sky's cool light.)
     vec3 bankLit = mix(BANK_LIT, airLight * 0.84, first) * mix(1.0, dusk, 0.5);
     vec3 bankDeep = mix(BANK_DEEP, airLight * 0.7, first) * mix(1.0, dusk, 0.5);
@@ -606,16 +753,33 @@ ${BANKS.shots.map((shot) => `  weather = mix(weather, vec3(${f(shot.amount)}, ${
       vec3 p = ro + rd * tk;
       vec2 at = p.xz - wind;
       vec4 big = textureLod(tNoise, vec3(at / BANK_ACROSS, 0.37 + uTime * 0.0018), clamp(log2(dt * spread / (BANK_ACROSS / 28.0)), 0.0, 6.0));
-      // Where a bank stands and how high: the banks gather into masses with open flat between them, and no two are one height.
-      // (Far off the banks close up: between two of them stands a third.)
-      float stand = max(smoothstep(0.42, 0.57, big.g * 0.72 + big.a * 0.28), 0.5 * smoothstep(110.0, 340.0, tk));
-      float top = BANK_TOP * (0.12 + 0.88 * stand) * (0.4 + 1.0 * big.a);
       // Its lumps, which climb: the crown is cut by them, and so is its side. (Never read at the tile's finest: a lump is metres across.)
       vec4 lump = textureLod(tNoise, vec3(at.x, p.y * 1.3 - uTime * BANK_RISE, at.y) / 28.0 + vec3(0.0, 0.0, uTime * 0.004), clamp(log2(dt * spread / 3.5), 1.0, 6.0));
-      float h = max(p.y, 0.0) / top;
-      // Some banks have left the ground: under them the flat is seen, and the bank shows its underside.
-      float lift = top * 0.38 * smoothstep(0.28, 0.5, big.r);
-      float body = smoothstep(1.0, mix(0.6, 0.15, spread * spread), h + (0.5 - lump.r) * 1.4) * smoothstep(0.0, 0.5, stand * 0.55 + (lump.r - 0.38) * 1.3) * smoothstep(lift * 0.4, lift * 1.2 + 0.01, p.y + (lump.b - 0.5) * lift);
+      float h;
+      float body;
+      if (layeredAir) {
+        // The slow field leaves holes. Within each island a curved cross-section joins foot, shaded belly, and rolling crown.
+        // Unlike a common height cutoff, both surfaces bend with the world's bank field and its smaller convecting folds.
+        vec2 bent = at + (big.ra - 0.5) * 27.0;
+        float pocket = max(bankFootprint(bent, bankA), 0.86 * bankFootprint(bent, bankB));
+        float roll = smoothstep(0.36, 0.64, dot(big.rga, vec3(0.35, 0.53, 0.12)));
+        float island = clamp(roll * 0.37 + pocket * (0.63 + 0.22 * roll), 0.0, 1.0);
+        float radiusY = mix(0.85, 4.35, island) * (0.82 + 0.36 * big.a);
+        float liftY = 0.16 + (1.15 + 0.7 * pocket) * smoothstep(0.30, 0.66, big.b) + 0.48 * lump.b;
+        float heightY = (p.y - liftY) / (2.0 * radiusY) + (0.49 - lump.r) * 0.31;
+        float across = 2.0 * heightY - 1.0;
+        float section = max(0.0, 1.0 - across * across);
+        float ragged = mix(0.78, 1.0, smoothstep(0.30, 0.64, lump.r * 0.55 + lump.a * 0.45));
+        body = island * section * (0.32 + 0.68 * section) * ragged * (1.0 + shoulder * pocket);
+        h = heightY;
+      } else {
+        // Stock seep air: keep the existing light, coverage and portal through the distant stalks.
+        float stand = max(smoothstep(0.42, 0.57, big.g * 0.72 + big.a * 0.28), 0.5 * smoothstep(110.0, 340.0, tk));
+        float top = BANK_TOP * (0.12 + 0.88 * stand) * (0.4 + 1.0 * big.a);
+        h = max(p.y, 0.0) / top;
+        float lift = top * 0.38 * smoothstep(0.28, 0.5, big.r);
+        body = smoothstep(1.0, mix(0.6, 0.15, spread * spread), h + (0.5 - lump.r) * 1.4) * smoothstep(0.0, 0.5, stand * 0.55 + (lump.r - 0.38) * 1.3) * smoothstep(lift * 0.4, lift * 1.2 + 0.01, p.y + (lump.b - 0.5) * lift);
+      }
       float sigma = weather.x * BANK_THICK * body * smoothstep(weather.y, weather.z, tk);
       float tau = sigma * dt + hazeBetween(ro, rd, t0, t1) * nearThin(t0 + 0.5 * dt);
       float a = 1.0 - exp(-tau);
@@ -628,7 +792,9 @@ ${BANKS.shots.map((shot) => `  weather = mix(weather, vec3(${f(shot.amount)}, ${
       vec3 light = mix(bankDeep, bankLit, lit) * airLit * (0.8 + 0.4 * lump.a);
       // (What of the stretch is plain haze takes the haze's light.)
       float share = sigma * dt / max(tau, 1e-6);
-      sum += trans * a * mix(mix(LOW_LIGHT * 1.12, airLight, smoothstep(0.0, 10.0, p.y)) * airLit * mix(1.0, dusk, smoothstep(200.0, 2000.0, t0)), light, share);
+      vec3 scattered = mix(mix(LOW_LIGHT * 1.12, airLight, smoothstep(0.0, 10.0, p.y)) * airLit * mix(1.0, dusk, smoothstep(200.0, 2000.0, t0)), light, share);
+      if (foldGlow > 0.0) scattered *= 1.0 + 0.30 * foldGlow * smoothstep(48.0, 176.0, tk);
+      sum += trans * a * scattered;
       trans *= 1.0 - a;
       t0 = t1;
     }
@@ -640,20 +806,38 @@ ${BANKS.shots.map((shot) => `  weather = mix(weather, vec3(${f(shot.amount)}, ${
   if (rain > 0.0) {
     // The veil and its cloud hang far off, behind all the air drawn so far, and are seen through it. Falling rain under an overcast is
     // darker than whatever is behind it, the sky or the far flats: it takes their light and gives little of its own.
-    float r = 0.8 * (1.0 - exp(-rain)) * exp(-0.3 * hazeBetween(ro, rd, 0.0, curtain) * show);
+    float r = 0.8 * (1.0 - exp(-rain)) * exp(-0.3 * hazeBetween(ro, rd, 0.0, rainDepth) * show);
     sum += trans * r * airLight * 0.3 * dusk;
     trans *= 1.0 - r;
   }
   // The low air lies over all of it: the foot of the rain and the last of the flats go out in it, and the horizon has no line.
   float low = lowBetween(ro, rd, 0.0, mix(far, LOW_OVER_SKY, open)) * mix(LOW_NEAR, 1.0, smoothstep(LOW_WHOLE_A, LOW_WHOLE_B, far)) * smoothstep(NEAR_CLEAR_A, NEAR_CLEAR_B, far) * mix(1.0, LOW_SKY_SHARE, open) * airBody;
-  low += VEIL_SHARE * step(VEIL_FROM, uTime) * step(uTime, VEIL_TO) * (1.0 - exp(-far * 0.4));
+  low += VEIL_SHARE * step(VEIL_FROM, uShotTime) * step(uShotTime, VEIL_TO) * (1.0 - exp(-far * 0.4));
   // (The low air lies far off for the most part, and a bank that stands before it hides it as it hides the flat.)
   float lowTaken = (1.0 - exp(-low)) * show * mix(0.2, 1.0, past);
-  sum = sum * (1.0 - lowTaken) + mix(LOW_LIGHT, airLight * 0.86, 0.55 * farCool) * airLit * mix(1.0, dusk, LOW_DUSK) * lowTaken;
+  sum = sum * (1.0 - lowTaken) + mix(LOW_LIGHT, airLight * 0.86, 0.55 * farCool) * airLit * mix(1.0, dusk, LOW_DUSK) * lowTaken * (1.0 + 0.21 * foldGlow);
   trans *= 1.0 - lowTaken;
   // What the nearness of things takes from a surface's light is taken before the air lies over it.
   // So is the slow shade of the cloud that crosses the flats.
   // (And the far flats stand in the same lit and shaded stretches as the air over them: a white flat in shade is grey, and has distance.)
-  if (open < 0.5) trans *= closedIn(2 * here) * mix(rigCloud((ro + rd * far).xz), 1.0, smoothstep(2000.0, 6000.0, far)) * mix(1.0, 0.52 + 0.6 * lightField, farShare) * mix(1.0, 0.64 + 0.62 * strata, first * smoothstep(100.0, 400.0, far));
+  if (open < 0.5) trans *= closedIn(2 * here) * mix(rigCloud((ro + rd * far).xz), 1.0, smoothstep(2000.0, 6000.0, far)) * mix(1.0, 0.52 + 0.6 * lightField, farShare) * mix(1.0, 0.64 + 0.62 * strata, first * smoothstep(100.0, 400.0, far)) * (1.0 - 0.35 * foldShade);
+  // Past the last stalks of the thin crust view, pale light comes back off shallow, staggered reaches of the north flat.
+  // This is receiver light, not opacity: the upper escarpment, brine before the flat and all near silhouettes keep their air.
+  if (uShotTime >= ${cutAt(DRY_FROM)} && show > 0.5 && open < 0.5 && far > 145.0 && far < 480.0) {
+    vec3 p = ro + rd * far;
+    if (p.x > -44.0 && p.x < 115.0 && p.z < -130.0 && p.z > -422.0 && abs(p.y) < 0.58) {
+      vec2 drift = uTime * vec2(-0.23, -0.085);
+      vec4 shape = textureLod(tNoise, vec3((p.xz - drift) / vec2(115.0, 140.0) + vec2(0.33, 0.61), 0.37), 1.25);
+      float low = (1.0 - smoothstep(0.16, 0.58, abs(p.y))) * smoothstep(145.0, 172.0, far) * (1.0 - smoothstep(440.0, 480.0, far));
+      float across = smoothstep(-44.0, -9.0, p.x) * (1.0 - smoothstep(68.0, 115.0, p.x));
+      float margin = -221.0 + 37.0 * (shape.r - 0.5) + 23.0 * (shape.a - 0.5);
+      float bankA = 1.0 - smoothstep(5.0, 24.0, abs(p.x - 7.0 - 8.0 * (shape.b - 0.5)));
+      float bankB = 1.0 - smoothstep(7.0, 27.0, abs(p.x - 48.0 + 7.0 * (shape.g - 0.5)));
+      float lit = (1.0 - smoothstep(8.0, 48.0 + 9.0 * shape.g, abs(p.z - margin))) * (0.76 + 0.30 * max(bankA, bankB));
+      float away = 1.0 - smoothstep(12.0, 56.0 + 13.0 * shape.b, abs(p.z - margin + 99.0));
+      sum += trans * 0.38 * airLight * lit * across * low;
+      trans *= 1.0 - 0.115 * away * across * low;
+    }
+  }
   gl_FragColor = vec4(sum, trans);
 }`;

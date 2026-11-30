@@ -81,12 +81,15 @@ export function great(plan: Plan, b: Build, seconds: number, t: number, near: nu
   // The shoulder takes the load before the neck follows; the mud keeps the same four pads.
   const load = pulse(-1.25, 1.3, t);
   const follow = pulse(-1.09, 1.46, t);
+  const release = pulse(-0.34, 1.66, t);
   out.shift -= near * k * 0.075 * load;
   out.roll -= near * 0.028 * load;
   out.bob -= k * 0.033 * load;
   out.pitch += 0.018 * load;
   out.headPitch -= 0.055 * follow;
   out.headYaw += near * 0.075 * follow;
+  // The near shoulder flexes first. The ribs fill again on the slower release, while the loose tips follow the jaw.
+  out.support = { fore: 0.83 * load - 0.24 * release, side: -near * (0.84 * load - 0.24 * release), ribs: 0.42 * release + 0.20 * out.breath, trail: follow - load };
   out.splay = 0.55 + 0.25 * shove * (1 - up);
   rake(out, b, seconds, 0.5 + 0.25 * shove * (1 - back) - 0.1 * up);
   return out;
@@ -105,6 +108,7 @@ export function young(plan: Plan, b: Build, seconds: number, t: number, toward: 
   const turn = ease(1.0, 1.8, t) * (1 - 0.6 * ease(2.0, 2.7, t)) * (1 - ease(3.2, 4.0, t));
   const brace = pulse(-2.1, -0.45, t);
   const follow = pulse(-1.88, -0.52, t);
+  const settle = pulse(-1.25, -0.32, t);
   const dig = (v: number): number => pulse(-0.45, 0.75, v) + pulse(0.6, 1.5, v) + pulse(4.0, 5.4, v);
   const shove = dig(t) * (1 - up);
   const stand = far(0);
@@ -130,6 +134,8 @@ export function young(plan: Plan, b: Build, seconds: number, t: number, toward: 
   out.sway += toward * k * 0.08 * (follow - brace);
   out.headPitch -= 0.22 * follow;
   out.headYaw -= toward * 0.28 * follow;
+  // It catches itself on the hind pair before giving some of the weight back to its shoulders.
+  out.support = { fore: -0.86 * brace + 0.61 * settle, side: toward * (0.70 * brace - 0.27 * settle), ribs: 0.44 * settle + 0.15 * out.breath, trail: 0.88 * follow - 0.65 * brace + 0.27 * settle };
   out.splay = 0.55 + 0.25 * shove;
   rake(out, b, seconds, 0.5 + 0.25 * shove - 0.1 * up);
   return out;
@@ -140,6 +146,7 @@ export function young(plan: Plan, b: Build, seconds: number, t: number, toward: 
 export function lying(plan: Plan, b: Build, seconds: number, t: number, near: number, out: Drive): number {
   const { k } = b;
   rest(out, plan, b);
+  out.support = null;
   const over = ease(0.2, 2.5, t) - ease(3.2, 5.8, t);
   // (It wallows where it lies: a third of the way over and back, not a roll.)
   const r = near * (-0.16 * (1 - ease(-2.9, -0.7, t)) + 0.04 + 0.34 * over);

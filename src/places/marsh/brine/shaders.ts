@@ -1,5 +1,5 @@
 // The brine's own surface, its domes of gas, and what a dome becomes when it tears.
-import { BEASTS, F, K1_AT, POOL_R, R, STUCK, rel } from '../shared/anchors';
+import { BEASTS, F, HERO_DOME, K1_AT, POOL_R, R, STUCK, rel } from '../shared/anchors';
 
 const STUCK_AT = rel(STUCK[0], STUCK[1]);
 import { BRINE_GLSL } from '../shared/brine-glsl';
@@ -7,7 +7,7 @@ import { RIG_GLSL } from '../shared/glsl';
 import { FIELD_GLSL } from '../land/shaders';
 
 export const MAX_RINGS = 24;
-/** Seconds the skin of a dome takes to draw back from the point it tore at: twenty frames. */
+/** Seconds the skin of a dome takes to draw back from the point it tore at. */
 export const TEAR = 0.2;
 
 const WIND_RAW = [R[0] * 0.8 + F[0] * 0.6, R[1] * 0.8 + F[1] * 0.6];
@@ -106,6 +106,9 @@ uniform vec4 uSeeps[${MAX_SEEPS}];
 // The animals that stand or lie in the brine: x, z, the reach of the body in metres, a number of its own.
 uniform vec4 uStir[${MAX_STIR}];
 uniform int uStirCount;
+// Centre in world metres and age of the isolated left splash; negative age means no change to this receiver.
+uniform vec3 uSmallSplash;
+uniform float uIntactHero;
 ${RIG_GLSL}
 ${FIELD_GLSL}
 ${BRINE_GLSL}
@@ -277,7 +280,23 @@ ${stirWaves}
       float wide = 0.16 + 0.07 * ring.z;
       // (A ring with its height below nothing is the one that stands at a dome's foot: froth gathers in a thin line against the skin.)
       float amp = abs(ring.w);
-      if (ring.w < 0.0) footFoam = max(footFoam, exp(-(r - ring.z + 0.07) * (r - ring.z + 0.07) / 0.0064) * smoothstep(0.0, 0.3, amp));
+      if (ring.w < 0.0) {
+        float crest = r - ring.z + 0.067 + (bend.g - 0.5) * 0.027;
+        float foamGaps = smoothstep(0.24, 0.64, 0.65 * carriedFine.r + 0.35 * fine.g);
+        float howMuch = smoothstep(0.0, 0.42, amp);
+        float skinFoam = exp(-crest * crest / 0.0058) * howMuch * (0.47 + 0.53 * foamGaps);
+        if (uIntactHero > 0.0 && abs(crest) < 0.28 && distance(ring.xy, ${v2(HERO_DOME)}) < 0.002) {
+          float az = atan(d.y, d.x + 1e-7);
+          float slack = 0.57 * sin(az * 3.0 + 0.45 + uTime * 0.78) + 0.43 * sin(az * 7.0 - 1.38 - uTime * 1.1);
+          float moved = crest - (0.036 + 0.050 * slack + 0.025 * (bend.r - 0.5));
+          float rise = exp(-moved * moved / (0.005 + 0.004 * foamGaps));
+          float nearFoot = uIntactHero * (1.0 - smoothstep(0.20, 0.28, abs(crest)));
+          slope -= d / max(0.03, r) * rise * nearFoot * (0.16 + 0.14 * slack);
+          float clumps = smoothstep(0.34, 0.69, 0.56 * carriedFine.r + 0.32 * bend.g + 0.12 * slack);
+          skinFoam = mix(skinFoam, rise * howMuch * (0.23 + 0.93 * clumps), 0.76 * nearFoot);
+        }
+        footFoam = max(footFoam, skinFoam);
+      }
       if (abs(r - ring.z) > 3.2 * wide + 0.25) continue;
       // No ring is a circle drawn with a compass: the front runs ahead here and lags there, and is higher where more was thrown.
       // (Its unevenness is a few slow turns round it, each ring's own: counted, not looked up, for a pixel asks every ring.)
@@ -296,6 +315,28 @@ ${stirWaves}
       swell += front;
       boil = max(boil, env * smoothstep(1.5, 0.25, ring.z));
       surf = max(surf, env * smoothstep(0.6, 1.4, ring.z));
+    }
+  }
+  float brokenFroth = 0.0;
+  if (uSmallSplash.z > 0.0 && uSmallSplash.z < 0.88) {
+    vec2 hit = p.xz - uSmallSplash.xy;
+    float r2 = dot(hit, hit);
+    if (r2 < 1.44) {
+      float r = sqrt(r2);
+      vec2 out2 = hit / max(r, 0.015);
+      vec2 across = vec2(-out2.y, out2.x);
+      float t = uSmallSplash.z;
+      float made = smoothstep(0.07, 0.22, t) * (1.0 - smoothstep(0.53, 0.88, t));
+      float foot = 0.29 + 0.61 * t + 0.074 * sin(9.0 * out2.x + 7.0 * out2.y + 3.0 * t);
+      float at = r - foot;
+      float uneven = 0.38 + 0.62 * smoothstep(0.24, 0.71, 0.53 * bend.r + 0.47 * carriedFine.g);
+      float bulged = made * uneven * exp(-at * at / 0.041);
+      // The curled webs fling back overlapping, uneven waves and small pockets of air, not a white ring around a still disc.
+      slope += bulged * (out2 * (0.49 * sin(r * 39.0 - t * 22.0 + fine.b * 4.2))
+        + across * (0.27 * sin(r * 29.0 + t * 13.0 + bend.g * 8.0)));
+      float print = r - (0.52 + 0.44 * t);
+      footFoam *= 1.0 - 0.63 * made * exp(-print * print / 0.021);
+      brokenFroth = 1.38 * bulged * smoothstep(0.24, 0.68, 0.43 * fine.r + 0.57 * carriedFine.b + 0.13 * sin(r * 35.0 - t * 20.0));
     }
   }
   // Whatever stands in the brine (the contact map has it) is met by it: the brine climbs the thing in a tight lip, the wavelets that reach it
@@ -335,6 +376,7 @@ ${stirWaves}
   // A ring breaks on the bank: in the last hand before the lip its front stands up, and leaves a broken line of froth where it fell.
   float breaks = min(surf * 1.6, 0.75) * smoothstep(-0.34, -0.03, s) * smoothstep(0.25, 0.6, fleck.r * 0.6 + raft.a * 0.4);
   want = max(max(max(want, breaks), strings), max(max(min(boil * 0.8, 0.45), footFoam * 0.7), collar * smoothstep(0.35, 0.6, fleck.g) * 0.8)) * seen;
+  want = max(want, brokenFroth * seen);
   // (Bubbles a finger to a hand across: the froth's picture is laid small, and a second time larger where a clump stands, so no tile shows.)
   float foam = 0.0;
   vec4 froth = vec4(0.0);
@@ -411,224 +453,115 @@ void main() {
   gl_FragColor = vec4(0.0);
 }`;
 
-// A dome of gas under a skin of brine, a drop thrown from one, and the crown of a burst. One unit ball or one unit tube, placed for each
-// by its instance matrix; aLife.x is 0 to 1 how far the dome has swollen (the skin thins as it swells), aLife.y a number of its own.
+export const DOME_TEAR_GLSL = /* glsl */ `
+vec3 tearOrigin(float seed) {
+  return normalize(vec3(cos(seed * 40.0) * 0.72, 0.69, sin(seed * 40.0) * 0.72));
+}
+float tearFront(float phase) {
+  return 1.0 - 2.0 * phase * phase;
+}
+float tearAngle(vec3 at, vec3 from) {
+  vec3 side = normalize(cross(from, vec3(0.0, 1.0, 0.0)));
+  return atan(dot(at, side), dot(at, cross(side, from)) + 1e-6);
+}
+float tearGap(vec3 at, vec3 from, float a, vec4 life) {
+  return dot(at, from) + life.w * life.w * (0.18 * sin(a * 3.0 + life.y * 20.0) + 0.09 * sin(a * 5.0 - life.y * 45.0));
+}
+float tearRag(float a, float seed) {
+  float uneven = a + 0.088 * sin(a * 3.0 + seed * 21.0) + 0.036 * sin(a * 5.0 - seed * 49.0);
+  return 0.61 * sin(uneven * 13.0 + seed * 35.0) + 0.39 * sin(uneven * 21.0 - seed * 47.0);
+}
+float tearWeak(float a, float seed) {
+  return 0.56 * sin(a * 4.0 + seed * 31.0) + 0.44 * sin(a * 9.0 - seed * 59.0);
+}`;
+
 export const DOME_VERTEX = /* glsl */ `
 attribute vec4 aLife;
+uniform float uTime;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
 varying vec4 vLife;
+#ifndef DROP
+uniform float uIntactHero;
+varying float vIntact;
+#endif
+${DOME_TEAR_GLSL}
 void main() {
-  // Where the skin meets the pool the brine is drawn up it: the foot flares out in a low skirt.
-  float skirt = smoothstep(0.16, 0.0, position.y);
-  // No dome is a ball: the skin sags to one side and bulges where the gas pushes.
-  float az = atan(position.z, position.x);
-  float bulge = 1.0 + (0.07 * sin(az * 2.0 + aLife.y * 30.0) + 0.045 * sin(az * 5.0 + aLife.y * 70.0 + position.y * 4.0)) * smoothstep(0.0, 0.25, position.y);
-  float sag = 1.0 - 0.1 * position.y * (0.5 + 0.5 * sin(az * 1.0 + aLife.y * 50.0));
-  vec3 q = vec3(position.x * (1.0 + 0.05 * skirt * skirt) * bulge, position.y * sag, position.z * (1.0 + 0.05 * skirt * skirt) * bulge);
-  if (aLife.w > 0.0) {
-    // Torn, the gas is out and nothing holds the skin up. What is left of it falls, slackens into folds that run back from the hole,
-    // is drawn away from the hole as the edge runs, and carries the brine the edge has rolled up as a thick bead along it.
-    vec3 from = normalize(vec3(cos(aLife.y * 40.0) * 0.72, 0.69, sin(aLife.y * 40.0) * 0.72));
-    vec3 at = normalize(position);
-    vec3 side = normalize(cross(from, vec3(0.0, 1.0, 0.0)));
-    vec3 over = cross(side, from);
-    float about = atan(dot(at, side), dot(at, over));
-    float gap = dot(at, from) + aLife.w * (0.1 * sin(about * 3.0 + aLife.y * 20.0) + 0.06 * sin(about * 5.0 - aLife.y * 45.0));
-    float gone = 1.0 - 2.0 * aLife.w * (0.55 + 0.45 * aLife.w);
-    float back = max(gone - gap, 0.0);
-    float fat = 0.035 + 0.07 * aLife.w;
-    float nearEdge = exp(-back / 0.35);
-    float held = smoothstep(0.0, 0.22, position.y);
-    float fold = 0.6 * sin(about * 9.0 + aLife.y * 50.0 + back * 6.0) + 0.4 * sin(about * 17.0 - aLife.y * 31.0);
-    q += at * (fold * 0.06 * aLife.w * held * (0.3 + 0.7 * nearEdge) + 0.8 * fat * exp(-back * back / (fat * fat)));
-    q += (at * dot(at, from) - from) * (0.12 * aLife.w * nearEdge * held);
-    q.y *= 1.0 - 0.5 * aLife.w * aLife.w * (0.5 + 0.5 * nearEdge);
+  vec3 q = position;
+  vec3 n = normal;
+#ifndef DROP
+  float az = atan(position.z, position.x + 1e-7);
+  float skirt = 1.0 - smoothstep(0.0, 0.19, position.y);
+  float held = smoothstep(0.0, 0.24, position.y);
+  float pulse = 0.009 * sin(uTime * 2.3 + az * 4.0 + aLife.y * 12.0 + position.y * 4.7)
+    + 0.006 * sin(uTime * 5.3 - az * 7.0 + position.y * 9.0);
+  float swell = 1.0 + (0.042 * sin(az * 2.0 + aLife.y * 30.0) + 0.022 * sin(az * 5.0 + aLife.y * 70.0) + pulse) * held;
+  q.xz *= (1.0 + 0.048 * skirt * skirt) * swell;
+  q.y *= 1.0 - 0.045 * position.y * (0.5 + 0.5 * sin(az + aLife.y * 50.0));
+  n.y += 0.17 * skirt * skirt;
+  vIntact = gl_InstanceID == 0 && aLife.w <= 0.0 ? uIntactHero : 0.0;
+  if (vIntact > 0.0) {
+    // Thin sections spread into the water at different radii. Raised pockets are the curved shoulder of the same film.
+    float slack = 0.57 * sin(az * 3.0 + 0.45 + uTime * 0.78) + 0.43 * sin(az * 7.0 - 1.38 - uTime * 1.1);
+    float head = 0.125 + 0.065 * slack;
+    float ease = 1.0 - smoothstep(0.0, 0.38, position.y);
+    float above = (position.y - head) / 0.124;
+    float lap = exp(-above * above) * (0.53 + 0.47 * slack);
+    q.xz *= 1.0 + vIntact * (0.096 * lap + 0.065 * slack * ease);
+    q.y += vIntact * ease * (0.028 * slack - 0.034);
+    n.y += vIntact * (0.24 * lap * above + 0.082 * slack * ease);
   }
+  if (aLife.w > 0.0) {
+    vec3 from = tearOrigin(aLife.y);
+    vec3 at = normalize(position);
+    float a = tearAngle(at, from);
+    float phase = aLife.w;
+    float edge = tearGap(at, from, a, aLife) - tearFront(phase);
+    float weak = tearWeak(a, aLife.y);
+    float d = edge * (6.0 - 1.4 * phase);
+    float narrow = exp(-d * d);
+    float pull = smoothstep(0.018, 0.63, phase) * narrow * (1.0 - smoothstep(0.02, 0.16, edge)) * held;
+    vec3 tangent = at * dot(at, from) - from;
+    tangent *= inversesqrt(max(dot(tangent, tangent), 1e-6));
+    // The taut wall stays where it was until the rupture reaches it. Around the moving front small folds pull back at different rates.
+    q += tangent * pull * (0.034 + 0.013 * weak);
+    q += at * pull * (0.013 + 0.011 * sin(a * 7.0 - phase * 5.0));
+    // Wider spans follow the moving film down, but its drawn-out sections curl and drop much earlier.
+    float droop = smoothstep(0.21, 0.67, phase + 0.11 * weak) * narrow * held;
+    q.y -= (pull * (0.038 + 0.018 * weak) + droop * (0.074 + 0.038 * weak)) * position.y;
+    q.xz += 0.026 * tangent.xz * droop * weak;
+    float sag = smoothstep(0.34, 0.99, phase + 0.087 * weak) * (0.63 + 0.18 * narrow) * held;
+    q.y *= 1.0 - 0.85 * sag;
+    q.xz *= 1.0 + 0.094 * sag;
+  }
+#endif
   vec4 w = modelMatrix * instanceMatrix * vec4(q, 1.0);
+  mat3 im = mat3(instanceMatrix);
+  vNormal = normalize(mat3(modelMatrix) * (im[0] * (n.x / max(dot(im[0], im[0]), 1e-12)) + im[1] * (n.y / max(dot(im[1], im[1]), 1e-12)) + im[2] * (n.z / max(dot(im[2], im[2]), 1e-12))));
   vWorld = w.xyz;
   vLocal = position;
   vLife = aLife;
-#ifdef DROP
-  // (A bead drawn out along its way is no ball: its faces turn as the drawing-out turns them, not as the ball's did.)
-  mat3 im = mat3(instanceMatrix);
-  vNormal = normalize(mat3(modelMatrix) * (im[0] * (normal.x / max(dot(im[0], im[0]), 1e-12)) + im[1] * (normal.y / max(dot(im[1], im[1]), 1e-12)) + im[2] * (normal.z / max(dot(im[2], im[2]), 1e-12))));
-  w = modelMatrix * instanceMatrix * vec4(position, 1.0);
-  vWorld = w.xyz;
-#else
-  vNormal = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normalize(normal + vec3(0.0, 0.7 * skirt * skirt, 0.0)));
-#endif
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-// Where the overcast is thinnest over the pool: its window stands on the upper side of every wet round thing, to the right of the third lens.
-const DOME_KEY = 'vec3(0.5075, 0.8374, 0.2030)';
+export const DOME_KEY = 'vec3(0.5075, 0.8374, 0.2030)';
 
-// The skin of a dome is drawn twice over what is behind it. With THROUGH it gives the share of that light the film lets pass, red, green
-// and blue each for itself (the mesh multiplies what is there by it); without, the light the film itself sends to the lens (added on top).
-// One alpha could not do it: a red film takes the green and the blue of what is behind it and leaves the red.
-// With DROP it is a bead of the same brine, solid.
-export const DOME_FRAGMENT = /* glsl */ `
+export const DROP_FRAGMENT = /* glsl */ `
 precision highp float;
 varying vec3 vWorld;
 varying vec3 vNormal;
-varying vec3 vLocal;
-varying vec4 vLife;
-uniform sampler2D tGrain;
-uniform sampler2D tFroth;
 ${RIG_GLSL}
-
-// What a unit of the film's thickness takes of red, green and blue.
-const vec3 FILM_TAKES = vec3(0.95, 2.9, 3.2);
-// The colour the brine in the film gives back to the light that falls on it.
-const vec3 FILM_BODY = vec3(0.035, 0.008, 0.0065);
-
-// How wide a pixel lies on the unit dome, set in the first line of main of the varying: every picture is read at the level that width
-// asks for, never at one it picks for itself (which is not the same twice after a discard or under a branch).
-float pxDome = 0.0;
-vec4 grainAt(vec2 uv, float turns) {
-  return textureLod(tGrain, uv, log2(max(pxDome * turns * float(textureSize(tGrain, 0).x), 1.0)));
-}
-// How thick the film is at a place on the unit dome. It drains from the crown to the foot: thin on top, thinner the more the dome has
-// swollen, thick where it meets the pool, and thick in the runs that go down its sides. b: how much of a run is here.
-vec2 filmAt(vec3 at, vec4 life) {
-  float top = smoothstep(0.05, 1.0, at.y);
-  // (A run keeps to its meridian: the picture is read along the way out from the crown, which has no seam.)
-  vec2 mer = at.xz / max(length(at.xz), 0.08);
-  vec4 a = grainAt(mer * 0.43 + life.y * 3.0 + at.y * 0.05, 0.6);
-  vec4 c = grainAt(mer * 1.31 + life.y * 5.0 - at.y * 0.11, 1.8);
-  vec4 b = grainAt(at.xz * 0.7 + life.y, 0.7);
-  float runs = max(smoothstep(0.45, 0.8, a.r) * (1.0 - 0.7 * top), 0.7 * smoothstep(0.5, 0.8, c.g) * (1.0 - top) * (1.0 - top));
-  float film = mix(0.85, 0.06 + 0.14 * (1.0 - life.x), smoothstep(0.0, mix(0.7, 0.34, life.x), at.y)) + 0.2 * runs + (b.r - 0.5) * 0.3 * (1.0 - 0.5 * top) + 0.5 * smoothstep(0.2, 0.0, at.y);
-  return vec2(clamp(film, 0.05, 2.0), runs);
-}
-
 void main() {
-  pxDome = max(length(dFdx(vLocal)), length(dFdy(vLocal)));
   vec3 v = normalize(cameraPosition - vWorld);
   vec3 n = normalize(vNormal);
-  // (The far wall is drawn only while the skin is open, when it is seen through the hole.)
-  if (!gl_FrontFacing && vLife.w <= 0.0) discard;
-  if (dot(n, v) < 0.0) n = -n;
   float open = skyOpen(vWorld);
-  vec3 up = vec3(0.0, 1.0, 0.0);
-#ifdef DROP
-  // A bead of dark brine: one small window of the sky on its upper side and no pale limb.
   vec3 rd = reflect(-v, n);
   float td = max(dot(rd, ${DOME_KEY}), 0.0);
   vec3 bead = vec3(0.11, 0.013, 0.009) * skyIrradiance(n) * (open / 3.14159);
   float graze = 1.0 - max(dot(n, v), 0.0);
   bead += skyRadiance(normalize(vec3(rd.x, abs(rd.y) + 0.02, rd.z))) * (0.012 + 0.1 * graze * graze * graze * graze * max(rd.y, 0.0) + 0.7 * smoothstep(0.955, 0.992, td)) * mix(1.0, open, 0.5);
   gl_FragColor = vec4(bead * (1.0 - uSolo), 1.0);
-#else
-  vec3 at = normalize(vLocal);
-  float top = smoothstep(0.1, 1.0, vLocal.y);
-  vec2 film = filmAt(at, vLife);
-  vec4 g = grainAt(vLocal.xz * 0.9 + vLife.y, 0.9);
-  vec4 grit = grainAt(vLocal.xz * 3.3 + vLife.y * 7.0, 3.3);
-  vec4 fleck = grainAt(vLocal.xz * 9.1 + vLife.y * 11.0, 9.1);
-  vec3 scumTex = textureLod(tFroth, vLocal.xz * 0.8 + vLife.y * 2.0, log2(max(pxDome * 0.8 * float(textureSize(tFroth, 0).x), 1.0))).rgb;
-  // Torn: the skin opens from one point on its side, the hole's edge ragged and rolled thick, until nothing of it stands.
-  float rim = 0.0;
-  float glint = 0.0;
-  float whole = 1.0;
-  if (vLife.w > 0.0) {
-    whole = 0.0;
-    vec3 from = normalize(vec3(cos(vLife.y * 40.0) * 0.72, 0.69, sin(vLife.y * 40.0) * 0.72));
-    // The film that has drawn back is rolled up in the hole's edge, and the edge runs ahead here and hangs back there: no two parts alike.
-    vec4 ragged = grainAt(vLocal.xz * 0.13 + vLife.y * 3.0, 0.13);
-    // (No hole is round: its edge runs ahead in three or five great lobes, the same the skin's own shape is moved by.)
-    vec3 side = normalize(cross(from, vec3(0.0, 1.0, 0.0)));
-    float about = atan(dot(at, side), dot(at, cross(side, from)));
-    float gap = dot(at, from) + vLife.w * (0.1 * sin(about * 3.0 + vLife.y * 20.0) + 0.06 * sin(about * 5.0 - vLife.y * 45.0)) + (ragged.g - 0.5) * 0.05 + (ragged.r - 0.5) * 0.11 * vLife.w + (grit.b - 0.5) * 0.03;
-    float gone = 1.0 - 2.0 * vLife.w * (0.55 + 0.45 * vLife.w);
-    if (gap > gone) discard;
-    // A rolled bead, thicker the further it has run: dark, and round enough to carry a line of the sky along its back.
-    float fat = 0.035 + 0.07 * vLife.w;
-    rim = smoothstep(gone - fat, gone - fat * 0.6, gap);
-    glint = smoothstep(gone - fat * 0.75, gone - fat * 0.5, gap) * smoothstep(gone - fat * 0.1, gone - fat * 0.4, gap);
-    // (Behind the edge the film is gathered: thicker for a hand's breadth.)
-    film.x += 0.3 * smoothstep(gone - 2.5 * fat, gone - fat, gap);
-    // (What still stands is the same thin skin, seen from inside on the far side: it is not a wall of brine.)
-    // (And it is stretched as it goes: the further the hole has run, the thinner and the paler what is left of it.)
-    film.x *= (gl_FrontFacing ? 0.75 : 0.45) * mix(1.0, 0.3, smoothstep(0.1, 0.8, vLife.w));
-  }
-  // The skin is never smooth as blown glass: it carries the pool's small waves up with it, and they run down it.
-  n = normalize(n + vec3(g.b - 0.5, 0.0, g.a - 0.5) * 0.07 + vec3(grit.b - 0.5, 0.0, grit.a - 0.5) * 0.05 * (1.0 - 0.5 * top));
-  float nv = clamp(dot(n, v), 0.0, 1.0);
-  // The near wall. Light crosses it once on the way to the lens: the longer its way through the film (a thick place, or the film seen
-  // along itself at the dome's edge), the more is taken, the green and the blue first.
-  vec3 through = exp(-FILM_TAKES * film.x / max(nv, mix(0.5, 0.2, whole)));
-  // The far wall, seen through the near one while the dome is whole: the line of sight goes on through the gas and leaves by the far
-  // side of the skin, or comes down on the pool inside. (The dome is a ball pressed flat: in its own measure the line is straight.)
-  float wide = vLife.z * (0.35 + 0.65 * vLife.x);
-  float tall = wide * (0.22 + 0.5 * vLife.x);
-  vec3 dl = vec3(-v.x / wide, -v.y / tall, -v.z / wide);
-  vec3 leaves = at - dl * (2.0 * dot(at, dl) / dot(dl, dl));
-  float far = smoothstep(-0.03, 0.06, leaves.y) * whole;
-  vec3 atFar = normalize(vec3(leaves.x, max(leaves.y, 0.0), leaves.z));
-  vec2 filmFar = filmAt(atFar, vLife);
-  vec3 nFar = normalize(vec3(atFar.x / wide, atFar.y / tall, atFar.z / wide));
-  vec3 throughFar = mix(vec3(1.0), exp(-FILM_TAKES * filmFar.x / max(abs(dot(nFar, v)), 0.25)), far);
-  // What the wet skin mirrors, by Fresnel's law: the sky above the mirrored horizon, the stand and the bank as a dark broken band on
-  // it, the pool under it. That band and the dark under it are what make a bubble read as glass and not as a ball.
-  float fres = min(0.03 + 0.97 * pow(1.0 - nv, 5.0), 0.32);
-  // (Where the skin runs out into the pool it mirrors no more than the pool does, and scum on it mirrors nothing.)
-  fres *= mix(0.15, 1.0, smoothstep(0.02, 0.12, vLocal.y)) * (1.0 - 0.8 * rim);
-  // Scum rides on the skin where the runs have left it, and grit from the pool's floor: both hide what is behind them.
-  // (Scum is a stain, soft at its edge and never whole: what the runs left behind, rust in the red. The lumps in it are few and pale.)
-  float scum = 0.55 * smoothstep(0.6, 0.92, g.g * 0.75 + grit.r * 0.1 + 0.15 * scumTex.r + 0.12 * film.y) * smoothstep(0.03, 0.2, vLocal.y);
-  float speck = smoothstep(0.86, 0.885, grit.g * 0.6 + fleck.b * 0.4) * smoothstep(0.25, 0.45, vLocal.y);
-  float covered = max(max(scum, speck), rim);
-  // A lens down at the pool's level looks along the skin and not across it: the film stands thicker in the way from the crown down to
-  // the wall, and hides the far bank's straight line behind it. (From a stride up the skin is looked through, and stays glass.)
-  float veil = 0.42 * smoothstep(0.85, 0.3, vLocal.y) * smoothstep(0.2, 0.07, v.y) * whole;
-#ifdef THROUGH
-  // (At its foot the skin stands in the meniscus the pool draws up it, which looks down at the dark pool: a dark line round the dome.)
-  vec3 passes = through * throughFar * (1.0 - fres) * (1.0 - covered) * (1.0 - veil) * mix(0.5, 1.0, smoothstep(0.01, 0.1, vLocal.y));
-  gl_FragColor = vec4(passes, 1.0);
-#else
-  vec3 fallsOn = skyIrradiance(n) * (open / 3.14159);
-  vec3 fromAbove = skyIrradiance(up) * (open / 3.14159);
-  // What the film itself gives back: the brine's own red, more of it where more of it stands.
-  vec3 lit = FILM_BODY * fallsOn * (1.0 - through.g);
-  // The far wall is lit from outside and shows its lit side through itself: a red lamp behind the near wall. The gas between is steam,
-  // and holds a little of that light.
-  vec3 inside = FILM_BODY * fromAbove * (1.0 - throughFar.g) + vec3(0.74, 0.65, 0.63) * fromAbove * 0.115 * (1.0 - 0.32 * top) * whole;
-  // (Under the far wall's foot the line of sight comes down on the pool inside, which mirrors that lit wall: brightest at its foot,
-  // dying toward the near side. Without it a dome seen from low and close stands on a dark drum.)
-  inside += FILM_BODY * fromAbove * 0.5 * (1.0 - far) * whole * smoothstep(-0.7, 0.0, leaves.y);
-  // (The far wall is wet on the inside too: the window stands in it a second time, small and low on the other side.)
-  float towardFar = max(dot(reflect(-v, nFar), ${DOME_KEY}), 0.0);
-  inside += uSkyZenith * 0.12 * smoothstep(0.9, 0.995, towardFar) * far;
-  lit += through * inside;
-  lit += veil * fromAbove * mix(vec3(0.23, 0.13, 0.125), vec3(0.12, 0.027, 0.023), smoothstep(0.75, 0.15, vLocal.y)) * mix(0.7, 1.1, through.g) * (1.0 - covered);
-  lit *= mix(0.45, 1.0, smoothstep(0.01, 0.1, vLocal.y));
-  vec3 r = reflect(-v, n);
-  float horizon = r.y + (g.g - 0.5) * 0.05;
-  vec3 sky = skyRadiance(normalize(vec3(r.x, max(r.y, 0.0) + 0.02, r.z)));
-  vec4 stand = grainAt(r.xz / max(length(r.xz), 0.05) * 0.9 + 0.31, 2.0);
-  // (The pool lies in a ring of stalks and bank: only the skin's crown looks over them at the sky. The ring is dark and soft-topped.)
-  float overRing = smoothstep(0.0, 0.3, horizon + (stand.r - 0.5) * 0.16);
-  sky = mix(vec3(0.3, 0.265, 0.26) * fromAbove, sky, overRing);
-  vec3 pond = vec3(0.05, 0.012, 0.01) * fromAbove + skyRadiance(vec3(r.x, abs(r.y) + 0.05, r.z)) * 0.08;
-  vec3 env = mix(pond, sky, smoothstep(-0.02, 0.02, horizon));
-  // The overcast is not even: its brighter quarter stands in the skin as one soft window with a hot middle, cut by the runs.
-  // (Soft: a window in cloud has no edge, and the skin it stands in is not smooth.)
-  float toward = max(dot(r, ${DOME_KEY}), 0.0) + (grit.r - 0.5) * 0.012;
-  float window = smoothstep(0.55, 0.97, toward);
-  float hot = smoothstep(0.93, 1.0, toward);
-  env += uSkyZenith * (2.4 * window * window + 26.0 * hot * hot * hot) * (1.0 - 0.6 * film.y) * (0.6 + 0.4 * g.r);
-  lit += env * fres * mix(1.0, open, 0.5) * vec3(1.0, 0.95, 0.93);
-  lit += skyRadiance(up) * 0.035 * glint * smoothstep(0.35, 0.7, grit.r) * mix(1.0, open, 0.5);
-  vec3 onTop = mix(vec3(0.34, 0.25, 0.2) * (0.5 + fleck.r), vec3(0.27, 0.11, 0.06) * (0.5 + 0.9 * scumTex.g), (1.0 - speck) * (1.0 - rim));
-  // (The rolled edge of a torn skin is the brine itself, gathered: dark.)
-  onTop = mix(onTop, vec3(0.05, 0.008, 0.006), rim);
-  lit = mix(lit, onTop * fallsOn, covered);
-  gl_FragColor = vec4(lit * (1.0 - uSolo), 0.0);
-#endif
-#endif
 }`;
 
 // What the pool throws up when a dome's skin is gone: the film's edge comes down on the pool all round and the brine it had gathered is
