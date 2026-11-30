@@ -650,10 +650,14 @@ void main() {
       float leanN = lean / max(coreTo + 0.22, 1e-3);
       float age = 0.6 * vnoise(sk * vec2(0.42, 1.5) + 61.0) + 0.4 * vnoise(sk * vec2(1.6, 4.1) + 17.0);
       vec4 fold = textureGrad(tPour, sk * coilScale + 0.71, hx * coilScale, hy * coilScale);
-      float creased = fold.b;
+      // Folds take hold in older patches of the open core, not in continuous cords across the melt.
+      float openCore = inPlug * (1.0 - smoothstep(0.50, 0.90, leanN));
+      float foldShare = 1.0 - openCore * mix(0.84, 0.44, smoothstep(0.39, 0.57, age));
+      float creased = mix(0.45, fold.b, foldShare);
       float thick = 0.14 + 1.05 * smoothstep(0.0, 0.85, leanN) + 0.8 * (age - 0.42) + 0.55 * (creased - 0.45) + 0.2 * (film - 0.3);
       // In the furrow of a crease the skin is thin: there the melt shows as a thread.
-      thick -= 0.6 * (1.0 - smoothstep(0.16, 0.42, creased)) * smoothstep(0.25, 0.6, age);
+      float furrowThick = 1.0 - smoothstep(0.16, 0.42, fold.b);
+      thick -= 0.6 * mix(0.30, furrowThick, foldShare) * smoothstep(0.25, 0.6, age);
       // Pulled apart: gashes across the flow, open to the melt, most where the skin is still thin.
       float gash = smoothstep(0.6, 0.7, 0.75 * vnoise(vec2(sk.x * 2.4, sk.y * 0.8) + 37.0) + 0.25 * vnoise(sk * 6.5 + 3.0));
       thick -= 0.7 * gash * (1.0 - smoothstep(0.5, 1.1, leanN));
