@@ -93,15 +93,30 @@ float fallFold(float x, float a) {
   return fold * smoothstep(0.14, 0.46, q) * (1.0 - smoothstep(0.69, 0.995, q));
 }`;
 
+const ROLL_SCOPE_GLSL = /* glsl */ `
+float lipScope(float x) {
+  return smoothstep(-57.0, -27.0, x - uFocus) * (1.0 - smoothstep(23.0, 49.0, x - uFocus));
+}
+float rollPocket(float x) {
+  float lobes = sin(0.167 * x + 0.71 * sin(0.041 * x) + 0.38 * uTime + 0.46) + 0.38 * sin(0.453 * x - 0.74 * uTime + 0.80);
+  return smoothstep(-0.52, 0.74, lobes);
+}
+float rollGain(float x) {
+  return uDrive * lipScope(x) * mix(0.27, 1.0, rollPocket(x));
+}`;
+
 const SHAPE_GLSL = /* glsl */ `
 uniform float uFront;
 uniform float uPoolLevel;
 uniform float uFocus;
 uniform sampler2D tFoam;
 uniform sampler2D tProfile;
+#if defined(BORE_CONTACT) || defined(BORE_FILM)
+uniform float uDrive;
+${ROLL_SCOPE_GLSL}
+#endif
 #ifdef BORE_CONTACT
 uniform vec4 uBanks;
-uniform float uDrive;
 ${FOLD_GLSL}
 vec2 gateBank(vec2 p) {
   vec2 left = p - uBanks.xy;
@@ -159,11 +174,34 @@ vec2 boreSection(float a, float T, float c) {
   }
   return p;
 }
+#if defined(BORE_CONTACT) || defined(BORE_FILM)
+vec2 rollNose(float x, float T, float c) {
+  float pocket = rollPocket(x);
+  return T * vec2(-0.38 + 0.45 * c + (0.16 + 0.40 * pocket) * (0.85 + 0.15 * c), 0.947 - 0.09 * pocket);
+}
+#endif
+#ifdef BORE_CONTACT
+// The underside turns down at the nose; the outer skin then curls up and back to the old shoulder.
+vec2 rollSection(float x, float a, float T, float c) {
+  vec2 nose = rollNose(x, T, c);
+  if (a < ${f(FACE)}) {
+    const float join = 0.55;
+    vec2 root = boreSection(join * ${f(FACE)}, T, c);
+    vec2 higher = boreSection((join + 0.015) * ${f(FACE)}, T, c);
+    return bez3(root, root + (higher - root) * 10.0, nose + T * vec2(-0.24, 0.078), nose, (a / ${f(FACE)} - join) / (1.0 - join));
+  }
+  vec2 shoulder = T * vec2(-0.6, 0.96);
+  return bez3(nose, nose + T * vec2(0.12, -0.039), shoulder + T * vec2(0.38, 0.21), shoulder, (a - ${f(FACE)}) / ${f(LIP)});
+}
+#endif
 // A point of the bore in the world; w is its height as a part of the picture's crest (0 the foot, 1 the crest).
 vec4 boreAt(float x, float a) {
   float T = boreHigh(x) * ${f(UNDER)};
   float c = boreCurl(x);
   vec2 p = boreSection(a, T, c);
+#ifdef BORE_CONTACT
+  if (a > 0.55 * ${f(FACE)} && a < ${f(FACE + LIP)}) p = mix(p, rollSection(x, a, T, c), rollGain(x));
+#endif
   // White water stands in heads: the face is lumped toward and away from the lens, never up and down (the picture lies on it by height).
   float up = smoothstep(-8.0, 2.0, a) * (1.0 - smoothstep(${f(FACE - 4)}, ${f(FACE)}, a));
   vec2 ride = vec2(x, a + uTime * 5.0);
@@ -173,7 +211,7 @@ vec4 boreAt(float x, float a) {
   p.y += 0.25 * (1.0 - smoothstep(-8.0, 2.0, a)) * mid;
   float z = uFront + boreLine(x) + p.x;
 #ifdef BORE_CONTACT
-  // Only the submerged shoulder and the run-out accelerate; no vertex of the pitching lip moves.
+  // This extra advance is only for the submerged shoulder and run-out.
   float edge = 1.0 - smoothstep(${f(APRON - 10)}, ${f(APRON)}, -a);
   float toe = (1.0 - smoothstep(0.0, 11.0, a)) * edge;
   float advance = max(-a, 0.0);
@@ -275,6 +313,7 @@ uniform highp sampler2D tBoreDepth;
 uniform float uBoreDepth;
 varying vec2 vBoreLens;
 ${FOLD_GLSL}
+${ROLL_SCOPE_GLSL}
 float depthGap() {
   if (uBoreDepth < 0.5) return 1e4;
   float there = texelFetch(tBoreDepth, ivec2(gl_FragCoord.xy), 0).r;
@@ -459,6 +498,13 @@ void main() {
   vec3 top = texture2D(tFoamPic, vec2(x / 9.0, t * 2.2 - uTime * 0.3)).rgb;
   float torn = smoothstep(0.7, 1.0, t) * 1.3 - dot(top, vec3(0.3333)) - 0.25 * (tongue - 0.8);
   pic = mix(pic, top * 1.1 + 0.12, smoothstep(0.72, 0.9, t) * step(0.0, a));
+#ifdef BORE_CONTACT
+  float pitch = rollGain(x);
+  float section = a / ${f(FACE)};
+  float overturn = rollPocket(x);
+  float noseSkin = smoothstep(0.865, 0.975, section) * (1.0 - smoothstep(1.025, 1.11, section));
+  torn -= 0.08 * pitch * overturn * noseSkin;
+#endif
   bare = bare || (a > 0.0 && torn > 0.32);
   lum = dot(pic, vec3(0.3, 0.5, 0.2));
   float foam = smoothstep(0.2, 0.6, lum);
@@ -468,7 +514,7 @@ void main() {
   vec3 nf = normalize(mix(n, vec3(0.0, 0.45, 0.89), 0.6 + 0.3 * foam));
 #ifdef BORE_CONTACT
   float returnFace = uDrive * smoothstep(0.32, 0.62, t) * (1.0 - smoothstep(0.74, 0.86, t));
-  nf = normalize(mix(nf, n, 0.32 * fold + 0.42 * returnFace));
+  nf = normalize(mix(nf, n, clamp(0.32 * fold + 0.42 * returnFace + 0.68 * pitch * noseSkin, 0.0, 0.95)));
 #endif
   // Under the falling lip the face is in its shade: a dark trough before the white of the run-out.
   float trough = smoothstep(0.02, 0.16, t) * (1.0 - smoothstep(0.3, 0.62, t)) * step(0.0, a);
@@ -481,7 +527,12 @@ void main() {
   float backlit = smoothstep(-0.10, 0.66, dot(-v, uSunDir));
   vec3 through = (lightUp * 0.28 + uSunColour * sun * (0.11 + 0.53 * backlit) * vec3(0.82, 0.72, 0.51)) / 3.14159;
   col += downsheet * (0.06 + 0.16 * grazing) * (lightUp + 0.25 * uSunColour * sun) / 3.14159;
-  col = mix(col, through + 0.23 * col, skim * (0.45 + 0.29 * grazing));
+  col = mix(col, through + 0.23 * col, skim * (0.45 + 0.29 * grazing) * (1.0 - 0.78 * pitch));
+  float hollow = smoothstep(0.61, 0.79, section) * (1.0 - smoothstep(0.92, 1.01, section));
+  col *= 1.0 - (0.21 + 0.40 * overturn) * pitch * hollow;
+  float aeration = smoothstep(0.35, 0.65, faceLace * 0.42 + 0.58 * dot(top, vec3(0.3333)));
+  float thin = pitch * noseSkin * mix(0.3, 0.84, grazing) * (0.34 + 0.66 * overturn) * (1.0 - 0.76 * aeration);
+  col = mix(col, through + 0.25 * col, thin);
 #endif
   if (a < 0.0) {
     vec3 nw = normalize(n + vec3(texture2D(tFoam, g / 7.1 + vec2(0.0, uTime * 0.2)).rg + texture2D(tFoam, g.yx / 2.9 - vec2(uTime * 0.3, 0.0)).gr - 1.0, 0.0).xzy * 0.2);
@@ -510,6 +561,71 @@ void main() {
   gl_FragColor = vec4(rigOut(col), 1.0);
   if (bare) discard;
 #endif
+}`;
+
+const FALLING_VERTEX = /* glsl */ `
+${RIG_UNIFORMS_GLSL}
+${SHAPE_GLSL}
+varying vec3 vWorld;
+varying vec3 vFall;
+void main() {
+  float x = position.x;
+  float s = position.y;
+  float T = boreHigh(x) * ${f(UNDER)};
+  float c = boreCurl(x);
+  float gain = rollGain(x);
+  vec2 nose = mix(boreSection(${f(FACE)}, T, c), rollNose(x, T, c), gain);
+  float age = s * (0.95 + 0.28 * rollPocket(x));
+  float z0 = uFront + boreLine(x) + nose.x;
+  float bed = max(textureLod(tLand, (vec2(x, z0) - uLandRect.xy) * uLandRect.zw, 0.0).r, uPoolLevel);
+  float fold = sin(0.65 * x - 2.3 * age + sin(0.29 * x) + 0.63 * uTime);
+  float z = z0 + 0.04 + age * (4.8 + 0.85 * fold - 1.3 * age);
+  float y = bed + nose.y - age * (1.75 + (4.9 + 0.48 * fold) * age);
+  float drift = 0.72 * sin(0.412 * x + 0.63 * uTime) + 0.33 * fold;
+  vWorld = vec3(x + drift * age, y, z);
+  vFall = vec3(x, s, age);
+  gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+}`;
+
+const FALLING_FRAGMENT = /* glsl */ `
+precision highp float;
+${RIG_GLSL}
+uniform sampler2D tFoamPic;
+uniform float uFocus;
+uniform float uDrive;
+varying vec3 vWorld;
+varying vec3 vFall;
+${ROLL_SCOPE_GLSL}
+void main() {
+  float x = vFall.x;
+  float s = vFall.y;
+  float age = vFall.z;
+  vec3 orient = cross(dFdx(vWorld), dFdy(vWorld));
+  vec3 n = orient * inversesqrt(max(dot(orient, orient), 1e-18));
+  float skew = x + age * (0.43 * sin(0.45 * x) + 0.25 * sin(0.81 * x + 1.2 * s));
+  float drop = age * (1.75 + 4.9 * age);
+  // Measure growth down the sheet in metres: the depth of a torn tuft stays comparable with its width even as it falls faster.
+  vec2 skinUV = vec2(skew * 0.21 - 0.07 * drop, drop * 0.23 - 0.87 * uTime + 0.034 * x);
+  float width = max(length(dFdx(skinUV)), length(dFdy(skinUV)));
+  float level = log2(max(1.0, width * float(textureSize(tFoamPic, 0).x)));
+  float broken = dot(0.62 * textureLod(tFoamPic, skinUV, level).rgb + 0.38 * textureLod(tFoamPic, skinUV.yx * 1.91 + 0.21, level + 0.93).rgb, vec3(0.3333));
+  float pocket = rollPocket(x);
+  float lobe = 0.63 * sin(0.43 * skew + 0.64 * uTime) + 0.37 * sin(0.89 * skew - 0.42 * uTime + 1.9 * s);
+  float run = smoothstep(0.18, 0.83, 0.69 * pocket + 0.24 * lobe + 0.22 * broken);
+  float hang = 0.44 + 0.39 * pocket + 0.21 * lobe;
+  float edge = smoothstep(0.0, 0.035, s) * (1.0 - smoothstep(hang - 0.19, hang + 0.035, s - 0.24 * (broken - 0.46)));
+  vec3 v = normalize(cameraPosition - vWorld);
+  if (dot(n, v) < 0.0) n = -n;
+  float foam = smoothstep(0.43, 0.72, broken + 0.15 * lobe + 0.12 * s);
+  float cut = smoothstep(0.12, 0.55, broken + 0.16 * lobe - 0.2 * s);
+  float alpha = rollGain(x) * edge * run * (0.24 + (0.51 - 0.23 * s) * cut);
+  float rim = 1.0 - abs(dot(n, v));
+  float scatter = smoothstep(-0.13, 0.79, dot(-v, uSunDir));
+  vec3 light = skyIrradiance(mix(vec3(0.0, 1.0, 0.0), n, 0.42)) / 3.14159;
+  vec3 colour = mix(vec3(0.19, 0.29, 0.28), vec3(0.81, 0.89, 0.88), foam) * light;
+  colour += uSunColour * (0.045 + 0.09 * scatter) * (0.31 + 0.69 * foam) + skyRadiance(reflect(-v, n)) * (0.1 * rim * rim);
+  gl_FragColor = vec4(rigOut(colour) * alpha, alpha * (1.0 - uSolo));
+  if (alpha < 0.002) discard;
 }`;
 
 const CARD_VERTEX = /* glsl */ `
@@ -722,6 +838,7 @@ export interface BoreSite {
 
 export interface Bore {
   wall: THREE.Mesh;
+  fall: THREE.Mesh;
   curtain: THREE.Mesh;
   back: THREE.Mesh;
   cards: THREE.Mesh;
@@ -864,6 +981,17 @@ export function createBore(
   const back = new THREE.Mesh(curtain.geometry, backMaterial);
   back.frustumCulled = false;
   back.renderOrder = 3;
+  const fallMaterial = new THREE.ShaderMaterial({
+    vertexShader: FALLING_VERTEX, fragmentShader: FALLING_FRAGMENT,
+    defines: { BORE_FILM: 1 }, uniforms: { ...uniforms, uDrive: drive },
+    side: THREE.DoubleSide, forceSinglePass: true, transparent: true, depthWrite: false,
+    blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  });
+  const fallGeometry = new THREE.PlaneGeometry(106, 1, 244, 20).translate(focus[0] - 4, 0.5, 0);
+  const fall = new THREE.Mesh(fallGeometry, fallMaterial);
+  fall.frustumCulled = false;
+  fall.renderOrder = 4.4;
+  fall.visible = false;
 
   const count = Math.max(LIPS + PLUME + FOOT_BEFORE + VEIL, CREST + FALLS + FOOT + MIST) + sites.reduce((n, s) => n + (s.near ? BURST_NEAR : BURST_FAR), 0);
   const drops = dropsTexture();
@@ -874,6 +1002,7 @@ export function createBore(
 
   return {
     wall,
+    fall,
     curtain,
     back,
     cards: cards.mesh,
@@ -886,6 +1015,7 @@ export function createBore(
       const eventLead = front - BORE;
       drive.value = late ? smooth(-0.4, -0.04, eventLead) * (1 - smooth(0.29, 0.60, eventLead)) : 0;
       wall.material = drive.value > 0 ? contactMaterial : wallMaterial;
+      fall.visible = drive.value > 0;
       cards.begin();
       if (DEBUG_NO_CARDS) { cards.end(); return; }
       // What stands close to the last lens has a lee: the wall goes round it and its thrown water with it, so none is ever seen before the rock
@@ -1162,6 +1292,8 @@ export function createBore(
       curtain.geometry.dispose();
       curtainMaterial.dispose();
       backMaterial.dispose();
+      fallGeometry.dispose();
+      fallMaterial.dispose();
       drops.dispose();
       profile.dispose();
       cards.dispose();
