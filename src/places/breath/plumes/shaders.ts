@@ -12,6 +12,23 @@ uniform float uSeconds;
 uniform float uSurge;
 uniform vec2 uWind;
 uniform float uStagger;
+#ifdef LIP_GUST
+uniform float uLipGust;
+float pressure(float t) {
+  return smoothstep(-0.27, 0.015, t) * (1.0 - smoothstep(0.055, 0.49, t));
+}
+vec2 gustFront(vec3 p, float u, float phase, float t) {
+  // The pressure arrives across the shelf from the east. It reaches the leeward plant last; every stalk and fork yields on its own delay.
+  vec2 at = p.xz - vec2(-33.4, -2.0);
+  float crosswind = dot(at, vec2(-uWind.y, uWind.x));
+  float clock = t - 0.18 * dot(at, uWind) - 0.045 * crosswind - 0.19 * fract(phase * 2.71) - 0.18 * u;
+  float first = clock - 12.26;
+  float second = clock - 13.09 + 0.14 * fract(phase * 3.13);
+  float peak = pressure(first) + 0.78 * pressure(second);
+  float return_ = pressure(first - 0.49) + 0.67 * pressure(second - 0.46);
+  return vec2(peak, return_) * (1.0 - smoothstep(13.81, 14.17, t));
+}
+#endif
 // The wind at a place, 0 in a lull to 1 in a gust: three trains of gusts of unlike length that travel to the lee at their own pace,
 // the longest 19 m from crest to crest at 4 m/s, the shortest shorter than a bush, so a gust is seen to go through it.
 float gustAt(vec2 xz, vec2 lee, float t) {
@@ -26,7 +43,7 @@ vec3 swayAt(vec3 p, vec4 bush, float tall, float u, float phase, float t, float 
   float r = max(length(p - bush.xyz) / tall - 0.1, 0.0);
   float a = r * r;
   float uu = u * u;
-  // At the lip the air is drawn to the shaft: a bush is combed that way, and that way the gusts go through it and bow it further.
+  // In the lulls the shaft draws the air inward; the rest comb and the small stirring keep that lean.
   vec2 lee = -normalize(bush.xz);
   // A gust does not take the bush as one: each stalk stands in its own air, answers a little after it comes, and the bend runs out along
   // the limb from the holdfast. A stiff stalk bows only at the gust's height and is up again early; a slack one stays down longer.
@@ -58,6 +75,17 @@ vec3 swayAt(vec3 p, vec4 bush, float tall, float u, float phase, float t, float 
   float w2 = sin(down * 9.1 - p.y * 5.3 - t * 5.9 + phase * 2.3);
   push += lee * (0.014 * tall * (w1 + 0.4 * w2) * (0.25 + g) * fine);
   lift += 0.006 * tall * (w2 - 0.6 * w1) * (0.25 + g) * fine;
+#ifdef LIP_GUST
+  if (uLipGust > 0.5 && t < 14.17) {
+    vec2 front = gustFront(p, u, phase, t);
+    float spring = 0.84 + 0.32 * fract(phase * 3.79);
+    float exposed = smoothstep(0.05, 0.82, dot(p.xz - bush.xz, -uWind) / tall);
+    float flex = (0.58 * a + 0.25 * uu) * spring;
+    // A stalk combed toward the shaft lifts its arch as the outward gust pulls against that curve, then springs down again.
+    push += uWind * (tall * flex * (0.16 * front.x - 0.05 * front.y) * (0.39 + 0.61 * exposed));
+    lift += tall * flex * (0.17 * front.x - 0.077 * front.y);
+  }
+#endif
   return p + vec3(push.x, lift, push.y);
 }
 // A strip: rooted at a, it leaves along b and is turned by c (a + b s + c s s). One that carries nothing (sway.z is not negative) swings
@@ -72,6 +100,15 @@ vec3 stripAt(vec3 a, vec3 b, vec3 c, vec4 sway, vec4 bush, float tall, float s, 
     float g = gustAt(a.xz, lee, t - 0.22);
     float swing = 0.4 * (g - 0.4) + (0.05 * sin(t * 2.9 + sway.z) + 0.015 * sin(t * 5.3 + sway.z * 2.7)) * (0.3 + g);
     vec3 bent = vec3(lee.x * swing, 0.16 * max(g - 0.4, 0.0) + 0.4 * surge, lee.y * swing) * len;
+#ifdef LIP_GUST
+    if (uLipGust > 0.5 && t < 14.17) {
+      float slack = fract(sway.z * 4.13);
+      vec2 front = gustFront(rest, mix(sway.x, sway.y, s), sway.w, t - (0.09 + 0.16 * slack)) * (1.0 - smoothstep(13.92, 14.17, t));
+      float flutter = sin(t * (9.4 + 4.1 * slack) + sway.z + s * 1.7) * front.x;
+      float cast_ = 0.22 * front.x - 0.11 * front.y + (0.08 + 0.07 * slack) * flutter;
+      bent += vec3(uWind.x * cast_, 0.2 * front.x - 0.10 * front.y + 0.13 * flutter, uWind.y * cast_) * len;
+    }
+#endif
     p += bent * (s * s);
     tangent += 2.0 * s * bent;
   }
