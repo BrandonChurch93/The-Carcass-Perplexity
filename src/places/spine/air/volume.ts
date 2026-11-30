@@ -277,6 +277,12 @@ ${SEA_SHADE_GLSL}
   // Near the dead one (spine-03) the running snow is held off, so the body and the burn are seen: uClear is the place, its z the reach (0 when not staged).
   // The plumes: snow torn off each crest and carried down the gale, long and ragged, thinning as it goes.
   vec3 gale = normalize(vec3(uWind.x, 0.04, uWind.z));
+#if PLATE == 1
+  vec3 acrossC = normalize(cross(vec3(0.0, 1.0, 0.0), gale));
+  vec3 upCrest = cross(gale, acrossC);
+  // The long sightline above the horizon sees the billowing crest; the low veil already joins the sea and holds its own dusk edge.
+  float crestH = smoothstep(-0.004, 0.011, rd.y);
+#endif
   if (uShow.w > 0.0) {
     for (int i = 0; i < 24; i++) {
       float size = uCrest[i].w;
@@ -288,14 +294,57 @@ ${SEA_SHADE_GLSL}
       float x = clamp((dot(gale, w0) - b * dot(rd, w0)) / max(1.0 - b * b, 1e-4), 0.0, reach);
       vec3 on = from + gale * x;
       float tr = dot(on - ro, rd);
+#if PLATE != 1
       if (tr < 0.0 || tr > far) continue;
+#endif
       vec3 at = ro + rd * tr;
       vec3 off = at - on;
       float wide = (5.0 + 0.2 * x) * (0.5 + 0.5 * size);
       // A lens standing in a plume sees through it, not a wall of it.
       float clearOf = smoothstep(0.5 * wide, 5.0 * wide, tr);
       float d2 = dot(off, off) / (wide * wide);
+#if PLATE == 1
+      // In the long lens, a fine cross-gale read at the nearest point projected as parallel stripes. Integrate rounded, eroding
+      // folds across a short chord. The rock can stop the ray partway through a fold rather than reject the entire plume.
+      float gathered = 0.0;
+      float room = 2.65 - d2;
+      if (crestH > 0.0 && room > 0.0 && clearOf > 0.0) {
+        float halfChord = wide * sqrt(room / max(1.0 - b * b, 0.14));
+        float nearC = max(tr - halfChord, 0.0);
+        float farC = min(tr + halfChord, far);
+        float span = farC - nearC;
+        if (span > 0.0) {
+          vec3 baseQ = vec3(0.17, 0.31, 0.29) * float(i);
+          vec3 scaleC = vec3(31.0 + 34.0 * size, 14.0 + 18.0 * size, 16.0 + 19.0 * size);
+          float travel = uTime * uWind.w * (0.52 + 0.16 * size);
+          float optical = 0.0;
+          for (int layer = 0; layer < 3; ++layer) {
+            float frac = layer == 0 ? 0.112702 : layer == 1 ? 0.5 : 0.887298;
+            float weight = layer == 1 ? 0.444444 : 0.277778;
+            vec3 local = w0 + rd * (nearC + frac * span);
+            float along = dot(local, gale);
+            float k = clamp(along / reach, 0.0, 1.0);
+            float ends = smoothstep(-0.12 * wide, 0.07 * reach, along) * (1.0 - k) * (1.0 - k);
+            if (ends <= 0.0) continue;
+            vec2 crosswind = vec2(dot(local, upCrest), dot(local, acrossC));
+            float widthAt = (5.0 + 0.2 * max(along, 0.0)) * (0.5 + 0.5 * size);
+            vec3 q = vec3(along - travel, crosswind) / scaleC + baseQ;
+            vec4 swell = noise(q);
+            vec2 curl = 0.46 * (swell.gb - 0.5);
+            float radial = length(crosswind / widthAt - curl);
+            float shell = (1.0 - smoothstep(0.48, 1.46, radial)) * exp(-radial * radial);
+            if (shell <= 0.001) continue;
+            float rip = noise(q * vec3(1.67, 1.48, 1.51) + vec3(0.31, 0.37 - 0.013 * uTime, 0.23)).a;
+            float fold = smoothstep(0.34, 0.72, 0.77 * swell.r + 0.23 * rip);
+            optical += weight * fold * shell * ends;
+          }
+          gathered = min(0.55, 1.0 - exp(-2.0 * optical * span / max(2.0 * wide, 1.0))) * uShow.w * uStage.x * clearOf * crestH;
+        }
+      }
+      if (crestH < 1.0 && tr >= 0.0 && tr <= far && d2 <= 6.0) {
+#else
       if (d2 > 6.0) continue;
+#endif
       vec3 c = at - uWind.xyz * (uTime * uWind.w * 0.6);
       float along = dot(c, uWind.xyz);
       vec3 q = c - uWind.xyz * along;
@@ -311,6 +360,12 @@ ${SEA_SHADE_GLSL}
       float eaten = 0.16 + 0.12 * sqrt(d2) + 0.3 * k - 0.3 * (gust - 0.5);
       float body = smoothstep(eaten, eaten + 0.55, torn) * (0.25 + 1.5 * frayed * frayed) * exp(-d2) * (1.0 - k) * (1.0 - k) * smoothstep(0.0, 0.05, k + 0.01);
       float thick = clamp(body * (0.5 + 1.3 * gust) * 2.6, 0.0, 0.55) * uShow.w * uStage.x * clearOf;
+#if PLATE == 1
+        gathered += thick * (1.0 - crestH);
+      }
+      float thick = gathered;
+      if (thick <= 0.0) continue;
+#endif
       // Staged by shot: before the long lens of the strike a plume is a thin smoke of snow, not a bank.
       thick *= 1.0 - 0.75 * uPlate.w;
       // The sky lights it from above: its upper side is the paler.
