@@ -12,6 +12,47 @@ const smooth = (a: number, b: number, x: number): number => {
 const lerp = (a: number, b: number, t: number): number => a + (b - a) * t;
 const fract = (x: number): number => x - Math.floor(x);
 const hash = (a: number, b: number): number => fract(Math.sin(a * 127.1 + b * 311.7 + 0.5) * 43758.5453);
+const pulse = (seconds: number, t0: number, t1: number, t2: number, t3: number): number => smooth(t0, t1, seconds) * (1 - smooth(t2, t3, seconds));
+
+interface Cue {
+  at: [onset: number, full: number, release: number, end: number];
+  down: number;
+  raised: V3;
+  arch: number;
+  brace: V3;
+}
+
+// The neck can break from its usual carry without the animal coming off its marks. These are single acts, not phase offsets to one loop.
+// Raised coordinates are neck lengths, and the brace is fore and side in body sizes, then shoulder yaw in radians.
+const CUES: Partial<Record<number, readonly Cue[]>> = {
+  1: [
+    { at: [1.48, 2.06, 2.35, 3.2], down: 0.26, raised: [0.68, 0.24, 0.18], arch: 0.48, brace: [-0.28, -0.25, 0.08] },
+    { at: [4.3, 5.29, 5.9, 7.16], down: 0.27, raised: [0.56, 0.43, -0.29], arch: 0.75, brace: [-0.35, 0.36, -0.17] },
+  ],
+  2: [
+    { at: [4.37, 5.12, 6.12, 7.2], down: 0.02, raised: [0.70, 0.32, 0.12], arch: 0.84, brace: [0.34, -0.25, 0.06] },
+    { at: [14.55, 15.28, 15.48, 16.04], down: 0.32, raised: [0.83, 0.03, 0.23], arch: 0.61, brace: [-0.25, 0.24, 0.09] },
+  ],
+  3: [
+    { at: [0.73, 1.68, 2.1, 3.31], down: 0.63, raised: [0.52, 0.22, -0.22], arch: 0.48, brace: [0.45, 0.27, -0.13] },
+    { at: [4.22, 5.08, 5.62, 6.75], down: 0.08, raised: [0.34, 0.57, 0.46], arch: 0.82, brace: [-0.24, -0.42, 0.19] },
+  ],
+  4: [
+    { at: [4.31, 5.07, 5.7, 6.96], down: 0.09, raised: [0.24, 0.62, -0.31], arch: 0.77, brace: [-0.35, 0.47, -0.18] },
+  ],
+  5: [
+    { at: [5.4, 6.24, 7.35, 8.66], down: 0.76, raised: [0.76, 0.07, 0.32], arch: 0.35, brace: [0.42, -0.28, 0.11] },
+    { at: [14.72, 15.45, 15.57, 16.1], down: 0.4, raised: [0.64, 0.14, -0.22], arch: 0.45, brace: [0.18, 0.21, -0.10] },
+    { at: [16.92, 17.82, 18.32, 19.22], down: 0.03, raised: [0.58, 0.36, 0.26], arch: 0.6, brace: [-0.27, -0.28, 0.11] },
+  ],
+  11: [
+    { at: [5.18, 6.38, 6.95, 8.35], down: 0.48, raised: [0.49, 0.53, -0.23], arch: 0.55, brace: [0.3, 0.28, -0.11] },
+  ],
+  13: [
+    { at: [14.28, 14.96, 15.13, 16.02], down: 0.63, raised: [0.60, 0.15, 0.23], arch: 0.51, brace: [-0.31, -0.31, 0.1] },
+    { at: [16.82, 17.72, 18.05, 19.18], down: 0.62, raised: [0.54, 0.05, -0.14], arch: 0.42, brace: [-0.3, 0.28, -0.13] },
+  ],
+};
 
 /** What each animal is doing, by its index in the staging. */
 type Role = 'feeds' | 'walks' | 'tastes' | 'turns' | 'shifts' | 'grazes' | 'stands';
@@ -165,6 +206,32 @@ export function makePlan(index: number, b: Build, env: Env, t0: number): Plan {
   const drop = b.standH + 0.1 * b.bodyTop - 0.5 * k - TUFT_UP * b.tendrilLen - 0.18 * b.neckLen;
   const reach = Math.sqrt(Math.max(4, 0.668 * b.neckLen * (0.668 * b.neckLen) - drop * drop)) + 0.25 * b.neckLen;
   const phase = w.phase;
+  const cues = CUES[index];
+  const perform = (seconds: number, aim: NeckAim): NeckAim => {
+    for (const cue of cues ?? []) {
+      const f = pulse(seconds, ...cue.at);
+      if (f > 0) {
+        return {
+          down: lerp(aim.down, cue.down, f),
+          target: aim.target,
+          raised: [
+            lerp(aim.raised[0], b.neckLen * cue.raised[0], f),
+            lerp(aim.raised[1], b.neckLen * cue.raised[1], f),
+            lerp(aim.raised[2], b.neckLen * cue.raised[2], f),
+          ],
+          shape: lerp(aim.shape, cue.arch, f),
+        };
+      }
+    }
+    return aim;
+  };
+  // Shoulders and hips take the load before the distal trunk moves.
+  const brace = cues ? (seconds: number): V3 | undefined => {
+    for (const cue of cues) {
+      const f = pulse(seconds + 0.24, ...cue.at);
+      if (f > 0) return [cue.brace[0] * f, cue.brace[1] * f, cue.brace[2] * f];
+    }
+  } : undefined;
 
   // The seam it can reach from where it stands, if there is one: the point of it nearest to where the tuft would come down.
   const feedAt = (x: number, zz: number, yaw: number, side: number): [number, number, number] => {
@@ -221,7 +288,6 @@ export function makePlan(index: number, b: Build, env: Env, t0: number): Plan {
   ];
   // One that feeds lifts its tuft out of the heat and lowers it again, each in a time of its own (3.6 to 7 s; the one the long lens looks at, 5 to 10), the tuft out for a third of it.
   const lifts = index === 1 ? 5 + 5 * hash(index, 31) : 3.6 + 3.4 * hash(index, 31);
-  const pulse = (seconds: number, t0: number, t1: number, t2: number, t3: number): number => smooth(t0, t1, seconds) * (1 - smooth(t2, t3, seconds));
   const working = (seconds: number): number => {
     const beat = fract(seconds / lifts + hash(index, 33));
     return smooth(0, 0.16, beat) * (1 - smooth(0.3, 0.46, beat));
@@ -331,7 +397,7 @@ export function makePlan(index: number, b: Build, env: Env, t0: number): Plan {
     // Once the hind pad has taken its weight the hero straightens its legs and stands to its full height over its pool, as the picture has it,
     // and gives that height up again as it leans off the fore pad that goes next.
     const tall = index === 1 ? (s: number): number => 0.5 * pulse(s, 10.25, 10.8, 11.3, 12.0) : undefined;
-    return { sigma, body, neck, fidget, lag, early, stepUp, weight, sink, heft, tall, halfStep: none, habit, dig: c.role === 'tastes' || c.role === 'stands' ? 0 : dig, dip: c.role === 'tastes' || c.role === 'stands' ? 0 : 0.3 * k, range: turning ? 1.3 * k : 1.0 * k };
+    return { sigma, body, neck: cues ? (s) => perform(s, neck(s)) : neck, brace, fidget, lag, early, stepUp, weight, sink, heft, tall, halfStep: none, habit, dig: c.role === 'tastes' || c.role === 'stands' ? 0 : dig, dip: c.role === 'tastes' || c.role === 'stands' ? 0 : 0.3 * k, range: turning ? 1.3 * k : 1.0 * k };
   }
 
   // One that walks: on a line on the crust, a few steps and a rest, so that its mean speed is the staged one.
@@ -367,19 +433,31 @@ export function makePlan(index: number, b: Build, env: Env, t0: number): Plan {
     const n = Math.floor(tau);
     return REST + per * (n + ease(tau - n));
   };
-  // The second of the feeding picture stands, walks through the long lens's shot in three steps and stands again:
-  // it is half way, a hind pad in the air, when the key looks.
+  // This is the stride phase used to fit the staged marks. The walk visible through the long lens rejoins it before the key.
   const through = (seconds: number): number => {
     const t = Math.min(1, Math.max(0, (seconds - 5.6) / 10.4));
     const u = t < ramp ? gone(t / ramp) / area : t > 1 - ramp ? 1 - gone((1 - t) / ramp) / area : (ramp / 2 + t - ramp) / area;
     return REST + 0.75 * u;
   };
-  const sigma = (seconds: number): number => (index === 2 ? through(seconds) : sigmaAt(seconds, shift));
+  const stockSigma = (seconds: number): number => (index === 2 ? through(seconds) : sigmaAt(seconds, shift));
+  // One fore step crosses the wide shot, then all feet stay down for a beat. Only the clock changes: the pad-to-pad targets
+  // still come from the same path. The tangent at joinEnd is the speed of the straight section of through().
+  const joinStart = 8.45;
+  const joinEnd = 10.1;
+  const wait = REST + 0.247;
+  const resume = through(joinEnd);
+  const velocity = 0.75 / (10.4 * area);
+  const sigma = index === 2 ? (s: number): number => {
+    if (s < joinStart) return lerp(REST, wait, smooth(3.85, 7.08, s));
+    if (s >= joinEnd) return through(s);
+    const t = (s - joinStart) / (joinEnd - joinStart);
+    return lerp(wait, resume, t * t * (3 - 2 * t)) + velocity * (joinEnd - joinStart) * t * t * (t - 1);
+  } : stockSigma;
   // Centre the error of the stop and go against the steady staging over the key frames.
   let low = 1e9;
   let high = -1e9;
   for (const t of Object.values(KEY_TIMES)) {
-    const e = stride * sigma(t) - speed * (t - T1);
+    const e = stride * stockSigma(t) - speed * (t - T1);
     low = Math.min(low, e);
     high = Math.max(high, e);
   }
@@ -426,7 +504,6 @@ export function makePlan(index: number, b: Build, env: Env, t0: number): Plan {
     if (index === 0) return centre + (centre < 10 ? 0.9 : -1.9);
     return centre - long / 2 + 0.9 + hash(m, index + 9) * (long - 3.6);
   };
-  // The second of the feeding picture lifts the pad of its first step in that shot high, so that it is seen in mid stride. That pad swings once, 7.2 to 9.4 s.
-  const stepUp = index === 2 ? (s: number, j: number): number => (j === 3 ? 2.6 * pulse(s, 7.15, 7.6, 9.4, 9.6) : 0) : undefined;
-  return { sigma, body, neck, fidget: 0, lag: 0, stepUp, heft, halfStep, habit, dig, dip: 0.25 * k, range: 0.4 * stride + 0.55 * k };
+  const support = index === 2 ? (s: number): number => pulse(s, 3.85, 4.78, 6.73, 7.58) : undefined;
+  return { sigma, body, neck: cues ? (s) => perform(s, neck(s)) : neck, brace, support, fidget: 0, lag: 0, heft, halfStep, habit, dig, dip: 0.25 * k, range: 0.4 * stride + 0.55 * k };
 }

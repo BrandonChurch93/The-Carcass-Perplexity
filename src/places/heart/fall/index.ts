@@ -6,7 +6,8 @@ import type { HeartContext, HeartPiece } from '../shared/context';
 import { secondsInPlace, shotById } from '../../../film/cut';
 import { UNIT } from '../shared/anchors';
 import { blackbody } from '../shared/rig';
-import { BED_DEPTH, BED_FRAGMENT, BED_VERTEX, FUME_FRAGMENT, FUME_VERTEX, GLOW_FRAGMENT, GLOW_VERTEX, GOB_FRAGMENT, GOB_VERTEX, ROCK_DEPTH, ROCK_FRAGMENT, ROCK_VERTEX } from './look';
+import { stagedSeconds } from '../shared/stage';
+import { BED_DEPTH, BED_FRAGMENT, BED_VERTEX, FUME_FRAGMENT, FUME_VERTEX, GLOW_FRAGMENT, GLOW_VERTEX, GOB_FRAGMENT, GOB_VERTEX, ROCK_DEPTH, ROCK_FRAGMENT, ROCK_VERTEX, VESSEL_ROCK_FRAGMENT } from './look';
 import { FAN_FROM, TUBE, WINDOW, createCourse } from './path';
 import { apronSlope, bed, shell } from './shape';
 
@@ -20,6 +21,17 @@ const surgeFront = (since: number): number => (since < 0 ? 0 : 6.5 * since + 1.4
 const surgeReaches = (len: number): number => (len <= 0 ? 0 : (-6.5 + Math.sqrt(42.25 + 5.6 * len)) / 2.8);
 /** How much of the stream is under a pack of crust, 0 to 1, where the lava that left the lip `ride` seconds ago is. The same wave as packWave of look.ts, which gathers the packs it draws. */
 const packWave = (ride: number): number => 0.5 + 0.5 * Math.sin(ride * 0.62 + 1.4 * Math.sin(ride * 0.21 + 0.7));
+
+// Launch strength for standing spatter, using the head of currentPulse in look.ts at the instant of ejection.
+const currentHead = (released: number): number => {
+  const fract = (v: number): number => v - Math.floor(v);
+  const clock = released + 1.35;
+  const band = Math.floor(clock / 5.4);
+  const local = clock - 5.4 * band - 2.35 - 0.85 * fract(band * 0.381966 + 0.113);
+  const rise = 0.78 + 0.38 * fract(band * 0.732051 + 0.357);
+  const fall = 1.38 + 0.34 * fract(band * 0.236068 + 0.227);
+  return smooth(-rise, 0, local) * (1 - smooth(0, fall, local)) * (0.63 + 0.37 * fract(band * 0.754878 + 0.563));
+};
 
 export function create(ctx: HeartContext): HeartPiece {
   const land = (x: number, z: number): number => ctx.rig.land.height(x, z);
@@ -38,6 +50,7 @@ export function create(ctx: HeartContext): HeartPiece {
     uArch: { value: new THREE.Vector4(MOUTH.x, TUBE.floor, TUBE.half(0), TUBE.crown(0)) },
     uFlare: { value: 1 },
     uSurge: { value: new THREE.Vector4(-1000, 0, 0, 0) },
+    uCurrent: { value: new THREE.Vector2(0, course.at(FAN_FROM + 9).tau) },
     // x: 1 in the shot of the feeding group, where the stream is seen small behind the walkers. y: how much of the light of the
     // fall's body its fume has, less while a pack of crust passes under it.
     uPass: { value: new THREE.Vector4(0, 1, 0, 0) },
@@ -53,7 +66,12 @@ export function create(ctx: HeartContext): HeartPiece {
 
   const rockMaterial = new THREE.ShaderMaterial({ vertexShader: ROCK_VERTEX, fragmentShader: ROCK_FRAGMENT, uniforms: shared });
   rockMaterial.userData.depthFragment = ROCK_DEPTH;
-  const tube = new THREE.Mesh(shell(), rockMaterial);
+  // The inside is close enough for the river to pick out the ribs only in the mouth shot.
+  const vesselRock = new THREE.ShaderMaterial({ vertexShader: ROCK_VERTEX, fragmentShader: VESSEL_ROCK_FRAGMENT, uniforms: shared });
+  vesselRock.userData.depthFragment = ROCK_DEPTH;
+  const tubeShell = shell();
+  const vesselShell = shell(true);
+  const tube = new THREE.Mesh(tubeShell, rockMaterial);
   ctx.scene.add(ctx.parts.built('vessel-mouth', tube));
 
   const bedMaterial = new THREE.ShaderMaterial({ vertexShader: BED_VERTEX, fragmentShader: BED_FRAGMENT, uniforms: shared });
@@ -116,6 +134,9 @@ export function create(ctx: HeartContext): HeartPiece {
   const feedShot = shotById('heart-02');
   const feedFrom = secondsInPlace(UNIT, feedShot.first) - 0.3 / 60;
   const feedTo = secondsInPlace(UNIT, feedShot.last) + 0.7 / 60;
+  const fallShot = shotById('heart-05');
+  const fallFrom = secondsInPlace(UNIT, fallShot.first) - 0.3 / 60;
+  const fallTo = secondsInPlace(UNIT, fallShot.last) + 0.7 / 60;
 
   // The surge's gobs: thrown from the lip when it starts and from each cascade as the front passes.
   const GOBS = 300;
@@ -159,6 +180,8 @@ export function create(ctx: HeartContext): HeartPiece {
     const out = own.range(0.5, 3.5);
     return {
       phase: own.range(0, CYCLE),
+      transit: p.tau + 0.62 * side * side - 0.19 * side + 0.08,
+      response: smooth(9, 18, from),
       at: new THREE.Vector3(p.x - p.dz * side * p.half, river.height(p.x, p.z) + 0.3, p.z + p.dx * side * p.half),
       // Most rise a metre, one in a few three.
       velocity: new THREE.Vector3(p.dx * out + own.range(-3.2, 3.2), own.range(2.5, 6) + 3 * Math.pow(own.next(), 3), p.dz * out + own.range(-3.2, 3.2)),
@@ -226,6 +249,11 @@ export function create(ctx: HeartContext): HeartPiece {
     setTime: (seconds) => {
       const since = seconds - surgeAt;
       const front = surgeFront(since);
+      const staged = stagedSeconds();
+      const current = staged >= fallFrom && staged < fallTo;
+      shared.uCurrent.value.x = Number(current);
+      tube.material = current ? vesselRock : rockMaterial;
+      tube.geometry = current ? vesselShell : tubeShell;
       // Nothing switches. The glow in the tube and the head at the lip come up over the lead, the head tips over the lip at the strike,
       // and from there each light rises as the front reaches what it lights.
       const up = smooth(-LEAD, 0.3, since);
@@ -279,7 +307,10 @@ export function create(ctx: HeartContext): HeartPiece {
         const speed = way.length();
         dummy.position.set(t.at.x + t.velocity.x * age, live ? y : -500, t.at.z + t.velocity.z * age);
         dummy.quaternion.setFromUnitVectors(UP, way.divideScalar(Math.max(speed, 0.001)));
-        const size = live ? t.size : 0;
+        // A clot cannot grow in flight as a later head passes the fall it came from.
+        const impulse = current && live ? t.response * (0.52 * currentHead(seconds - age - t.transit) - 0.12) : 0;
+        const edge = current ? smooth(0, 0.07, age) * (1 - smooth(1.8, CYCLE, age)) : 1;
+        const size = live ? t.size * (1 + impulse) * edge : 0;
         dummy.scale.set(size, size * (1.2 + 0.045 * speed), size);
         dummy.updateMatrix();
         gobs.setMatrixAt(GOBS + i, dummy.matrix);
@@ -294,6 +325,7 @@ export function create(ctx: HeartContext): HeartPiece {
       gobGeometry.dispose();
       fumeGeometry.dispose();
       fumeMaterial.dispose();
+      vesselRock.dispose();
       rockMaterial.dispose();
       bedMaterial.dispose();
       glowMaterial.dispose();

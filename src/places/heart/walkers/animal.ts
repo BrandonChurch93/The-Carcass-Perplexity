@@ -62,6 +62,10 @@ export interface Plan {
   /** Where the body is, on the crust at the reference time, after `sigma` cycles, and which way it faces (radians from north, clockwise). */
   body(sigma: number): { x: number; z: number; yaw: number };
   neck(seconds: number): NeckAim;
+  /** Preparatory trunk shift: forward, to the side, and rotation into the loaded legs. */
+  brace?(seconds: number): V3 | undefined;
+  /** Move the trunk over the supporting triangle before and during a designated step. */
+  support?(seconds: number): number;
   /** Seconds between steps for one that stands: each pad in its turn is put down a good step off. 0: none. */
   fidget: number;
   /** Seconds by which the steps of one that stands are set off. */
@@ -990,7 +994,8 @@ export class Animal {
     const turn = om * seconds + plan.habit.phase * 6.283;
     const idle = Math.sin(turn);
     const idle2 = Math.sin(turn * 0.62 + b.seed * 4);
-    const look = 0.09 * Math.sin(turn + 1.9) + 0.05 * idle2 - 0.1 * g * twist;
+    const brace = plan.brace?.(seconds);
+    const look = 0.09 * Math.sin(turn + 1.9) + 0.05 * idle2 - 0.1 * g * twist + (brace?.[2] ?? 0);
     const fwd: V3 = [Math.sin(at.yaw + look), 0, -Math.cos(at.yaw + look)];
     const right: V3 = [-fwd[2], 0, fwd[0]];
     // The tuft works in the pool: it is lifted a little, set down beside where it was and pushed in, and the animal pulls back on it.
@@ -1022,10 +1027,29 @@ export class Animal {
     // It is never still on its stilts: the weight goes from side to side and fore and aft by a good part of the trunk's width, in its own time.
     // One that feeds rocks back on its hips as its neck comes up out of the heat, and forward and down again as it lowers it.
     const rock = plan.dip > 0 ? g * (1 - lead) : 0;
-    const sideways = (shiftSide * (1 + 0.3 * g) + 0.25 * g * fallSide) * 0.8 * k + 0.5 * k * idle2;
-    const forwards = (shiftFore * (1 + 0.55 * g) + 0.5 * g * fallFore) * 0.4 * k + 0.45 * k * idle - 0.5 * k * lead * (plan.dip > 0 ? 1 : 0.3) - 0.6 * k * pull - 1.0 * k * rock;
-    const cx = centre[0] + right[0] * sideways + fwd[0] * forwards;
-    const cz = centre[1] + right[2] * sideways + fwd[2] * forwards;
+    const sideways = (shiftSide * (1 + 0.3 * g) + 0.25 * g * fallSide) * 0.8 * k + 0.5 * k * idle2 + k * (brace?.[1] ?? 0);
+    const forwards = (shiftFore * (1 + 0.55 * g) + 0.5 * g * fallFore) * 0.4 * k + 0.45 * k * idle - 0.5 * k * lead * (plan.dip > 0 ? 1 : 0.3) - 0.6 * k * pull - 1.0 * k * rock + k * (brace?.[0] ?? 0);
+    let cx = centre[0] + right[0] * sideways + fwd[0] * forwards;
+    let cz = centre[1] + right[2] * sideways + fwd[2] * forwards;
+    const support = plan.support?.(seconds) ?? 0;
+    if (support > 0) {
+      let mx = 0;
+      let mz = 0;
+      let sum = 0;
+      for (let j = 0; j < feet.length; j++) {
+        const foot = feet[j] as (typeof feet)[number];
+        // The moving forepad starts to come clear before its toe has left the crust.
+        const bearing = j === 3 ? 1 - support : 1;
+        mx += foot.x * bearing;
+        mz += foot.z * bearing;
+        sum += bearing;
+      }
+      const dx = mx / sum - cx;
+      const dz = mz / sum - cz;
+      const t = support * Math.min(0.38, (0.62 * k) / Math.max(0.001, Math.hypot(dx, dz)));
+      cx += dx * t;
+      cz += dz * t;
+    }
     // The corner of the trunk over a pad that has just come down sinks onto it; the corner over a pad that is lifting has nothing under it.
     // The weight tips the trunk toward a pad as it is unloaded, by a seventh more than the step alone does. Twice the tip, held
     // for as long as a pad is held up, set the whole body a metre low: a crouch, where the animal only stands on three.

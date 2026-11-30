@@ -5,10 +5,14 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { QUAD_VERTEX } from '../../../core/post';
+import { TUBE } from '../fall/path';
 import { RIG_GLSL } from '../shared/glsl';
 
 export const MAX_STEAM = 16;
 export const MAX_BODIES = 13;
+export const CASCADE_COLUMN = 2;
+export const FAN_COLUMN = 2.25;
+export const GROUND_PACKET = 4;
 /** March steps for each texel. Four texels with four offsets are averaged, so the march seen is four times as fine. */
 export const SMOKE_STEPS = { body: 8, most: 11, reach: 14, steam: 6 };
 
@@ -44,6 +48,7 @@ uniform vec4 uBodyD[${MAX_BODIES}];
 uniform vec4 uBodyE[${MAX_BODIES}];
 uniform vec4 uBodyF[${MAX_BODIES}];
 uniform vec4 uBodyG[${MAX_BODIES}];
+uniform int uBodyFallBank[${MAX_BODIES}];
 ${RIG_GLSL}
 
 const vec3 STEAM_ALBEDO = vec3(0.88, 0.86, 0.84);
@@ -120,6 +125,18 @@ vec3 skyLight(float y) {
   return uSkyMean * mix(uFill, vec3(1.0), smoothstep(80.0, 380.0, y));
 }
 
+// Sample the moving melt itself, not a new timing envelope. The rig's rows locate the bed in three dimensions; the map carries the flow's current light.
+vec3 fallBedLight(vec3 p) {
+  float z = clamp(p.z, uRigStreamSpan.x, uRigStreamSpan.w);
+  float row = clamp((z - uRigStreamSpan.x) * uRigStreamSpan.y, 0.0, uRigStreamSpan.z);
+  int j = int(row);
+  vec4 bed = mix(uRigStream[j], uRigStream[min(j + 1, 47)], row - float(j));
+  float x = clamp(p.x, bed.x - 0.82 * bed.y, bed.x + 0.82 * bed.y);
+  float gap = length(vec3((x - p.x) * min(bed.w, 1.0), bed.z - p.y, z - p.z));
+  float reach = (1.0 - smoothstep(32.0, 73.0, gap)) / (1.0 + 0.008 * gap * gap);
+  return lakeGlow(vec2(x, z), min(8.0 + 0.54 * gap, 39.0)) * reach;
+}
+
 // A body of smoke: a leaning dome of lumps on a level base, wider with height if asked. 0 outside, up to 1 inside; above is the metres of the body over the point.
 // A: x, z, radius at the base, height. B: lean in x and z (metres for each metre of height), seed, thickness for a metre.
 // C: how strongly the lake lights it from below, to what height above its base, how strongly the round lights do, the height of its base.
@@ -128,7 +145,12 @@ vec3 skyLight(float y) {
 // F: how strongly the whole glowing floor of the caldera lights it, to what height above its base, how much brighter than its body its sky-lit top is,
 //    and how solid it is (1.4 is one mass with a lumpy skin, 0.6 is separate billows with gaps).
 // G: how far its lumps are drawn out along its rise (1 is round, 2.5 is streaks), how fast it thins with height (0 not at all), how sparse its lumps are (0 as they come).
-float bodyDensity(int i, vec3 p, out float above, out vec2 shade) {
+#ifdef HEART_LOW_FUME
+#define BODY_DRAW int drawKind
+#else
+#define BODY_DRAW bool fallBank
+#endif
+float bodyDensity(int i, vec3 p, BODY_DRAW, out float above, out vec2 shade) {
   vec4 A = uBodyA[i];
   vec4 B = uBodyB[i];
   vec4 D = uBodyD[i];
@@ -153,6 +175,30 @@ float bodyDensity(int i, vec3 p, out float above, out vec2 shade) {
   // overtaking its skin) cost a read at every pace of the widest body in the place and showed nothing in the length of a shot, and the fade
   // took the edge off every billow: one read keeps the block's own contrast, and the billow's edge is as hard as the block has it.
   vec3 q = vec3(rel.x, (yy - D.x * uTime) / G.x, rel.y) / D.z + B.z + vec3(0.026, 0.0, 0.015) * uTime;
+  float openings = 1.0;
+#ifdef HEART_LOW_FUME
+  if (drawKind == 1) {
+#else
+  if (fallBank) {
+#endif
+    // The rising billows turn across the cliff. A slower, wider current parts the bank without erasing its small-scale curls.
+    q.x -= yy * (0.0014 + 0.0012 * u);
+    q.z += yy * (0.0022 + 0.0019 * u);
+    float flank = 0.74 * rel.x + 0.67 * rel.y - 0.42 * yy;
+    float depth = 0.74 * rel.y - 0.67 * rel.x;
+    vec3 wake = vec3(0.015 * flank, 0.014 * (yy - D.x * uTime), 0.007 * depth) + B.z * 0.39;
+    openings = mix(0.07, 1.0, smoothstep(0.42, 0.60, noise(wake).a));
+#ifdef HEART_LOW_FUME
+  } else if (drawKind == 2) {
+    // Air slips around the mesa and opens a curved gap in the bank. The gap turns across the wind as the wake lifts.
+    vec2 local = p.xz - A.xy;
+    float lee = dot(local, vec2(0.67, -0.74));
+    float crossWind = dot(local, vec2(0.74, 0.67));
+    float bend = crossWind + 24.0 + 0.23 * yy + 0.18 * lee + 4.6 * sin(0.071 * lee - 0.22 * uTime);
+    openings = mix(0.14, 1.0, smoothstep(2.8, 11.7, abs(bend)));
+    q.x += 0.0035 * yy;
+#endif
+  }
   vec3 l = lumps(q).rgb;
   float g = uBodyF[i].w;
   // A body that is less solid is more of its lumps: they are drawn out the stronger, so that its outline is billows and not the dome.
@@ -166,7 +212,7 @@ float bodyDensity(int i, vec3 p, out float above, out vec2 shade) {
   shade = clamp(0.5 + ((l.gb - 0.5) * gainOf + lift) * vec2(2.2, 1.6), 0.0, 1.0);
   float foot = uBodyE[i].w;
   // A body of separate billows still ends at its dome: softly, so that no outline of the dome is seen. A hard body ends in less room: its billows are its edge.
-  return clamp(body * D.w, 0.0, 1.0) * smoothstep(0.0, mix(0.6, 0.22, clamp(g, 0.0, 1.0)) * min(1.0, 3.2 / D.w), dome) * (foot > 0.0 ? smoothstep(0.0, foot, u) : 1.0) * (G.y > 0.0 ? pow(1.0 - u, G.y) : 1.0);
+  return clamp(body * D.w, 0.0, 1.0) * smoothstep(0.0, mix(0.6, 0.22, clamp(g, 0.0, 1.0)) * min(1.0, 3.2 / D.w), dome) * (foot > 0.0 ? smoothstep(0.0, foot, u) : 1.0) * (G.y > 0.0 ? pow(1.0 - u, G.y) : 1.0) * openings;
 }
 // The renderer of the film draws four pixels at a time and runs every branch for all four, hidden or not: the march of a body or a vapour was paid
 // once on every pixel for every one of them, met or not (a second and more a sample of the mouth's view). So what a view meets is listed first, by
@@ -222,13 +268,19 @@ void bodyOne(int i, vec3 ro, vec3 rd, float t0, float t1, float jitter) {
   vec4 D = uBodyD[i];
   vec4 E = uBodyE[i];
   vec4 F = uBodyF[i];
+#ifdef HEART_LOW_FUME
+  int drawKind = uBodyFallBank[i];
+  bool fallBank = drawKind == 1;
+#else
+  bool fallBank = uBodyFallBank[i] > 0;
+#endif
   float mid = 0.5 * (t0 + t1);
   bool close = mid < uSplit;
   // A long way through a body of small lumps is taken in more paces, so that the lumps are met and not stepped over.
   float count = clamp(ceil((t1 - t0) / (0.2 * D.z)), float(${SMOKE_STEPS.body}), float(${SMOKE_STEPS.most}));
   float dt = (t1 - t0) / count;
   float through = 1.0;
-  vec3 wide = F.x > 0.0 ? 4.0 * lakeGlow(A.xy + B.xy * 0.4 * A.w, 450.0) : vec3(0.0);
+  vec3 wide = !fallBank && F.x > 0.0 ? 4.0 * lakeGlow(A.xy + B.xy * 0.4 * A.w, 450.0) : vec3(0.0);
   vec4 G = uBodyG[i];
   // The paces are long (a fifth of a repeat at best) and each begins at a chance place in its length, so the face of the body was met anywhere in
   // a pace and its billows were averaged away: every body had a soft edge. Now the first pace that finds smoke is taken again from a quarter past
@@ -244,7 +296,11 @@ void bodyOne(int i, vec3 ro, vec3 rd, float t0, float t1, float jitter) {
     float above;
     // Its own shade: what of it stands between the point and the sky, near and far. It comes with the thickness, in the same reads.
     vec2 shade;
-    float dens = bodyDensity(i, p, above, shade);
+#ifdef HEART_LOW_FUME
+    float dens = bodyDensity(i, p, drawKind, above, shade);
+#else
+    float dens = bodyDensity(i, p, fallBank, above, shade);
+#endif
     if (dens <= 0.0) {
       t += pace;
       continue;
@@ -273,16 +329,21 @@ void bodyOne(int i, vec3 ro, vec3 rd, float t0, float t1, float jitter) {
     float rise = 1.0 - 0.95 * exp(-up / min(10.0, F.y)) * smoothstep(8.0, 20.0, A.w);
     // What of the body stands under the point is guessed from how it thickens downward: the underside of a billow takes the fire, its top is shaded from it by its own mass.
     float under = mix(1.35, 0.3, clamp(2.0 * dens - skyward, 0.0, 1.0));
-    vec3 fire = under * rise * exp(-up / C.y) * (C.x > 0.0 ? C.x * 5.0 * lakeGlow(p.xz, max(60.0, 2.0 * p.y)) : vec3(0.0));
-    fire += under * F.x * rise * exp(-up / F.y) * (0.35 + 0.65 * (1.0 - skyT)) * wide;
-    // G.w: a body that stands over open lava is lit through its own foot. Each metre of it takes its share of the fire on the way up, so that its
-    // base burns orange and its upper smoke is dark against it, lump by lump, and it is never one flat colour.
-    if (G.w > 0.0) fire *= exp(-G.w * B.w * up * (0.4 + 1.2 * dens));
-    light += fireOnSmoke(fire);
-    // The round lights stand low (the fall, its foot, the pools): they light a billow from below as the lake does. Taken alike by every point
-    // of a body they laid one even orange over it, top and underside, and the bank beside the fall stood as a flat tint.
-    // What takes them is the side of a billow that has smoke over it (its underside), less where it is thick; a top that is open to the sky takes a fifth.
-    if (C.z > 0.0) light += C.z * roundLights(p) * (0.2 + 0.9 * skyward * mix(1.2, 0.5, dens)) * (0.55 + 0.45 * skyT);
+    if (fallBank) {
+      // Open melt lights the lobes from under and to the side, while the upper smoke has only the dusk and a trace of bounce.
+      float facing = mix(0.17, 1.0, shade.x) * mix(1.0, 0.44, smoothstep(0.17, 0.72, dens));
+      vec3 bed = fallBedLight(p);
+      vec3 bounce = lakeGlow(p.xz, min(7.0 + 0.8 * up, 37.0));
+      vec3 fire = (0.69 * bed + 0.26 * bounce) * exp(-up / 24.0) + 0.57 * roundLights(p) * exp(-up / 41.0);
+      light += fireOnSmoke(facing * fire);
+    } else {
+      vec3 fire = under * rise * exp(-up / C.y) * (C.x > 0.0 ? C.x * 5.0 * lakeGlow(p.xz, max(60.0, 2.0 * p.y)) : vec3(0.0));
+      fire += under * F.x * rise * exp(-up / F.y) * (0.35 + 0.65 * (1.0 - skyT)) * wide;
+      // The upper smoke is shaded from the fire by the body below it.
+      if (G.w > 0.0) fire *= exp(-G.w * B.w * up * (0.4 + 1.2 * dens));
+      light += fireOnSmoke(fire);
+      if (C.z > 0.0) light += C.z * roundLights(p) * (0.2 + 0.9 * skyward * mix(1.2, 0.5, dens)) * (0.55 + 0.45 * skyT);
+    }
     float a = 1.0 - exp(-dens * B.w * pace);
     lay(close, t, mid, E.rgb * light, a);
     through *= 1.0 - a;
@@ -293,6 +354,14 @@ void bodyOne(int i, vec3 ro, vec3 rd, float t0, float t1, float jitter) {
 }
 
 // One of the vapours the other folders ask for: a column that widens and thins as it rises and bends with the wind.
+float columnTop(vec4 A, vec4 B, float kind) {
+  float top = B.z * mix(0.92, 0.86, min(kind, 1.0));
+  // The first cascade is below the lip and its plume belongs outside the silhouette of the opening.
+  if (kind == ${CASCADE_COLUMN.toFixed(1)}) return min(top, max(0.0, ${(TUBE.floor - 2.8).toFixed(2)} - A.y));
+  if (kind == ${FAN_COLUMN.toFixed(2)}) return 0.79 * top;
+  return top;
+}
+
 // The bounds of a column of vapour (see bodySpan).
 bool steamSpan(int i, vec3 ro, vec3 rd, float far, out float t0, out float t1) {
   t0 = 0.0;
@@ -305,7 +374,8 @@ bool steamSpan(int i, vec3 ro, vec3 rd, float far, out float t0, out float t1) {
   float kind = min(C.w, 1.0);
   float spread = mix(0.34, 0.3, kind);
   // Steam is gone well before its top and smoke a little before: the bounds stop where there is nothing left to see.
-  float top = rise * mix(0.92, 0.86, kind);
+  float top = columnTop(A, B, C.w);
+  if (top <= 0.0) return false;
   // Bounds: in the space where the column stands upright it is inside a round tower.
   float shear = mix(0.6, 1.2, kind);
   vec3 o = ro - A.xyz;
@@ -340,9 +410,10 @@ void steamOne(int i, vec3 ro, vec3 rd, float t0, float t1, float jitter) {
   float rise = B.z;
   vec3 lean = vec3(B.x, 1.0, B.y);
   float kind = min(C.w, 1.0);
+  bool fallColumn = C.w > 1.5;
   float spread = mix(0.34, 0.3, kind);
   // Steam is gone well before its top and smoke a little before: the bounds stop where there is nothing left to see.
-  float top = rise * mix(0.92, 0.86, kind);
+  float top = columnTop(A, B, C.w);
   float shear = mix(0.6, 1.2, kind);
   float tower = 1.25 * (1.4 * (A.w + top * spread) + rise * mix(0.12, 0.16, kind) * length(B.xy) + (A.w * 0.3 + top * 0.125));
   float mid = 0.5 * (t0 + t1);
@@ -359,6 +430,7 @@ void steamOne(int i, vec3 ro, vec3 rd, float t0, float t1, float jitter) {
     float u = h / rise;
     if (u < 0.0 || u > 1.0) continue;
     vec2 centre = A.xz + B.xy * h * mix(0.3 + 0.6 * u, 0.45 + 1.1 * u, kind);
+    if (fallColumn) centre += B.xy * (0.17 * h);
     float r = A.w + h * spread;
     float sway = A.w * 0.6 + h * 0.25;
     vec2 away = p.xz - centre;
@@ -375,6 +447,11 @@ void steamOne(int i, vec3 ro, vec3 rd, float t0, float t1, float jitter) {
     q = q / C.z + C.x + vec3(0.013, 0.0, 0.007) * uTime;
     // Steam is drawn out along its rise into strands; smoke is round lumps.
     q.y *= mix(0.42, 1.0, kind);
+    if (fallColumn) {
+      q.y *= 1.28;
+      q.z += q.x * 0.37;
+      q.x -= q.y * 0.31;
+    }
     // Its outline is ragged by the same lumps that fill it; it is thick at the vent, thinned by its own widening, and gone well before the top.
     float n1 = noise(q).r;
     vec4 small = noise(q * 3.7);
@@ -392,6 +469,17 @@ void steamOne(int i, vec3 ro, vec3 rd, float t0, float t1, float jitter) {
     float strand = smoothstep(0.72, 0.97, 1.0 - abs(2.0 * n1 - 1.0) * 1.4) * smoothstep(0.25, 0.6, small.b);
     float dens = body * puff * inside * mix(0.008 + 1.7 * strand + 0.35 * wisps * wisps, 4.0 * wisps, kind);
     if (dens <= 0.0) continue;
+    if (fallColumn) {
+      // Small veils receive a soft reflection, strongest on the molten side and broken by the eddies that carry them.
+      float veil = dens * mix(0.20, 0.88, smoothstep(0.24, 0.66, small.a));
+      vec3 sky = skyLight(p.y);
+      float facing = (0.25 + 0.75 * smoothstep(0.27, 0.72, 1.0 - n1)) * exp(-h / 15.0);
+      vec3 ember = facing * (1.15 * fallBedLight(p) + 0.38 * roundLights(p));
+      float knee = 4.0 * sky.r + 0.075;
+      vec3 light = sky * (0.57 - 0.15 * min(veil, 1.0)) + fireOnSmoke(ember * knee / (knee + ember.r));
+      lay(close, t, mid, albedo * light, 1.0 - exp(-veil * B.w * dt));
+      continue;
+    }
     // A fountain, a pool or a crack lights the vapour that is close over it; the rest is lit by the sky, like any smoke.
     // The top of a smoke is thin and open to the sky: it is paler than its foot.
     // A vapour that stands over open melt is seen against its fire: what the sky gives it is the lesser part, and it is orange and not pale.
@@ -423,7 +511,7 @@ void steamOne(int i, vec3 ro, vec3 rd, float t0, float t1, float jitter) {
 // its crack in uneven puffs and is carried off along the ground as a trail that widens, lifts a little and thins, and the fire under it lights it:
 // orange over open melt, a dim brown veil over dark crust. As an upright white strand lit by the sky it read cool against the place.
 // A: its foot and the radius of it. B: the wind along the ground (x, z, a unit), the metres its trail runs, thickness for a metre.
-// C: seed, metres a second it is carried, metres of one of its lumps, 3.
+// C: seed, metres a second it is carried, metres of its noise repeat, draw kind (3 for a trail, 4 for bent packets).
 const vec3 GROUND_ALBEDO = vec3(0.5, 0.42, 0.37);
 // Keeps of a stretch of a view (t0 to t1) the part where f0 + t * f1 is not below zero.
 void clipTo(float f0, float f1, inout float t0, inout float t1) {
@@ -459,6 +547,9 @@ void groundOne(int i, vec3 ro, vec3 rd, float t0, float t1, float jitter) {
   vec4 A = uSteamA[i];
   vec4 B = uSteamB[i];
   vec4 C = uSteamC[i];
+#ifdef HEART_LOW_FUME
+  bool packet = C.w == ${GROUND_PACKET.toFixed(1)};
+#endif
   float len = B.z;
   vec2 side = vec2(-B.y, B.x);
   float mid1 = 0.5 * (t0 + t1);
@@ -474,20 +565,45 @@ void groundOne(int i, vec3 ro, vec3 rd, float t0, float t1, float jitter) {
     if (u <= 0.0 || u >= 1.0) continue;
     float out1 = max(s, 0.0);
     // The gusts that leave the crack ride the wind, and each carries its own swing and its own lift with it: the pattern travels, it does not swell in place.
+#ifdef HEART_LOW_FUME
+    float advect = s - C.y * uTime;
+    vec4 w = noise(vec3(C.x, advect / (packet ? C.z : 11.0), C.x * 1.7 + 0.04 * s));
+    float wide = 1.7 * A.w + 0.3 * out1;
+    float c = dot(rel, side) - (w.g - 0.5) * (1.2 * A.w + 0.55 * out1);
+    float roof = (0.3 + 0.75 * A.w + 0.06 * out1) * (0.55 + 0.9 * w.a);
+    float lift = 0.0;
+    if (packet) {
+      // The wind bends the packet out and rolls its lee shoulder up. Its foot stays over the hot seam and its tail dissolves low.
+      wide = 1.45 * A.w + 0.22 * out1;
+      c = dot(rel, side) - 0.20 * u * out1 - (w.g - 0.5) * (1.15 * A.w + 0.35 * out1);
+      roof = (0.26 + 0.64 * A.w + 0.04 * out1) * (0.55 + 0.93 * w.a);
+      lift = 0.18 * u * (1.0 + 1.4 * smoothstep(0.0, wide, c));
+    }
+    if (abs(c) >= 1.25 * wide || h - lift >= 1.4 * roof) continue;
+    vec3 q = vec3(advect, 2.2 * (h - lift) + 0.35 * s, c) / (packet ? 0.52 * C.z : C.z) + C.x;
+#else
     vec4 w = noise(vec3(C.x, (s - C.y * uTime) / 11.0, C.x * 1.7 + 0.04 * s));
     float wide = 1.7 * A.w + 0.3 * out1;
     float c = dot(rel, side) - (w.g - 0.5) * (1.2 * A.w + 0.55 * out1);
     float roof = (0.3 + 0.75 * A.w + 0.06 * out1) * (0.55 + 0.9 * w.a);
     if (abs(c) >= 1.25 * wide || h >= 1.4 * roof) continue;
     vec3 q = vec3(s - C.y * uTime, 2.2 * h + 0.35 * s, c) / C.z + C.x;
+#endif
     float n1 = noise(q).r;
     vec4 small = noise(q * 3.3 + 0.37);
     float edge = abs(c) / wide + (n1 - 0.5) * 0.9 + (small.g - 0.5) * 0.3;
+#ifdef HEART_LOW_FUME
+    float lid = (h - lift) / roof + (small.a - 0.5) * 0.5 + (n1 - 0.5) * 0.3;
+#else
     float lid = h / roof + (small.a - 0.5) * 0.5 + (n1 - 0.5) * 0.3;
+#endif
     if (edge >= 1.0 || lid >= 1.0) continue;
     float shape = (1.0 - smoothstep(0.25, 1.0, edge)) * (1.0 - smoothstep(0.35, 1.0, lid));
     float wisps = smoothstep(0.4, 0.68, n1 * 0.6 + small.b * 0.4);
     float puff = 1.9 * smoothstep(0.4, 0.66, w.r);
+#ifdef HEART_LOW_FUME
+    if (packet) puff = 1.85 * smoothstep(0.43, 0.65, 0.84 * w.r + 0.16 * w.a) * smoothstep(0.0, 0.18 + 0.23 * u, h);
+#endif
     // It thins as it widens and is gone before the end of its run.
     // A trail of vapour was a veil with knots in it, and gust and lump were so little apart that it lay as one even smear over the rough crust and
     // took its fine detail. It is lumps with nothing between them, and between two gusts the crust is clear.
@@ -593,7 +709,7 @@ export interface Smoke {
   readonly uniforms: Record<string, THREE.IUniform>;
   /** What the volume reads: the two layers and where each is. */
   readonly layers: { tSmokeNear: THREE.IUniform; tSmokeFar: THREE.IUniform; tSmokeNearAt: THREE.IUniform; tSmokeFarAt: THREE.IUniform; uSmokeFit: THREE.IUniform };
-  render(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, phase: number): void;
+  render(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera, phase: number, lowFume: boolean): void;
   resize(width: number, height: number): void;
   dispose(): void;
 }
@@ -636,6 +752,7 @@ export function createSmoke(rig: Record<string, THREE.IUniform>, noise: THREE.Da
     uSplit: { value: 110 },
     uSkyMean: { value: skyMean },
     uSteamCount: { value: 0 },
+    uBodyFallBank: { value: new Int32Array(MAX_BODIES) },
     uSteamA: { value: vectors(MAX_STEAM) },
     uSteamB: { value: vectors(MAX_STEAM) },
     uSteamC: { value: vectors(MAX_STEAM) },
@@ -655,6 +772,8 @@ export function createSmoke(rig: Record<string, THREE.IUniform>, noise: THREE.Da
   const pass = (fragmentShader: string, u: Record<string, THREE.IUniform>): THREE.ShaderMaterial =>
     new THREE.ShaderMaterial({ vertexShader: QUAD_VERTEX, fragmentShader, uniforms: u, glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false });
   const march = pass(SMOKE_FRAGMENT, uniforms);
+  // Keep the established shader binary on the wide and fall views. Both variants march into the same targets.
+  const lowMarch = pass(`#define HEART_LOW_FUME\n${SMOKE_FRAGMENT}`, uniforms);
   const tent = pass(TENT_FRAGMENT, {
     tNear: { value: raw.textures[0] },
     tFar: { value: raw.textures[1] },
@@ -666,14 +785,14 @@ export function createSmoke(rig: Record<string, THREE.IUniform>, noise: THREE.Da
   return {
     uniforms,
     layers: { tSmokeNear: { value: clean.textures[0] }, tSmokeFar: { value: clean.textures[1] }, tSmokeNearAt: { value: clean.textures[2] }, tSmokeFarAt: { value: clean.textures[3] }, uSmokeFit: { value: fit } },
-    render: (renderer, camera, phase) => {
+    render: (renderer, camera, phase, lowFume) => {
       camera.updateMatrixWorld();
       (uniforms.uInvProjection as THREE.IUniform<THREE.Matrix4>).value.copy(camera.projectionMatrixInverse);
       (uniforms.uCameraWorld as THREE.IUniform<THREE.Matrix4>).value.copy(camera.matrixWorld);
       (uniforms.uPhase as THREE.IUniform<number>).value = phase;
       const before = renderer.getRenderTarget();
       renderer.setRenderTarget(raw);
-      quad.material = march;
+      quad.material = lowFume ? lowMarch : march;
       quad.render(renderer);
       renderer.setRenderTarget(clean);
       quad.material = tent;
@@ -694,6 +813,7 @@ export function createSmoke(rig: Record<string, THREE.IUniform>, noise: THREE.Da
       raw.dispose();
       clean.dispose();
       march.dispose();
+      lowMarch.dispose();
       tent.dispose();
       quad.dispose();
     },
