@@ -4,13 +4,14 @@ import { FPS } from '../../../config';
 import { resolve } from '../../../core/cameras';
 import { shotById } from '../../../film/cut';
 import { shots } from '../cameras';
-import { DROWNED, LEVELS, SUN, WIND } from '../shared/anchors';
+import { DROWNED, LEVELS, SUN, WIND, shotSpan } from '../shared/anchors';
 import type { Context, Piece } from '../shared/context';
 import { loopAngle, loopText } from '../shared/looptext';
-import { loopPhase } from '../shared/stage';
+import { loopPhase, stagedSeconds } from '../shared/stage';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
 import { partAtHeight, radii, ribByName, surface, weedPoint } from '../layout';
 import { weedLump } from '../land/shapes';
+import { LOOSE_HIDE_FRAGMENT, looseHideGeometry } from './loose-hide';
 
 export const PARTS: readonly string[] = ['drowned'];
 
@@ -451,6 +452,10 @@ varying vec3 vShape;
 varying vec3 vLay;
 varying vec2 vHang;
 varying float vTrunk;
+#ifdef LOOSE_HIDE
+attribute vec4 aHide;
+varying vec4 vHide;
+#endif
 const float LAY = 0.3;
 const float METRE = ${glslNumber(1086 / PLATE.high)};
 const vec2 HIP = vec2(${HUNG.hip.map(glslNumber).join(', ')});
@@ -525,6 +530,13 @@ void main() {
   vec3 lay = flat_ + uProud * LAY;
   vec3 ray = uKeyEye - lay;
   float depth = here.y + hangs * nod;
+#ifdef LOOSE_HIDE
+  // The flap follows the hanging body but crosses the short rib relief, rather than being printed on it.
+  float broad = textureLod(tRelief, uv, 5.0).r;
+  float rib = textureLod(tRelief, uv, 3.0).r;
+  depth += aHide.z + 0.13 * (broad - rib) * smoothstep(0.08, 0.62, aHide.y);
+  vHide = aHide;
+#endif
   vec3 w = lay + ray * ((depth - LAY) / dot(ray, uProud));
   vShape = vec3(dx, dy, depth);
 #ifdef SHADE
@@ -553,6 +565,9 @@ varying vec3 vShape;
 varying vec3 vLay;
 varying vec2 vHang;
 varying float vTrunk;
+#ifdef LOOSE_HIDE
+varying vec4 vHide;
+#endif
 void main() {
 #ifdef SHADE
   // The farther the part hangs from the face the wider and the fainter what it hides of the sky.
@@ -564,6 +579,8 @@ void main() {
   run *= 0.6 + 0.4 * sin(vHang.x * 0.19 + 3.0 * sin(vHang.x * 0.047));
   dark = max(dark, 0.55 * run) * (1.0 - uSolo);
   gl_FragColor = vec4(rigOut(vec3(0.0)) * dark, dark);
+#elif defined(LOOSE_HIDE)
+${LOOSE_HIDE_FRAGMENT}
 #else
   vec3 pic = texture2D(tCarcass, vUv).rgb;
   float h = texture2D(tRelief, vUv).r;
@@ -615,7 +632,22 @@ void main() {
   // turns to the sky.
   float sodden = smoothstep(0.42, 0.62, vnoise(vec2(vUv.x * 9.0, vUv.y * 3.5) + 3.0) * 0.6 + 0.4 * vnoise(vec2(vUv.x * 31.0, vUv.y * 9.0)) + 0.25 * (0.5 - h));
   albedo *= mix(vec3(1.0), vec3(0.62, 0.56, 0.5), sodden);
+#ifdef WET_CAGE
+  // Moist cartilage and pooled intercostal recesses. Hold the face and silhouette at their existing values.
+  vec2 cp = pix - vec2(631.0, 238.0);
+  vec2 ribBox = vec2(cp.x / 112.0, (cp.y - 0.37 * cp.x) / 113.0);
+  float cage = (1.0 - smoothstep(0.69, 1.13, length(ribBox))) * smoothstep(0.1, 0.70, vTrunk);
+  float depthRib = 1.0 - smoothstep(0.24, 0.59, h);
+  float fibril = vnoise(pix * vec2(0.128, 0.045) + vec2(6.31, 8.91)) * 0.77 + 0.23 * vnoise(pix * vec2(0.37, 0.26));
+  float wetSkin = smoothstep(0.43, 0.72, 0.72 * fibril + 0.28 * sodden);
+  albedo *= mix(vec3(1.0), vec3(0.76, 0.81, 0.84), cage * (0.30 + 0.47 * wetSkin + 0.23 * depthRib));
+  wet = normalize(mix(wet, face, 0.29 * cage));
+  float roughCage = mix(mix(0.24, 0.1, sodden), mix(0.35, 0.16, wetSkin), cage);
+  float openCage = mix(0.4, 0.85, smoothstep(0.1, 0.7, h)) * (1.0 - 0.14 * cage * depthRib);
+  vec3 col = rigShade(vLay, wet, v, albedo, roughCage, openCage);
+#else
   vec3 col = rigShade(vLay, wet, v, albedo, mix(0.24, 0.1, sodden), mix(0.4, 0.85, smoothstep(0.1, 0.7, h)));
+#endif
   float sunHere = sunAt(vLay, landAt(vLay.xz + uProud.xz * 14.0));
   vec3 grey = vec3(0.3, 0.5, 0.2);
   float lit = dot(skyIrradiance(n), grey) + dot(uSunColour, grey) * max(dot(n, uSunDir), 0.0) * sunHere;
@@ -627,6 +659,13 @@ void main() {
   // Water still runs off it: threads of it slide down the hide, bead after bead, and each bead holds the sky.
   float thread = smoothstep(0.8, 0.97, 0.5 + 0.5 * sin(vUv.x * 210.0 + 5.0 * sin(vUv.x * 47.0)));
   float bead = smoothstep(0.6, 0.92, 0.5 + 0.5 * sin(vUv.y * 46.0 + uTime * 5.0 + 9.0 * sin(vUv.x * 63.0)));
+#ifdef WET_CAGE
+  // Broken catches live on the skin; the older regular rain threads hold elsewhere.
+  thread *= 1.0 - 0.84 * cage;
+  float skim = smoothstep(0.64, 0.81, fibril) * (0.10 + 0.90 * wetSkin) * smoothstep(0.28, 0.69, h);
+  float skyTurn = 1.0 - clamp(dot(wet, v), 0.0, 1.0);
+  col += skyIrradiance(reflect(-v, wet)) * ((0.017 + 0.11 * skyTurn * skyTurn) * skim * cage);
+#endif
   col += skyIrradiance(vec3(0.0, 1.0, 0.0)) * 0.07 * thread * bead * smoothstep(0.1, 0.5, h);
   gl_FragColor = vec4(rigOut(col), 1.0);
   // Cut out on a finer level than the lens asks for: in the wide view a limb is a pixel or two across and the coarse level loses it.
@@ -982,6 +1021,25 @@ export function create(ctx: Context): Piece {
   });
   const plate = new THREE.Mesh(plateGeometry, plateMaterial);
   plate.frustumCulled = false;
+  const plateWeathered = plateMaterial.clone();
+  plateWeathered.uniforms = plateMaterial.uniforms;
+  plateWeathered.defines = { WET_CAGE: 1 };
+  const flapMaterial = new THREE.ShaderMaterial({
+    vertexShader: PLATE_VERTEX,
+    fragmentShader: PLATE_FRAGMENT,
+    uniforms: plateMaterial.uniforms,
+    defines: { LOOSE_HIDE: 1 },
+    side: THREE.DoubleSide,
+    transparent: true,
+    forceSinglePass: true,
+    depthWrite: false,
+  });
+  const flapGeometry = looseHideGeometry(FRAMED.from, FRAMED.to);
+  const flaps = new THREE.Mesh(flapGeometry, flapMaterial);
+  flaps.frustumCulled = false;
+  flaps.visible = false;
+  flaps.renderOrder = 2;
+  const close = shotSpan('ribs-05');
   const shadeMaterial = new THREE.ShaderMaterial({
     vertexShader: PLATE_VERTEX,
     fragmentShader: PLATE_FRAGMENT,
@@ -1011,14 +1069,17 @@ export function create(ctx: Context): Piece {
   shade.frustumCulled = false;
   shade.renderOrder = 3;
 
-  ctx.scene.add(ctx.parts.built('drowned', plate, shade, strands, crabMesh), shade, strands, crabMesh);
+  ctx.scene.add(ctx.parts.built('drowned', plate, shade, flaps, strands, crabMesh), shade, flaps, strands, crabMesh);
 
   return {
     // It turns about its hook.
     setTime: (seconds: number) => {
       const lp = loopPhase();
+      const at = stagedSeconds();
+      const closeBody = lp === null && at >= close.from && at <= close.to;
       strands.material = lp === null ? weedMaterial : weedLoop;
-      plate.material = lp === null ? plateMaterial : plateLoop;
+      plate.material = lp !== null ? plateLoop : closeBody ? plateWeathered : plateMaterial;
+      flaps.visible = closeBody;
       shade.material = lp === null ? shadeMaterial : shadeLoop;
       // A dead weight on its hook: in the film the wind only stirs it, two slow turns that meet in the key, where it hangs as the picture has
       // it. In the card loop it swings as a pendulum of its length, one turn a loop and a second of two, and each limb on turns of its own.
@@ -1044,6 +1105,9 @@ export function create(ctx: Context): Piece {
       material.dispose();
       clothMaterial.dispose();
       plateMaterial.dispose();
+      plateWeathered.dispose();
+      flapMaterial.dispose();
+      flapGeometry.dispose();
       shadeMaterial.dispose();
       plateGeometry.dispose();
       runMaterial.dispose();
