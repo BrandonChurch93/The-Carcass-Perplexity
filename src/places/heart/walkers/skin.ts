@@ -25,13 +25,13 @@ export class Skin {
   heat = new Float32Array(0);
   geometry: THREE.BufferGeometry | null = null;
 
-  tube(rings: number, sides: number): Tube {
+  tube(rings: number, sides: number, first = 0): Tube {
     const t = { start: this.total, rings, sides };
     const w = sides + 1;
     this.total += rings * w;
     for (let v = t.start; v < this.total; v++) this.whose[v] = this.who;
     this.tubes.push(t);
-    for (let i = 0; i < rings - 1; i++) {
+    for (let i = first; i < rings - 1; i++) {
       for (let j = 0; j < sides; j++) {
         const a = t.start + i * w + j;
         const b = a + 1;
@@ -41,6 +41,10 @@ export class Skin {
       }
     }
     return t;
+  }
+
+  triangles(indices: readonly number[]): void {
+    this.index.push(...indices);
   }
 
   /** What does not change: `along` and `around` in metres over the skin, how pale, how hidden from the light, the radius of the tube there, a number for the animal. */

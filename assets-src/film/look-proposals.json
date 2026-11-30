@@ -1,0 +1,32 @@
+{
+  "ribs": {
+    "printSplitTone": [[-0.006, 0.002, 0.008], [0.016, 0.004, -0.018]]
+  },
+  "heart": {
+    "printShoulder": [1.95, 9],
+    "printToe": -0.065,
+    "lensBloom": [0.075, 0.7, 0.19],
+    "halation": 0.08,
+    "printGrain": [0.008, 1.5]
+  },
+  "breath": {
+    "printSplitTone": [[-0.009, -0.001, 0.012], [0, 0, 0]]
+  },
+  "marsh": {
+    "focusDiscs": true
+  },
+  "spine": {
+    "printShoulder": [2, 3],
+    "printToe": 0.15,
+    "lensBloom": [0.055, 1.1, 0.17],
+    "halation": 0.055,
+    "printSplitTone": [[-0.008, -0.002, 0.015], [0.006, 0, -0.003]],
+    "printGrain": [0.009, 1.5]
+  },
+  "eye": {
+    "printSplitTone": [[-0.008, 0.002, 0.012], [0, 0, 0]]
+  },
+  "reveal": {
+    "printSplitTone": [[-0.006, 0.002, 0.010], [0.006, 0.002, -0.007]]
+  }
+}

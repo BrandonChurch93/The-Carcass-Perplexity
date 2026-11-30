@@ -44,7 +44,12 @@ vec3 throughWater(vec3 c, vec3 p) {
 }`;
 
 export interface Mirror {
-  readonly uniforms: { tMirror: THREE.IUniform; uMirrorMatrix: THREE.IUniform<THREE.Matrix4> };
+  readonly uniforms: {
+    tMirror: THREE.IUniform;
+    tMirrorDepth: THREE.IUniform<THREE.DepthTexture>;
+    uMirrorMatrix: THREE.IUniform<THREE.Matrix4>;
+    uMirrorWorldFromClip: THREE.IUniform<THREE.Matrix4>;
+  };
   /** Draws the scene above the water as the water reflects it. `hide` is everything that is the lake itself. */
   render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, hide: THREE.Object3D[]): void;
   resize(width: number, height: number): void;
@@ -62,9 +67,16 @@ export function createMirror(): Mirror {
     stencilBuffer: false,
     colorSpace: THREE.NoColorSpace,
   });
+  const depth = new THREE.DepthTexture(8, 8, THREE.UnsignedIntType);
+  target.depthTexture = depth;
   const eye = new THREE.PerspectiveCamera();
   eye.matrixAutoUpdate = true;
-  const uniforms = { tMirror: { value: target.texture }, uMirrorMatrix: { value: new THREE.Matrix4() } };
+  const uniforms = {
+    tMirror: { value: target.texture },
+    tMirrorDepth: { value: depth },
+    uMirrorMatrix: { value: new THREE.Matrix4() },
+    uMirrorWorldFromClip: { value: new THREE.Matrix4() },
+  };
   const normal = new THREE.Vector3(0, 1, 0);
   const plane = new THREE.Plane();
   const clip = new THREE.Vector4();
@@ -105,6 +117,7 @@ export function createMirror(): Mirror {
       p[10] = clip.z + 1 - 0.003;
       p[14] = clip.w;
       eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
+      uniforms.uMirrorWorldFromClip.value.multiplyMatrices(eye.matrixWorld, eye.projectionMatrixInverse);
       const was = hide.map((o) => o.visible);
       for (const o of hide) o.visible = false;
       const alpha = renderer.getClearAlpha();

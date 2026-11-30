@@ -46,6 +46,7 @@ float fbm(vec2 p) {
 
 export const RIG_UNIFORMS_GLSL = /* glsl */ `
 uniform float uTime;
+uniform float uShotTime;
 uniform float uPulse;
 uniform float uSolo;
 uniform sampler2D tLand;
@@ -85,8 +86,8 @@ export const BOUNCE_SHOTS: { from: number; share: [number, number, number] }[] =
   { from: (6263 - 5618) / 60, share: [1.75, 1.5, 1.4] },
   { from: (6586 - 5618) / 60, share: [1.35, 1.22, 1.16] },
 ];
-const bounceShots = BOUNCE_SHOTS.map((shot) => `  b = mix(b, vec3(${shot.share.map((v) => v.toFixed(3)).join(', ')}), step(${shot.from.toFixed(5)}, uTime));`).join('\n');
-const gradeShots = GRADE_SHOTS.map((shot) => `  g = mix(g, vec2(${shot.mid.toFixed(3)}, ${shot.dark.toFixed(3)}), step(${shot.from.toFixed(5)}, uTime));`).join('\n');
+const bounceShots = BOUNCE_SHOTS.map((shot) => `  b = mix(b, vec3(${shot.share.map((v) => v.toFixed(3)).join(', ')}), step(${shot.from.toFixed(5)}, uShotTime));`).join('\n');
+const gradeShots = GRADE_SHOTS.map((shot) => `  g = mix(g, vec2(${shot.mid.toFixed(3)}, ${shot.dark.toFixed(3)}), step(${shot.from.toFixed(5)}, uShotTime));`).join('\n');
 
 export const RIG_GLSL = /* glsl */ `
 ${RIG_UNIFORMS_GLSL}

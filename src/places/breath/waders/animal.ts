@@ -1,7 +1,9 @@
 // One wader: its proportions, its skin tables, and its pose at a time.
 // The pose is solved from nothing each call: where the gait has put each foot on the bed, how the body carries its weight over the feet that
 // bear it, the legs from hip to foot, the neck from the shoulders to the water or up, and the tendrils that hang from its end.
-import { BONES, FETLOCK, HIP_DROP, NECK_BONES, buildBody, type Body } from './body';
+import { BONES, FETLOCK, HIP_DROP, NECK_BONES, buildBody, type Body, type TrunkContour } from './body';
+import { feedingAct, type FeedingRole } from './feeding';
+import { drape, lockGuide, raisedLock } from './locks';
 import type { Skin, Tube } from './skin';
 
 export type V3 = [number, number, number];
@@ -34,6 +36,7 @@ export interface Build {
   belly: number;
   sway: number;
   gaunt: number;
+  contour?: TrunkContour;
   /** The size of a cell of its skin, metres: 1.25 cm for one seen close. */
   cell: number;
 }
@@ -72,6 +75,9 @@ export interface Plan {
   rest?: number;
   /** How far before its feet it feeds, as a part of its neck: 0.3 at its toes, 0.62 at full stretch. */
   feedAt?: number;
+  feeding?: FeedingRole;
+  /** The key second of the rim close view, where this animal feels along the rock. Unset in the other views. */
+  rimFeedAt?: number;
   /** One that stands and is seen for a long time: it goes from one hind leg to the other, looks about and carries its neck higher and lower. Seconds from one hind leg to the same again, and where in that it is at time zero. */
   restless?: number;
   restlessAt?: number;
@@ -186,6 +192,8 @@ const NECK_DOWN: [number, number][] = [[0, 8], [0.14, -26], [0.4, -60], [0.75, -
 const NECK_SICKLE: [number, number][] = [[0, 24], [0.18, 6], [0.4, -40], [0.66, -78], [1, -84]];
 /** A third: reached out ahead on a slant, the mop let down a body's length before the feet. */
 const NECK_REACH: [number, number][] = [[0, 2], [0.2, -22], [0.5, -40], [0.8, -44], [1, -56]];
+const NECK_SURVEY: [number, number][] = [[0, 15], [0.16, 17], [0.28, 34], [0.41, 63], [0.55, 51], [0.69, 18], [0.83, -32], [1, -74]];
+const NECK_BROWSE: [number, number][] = [[0, -11], [0.19, -28], [0.46, -50], [0.64, -58], [0.84, -48], [1, -32]];
 
 // The legs: left hind, left fore, right hind, right fore, and where in the cycle each one steps. A slow walk in the order of every long-legged
 // beast: hind, then the fore of the same side, then the other side. One foot off the ground at a time, and all four down between two steps.
@@ -359,6 +367,8 @@ const ROOTS = 24;
 /** Of them, the thick ones at the heart of the mop. */
 const CORE = 5;
 const FINE_RINGS = 8;
+export const raisedTuft = (down: number, y: number, sea: number, size: number): number =>
+  (1 - smooth(0.035, 0.32, down)) * smooth(sea + 1.05 * size, sea + 1.62 * size, y);
 /** How a strand thins from where it starts (0) to its tip (1), as a part of its thickness: a root is a carrot drawn out to a thread, a fine end a thread, weed a ribbon. */
 const taper = (type: number, u: number): number => (type === 0 ? 0.3 + 0.7 * (1 - u) : type === 1 ? 1 - 0.6 * u : 0.7 + 0.5 * Math.sin(u * 9)) * (1 - smooth(0.9, 1, u) * 0.85);
 
@@ -373,6 +383,7 @@ export class Wader {
   private readonly neckRings: number;
   private readonly legs: Tube[] = [];
   private readonly tendrils: Tube[] = [];
+  private readonly raisedLocks: ReturnType<typeof raisedLock>[] = [];
   private bodyLocal = new Float32Array(0);
   private neckLocal = new Float32Array(0);
   private legLocal = new Float32Array(0);
@@ -380,9 +391,13 @@ export class Wader {
   private readonly legAlong: number[] = [];
   private readonly bodyT: number[] = [];
   private neckPoints = new Float32Array(0);
-  private readonly strands: { parent: number; branchAt: number; type: number; angle: number; out: number; len: number; stiff: number; phase: number; lock: number; root: number; thick: number }[] = [];
+  private readonly strands: { parent: number; branchAt: number; type: number; angle: number; out: number; len: number; stiff: number; phase: number; lock: number; root: number; thick: number; flare: number }[] = [];
   /** Where each ring of each root is, and which way it runs there: the fine ends leave it from these. */
   private rootPath = new Float32Array(0);
+  /** Raised draw positions, never consulted by the feeding and contact solve. */
+  private raisedRoots = new Float64Array(0);
+  private raisedPath = new Float64Array(0);
+  private raisedTangent = new Float64Array(0);
   readonly tips: Float32Array;
   private readonly walk: Walk | null;
 
@@ -532,12 +547,19 @@ export class Wader {
       this.tendrilLocal[s * 2 + 1] = Math.sin(phi);
     }
     const roots = far ? b.tendrils : ROOTS;
+    const locks = !far && plan.feeding !== undefined;
     this.rootPath = new Float32Array(roots * tRings * 6);
+    if (plan.feeding === 'survey' && !far) {
+      this.raisedRoots = new Float64Array(roots * tRings * 3);
+      this.raisedPath = new Float64Array(tRings * 3);
+      this.raisedTangent = new Float64Array(tRings * 3);
+    }
     for (let n = 0; n < b.tendrils; n++) {
       const root = n < roots;
+      const guide = root && locks ? lockGuide(seed, n, CORE) : undefined;
       // A fine end belongs to a root and leaves it somewhere along its middle; one in six of them is weed.
       const parent = root ? -1 : Math.floor(hash(seed * 2.1 + n * 5.9) * roots);
-      const weed = !root && hash(seed + n * 3.3) < 0.17;
+      const weed = !root && hash(seed + n * 3.3) < (locks ? 0.085 : 0.17);
       const of = root ? null : (this.strands[parent] as (typeof this.strands)[number]);
       const rings = root ? tRings : FINE_RINGS;
       const tube = skin.tube(rings, tSides);
@@ -548,19 +570,21 @@ export class Wader {
         parent,
         branchAt,
         type: root ? 0 : weed ? 2 : 1,
-        angle: root ? ((n + 0.5 * (clump % 2)) / roots) * Math.PI * 2 + (hash(seed + n * 1.7) - 0.5) * 0.5 : (of as { angle: number }).angle + (hash(seed + n * 1.7) - 0.5) * 2.4,
+        angle: guide?.angle ?? (root ? ((n + 0.5 * (clump % 2)) / roots) * Math.PI * 2 + (hash(seed + n * 1.7) - 0.5) * 0.5
+          : of!.angle + (hash(seed + n * 1.7) - 0.5) * (locks ? (weed ? 1.2 : 0.79) : 2.4)),
         // Where round the end of the neck it roots: the long ones at its very middle, the short ones round them.
         // The first few roots are the heart of the mop: thick, short, close together, matted into one wet mass the others hang round.
-        out: root ? (!far && n < CORE ? 0.12 + 0.05 * n : 0.3 + 0.7 * hash(seed + n * 2.9)) : 0.4 + 0.6 * hash(seed + n * 2.9),
+        out: guide?.out ?? (root ? (!far && n < CORE ? 0.12 + 0.05 * n : 0.3 + 0.7 * hash(seed + n * 2.9)) : 0.4 + 0.6 * hash(seed + n * 2.9)),
         len: root
-          ? b.tendrilLen * (!far && n < CORE ? 0.5 + 0.07 * n : 0.55 + 0.6 * hash(seed * 1.3 + n * 5.1) ** 1.3)
-          : (of as { len: number }).len * (1 - branchAt) * (weed ? 0.9 + 0.5 * hash(seed * 2.3 + n * 1.9) : 0.55 + 0.6 * hash(seed * 2.3 + n * 1.9)),
-        stiff: 0.2 + 0.6 * hash(seed + n * 9.7),
+          ? b.tendrilLen * (guide?.length ?? (!far && n < CORE ? 0.5 + 0.07 * n : 0.55 + 0.6 * hash(seed * 1.3 + n * 5.1) ** 1.3))
+          : of!.len * (1 - branchAt) * (weed ? 0.9 + 0.5 * hash(seed * 2.3 + n * 1.9) : 0.55 + 0.6 * hash(seed * 2.3 + n * 1.9)),
+        stiff: guide?.weight ?? (locks && of ? 0.8 * of.stiff + 0.16 * hash(seed + n * 9.7) : 0.2 + 0.6 * hash(seed + n * 9.7)),
         phase: hash(seed + n * 4.3) * 6.28,
-        lock: root ? hash(seed * 1.9 + n * 7.7) * 6.28 : (of as { lock: number }).lock + (hash(seed + n * 8.1) - 0.5) * 0.9,
+        lock: guide?.phase ?? (root ? hash(seed * 1.9 + n * 7.7) * 6.28 : of!.lock + (hash(seed + n * 8.1) - 0.5) * (locks ? 0.2 : 0.9)),
         // Most root at the very end of the neck, the rest a little way back up it, so the neck frays into them.
         root: 1 - 0.1 * hash(seed * 1.7 + n * 8.9) ** 1.6,
-        thick: far ? 0.014 * k : root ? (n < CORE ? 0.03 - 0.002 * n : 0.014 + 0.01 * hash(seed + n * 12.7) ** 1.4) * k : weed ? 0.0034 * k : (0.008 + 0.005 * hash(seed + n * 12.7)) * k,
+        thick: far ? 0.014 * k : root ? (guide?.thickness ?? (n < CORE ? 0.03 - 0.002 * n : 0.014 + 0.01 * hash(seed + n * 12.7) ** 1.4)) * k : weed ? 0.0034 * k : (0.008 + 0.005 * hash(seed + n * 12.7)) * k,
+        flare: guide?.flare ?? of?.flare ?? 1,
       };
       this.strands.push(strand);
       for (let i = 0; i < rings; i++) {
@@ -568,6 +592,7 @@ export class Wader {
         const all = branchAt + (1 - branchAt) * u;
         for (let s = 0; s <= tSides; s++) skin.describe(tube, i, s, u * strand.len, (s / tSides) * 0.1, strand.type + hash(seed + n * 6.1) * 0.99, 0.9, strand.thick * taper(strand.type, u), seed + n, 2, all);
       }
+      if (this.raisedPath.length > 0) this.raisedLocks.push(raisedLock(seed, n, root));
     }
     this.tips = new Float32Array(b.tendrils * 3);
   }
@@ -692,7 +717,7 @@ export class Wader {
     return [p.x + Math.sin(p.heading) * walked, p.z - Math.cos(p.heading) * walked];
   }
 
-  pose(seconds: number): Stood {
+  pose(seconds: number, inChannel = false): Stood {
     const { b, plan, env, skin } = this;
     const k = b.k;
     const walk = this.walk;
@@ -862,6 +887,23 @@ export class Wader {
     const R: V3 = [Rh[0] * cl + U0[0] * sl, Rh[1] * cl + U0[1] * sl, Rh[2] * cl + U0[2] * sl];
     const U: V3 = [U0[0] * cl - Rh[0] * sl, U0[1] * cl - Rh[1] * sl, U0[2] * cl - Rh[2] * sl];
 
+    // The acting layer begins at the trunk and ends at the knee. The unmodified frame below still solves the shins and hooves.
+    const role = inChannel ? plan.feeding : undefined;
+    const act = role ? feedingAct(role, seconds - plan.when) : undefined;
+    const lateAct = role ? feedingAct(role, seconds - plan.when - 0.19) : undefined;
+    const trunkPitch = pitch + (act?.pitch ?? 0);
+    const tc = act ? Math.cos(trunkPitch) : cp;
+    const ts = act ? Math.sin(trunkPitch) : sp;
+    const tlc = act ? Math.cos(lean + act.roll) : cl;
+    const tls = act ? Math.sin(lean + act.roll) : sl;
+    const trunkF: V3 = act ? [sy * tc, ts, -cyw * tc] : F;
+    const trunkUp0: V3 = act ? [-sy * ts, tc, cyw * ts] : U0;
+    const trunkR: V3 = act ? [Rh[0] * tlc + trunkUp0[0] * tls, trunkUp0[1] * tls, Rh[2] * tlc + trunkUp0[2] * tls] : R;
+    const trunkU: V3 = act ? [trunkUp0[0] * tlc - Rh[0] * tls, trunkUp0[1] * tlc, trunkUp0[2] * tlc - Rh[2] * tls] : U;
+    const bodyX = act ? cx + k * (fx * act.fore + rx * act.side) : cx;
+    const bodyY = act ? cy + k * act.rise : cy;
+    const bodyZ = act ? cz + k * (fz * act.fore + rz * act.side) : cz;
+
     const O = this.boneO;
     const E = this.boneE;
     const bone = (i: number, ox: number, oy: number, oz: number, e1: V3, e2: V3, e3: V3): void => {
@@ -872,7 +914,7 @@ export class Wader {
       E.set(e2, i * 9 + 3);
       E.set(e3, i * 9 + 6);
     };
-    bone(0, cx, cy, cz, F, U, R);
+    bone(0, bodyX, bodyY, bodyZ, trunkF, trunkU, trunkR);
 
     // The trunk.
     const body = this.body;
@@ -954,7 +996,10 @@ export class Wader {
           nz /= nl;
           bone(at, ox, oy, oz, [nx, ny, nz], [ax * scale, ay * scale, az * scale], [-(ay * nz - az * ny), -(az * nx - ax * nz), -(ax * ny - ay * nx)]);
         };
-        frame(1 + j, hx, hy, hz, kx - hx, ky - hy, kz - hz, Math.hypot(kx - hx, ky - hy, kz - hz) / (b.legLen * b.knee));
+        const tx = act ? bodyX + trunkF[0] * leg.fore * b.hipFore + trunkR[0] * leg.side * b.hipSide - trunkU[0] * HIP_DROP * k : hx;
+        const ty = act ? bodyY + trunkF[1] * leg.fore * b.hipFore + trunkR[1] * leg.side * b.hipSide - trunkU[1] * HIP_DROP * k : hy;
+        const tz = act ? bodyZ + trunkF[2] * leg.fore * b.hipFore + trunkR[2] * leg.side * b.hipSide - trunkU[2] * HIP_DROP * k : hz;
+        frame(1 + j, tx, ty, tz, kx - tx, ky - ty, kz - tz, Math.hypot(kx - tx, ky - ty, kz - tz) / (b.legLen * b.knee));
         frame(5 + j, kx, ky, kz, ex - kx, ey - ky, ez - kz, Math.hypot(ex - kx, ey - ky, ez - kz) / (b.legLen * (FETLOCK - b.knee)));
         frame(9 + j, ex, ey, ez, hoof[0], hoof[1], hoof[2], 1);
         continue;
@@ -1010,9 +1055,9 @@ export class Wader {
     // The neck: a chain of fixed length whose pitch along it goes from carried to down. How far down is solved, so the tuft comes to the water.
     const neck = { rings: this.neckRings };
     const seg = b.neckLen / (neck.rings - 1);
-    const baseX = cx + F[0] * (0.5 * b.bodyLen - 0.2 * k) + U[0] * 0.1 * k;
-    const baseY = cy + F[1] * (0.5 * b.bodyLen - 0.2 * k) + U[1] * 0.1 * k;
-    const baseZ = cz + F[2] * (0.5 * b.bodyLen - 0.2 * k) + U[2] * 0.1 * k;
+    const baseX = bodyX + trunkF[0] * (0.5 * b.bodyLen - 0.2 * k) + trunkU[0] * 0.1 * k;
+    const baseY = bodyY + trunkF[1] * (0.5 * b.bodyLen - 0.2 * k) + trunkU[1] * 0.1 * k;
+    const baseZ = bodyZ + trunkF[2] * (0.5 * b.bodyLen - 0.2 * k) + trunkU[2] * 0.1 * k;
     // It works the water from side to side when it is down, and looks about slowly when it is up.
     // The head is carried late: when the body goes over to one side or starts forward, the end of the neck stays where it was a moment longer.
     const swayLate = walk ? over(walk.at(seconds - 0.45) + base + 1000) : 0;
@@ -1020,8 +1065,13 @@ export class Wader {
     const work = 0.42 * wander(seconds * 0.85 + plan.phase * 7, b.seed + 2.1) + 0.2 * wander(seconds * 1.9 + plan.phase * 3, b.seed + 4.4);
     // Each feeds to its own side of its chest.
     const sided = (hash(b.seed * 2.7 + 5) - 0.5) * 1.1;
+    // On the rock one slow reach takes the place of raking from side to side. The feet and their weight shift below it are not retimed.
+    const rimAt = plan.rimFeedAt === undefined ? 0 : seconds - plan.rimFeedAt;
+    const rimBlend = plan.rimFeedAt === undefined ? 0 : smooth(0.02, 0.30, down);
+    const feel = rimBlend * smooth(-1.58, -0.39, rimAt) * (1 - smooth(0.30, 1.16, rimAt));
+    const taste = rimBlend * smooth(-1.19, -0.14, rimAt) * (1 - smooth(0.13, 0.86, rimAt));
     // A restless one looks round before it moves its weight.
-    const sweep = down * (work + sided) + (1 - down) * ((0.3 + 0.25 * still) * habit + 0.14 * habit2 - 0.55 * (0.75 + 0.35 * habit2) * restAt(seconds + 1.3)) + 1.6 * behind;
+    const sweep = down * (work * (1 - 0.76 * rimBlend) + sided) + (1 - down) * ((0.3 + 0.25 * still) * habit + 0.14 * habit2 - 0.55 * (0.75 + 0.35 * habit2) * restAt(seconds + 1.3)) + 1.6 * behind;
     // Starting off, the neck is left behind and leans back; stopping, it runs on and nods.
     const nod = Math.max(-1, Math.min(1, gained / (0.12 * k)));
     const dab = down * (0.035 * wander(seconds * 2.3, b.seed + 6.1) + (plan.reach < 1 ? 0.11 * k * wander(seconds * 0.5, b.seed + 8.2) : 0));
@@ -1035,6 +1085,8 @@ export class Wader {
     const own = 7 * (hash(b.seed * 4.9 + 2) - 0.5) * 2;
     const sickle = smooth(0.35, 0.8, hash(b.seed * 6.1 + 3));
     const slant = smooth(0.45, 0.8, hash(b.seed * 8.3 + 1));
+    const followTurn = lateAct?.turn ?? 0;
+    const followReach = lateAct?.reach ?? 0;
     const chain = (amount: number, write: boolean): number => {
       let x = baseX;
       let y = baseY;
@@ -1048,10 +1100,13 @@ export class Wader {
           pts[i * 3 + 2] = z;
         }
         const um = u + 0.5 / (neck.rings - 1);
-        const upAt = curve(NECK_UP, um) * carry0 + curve(NECK_TALL, um) * carry1 + curve(NECK_LOW, um) * carry2 + own * Math.sin(um * 5 + b.seed);
-        const downAt = (curve(NECK_DOWN, um) * (1 - sickle) + curve(NECK_SICKLE, um) * sickle) * (1 - slant) + curve(NECK_REACH, um) * slant;
-        const th = Math.max(-104, upAt + (downAt - upAt) * amount) * (Math.PI / 180) + pitch * (1 - um) + 0.22 * nod * (1 - 0.6 * down) * Math.sin(Math.PI * um) * (upAt > 0 ? 1 : -1);
-        const ps = sweep * um ** 1.4;
+        const lifted = role === 'survey' ? curve(NECK_SURVEY, um) : curve(NECK_UP, um) * carry0 + curve(NECK_TALL, um) * carry1 + curve(NECK_LOW, um) * carry2;
+        const upAt = lifted + own * Math.sin(um * 5 + b.seed);
+        const usualDown = role === 'browse' ? curve(NECK_BROWSE, um) : (curve(NECK_DOWN, um) * (1 - sickle) + curve(NECK_SICKLE, um) * sickle) * (1 - slant) + curve(NECK_REACH, um) * slant;
+        // To reach the rock it extends above the shoulder before folding the end nearly straight down. The arc is the same length as before.
+        const downAt = rimBlend > 0 ? usualDown + rimBlend * (16 - (105 + 4 * taste) * smooth(0.09, 0.86, um) - usualDown) : usualDown;
+        const th = Math.max(role === 'browse' ? -84 : rimBlend > 0 ? -95 : -104, upAt + (downAt - upAt) * amount) * (Math.PI / 180) + trunkPitch * (1 - um) + 0.22 * nod * (1 - 0.6 * down) * Math.sin(Math.PI * um) * (upAt > 0 ? 1 : -1) + followReach * um;
+        const ps = (sweep + followTurn) * um ** 1.4 + (0.14 * rimBlend + 0.20 * feel) * smooth(0.07, 0.67, um);
         const c = Math.cos(th);
         x += seg * c * (fhx * Math.cos(ps) + cyw * Math.sin(ps));
         y += seg * Math.sin(th);
@@ -1067,7 +1122,7 @@ export class Wader {
       const bed = env.ground(ahead[0], ahead[1]);
       const floor = Math.max(bed, env.sea);
       // Over rock the mop is not laid down: it hangs, and only its longest strands brush the stone.
-      const want = floor + (plan.reach >= 1 ? (bed > env.sea ? 0.44 * k : 0.15 * k) : 0.6 * k) + dab;
+      const want = floor + (plan.reach >= 1 ? (bed > env.sea ? 0.44 * k : 0.15 * k) : 0.6 * k) + dab - 0.053 * k * taste;
       let lo = 0.3;
       let hi = 1.3;
       for (let i = 0; i < 9; i++) {
@@ -1135,7 +1190,7 @@ export class Wader {
         nz /= nl;
         bone(13 + i, pts[i * 3] as number, pts[i * 3 + 1] as number, pts[i * 3 + 2] as number, [nx, ny, nz], [ax, ay, az], [ay * nz - az * ny, az * nx - ax * nz, ax * ny - ay * nx]);
       }
-      this.wrap(0.008 * k * Math.sin(seconds * 1.9 + b.seed));
+      this.wrap(0.008 * k * Math.sin(seconds * 1.9 + b.seed) + (lateAct ? k * lateAct.ribs : 0));
     }
     const last = (neck.rings - 1) * 3;
     const ex = pts[last] as number;
@@ -1147,10 +1202,13 @@ export class Wader {
     // They follow late: against the way the neck is being swept, and behind the animal as it walks.
     const workWas = 0.4 * wander((seconds - 0.3) * 0.62 + plan.phase * 7, b.seed + 2.1) + 0.2 * wander((seconds - 0.3) * 1.45 + plan.phase * 3, b.seed + 4.4);
     const swept = Math.max(-0.5, Math.min(0.5, -0.75 * ((work - workWas) / 0.3) * down - 1.2 * behind));
-    const lagX = swept * cyw - 0.4 * going * fhx;
-    const lagZ = swept * sy - 0.4 * going * fhz;
+    const trailing = act && lateAct ? 0.85 * (lateAct.turn - act.turn) : 0;
+    const lagX = (swept + trailing) * cyw - 0.4 * going * fhx;
+    const lagZ = (swept + trailing) * sy - 0.4 * going * fhz;
     const floorY = env.ground(ex, ez);
     const wet = floorY < env.sea;
+    const locks = !b.far && plan.feeding !== undefined;
+    const draining = locks && wet && neckState.since < 9 ? 0.74 * Math.exp(-neckState.since / 3.6) : 0;
     // A frame across the end of the neck.
     let ux = Rh[0];
     let uy = 0;
@@ -1172,6 +1230,9 @@ export class Wader {
     const rest = wet ? Math.max(floorY + 0.02, env.sea - 0.3) : floorY + 0.012;
     // A slow air moves over the flats: it only stirs what hangs clear.
     const air = 0.05 * wander(seconds * 0.33 + ex * 0.07, b.seed + 9.3) + 0.025 * wander(seconds * 0.9 + ez * 0.11, b.seed + 5.7);
+    const lifted = inChannel && plan.feeding === 'survey'
+      ? raisedTuft(down, ey, env.sea, b.k) : 0;
+    const drawn = this.raisedPath;
     for (let n = 0; n < this.tendrils.length; n++) {
       const tube = this.tendrils[n] as Tube;
       const st = this.strands[n] as (typeof this.strands)[number];
@@ -1181,6 +1242,7 @@ export class Wader {
       const oy = uy * ca + vy * sa;
       const oz = uz * ca + vz * sa;
       const isRoot = st.parent < 0;
+      const shape = lifted > 0 ? this.raisedLocks[n] : undefined;
       let x: number;
       let y: number;
       let z: number;
@@ -1197,7 +1259,7 @@ export class Wader {
         y = (pts[r0 * 3 + 1] as number) * (1 - rf) + (pts[r0 * 3 + 4] as number) * rf + oy * rad;
         z = (pts[r0 * 3 + 2] as number) * (1 - rf) + (pts[r0 * 3 + 5] as number) * rf + oz * rad;
         // Let down into the water the roots stand off the end of the neck and arch over into it; carried, they hang as a tassel.
-        const splay = (0.3 + 0.75 * down * (wet ? 1 : 0.35)) * st.out;
+        const splay = (0.3 + 0.75 * down * (wet ? 1 : 0.35)) * st.out * (locks ? 0.51 + 0.27 * st.flare : 1);
         sx = tx + ox * splay;
         sy0 = ty + oy * splay;
         sz = tz + oz * splay;
@@ -1209,28 +1271,42 @@ export class Wader {
         x = (path[o] as number) * (1 - f) + (path[o + 6] as number) * f;
         y = (path[o + 1] as number) * (1 - f) + (path[o + 7] as number) * f;
         z = (path[o + 2] as number) * (1 - f) + (path[o + 8] as number) * f;
-        sx = (path[o + 3] as number) + ox * 0.55;
-        sy0 = (path[o + 4] as number) + oy * 0.55;
-        sz = (path[o + 5] as number) + oz * 0.55;
+        const stray = locks && st.type !== 2 ? 0.26 : 0.55;
+        sx = (path[o + 3] as number) + ox * stray;
+        sy0 = (path[o + 4] as number) + oy * stray;
+        sz = (path[o + 5] as number) + oz * stray;
       }
       const each = st.len / (tube.rings - 1);
       // Most of what reaches the water does not sink: it lies in the surface and trails there.
       const afloat = wet && st.stiff < 0.7;
       const lieY = afloat ? env.sea + 0.003 : rest;
       // How far a strand stands off before it falls: thick roots hold their line longer than threads do.
-      const hold = isRoot ? 0.16 + 0.3 * st.stiff + 0.3 * down * (wet ? 1 : 0.2) : 0.3 + 0.3 * st.stiff;
+      const hold = locks
+        ? (isRoot ? 0.12 + 0.25 * st.stiff + 0.17 * down * (wet ? 1 : 0.2) : 0.23 + 0.28 * st.stiff)
+        : (isRoot ? 0.16 + 0.3 * st.stiff + 0.3 * down * (wet ? 1 : 0.2) : 0.3 + 0.3 * st.stiff);
       // Lifted, the mop swings on from the lift and comes to rest, every strand at the beat of its own length; so the mop spreads and gathers.
       let swing = 0;
-      const beat = Math.sqrt(9.8 / (0.55 * (isRoot ? st.len : st.len + (this.strands[st.parent] as (typeof this.strands)[number]).len * st.branchAt) + 0.3)) * (0.92 + 0.16 * st.stiff);
+      let delayed = 0;
+      const length = locks ? b.tendrilLen * (0.71 + 0.23 * st.flare)
+        : isRoot ? st.len : st.len + (this.strands[st.parent] as (typeof this.strands)[number]).len * st.branchAt;
+      const beat = Math.sqrt(9.8 / (0.55 * length + 0.3)) * (0.92 + 0.16 * st.stiff);
       for (const [from] of plan.up) {
         const since = seconds - from - 0.15;
-        if (since > 0 && since < 16) swing += 0.36 * smooth(0, 1.1, since) * Math.exp(-since / 2.6) * Math.cos(beat * since + 0.5 * Math.sin(st.lock));
+        if (since > 0 && since < 16) {
+          const amplitude = 0.36 * smooth(0, 1.1, since) * Math.exp(-since / 2.6);
+          const phase = beat * since + 0.5 * Math.sin(st.lock);
+          swing += amplitude * Math.cos(phase);
+          // A down-lock displacement is a delayed evaluation of the same pendulum, not an unrelated swing on each strand.
+          if (locks) delayed += amplitude * Math.cos(phase - beat * 0.2);
+        }
       }
       swing *= 1 - 0.85 * down;
+      delayed *= 1 - 0.85 * down;
       const stir = air * (1 - down) * (isRoot ? 0.7 : 1.5) * (0.6 + 0.8 * st.stiff);
       const swX = (swing + stir) * fhx + (0.35 * swing * Math.sin(st.lock) + 0.6 * stir) * cyw;
       const swZ = (swing + stir) * fhz + (0.35 * swing * Math.sin(st.lock) + 0.6 * stir) * sy;
-      const flare = isRoot ? (0.2 + 0.4 * (1 - down)) * st.out : 0.36 * st.out;
+      const flare = locks && st.type !== 2 ? (isRoot ? (0.11 + 0.33 * (1 - down)) * st.flare * st.out : 0.18 * st.flare * st.out)
+        : isRoot ? (0.2 + 0.4 * (1 - down)) * st.out : 0.36 * st.out;
       let px = x;
       let py = y;
       let pz = z;
@@ -1251,6 +1327,18 @@ export class Wader {
         let dx = sx * (1 - g) + (lagX + swX * way + ox * (flare + drift)) * g;
         let dy = sy0 * (1 - g) - g * (1 - 0.55 * under);
         let dz = sz * (1 - g) + (lagZ + swZ * way + oz * (flare + drift)) * g;
+        if (locks) {
+          const follow = (delayed - swing) * (1 - under) * g * u * u;
+          dx += follow * (fhx + 0.22 * cyw * sa);
+          dz += follow * (fhz + 0.22 * sy * sa);
+          // The suspended outer locks peel away near the ends, each with the curvature of its own root group.
+          const peel = (isRoot ? 0.26 : 0.16) * (1 - 0.55 * down) * (1 - under) * smooth(0.27, 0.94, u) * st.flare;
+          const unbound = inChannel && st.type !== 2 ? (1 - under) * (1 - 0.90 * down) * smooth(0.42, 0.92, u) : 0;
+          const angle = st.lock - 3.4 * u;
+          const loose = st.lock - 5.1 * u + 0.35 * Math.sin(st.phase);
+          dx += peel * (0.44 * ox + Math.cos(angle)) + 0.24 * unbound * Math.cos(loose);
+          dz += peel * (0.44 * oz + Math.sin(angle)) + 0.24 * unbound * Math.sin(loose);
+        }
         // On the water, the bed or the rock it lies along it, fanned. It comes to lie on the water by degrees as it nears it, and wavers there.
         const lying = afloat ? smooth(lieY + 0.07, lieY + 0.015, y) : y < lieY + 0.025 ? 1 : 0;
         if (lying > 0) {
@@ -1262,8 +1350,8 @@ export class Wader {
         }
         // No strand hangs straight: a root is kinked a little, a fine end curls, more toward its tip.
         const kink = isRoot ? 0.5 : st.type === 2 ? 1.5 : 1.1;
-        const curl = kink * (0.12 + 0.5 * u) * (0.42 * Math.sin(u * 4.4 + st.lock * 5) + 0.3 * Math.sin(u * 9 + st.lock * 11 + st.phase));
-        const own = kink * (0.3 - 0.2 * u) * (0.12 * Math.sin(u * 11 + st.phase * 11) + 0.05 * Math.sin(u * 23 + st.phase * 17));
+        const curl = kink * (0.12 + 0.5 * u) * (0.42 * Math.sin(u * 4.4 + st.lock * 5) + (locks ? 0.13 : 0.3) * Math.sin(u * 9 + st.lock * 11 + st.phase));
+        const own = kink * (0.3 - 0.2 * u) * (0.12 * Math.sin(u * 11 + st.phase * 11) + 0.05 * Math.sin(u * 23 + st.phase * 17)) * (locks ? 0.55 + 0.45 * u : 1);
         dx += Math.cos(st.lock * 3) * curl + Math.cos(st.phase * 3) * own;
         dz += Math.sin(st.lock * 3) * curl + Math.sin(st.phase * 3) * own;
         dy += 0.3 * curl * Math.sin(st.lock * 7);
@@ -1284,6 +1372,19 @@ export class Wader {
           path[o + 3] = dx;
           path[o + 4] = dy;
           path[o + 5] = dz;
+        }
+        px = x;
+        py = y;
+        pz = z;
+        if (shape) {
+          const o = i * 3;
+          drawn[o] = x;
+          drawn[o + 1] = y;
+          drawn[o + 2] = z;
+          this.raisedTangent[o] = dx;
+          this.raisedTangent[o + 1] = dy;
+          this.raisedTangent[o + 2] = dz;
+          continue;
         }
         // The axis across it is carried down the strand from ring to ring, so the cord is never twisted on itself.
         const dn = qx * dx + qy * dy + qz * dz;
@@ -1306,12 +1407,98 @@ export class Wader {
         qx = nx;
         qy = ny;
         qz = nz;
-        skin.ring(tube, i, x, y, z, nx, ny, nz, bx, by, bz, this.tendrilLocal, 0, st.thick * taper(st.type, u));
+        const ribbon = locks && st.type !== 2 ? 1 - 0.32 * smooth(0.12, 0.72, u) : 1;
+        const narrowed = locks && inChannel && st.type !== 2 ? 1 - (0.15 + 0.12 * st.flare) * smooth(0.47, 0.93, u) : 1;
+        skin.ring(tube, i, x, y, z, nx * ribbon, ny * ribbon, nz * ribbon, bx, by, bz, this.tendrilLocal, 0, st.thick * taper(st.type, u) * narrowed);
         // How wet: what has been in the water is dark and shines.
-        skin.setHeat(tube, i, wet ? 0.5 + 0.5 * smooth(env.sea + 0.35, env.sea, y) : 0);
-        px = x;
-        py = y;
-        pz = z;
+        skin.setHeat(tube, i, locks ? Math.max(draining * (0.58 + 0.42 * u), wet ? smooth(env.sea + 0.32, env.sea - 0.04, y) : 0)
+          : wet ? 0.5 + 0.5 * smooth(env.sea + 0.35, env.sea, y) : 0);
+      }
+      if (shape) {
+        // The crown follows the actual upper neck; a fine strand leaves its own parent's visible curve.
+        let root: V3, leave: V3, out: V3;
+        if (isRoot) {
+          const at = shape.crown * (neck.rings - 1);
+          const i = Math.min(neck.rings - 2, Math.floor(at)) * 3;
+          const f = at % 1;
+          const dx = (pts[i + 3] as number) - (pts[i] as number);
+          const dy = (pts[i + 4] as number) - (pts[i + 1] as number);
+          const dz = (pts[i + 5] as number) - (pts[i + 2] as number);
+          const l = Math.hypot(dx, dy, dz) || 1;
+          leave = [dx / l, dy / l, dz / l];
+          const across = Rh[0] * leave[0] + Rh[2] * leave[2];
+          const ax = Rh[0] - leave[0] * across, ay = -leave[1] * across, az = Rh[2] - leave[2] * across;
+          const al = Math.hypot(ax, ay, az) || 1;
+          const s = Math.sin(shape.angle) / al, c = Math.cos(shape.angle) / al;
+          out = [ax * s - (leave[1] * az - leave[2] * ay) * c,
+            ay * s - (leave[2] * ax - leave[0] * az) * c,
+            az * s - (leave[0] * ay - leave[1] * ax) * c];
+          const bury = b.neckR * (0.48 + 0.10 * st.out);
+          root = [(pts[i] as number) + dx * f + out[0] * bury,
+            (pts[i + 1] as number) + dy * f + out[1] * bury,
+            (pts[i + 2] as number) + dz * f + out[2] * bury];
+        } else {
+          const at = st.branchAt * (rootRings - 1);
+          const f = at % 1;
+          const i = (st.parent * rootRings + Math.floor(at)) * 3;
+          const parents = this.raisedRoots;
+          const dx = (parents[i + 3] as number) - (parents[i] as number);
+          const dy = (parents[i + 4] as number) - (parents[i + 1] as number);
+          const dz = (parents[i + 5] as number) - (parents[i + 2] as number);
+          const l = Math.hypot(dx, dy, dz) || 1;
+          leave = [dx / l, dy / l, dz / l];
+          out = [ox, oy, oz];
+          const gather = 1 / Math.max(0.000001, lifted);
+          const x0 = drawn[0] as number, y0 = drawn[1] as number, z0 = drawn[2] as number;
+          root = [x0 + ((parents[i] as number) + f * dx - x0) * gather,
+            y0 + ((parents[i + 1] as number) + f * dy - y0) * gather,
+            z0 + ((parents[i + 2] as number) + f * dz - z0) * gather];
+        }
+        const reach = st.len * shape.reach;
+        const loft = st.len * shape.loft;
+        const hook = st.len * shape.hook;
+        const fall = st.len * shape.fall;
+        drape(drawn, tube.rings, root, [
+          root[0] + leave[0] * reach + out[0] * loft,
+          root[1] + leave[1] * reach + out[1] * loft,
+          root[2] + leave[2] * reach + out[2] * loft,
+        ], [x + out[0] * hook, y + fall, z + out[2] * hook], lifted);
+        if (isRoot) this.raisedRoots.set(drawn, n * rootRings * 3);
+        for (let i = 0; i < tube.rings; i++) {
+          const at = i * 3, u = i / (tube.rings - 1);
+          const a = Math.max(0, at - 3), c = Math.min((tube.rings - 1) * 3, at + 3);
+          const dx = (drawn[c] as number) - (drawn[a] as number);
+          const dy = (drawn[c + 1] as number) - (drawn[a + 1] as number);
+          const dz = (drawn[c + 2] as number) - (drawn[a + 2] as number);
+          const dl = Math.hypot(dx, dy, dz) || 1;
+          const base = 1 - lifted, tang = this.raisedTangent;
+          let ax = dx / dl * lifted + (tang[at] as number) * base;
+          let ay = dy / dl * lifted + (tang[at + 1] as number) * base;
+          let az = dz / dl * lifted + (tang[at + 2] as number) * base;
+          const al = Math.hypot(ax, ay, az) || 1;
+          ax /= al;
+          ay /= al;
+          az /= al;
+          const nd = qx * ax + qy * ay + qz * az;
+          let rx = qx - nd * ax, ry = qy - nd * ay, rz = qz - nd * az;
+          if (Math.hypot(rx, ry, rz) < 0.05) {
+            rx = ay * rz0;
+            ry = az * rx0 - ax * rz0;
+            rz = -ay * rx0;
+          }
+          const rl = Math.hypot(rx, ry, rz) || 1;
+          qx = rx / rl;
+          qy = ry / rl;
+          qz = rz / rl;
+          const bx = ay * qz - az * qy, by = az * qx - ax * qz, bz = ax * qy - ay * qx;
+          const ribbon = st.type === 2 ? 1 : 1 - 0.32 * base * smooth(0.12, 0.72, u);
+          const narrowed = st.type === 2 ? 1 : 1 - (0.15 + 0.12 * st.flare) * smooth(0.47, 0.93, u);
+          const mix = st.type === 2 ? 1 + 1.25 * smooth(0.05, 0.44, u) * (1 - smooth(0.7, 1, u)) : shape.fine;
+          const y_ = drawn[at + 1] as number;
+          skin.ring(tube, i, drawn[at] as number, y_, drawn[at + 2] as number, qx * ribbon, qy * ribbon, qz * ribbon,
+            bx, by, bz, this.tendrilLocal, 0, st.thick * taper(st.type, u) * narrowed * (base + lifted * mix));
+          skin.setHeat(tube, i, Math.max(draining * (0.58 + 0.42 * u), wet ? smooth(env.sea + 0.32, env.sea - 0.04, y_) : 0));
+        }
       }
       skin.normals(tube);
       this.tips[n * 3] = x;
@@ -1319,6 +1506,6 @@ export class Wader {
       this.tips[n * 3 + 2] = z;
     }
 
-    return { feet, body: { x: cx, y: cy, z: cz, yaw }, tuft: { x: ex, y: ey, z: ez }, down, sinceLift: neckState.since, tips: this.tips };
+    return { feet, body: { x: bodyX, y: bodyY, z: bodyZ, yaw }, tuft: { x: ex, y: ey, z: ez }, down, sinceLift: neckState.since, tips: this.tips };
   }
 }

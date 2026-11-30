@@ -1,19 +1,26 @@
 // The near map of the Breath's shelf: the ground round the shaft and the channel baked once, 6 cm a cell, with the loose stones that lie on it.
 // The mesh is displaced from it and the shader takes the normal, the sun's shadow and the hollows from it, never from a flat face.
 // tNear: r height (metres), g the height above which the sun is seen there, b how hollow the place is (0.5 level, less in a hollow or at the
-// foot of a step, more on a crest), a the tone of a loose stone (0 where there is none).  tNearS: r, g the slope on x and z, b 1 where water stands.
+// foot of a step, more on a crest), a the tone of a loose stone (0 where there is none).
+// tNearS: r, g the slope on x and z, b 1 where water stands, a close porous crust (+) or west treads (-).
 import * as THREE from 'three';
 import type { Rng } from '../../../core/rng';
-import { DEPTH, FINE, POOL, bearingOf, ground, inFine, noise2, plateAt, rimRadius, smoothGround, padAt } from '../land';
+import { DEPTH, FINE, POOL, RELIEF, bearingOf, inFine, noise2, plateAt, rimRadius, smooth, smoothGround, padAt, stockGround, westTreads } from '../land';
 import { SEA_LEVEL, SHADOW_RUN, SUN_DIR } from '../shared/anchors';
+import { BENCH_AREAS, benchClearance, benchCoverage, benchRelief } from './bench';
+import { refineBench } from './refine-bench';
+import { WEST_BELT } from './west-treads';
 
 export interface NearMap {
   texture: THREE.DataTexture;
   slopes: THREE.DataTexture;
   /** minX, minZ, 1 / size. */
   rect: THREE.Vector4;
-  /** The height with the stones, the shaft filled level with its rim: metres. */
-  heightAt(x: number, z: number): number;
+  /** The exact triangle height at the dry benches, available after mesh(). */
+  drawnAt(x: number, z: number): number;
+  /** Original map for the stock chip scatter's acceptance tests, before the local bench displacement. */
+  stockAt(x: number, z: number): number;
+  releaseStock(): void;
   mesh(cells: number): THREE.BufferGeometry;
   dispose(): void;
 }
@@ -74,12 +81,12 @@ export function bakeNear(rng: Rng): NearMap {
         if (r < rim) {
           // Inside the shaft the map holds the rim's own height, so that the slope at the brim is the shelf's and not a cliff's.
           const k = r > 0.001 ? (rim * 1.001) / r : 0;
-          h[j * n + i] = k > 0 ? ground(x * k, z * k) : 0;
+          h[j * n + i] = k > 0 ? stockGround(x * k, z * k) : 0;
           hole[j * n + i] = 1;
           continue;
         }
       }
-      h[j * n + i] = ground(x, z);
+      h[j * n + i] = stockGround(x, z);
     }
   }
 
@@ -133,13 +140,62 @@ export function bakeNear(rng: Rng): NearMap {
     // None on the plate the dead wader lies on.
     if (padAt(x, z) > 0) continue;
     // The loose stone lies where it fell: at the foot of a broken edge. One in fourteen has rolled out onto the open plate.
-    const here = ground(x, z);
-    const foot = Math.max(ground(x + 0.4, z), ground(x - 0.4, z), ground(x, z + 0.4), ground(x, z - 0.4)) - here > 0.1;
+    // Keep the exact scatter sequence elsewhere, regardless of the new west-bank slope.
+    const here = stockGround(x, z);
+    const foot = Math.max(stockGround(x + 0.4, z), stockGround(x - 0.4, z), stockGround(x, z + 0.4), stockGround(x, z - 0.4)) - here > 0.1;
     if (plateAt(x, z) < POOL + 0.03) continue;
     if (rng.next() > (foot ? 0.8 : 0.03)) continue;
     // Cobbles of a hand or two; a few as big as a head.
     const radius = 0.04 + 0.07 * size * size + (size > 0.985 ? 0.08 : 0);
     stamp(x, z, radius, radius * (0.45 + 0.4 * squash), squash, turn, tone);
+  }
+
+  const bench = new Uint8Array(n * n);
+  let stock: Float32Array | undefined = h.slice();
+  const bare = stock;
+  // Apply the same displacement as ground() without re-rolling the bed's cobbles.
+  const west = new Uint8Array(n * n);
+  const ii0 = Math.floor((WEST_BELT.minX - FINE.minX) / cell);
+  const ii1 = Math.ceil((WEST_BELT.maxX - FINE.minX) / cell);
+  const jj0 = Math.floor((WEST_BELT.minZ - FINE.minZ) / cell);
+  const jj1 = Math.ceil((WEST_BELT.maxZ - FINE.minZ) / cell);
+  for (let j = jj0; j <= jj1; j++) {
+    const z = FINE.minZ + (j + 0.5) * cell;
+    for (let i = ii0; i <= ii1; i++) {
+      const x = FINE.minX + (i + 0.5) * cell;
+      const k = j * n + i;
+      const w = westTreads.coverage(x, z);
+      if (!w || hole[k]) continue;
+      west[k] = Math.round(255 * w);
+      const laid = stockGround(x, z);
+      h[k] = (h[k] as number) + (westTreads.height(x, z, laid) - laid);
+    }
+  }
+  // The porous close benches use sampled rock relief at the same world positions as the material.
+  // This extra dry relief does not affect the canonical walking surface or the tide.
+  for (const [cx, cz, rx, rz] of BENCH_AREAS) {
+    const i0 = Math.floor((cx - rx - FINE.minX) / cell);
+    const i1 = Math.ceil((cx + rx - FINE.minX) / cell);
+    const j0 = Math.floor((cz - rz - FINE.minZ) / cell);
+    const j1 = Math.ceil((cz + rz - FINE.minZ) / cell);
+    for (let j = j0; j <= j1; j++) {
+      const z = FINE.minZ + (j + 0.5) * cell;
+      for (let i = i0; i <= i1; i++) {
+        const x = FINE.minX + (i + 0.5) * cell;
+        const k = j * n + i;
+        const w = benchCoverage(x, z);
+        const base = bare[k] as number;
+        if (!w || hole[k] || base <= SEA_LEVEL + 0.17) continue;
+        bench[k] = Math.round(255 * w);
+        // Replace the old rounded tile relief, not the broad steps of the shelf or the body pad.
+        const s = 4;
+        const mean = 0.25 * ((bare[k - s] as number) + (bare[k + s] as number) + (bare[k - s * n] as number) + (bare[k + s * n] as number));
+        const oldRounds = (1 - padAt(x, z)) * RELIEF * (Math.max(plateAt(x, z), POOL) - 0.5);
+        const soften = Math.max(-0.026, Math.min(0.026, 0.42 * (mean - base)));
+        const flatten = w * benchClearance(x, z) * smooth((base - SEA_LEVEL - 0.17) / 0.27);
+        h[k] = base + flatten * (soften - 0.75 * oldRounds * (stone[k] ? 0.30 : 1)) + benchRelief(x, z, base, w);
+      }
+    }
   }
 
   // The sun's shadow, swept from the rows nearest the sun, as the rig does it for the whole land but at this map's own fine cell.
@@ -197,12 +253,15 @@ export function bakeNear(rng: Rng): NearMap {
       b[k * 4 + 1] = (zd - zu) / (2 * cell);
       // The pool: where the plate's hollow holds water.
       b[k * 4 + 2] = hole[k] || stone[k] || padAt(FINE.minX + (i + 0.5) * cell, FINE.minZ + (j + 0.5) * cell) > 0 ? 0 : plateAt(FINE.minX + (i + 0.5) * cell, FINE.minZ + (j + 0.5) * cell) < POOL + 0.012 ? 1 : 0;
+      const mineral = (west[k] as number) / 255;
+      if (mineral > 0.5) b[k * 4 + 2] *= 1 - smooth((mineral - 0.5) / 0.5);
+      b[k * 4 + 3] = (bench[k] as number) > 0 ? (bench[k] as number) / 255 : mineral > 0 ? -mineral : 0;
     }
   }
   const texture = dataTexture(a, n);
   const slopes = dataTexture(b, n);
 
-  const heightAt = (x: number, z: number): number => {
+  const sample = (from: Float32Array, x: number, z: number): number => {
     const fx = Math.min(n - 1.001, Math.max(0, (x - FINE.minX) / cell - 0.5));
     const fz = Math.min(n - 1.001, Math.max(0, (z - FINE.minZ) / cell - 0.5));
     const i = Math.floor(fx);
@@ -210,8 +269,10 @@ export function bakeNear(rng: Rng): NearMap {
     const u = fx - i;
     const v = fz - j;
     const k = j * n + i;
-    return ((h[k] as number) * (1 - u) + (h[k + 1] as number) * u) * (1 - v) + ((h[k + n] as number) * (1 - u) + (h[k + n + 1] as number) * u) * v;
+    return ((from[k] as number) * (1 - u) + (from[k + 1] as number) * u) * (1 - v) + ((from[k + n] as number) * (1 - u) + (from[k + n + 1] as number) * u) * v;
   };
+  const heightAt = (x: number, z: number): number => sample(h, x, z);
+  let drawnAt = heightAt;
 
   const mesh = (cells: number): THREE.BufferGeometry => {
     const g = new THREE.PlaneGeometry(FINE.size, FINE.size, cells, cells);
@@ -239,21 +300,13 @@ export function bakeNear(rng: Rng): NearMap {
         deep[i] = 1;
       }
     }
-    const index = g.getIndex() as THREE.BufferAttribute;
-    const kept: number[] = [];
-    for (let t = 0; t < index.count; t += 3) {
-      const i0 = index.getX(t);
-      const i1 = index.getX(t + 1);
-      const i2 = index.getX(t + 2);
-      if (deep[i0] || deep[i1] || deep[i2]) continue;
-      kept.push(i0, i1, i2);
-    }
-    g.setIndex(kept);
+    drawnAt = refineBench(g, cells, deep, heightAt);
     g.computeVertexNormals();
     // The outermost ring is tucked a finger under the edge of the sheet beyond it (land/sheets.ts), once its normals are taken: dropped
     // half a metre before them, as it was, the ring beside it leaned after it and the edge of this sheet was a dark line.
-    for (let i = 0; i < p.count; i++) if (!inFine(p.getX(i), p.getZ(i), step * 0.5)) p.setY(i, p.getY(i) - 0.02);
-    p.needsUpdate = true;
+    const drawn = g.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < drawn.count; i++) if (!inFine(drawn.getX(i), drawn.getZ(i), step * 0.5)) drawn.setY(i, drawn.getY(i) - 0.02);
+    drawn.needsUpdate = true;
     g.computeBoundingSphere();
     return g;
   };
@@ -262,7 +315,9 @@ export function bakeNear(rng: Rng): NearMap {
     texture,
     slopes,
     rect: new THREE.Vector4(FINE.minX, FINE.minZ, 1 / FINE.size, 0),
-    heightAt,
+    drawnAt: (x, z) => drawnAt(x, z),
+    stockAt: (x, z) => sample(stock ?? h, x, z),
+    releaseStock: () => { stock = undefined; },
     mesh,
     dispose: () => {
       texture.dispose();

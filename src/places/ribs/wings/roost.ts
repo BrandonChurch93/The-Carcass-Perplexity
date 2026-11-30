@@ -1,7 +1,8 @@
 // The colony's own: one that sits on a ledge as a body (body.ts), hunched with its neck arched over and its tuft hung before its breast, laid
 // low on its nest, or stood up with its sails part open. Where it sits, its feet and its ledge are fixed when the place is made; its pose is
 // a function of the time of the place alone.
-import { NECK_LONG, type Pose } from './body';
+import { BONES, NECK_LONG, type Pose } from './body';
+import type { RockFoot } from './ledge';
 
 /** 0 sits hunched on its folded legs, 1 lies on its nest, 2 stands. */
 export type Stance = 0 | 1 | 2;
@@ -14,8 +15,9 @@ export interface Roosting {
   size: number;
   seed: number;
   stance: Stance;
-  /** Each foot on the rock: x, y, z. */
-  feet: [[number, number, number], [number, number, number]];
+  /** Each foot on the actual rock, with toe pitch on the same bed. */
+  feet: [RockFoot, RockFoot];
+  toes: [number, number];
 }
 
 /** The shoulder in the body's frame, metres at size 1 (body.ts: SHOULDER). */
@@ -90,7 +92,7 @@ export function roostPose(p: Pose, s: Roosting, t: number, cyc: Cycles, wind: [n
   const preen = Math.max(smooth(0.8, 0.93, cyc.held(t, 4.3 + 2.5 * k2, s.seed + 0.37, 0.3)), habit > 0.83 ? 0.5 + 0.5 * smooth(0.3, 0.6, cyc.held(t, 2.2 + 2 * k1, s.seed + 0.61, 0.4)) : 0) * (1 - look);
   const side = (cyc.held(t, 1.5 + 1.9 * k3, s.seed + 0.53, 0.3) - 0.5) * (0.5 + 1.3 * look);
   // One that stands beats its sails at a neighbour for a moment and settles.
-  const row = s.stance === 2 ? smooth(0.62, 0.78, cyc.held(t, 2.9 + 1.6 * k2, s.seed + 0.71, 0.25)) : 0;
+  const row = s.stance === 2 ? 0.37 * smooth(0.62, 0.78, cyc.held(t, 2.9 + 1.6 * k2, s.seed + 0.71, 0.25)) : 0;
   const breath = cyc.wave(t, 1.5 + 0.6 * k1, s.seed * 40);
 
   // It shifts its weight across its feet, slowly, and the trunk leans the other way to keep over them.
@@ -102,7 +104,7 @@ export function roostPose(p: Pose, s: Roosting, t: number, cyc: Cycles, wind: [n
   const sink = s.stance === 2 ? 0.05 * size * (0.5 + 0.5 * rock) + 0.1 * size * row * Math.abs(cyc.wave(t, 9, s.seed * 9)) : 0;
   p.x = s.x - cy * lean;
   p.z = s.z + sy * lean;
-  p.y = Math.max(s.feet[0][1], s.feet[1][1]) + seat.hips * size - sink + 0.008 * size * breath;
+  p.y = (0.27 * s.feet[0][1] + 0.27 * s.feet[1][1] + 0.46 * s.y) + seat.hips * size - sink + 0.008 * size * breath;
   p.yaw = s.yaw + 0.03 * rock;
   // Some hold the back nearly level and some sit bolt upright.
   p.pitch = -(seat.up + seat.more * k1) - 0.012 * breath - 0.05 * look - 0.1 * row + (s.stance === 1 ? 0 : 0.34 * (k6 - 0.45));
@@ -116,15 +118,16 @@ export function roostPose(p: Pose, s: Roosting, t: number, cyc: Cycles, wind: [n
   p.neck = 0.74 * (0.84 + 0.34 * k6 - 0.2 * young) * (1 + (carriage.short - 1) * idle);
   p.warm = -0.4 + 0.95 * k7 * k7 * (1 - young);
   p.thigh = 1.45 + 0.45 * k5;
-  p.shade = 1;
+  p.shade = 0.62 + 0.15 * k3;
+  p.shank = 0.92 + 0.24 * k5;
   for (let leg = 0; leg < 2; leg++) {
     const foot = p.feet[leg] as Pose['feet'][number];
-    const at = s.feet[leg] as [number, number, number];
+    const at = s.feet[leg] as RockFoot;
     foot.x = at[0];
-    foot.y = at[1] + 0.055 * size;
+    foot.y = at[1] + BONES.ankle * size;
     foot.z = at[2];
-    foot.yaw = s.yaw + (leg === 0 ? -0.22 : 0.22) + 0.5 * (k1 - 0.5);
-    foot.droop = 0;
+    foot.yaw = s.toes[leg] as number;
+    foot.droop = at[3];
   }
 
   // The head, from the shoulder, in the place's own level and upright; then turned into the body's frame, which is nose up.
@@ -158,6 +161,14 @@ export function roostPose(p: Pose, s: Roosting, t: number, cyc: Cycles, wind: [n
   const one = stretches ? (0.5 + 0.55 * k2) * let0 + 0.05 * fan : 0;
   p.open[0] = spread + (k1 < 0.5 ? one : 0) + 0.2 * row;
   p.open[1] = spread * (0.8 + 0.3 * k3) + (k1 < 0.5 ? 0 : one) + 0.2 * row;
+  const tuck = (p.tuck ??= [0, 0]);
+  const shut = dries ? 0.08 : s.stance === 1 ? 0.65 + 0.28 * k4 : s.stance === 0 ? 0.45 + 0.44 * k4 : 0.20 + 0.38 * k4;
+  tuck[0] = Math.max(0.05, shut - 0.48 * p.open[0] + 0.10 * (k6 - k7));
+  tuck[1] = Math.max(0.05, shut - 0.48 * p.open[1] + 0.12 * (k7 - k6));
+  const drape = (p.drape ??= [0, 0]);
+  const restSlack = s.stance === 2 ? 0.20 : 0.37;
+  drape[0] = (restSlack + 0.52 * k6 * k6) * (1 - 0.62 * smooth(0.1, 1.05, p.open[0]));
+  drape[1] = (restSlack + 0.55 * k7 * k7) * (1 - 0.62 * smooth(0.1, 1.05, p.open[1]));
   // Out of the water the strands are short and hang close.
   p.tuft = (0.38 + 0.42 * k2) * (1 - 0.45 * young);
   // Its neck stands up off its back and arches over.

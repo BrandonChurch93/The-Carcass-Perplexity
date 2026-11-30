@@ -14,40 +14,45 @@ import { LAND } from '../shared/rig';
 import { bed } from './height';
 import { fbm3, noise3, smooth } from './noise';
 import { bladeShape, worldSpace, roundSpace } from './blade';
-import { BOULDER_FRAGMENT, COBBLE_FRAGMENT, COLONY_FRAGMENT, GROUND_FRAGMENT, MIRROR_FRAGMENT, MIRROR_LOOP_FRAGMENT, MIRROR_VERTEX, ROCK_FRAGMENT, ROCK_VERTEX, SANDBAR_FRAGMENT, WEED_FRAGMENT, WEED_VERTEX } from './shaders';
-import { FIN_FRAGMENT, FIN_VERTEX, STACK_FRAGMENT, TUSK_FRAGMENT } from './fin';
+import { BOULDER_FRAGMENT, COBBLE_FRAGMENT, COLONY_FRAGMENT, GROUND_FRAGMENT, MIRROR_FRAGMENT, MIRROR_LOOP_FRAGMENT, MIRROR_VERTEX, ROCK_FRAGMENT, ROCK_VERTEX, SANDBAR_FRAGMENT, SHORE_VERTEX, UV_VERTEX, WEED_FRAGMENT, WEED_VERTEX, WRACK_FRAGMENT } from './shaders';
+import { FIN_FRAGMENT, FIN_VERTEX, STACK_FRAGMENT, TUSK_FRAGMENT, TUSK_WEATHERED_FRAGMENT } from './fin';
 import { CURTAIN_FRAGMENT, CURTAIN_VERTEX, curtainShape } from './curtain';
 import { archShape, boulderShape, floorShape, lathe, lines, relief, skirtShape, turns, weedLump, weedTier, weedTop } from './shapes';
+import { castWrack, type WrackFoot } from './wrack';
+import { bankGeometry, bankHeight, type Bank } from './banks';
+import { SEDIMENT_FRAGMENT } from './foreshore';
 
-// A low bank of sand: a flat crown a little domed, 2.2 long to 1 deep, its rim wandering, its sides going down under the film to the bed.
-// Unit size: its crown stands at 0, its foot 0.3 below.
-function moundShape(): THREE.BufferGeometry {
-  const RINGS = 9;
-  const AROUND = 36;
-  const positions: number[] = [0, 0.012, 0];
-  const index: number[] = [];
-  for (let k = 1; k <= RINGS; k++) {
-    const r = k / RINGS;
-    for (let a = 0; a < AROUND; a++) {
-      const th = (a / AROUND) * 6.2832;
-      const rim = 1 + 0.2 * Math.sin(3 * th + 1) + 0.11 * Math.sin(7 * th + 2.3) + 0.06 * Math.sin(13 * th);
-      const fall = r < 0.55 ? 0 : ((r - 0.55) / 0.45) ** 1.6;
-      positions.push(2.2 * r * rim * Math.cos(th), 0.012 * (1 - r * r) - 0.3 * fall, r * rim * Math.sin(th));
-    }
-  }
-  for (let a = 0; a < AROUND; a++) index.push(0, 1 + ((a + 1) % AROUND), 1 + a);
-  for (let k = 1; k < RINGS; k++) {
-    for (let a = 0; a < AROUND; a++) {
-      const p = 1 + (k - 1) * AROUND + a;
-      const q = 1 + (k - 1) * AROUND + ((a + 1) % AROUND);
-      index.push(p, q, p + AROUND, q, q + AROUND, p + AROUND);
-    }
+// Shingle fans built from the surveyed bed rather than housing stones on a level plane. Their edges bury into the existing floor.
+function gravelFan(x: number, z: number, wide: number, long: number, yaw: number, high: (x: number, z: number) => number): { g: THREE.BufferGeometry; at: (r: number, th: number) => [number, number, number] } {
+  const ROWS = 15;
+  const LAPS = 42;
+  const ca = Math.cos(yaw);
+  const sa = Math.sin(yaw);
+  const at = (r: number, th: number): [number, number, number] => {
+    const rim = 1 + 0.18 * Math.cos(3 * th + x) + 0.11 * Math.sin(7 * th + z) + 0.06 * Math.cos(11 * th);
+    const a = r * rim * Math.cos(th) * wide;
+    const b = r * rim * Math.sin(th) * long;
+    const px = x + ca * a - sa * b;
+    const pz = z + sa * a + ca * b;
+    const lift = (0.83 + 0.17 * noise3(px * 2.3, 5.5, pz * 2.7)) * (1 - smooth(0.25, 1, r));
+    const bottom = bed(px, pz) - 0.18;
+    const reach = Math.min(0.091, Math.max(0, high(px, pz) - bottom));
+    return [px, bottom + lift * (reach + 0.012 * noise3(px * 3.3, 8.5, pz * 3.9)), pz];
+  };
+  const p: number[] = at(0, 0);
+  const indices: number[] = [];
+  for (let j = 1; j <= ROWS; j++) for (let k = 0; k < LAPS; k++) p.push(...at(j / ROWS, k / LAPS * Math.PI * 2));
+  for (let k = 0; k < LAPS; k++) indices.push(0, 1 + (k + 1) % LAPS, 1 + k);
+  for (let j = 1; j < ROWS; j++) for (let k = 0; k < LAPS; k++) {
+    const a = 1 + (j - 1) * LAPS + k;
+    const b = 1 + (j - 1) * LAPS + (k + 1) % LAPS;
+    indices.push(a, b, a + LAPS, b, b + LAPS, a + LAPS);
   }
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  g.setIndex(index);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setIndex(indices);
   g.computeVertexNormals();
-  return g;
+  return { g, at };
 }
 
 export const PARTS = ['land', 'ribs', 'weed', 'ledges', 'rocks'] as const;
@@ -153,28 +158,86 @@ function colonyRock(): THREE.BufferGeometry {
   const profile: [number, number][] = [];
   for (let j = Math.floor(-16 / CRAG.row); j * CRAG.row < top + 3; j++) profile.push([j * CRAG.row, 10]);
   const around = 900;
-  const g = lathe(x, z, profile, around, (y, _r, angle) => {
-    const r = COLONY.cragAt(angle, y);
-    if (r <= 1) return [y, r];
+  const rows = profile.length;
+  const radii = new Float64Array(rows * around);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < around; i++) {
+    radii[j * around + i] = COLONY.cragAt(i / around * Math.PI * 2, (profile[j] as [number, number])[0]);
+  }
+  const radius = (j: number, i: number): number => radii[j * around + (i + around) % around] as number;
+  const original = (y: number, angle: number, j: number): number => {
+    const i = Math.round(angle / (2 * Math.PI) * around);
+    const r = radius(j, i);
+    if (r <= 1) return r;
     const px = x + Math.cos(angle) * r;
     const pz = z + Math.sin(angle) * r;
-    // The faces are rough rock; a block's top is left nearly as it is, so that what nests on it stands on it.
-    const d = 0.12 * relief(px * 1.3, y * 1.3, pz * 1.3) + 0.25 * (fbm3(px / 5, y / 5, pz / 5, 2) - 0.5);
-    return [y, Math.max(0.01, r + d)];
-  });
+    const d0 = 0.12 * relief(px * 1.3, y * 1.3, pz * 1.3) + 0.25 * (fbm3(px / 5, y / 5, pz / 5, 2) - 0.5);
+    return Math.max(0.01, r + d0);
+  };
+  const g = lathe(x, z, profile, around, (y, _r, angle, j) => [y, original(y, angle, j)]);
+  const cols = around + 1;
+  const position = g.getAttribute('position') as THREE.BufferAttribute;
+  const normal = g.getAttribute('normal') as THREE.BufferAttribute;
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  const indices = g.getIndex() as THREE.BufferAttribute;
+  const locked = new Uint8Array(position.count);
+  const touched = new Uint8Array(position.count);
+  const p = new THREE.Vector3(), q = new THREE.Vector3(), r = new THREE.Vector3(), s = new THREE.Vector3();
+  // Perches use these very triangles. Hold every upward face, including sloping ledge returns, before carving any recess.
+  for (let k = 0; k < indices.count; k += 3) {
+    const a = indices.getX(k), b = indices.getX(k + 1), c = indices.getX(k + 2);
+    p.fromBufferAttribute(position, a);
+    q.fromBufferAttribute(position, b).sub(p);
+    r.fromBufferAttribute(position, c).sub(p);
+    q.cross(r);
+    if (q.y > 0 && q.y * q.y > 0.04 * q.lengthSq()) locked[a] = locked[b] = locked[c] = 1;
+  }
+  for (let j = 0; j < rows; j++) locked[j * cols] = locked[j * cols + around] = Math.max(locked[j * cols] as number, locked[j * cols + around] as number);
+  for (let j = 1; j + 1 < rows; j++) for (let i = 1; i < around; i++) {
+    const k = j * cols + i;
+    if (locked[k]) continue;
+    const y = position.getY(k);
+    if (y <= LEVELS.tide + 1 || y >= top - 1) continue;
+    const a = radius(j, i);
+    // Leave the old lip's angular neighbours and the cliff's outside profile alone.
+    let reliefGate = 0;
+    for (let col = i - 1; col <= i + 1; col++) {
+      const here = radius(j, col);
+      reliefGate = Math.max(reliefGate, Math.abs(radius(j + 1, col) - here), Math.abs(here - radius(j - 1, col)));
+    }
+    const face = (1 - smooth(0.12, 0.33, reliefGate)) * smooth(LEVELS.tide + 1, LEVELS.tide + 7, y) * smooth(top - 1, top - 6, y);
+    if (face <= 0 || a <= 1) continue;
+    const px = position.getX(k), pz = position.getZ(k);
+    const fault = 0.62 * noise3(px * 0.62, y * 1.52 + px * 0.22, pz * 0.63) + 0.38 * noise3(px * 1.43, y * 2.36, pz * 1.43);
+    const recess = 0.13 * face * smooth(0.46, 0.73, fault);
+    if (recess <= 1e-4) continue;
+    const f = 1 - recess / Math.max(1, Math.hypot(px - x, pz - z));
+    position.setXYZ(k, x + f * (px - x), y, z + f * (pz - z));
+    touched[k - 1] = touched[k + 1] = touched[k - cols] = touched[k + cols] = 1;
+    if (i === 1) touched[j * cols + around] = 1;
+    if (i === around - 1) touched[j * cols] = 1;
+  }
+  // Recompute the same centred differences as the lathe only near the recesses. The original shelf normals aren't replaced by a new average.
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const k = j * cols + i;
+    if (!touched[k] || locked[k]) continue;
+    p.fromBufferAttribute(position, j * cols + (i === 0 ? around - 1 : i - 1));
+    q.fromBufferAttribute(position, j * cols + (i === around ? 1 : i + 1));
+    r.fromBufferAttribute(position, Math.max(0, j - 1) * cols + i);
+    s.fromBufferAttribute(position, Math.min(rows - 1, j + 1) * cols + i);
+    s.sub(r).cross(q.sub(p));
+    if (s.lengthSq() <= 1e-12) continue;
+    if (s.dot(p.fromBufferAttribute(normal, k)) < 0) s.negate();
+    s.normalize();
+    normal.setXYZ(k, s.x, s.y, s.z);
+  }
   // What hangs from a ledge is drawn by how far under its lip a place is: each point carries the metres down from the lip over it,
   // and how deep that ledge is (a deep one holds a crowd).
-  const position = g.getAttribute('position') as THREE.BufferAttribute;
-  const uv = g.getAttribute('uv') as THREE.BufferAttribute;
-  const cols = around + 1;
-  const rows = profile.length;
-  const reach = (k: number): number => Math.hypot(position.getX(k) - x, position.getZ(k) - z);
   for (let i = 0; i < cols; i++) {
     let lip = 1e3;
     let deep = 0;
     for (let j = rows - 2; j >= 0; j--) {
       const k = j * cols + i;
-      const out = reach(k) - reach(k + cols);
+      const out = radius(j, i) - radius(j + 1, i);
       if (out > 0.7) {
         lip = position.getY(k);
         deep = out;
@@ -272,7 +335,10 @@ export function create(ctx: Context): Piece {
   // The colony's own sheets (assets-src/ribs/land/make-materials.mjs): thin level beds broken by upright joints, with their slopes.
   const strataC = tex('land/strata.jpg', { anisotropy: 2 });
   const strataN = tex('land/strata-nh.jpg', { kind: 'data', anisotropy: 2 });
-  const roostRock = material(ROCK_VERTEX, COLONY_FRAGMENT, { tStrata: { value: strataC }, tStrataN: { value: strataN }, tLichen: { value: lichenC }, uStrataMean: { value: STRATA_MEAN }, tWideN: { value: ledgeN }, uFin: { value: 0 }, uLift: { value: 0 }, tWeed: { value: weedC }, uTide: { value: LEVELS.tide }, uKelp: { value: 46.3 } });
+  const roostUniforms = { tStrata: { value: strataC }, tStrataN: { value: strataN }, tLichen: { value: lichenC }, uStrataMean: { value: STRATA_MEAN }, tWideN: { value: ledgeN }, uFin: { value: 0 }, uLift: { value: 0 }, tWeed: { value: weedC }, uTide: { value: LEVELS.tide }, uKelp: { value: 46.3 } };
+  const roostRock = material(ROCK_VERTEX, COLONY_FRAGMENT, roostUniforms);
+  const roostRockClose = material(ROCK_VERTEX, COLONY_FRAGMENT, roostUniforms);
+  roostRockClose.defines = { COLONY_CLOSE_DETAIL: 1 };
   // The rivulet on the first left blade's weed: a line down the wall a few strides along it from where the drowned one hangs.
   const hungAt = DROWNED.at(0);
   const hungOut = DROWNED.at(1);
@@ -291,18 +357,22 @@ export function create(ctx: Context): Piece {
   // The gate's stacks: weed in clumps, bare rock between.
   const weedGate = hangs(0.15, 0);
   const feedLens = resolve(shots['ribs-04'] as (typeof shots)[string], keyPart(shotById('ribs-04')), 0).position;
-  const boulder = material(RIG_VERTEX, BOULDER_FRAGMENT, { tBoulder: { value: boulderC }, tBoulderN: { value: boulderN }, tWeed: { value: weedC }, tWeedN: { value: weedN }, uWeedy: { value: 1 }, uWarm: { value: 0 }, uDry: { value: 0.5 }, uPool: { value: LEVELS.pool }, uGate: { value: gateAt }, uFeed: { value: new THREE.Vector3(feedLens[0] as number, feedLens[2] as number, 1) } });
+  const rockDefaults = { tWeed: { value: weedC }, tWeedN: { value: weedN }, uPool: { value: LEVELS.pool }, uGate: { value: gateAt }, uFeed: { value: new THREE.Vector3() }, uTint: { value: new THREE.Vector3() }, uDry: { value: 0 } };
+  const boulder = material(SHORE_VERTEX, BOULDER_FRAGMENT, { ...rockDefaults, tBoulder: { value: boulderC }, tBoulderN: { value: boulderN }, uWeedy: { value: 1 }, uWarm: { value: 0 }, uDry: { value: 0.5 }, uFeed: { value: new THREE.Vector3(feedLens[0] as number, feedLens[2] as number, 1) } });
   // The same rock under the feeders' lens, where the low sun comes through the weed on it: its straps are gold and amber, not black.
-  const kelpRock = material(RIG_VERTEX, BOULDER_FRAGMENT, { tBoulder: { value: boulderC }, tBoulderN: { value: boulderN }, tWeed: { value: weedC }, tWeedN: { value: weedN }, uWeedy: { value: 1 }, uWarm: { value: 1 }, uPool: { value: LEVELS.pool }, uGate: { value: gateAt } });
-  const pebble = material(RIG_VERTEX, BOULDER_FRAGMENT, { tBoulder: { value: shingleC }, tBoulderN: { value: shingleN }, tWeed: { value: weedC }, tWeedN: { value: weedN }, uWeedy: { value: 0 }, uWarm: { value: 0 }, uPool: { value: LEVELS.pool }, uGate: { value: gateAt } });
+  const kelpRock = material(SHORE_VERTEX, BOULDER_FRAGMENT, { ...rockDefaults, tBoulder: { value: boulderC }, tBoulderN: { value: boulderN }, uWeedy: { value: 1 }, uWarm: { value: 1 } });
+  const pebble = material(SHORE_VERTEX, BOULDER_FRAGMENT, { ...rockDefaults, tBoulder: { value: shingleC }, tBoulderN: { value: shingleN }, uWeedy: { value: 0 }, uWarm: { value: 0 } });
   // The stones of the shallows: each of its own tone, drained and matt on its crown, dark and bright at its wet foot.
   const wetStone = (r: number, g: number, b: number): THREE.ShaderMaterial =>
-    material(RIG_VERTEX, BOULDER_FRAGMENT, { tBoulder: { value: shingleC }, tBoulderN: { value: shingleN }, tWeed: { value: weedC }, tWeedN: { value: weedN }, uWeedy: { value: 0 }, uWarm: { value: 0 }, uPool: { value: LEVELS.pool }, uGate: { value: gateAt }, uTint: { value: new THREE.Vector3(r, g, b) }, uDry: { value: 1 } });
+    material(SHORE_VERTEX, BOULDER_FRAGMENT, { ...rockDefaults, tBoulder: { value: shingleC }, tBoulderN: { value: shingleN }, uWeedy: { value: 0 }, uWarm: { value: 0 }, uTint: { value: new THREE.Vector3(r, g, b) }, uDry: { value: 1 } });
   // Near black, slate, umber, pale.
   const wetStones = [wetStone(-0.72, -0.72, -0.7), wetStone(-0.1, -0.05, 0), wetStone(0.5, 0.1, -0.3), wetStone(1.3, 1.2, 1.0)];
-  const sandbar = material(RIG_VERTEX, SANDBAR_FRAGMENT, { tSand: { value: sandC }, tShingle: { value: shingleC }, tShingleN: { value: shingleN }, uPool: { value: LEVELS.pool } });
+  const sandbar = material(RIG_VERTEX, SEDIMENT_FRAGMENT, { tSand: { value: sandC }, uPool: { value: LEVELS.pool }, uApron: { value: 0 } });
+  const gravel = material(RIG_VERTEX, SANDBAR_FRAGMENT, { tSand: { value: sandC }, tShingle: { value: shingleC }, tShingleN: { value: shingleN }, uPool: { value: LEVELS.pool }, uGravel: { value: 0.7 } });
+  const wrack = material(UV_VERTEX, WRACK_FRAGMENT, { tWeed: { value: weedC }, uPool: { value: LEVELS.pool } });
+  wrack.side = THREE.DoubleSide;
   // The cobbles heaped on a bar stand clear of the film of water: drained, paler, each of its own tone.
-  const cobble = material(RIG_VERTEX, COBBLE_FRAGMENT, { tBoulder: { value: shingleC }, tBoulderN: { value: shingleN }, uPool: { value: LEVELS.pool } });
+  const cobble = material(SHORE_VERTEX, COBBLE_FRAGMENT, { tBoulder: { value: shingleC }, tBoulderN: { value: shingleN }, uPool: { value: LEVELS.pool } });
 
   // The floor: fine where the cameras stand on it, coarse out to the edge of what the rig knows, where it lies deep under the sea.
   const xs = lines(LAND.minX, LAND.maxX, -340, 420, 6, 60);
@@ -332,6 +402,8 @@ export function create(ctx: Context): Piece {
 
   const blades = new THREE.Group();
   const skirts = new THREE.Group();
+  const weatheredFinMats = new Map<THREE.ShaderMaterial, THREE.ShaderMaterial>();
+  const finDraws: { mesh: THREE.Mesh; plain: THREE.ShaderMaterial; worn: THREE.ShaderMaterial }[] = [];
   const add = (group: THREE.Group, geometry: THREE.BufferGeometry, stuff: THREE.Material): THREE.Mesh => {
     const mesh = new THREE.Mesh(geometry, stuff);
     group.add(mesh);
@@ -339,7 +411,16 @@ export function create(ctx: Context): Piece {
   };
   for (const rib of RIBS as Rib[]) {
     const cut = BLADE[rib.name] ?? { around: 128, fine: 2.5, grain: 30 };
-    add(blades, bladeShape(rib, cut), stoneOf(cut.grain, rib.name === 'L1' ? 4 : Math.round(Math.min(14, Math.max(4, 0.1 * rib.a)))));
+    const plain = stoneOf(cut.grain, rib.name === 'L1' ? 4 : Math.round(Math.min(14, Math.max(4, 0.1 * rib.a))));
+    const mesh = add(blades, bladeShape(rib, cut), plain);
+    if (plain.fragmentShader === TUSK_FRAGMENT) {
+      let worn = weatheredFinMats.get(plain);
+      if (!worn) {
+        worn = material(FIN_VERTEX, TUSK_WEATHERED_FRAGMENT, plain.uniforms);
+        weatheredFinMats.set(plain, worn);
+      }
+      finDraws.push({ mesh, plain, worn });
+    }
     const phis = rib.name === 'L1' ? turns(200, { from: -0.3, to: 1.3, count: 640 }) : turns(160);
     add(skirts, skirtShape(rib, { phis, rows: rib.name === 'L1' ? 84 : 40, broken: rib.name !== 'L1' && rib.name !== 'OR', ...(rib.name === DROWNED.rib ? { calm: [DROWNED.phi, DROWNED.height] as [number, number] } : {}) }), rib.name === 'L1' ? weedNear : weed);
   }
@@ -379,6 +460,7 @@ export function create(ctx: Context): Piece {
   ctx.scene.add(ctx.parts.built('ribs', blades));
 
   // The colony's rock: ledges above the tide line, weed below.
+  const roostShot = shotSpan('ribs-03');
   const ledges = new THREE.Mesh(roundSpace(colonyRock(), COLONY.x, COLONY.z, 60, Math.atan2(COLONY.side[1], COLONY.side[0]) + Math.PI), roostRock);
   ctx.scene.add(ctx.parts.built('ledges', ledges));
   // The crag draws its own weed line; the skirt hangs under it, out of the colony's frame.
@@ -594,6 +676,71 @@ export function create(ctx: Context): Piece {
   const squat4 = [0.5, 0.58, 0.38, 0.45];
   const dummy4 = new THREE.Object3D();
 
+  // Wrack and stone chips catch against rubble already sitting on the bar. Stay out of the channel and the free wet sand.
+  const wideShot = shotSpan('ribs-02');
+  const wideWrack = ctx.rng('wide-shore-wrack');
+  const lens = resolve(shots['ribs-02'] as (typeof shots)[string], keyPart(shotById('ribs-02')), 0);
+  const wideYaw = yawOf(lens.aim, lens.position);
+  const shoreFeet: WrackFoot[] = [];
+  const rockFeet = kept.filter((p) => {
+    if (p.size < 0.28 || p.size > 1.6) return false;
+    const dx = p.x - (lens.position[0] as number);
+    const dz = p.z - (lens.position[2] as number);
+    const f = dx * Math.sin(wideYaw) - dz * Math.cos(wideYaw);
+    const side = dx * Math.cos(wideYaw) + dz * Math.sin(wideYaw);
+    return f > 3.2 && f < 22 && Math.abs(side) < f * 0.62 && ground0(p.x, p.z) >= LEVELS.pool - 0.065;
+  });
+  for (const p of rockFeet) {
+    if (shoreFeet.length >= 24) break;
+    const bearing = wideWrack.range(-0.97, -0.1);
+    const size = Math.max(0.48, p.size);
+    if (wideWrack.next() > 0.48 || shoreFeet.some((f) => Math.hypot(p.x - f.x, p.z - f.z) < 0.74)) continue;
+    shoreFeet.push({ x: p.x, z: p.z, size, bearing });
+    // Small angular chips are heaviest at the lee shoulder, never spread over the contact lane.
+    for (let i = 0; i < 8; i++) {
+      const out = p.size * wideWrack.range(0.55, 1.58);
+      const a = bearing + wideWrack.range(-0.8, 0.8);
+      const x = p.x + Math.cos(a) * out;
+      const z = p.z + Math.sin(a) * out;
+      const size = wideWrack.range(0.036, 0.086);
+      if (nearTrack(x, z, 0.41) || ground0(x, z) < LEVELS.pool + 0.015) continue;
+      kept.push({ x, z, size, yaw: wideWrack.range(0, 6.283), tilt: wideWrack.range(-0.23, 0.23), kind: wideWrack.int(KINDS), sink: 0.44, lift: -0.008 });
+    }
+  }
+  const wrackWide = new THREE.Mesh(castWrack(shoreFeet, wideWrack, (x, z) => Math.max(LEVELS.pool - 0.024, ground0(x, z) - 0.019)), wrack);
+  const fans = new THREE.Group();
+  // These are separated aprons, not a new floor. The fast lane at left still holds open water.
+  const splay: [number, number, number, number][] = [[4.8, 2.6, 0.91, 1.16], [6.4, 3.5, 1.27, 1.52], [8.3, 3.2, 1.05, 1.07], [10.1, 5.1, 1.73, 1.8], [12.7, 3.4, 1.48, 1.27], [17.5, 6.5, 2.5, 1.9]];
+  const fanRng = ctx.rng('shore-fans');
+  const grit = Array.from({ length: KINDS }, () => [] as { x: number; y: number; z: number; s: number; yaw: number; tilt: number }[]);
+  for (const [f, rt, w, l] of splay) {
+    const x = lens.position[0] + Math.sin(wideYaw) * f + Math.cos(wideYaw) * rt;
+    const z = lens.position[2] - Math.cos(wideYaw) * f + Math.sin(wideYaw) * rt;
+    if (ground0(x, z) < LEVELS.pool - 0.07) continue;
+    const fan = gravelFan(x, z, w, l, fanRng.range(-0.75, 1.2), ground0);
+    fans.add(new THREE.Mesh(fan.g, gravel));
+    for (let j = 0; j < 520; j++) {
+      const r = Math.sqrt(fanRng.next()) * 0.86;
+      const [px, y, pz] = fan.at(r, fanRng.range(0, Math.PI * 2));
+      const seam = noise3(px * 1.07 + 0.3, 1.9, pz * 3.4) * 0.65 + noise3(px * 8.3, 3.1, pz * 9.5) * 0.35;
+      if (y < LEVELS.pool - 0.045 || seam < 0.36 + 0.24 * r) continue;
+      const s = 0.013 + (0.025 + 0.112 * fanRng.next() ** 3) * (1 - r);
+      grit[fanRng.int(KINDS)]?.push({ x: px, y: y - 0.05 * s, z: pz, s, yaw: fanRng.range(0, Math.PI * 2), tilt: fanRng.range(-0.3, 0.3) });
+    }
+  }
+  grit.forEach((list, kind) => {
+    if (list.length === 0) return;
+    const shingle = new THREE.InstancedMesh(boulderShape(kind + 1, 0, squat4[kind] as number), cobble, list.length);
+    list.forEach((p, i) => {
+      dummy4.position.set(p.x, p.y, p.z);
+      dummy4.rotation.set(p.tilt, p.yaw, p.tilt * 0.7);
+      dummy4.scale.set(p.s, p.s * 0.66, p.s * 0.81);
+      dummy4.updateMatrix();
+      shingle.setMatrixAt(i, dummy4.matrix);
+    });
+    fans.add(shingle);
+  });
+
   // The shallows the feeders stand in. The bed there lies a hand or two under the film (height.ts), so a stone that lay on the bed
   // was drowned and the floor a bare mirror. These stand by the water, not by the bed: each lies with its widest round at the film,
   // so that nothing wider shows under the water, low and flat, thick in bars drawn out across the view with bare water between;
@@ -680,7 +827,7 @@ export function create(ctx: Context): Piece {
     // Close under the key's lens, at its left: a heap of rock with weed over it, soft before the sharp band, as the picture has it.
     const heap: [number, number, number][] = [[3.5, -1.4, 0.8], [3.9, -0.45, 0.55], [3.2, -2.1, 0.9], [4.6, -2.7, 1.05], [5.6, -1.75, 0.8], [6.3, -3.4, 1.2], [5.2, -3.9, 0.9], [6.6, -0.7, 0.55], [7.4, -2.2, 0.7], [7.0, 0.5, 0.14], [8.3, -1.2, 0.42], [6.1, 1.6, 0.3], [8.8, -3.6, 0.8], [7.7, 2.6, 0.26]];
     for (const [f, r, size] of heap) put(knots, f, r, size, 0.62, 0.95);
-    const bars: { x: number; z: number; size: number; yaw: number; lift: number }[] = [];
+    const bars: Bank[] = [];
     // The crown of a bar where a stone lies on one: the stone lies on the sand, not under it.
     const crown = (x: number, z: number): number => {
       let top = 0;
@@ -688,10 +835,7 @@ export function create(ctx: Context): Piece {
         const dx = x - b.x;
         const dz = z - b.z;
         if (Math.abs(dx) > 2.9 * b.size || Math.abs(dz) > 2.9 * b.size) continue;
-        const c = Math.cos(b.yaw);
-        const s = Math.sin(b.yaw);
-        const r = Math.hypot((dx * c - dz * s) / 2.2, dx * s + dz * c) / b.size;
-        if (r < 0.62) top = Math.max(top, LEVELS.pool + b.lift);
+        top = Math.max(top, bankHeight(b, x, z, LEVELS.pool));
       }
       return top;
     };
@@ -713,8 +857,7 @@ export function create(ctx: Context): Piece {
         shallows.add(herd);
       }
     };
-    // Bars of rippled sand a finger out of the film, where the stones lie thickest: long across the view, a few strides deep.
-    const mound = moundShape();
+    // The old bar sites and their stone drifts stay. Silt remains on torn shelves between the local runnels.
     for (let i = 0; i < 1800; i++) {
       const f = 5 + 90 * Math.pow(wade.next(), 1.4);
       const r = wade.range(-1, 1) * (3 + 0.37 * (f + 24));
@@ -727,19 +870,18 @@ export function create(ctx: Context): Piece {
       if (bar < 0.55 || onWay(x, z, 1.1 + 2.4 * size) || !clearOf(x, z, 3.2 + 2.4 * size) || imaged(x, z, 1.3 + 1.6 * size)) continue;
       bars.push({ x, z, size, yaw, lift });
     }
-    const banks = new THREE.InstancedMesh(mound, sandbar, bars.length);
-    banks.frustumCulled = false;
-    bars.forEach((p, i) => {
-      dummy4.position.set(p.x, LEVELS.pool + p.lift, p.z);
-      dummy4.rotation.set(0, p.yaw, 0);
-      dummy4.scale.setScalar(p.size);
-      dummy4.updateMatrix();
-      banks.setMatrixAt(i, dummy4.matrix);
-    });
-    banks.instanceMatrix.needsUpdate = true;
-    shallows.add(banks);
+    shallows.add(new THREE.Mesh(bankGeometry(bars, pose.position, LEVELS.pool), sandbar));
     wetStones.forEach((stuff, tone) => set(stones, stuff, 1, tone));
     set(knots, kelpRock, 4);
+    const pulled = ctx.rng('shallows-wrack');
+    const roots: WrackFoot[] = [];
+    for (const p of knots) {
+      const d = Math.hypot(p.x - lens[0], p.z - lens[1]);
+      if (p.size < 0.36 || d > 26 || onWay(p.x, p.z, 1.5 + p.size) || imaged(p.x, p.z, 1.2 + p.size)) continue;
+      if (pulled.next() > 0.66 || roots.some((f) => Math.hypot(p.x - f.x, p.z - f.z) < 0.92)) continue;
+      roots.push({ x: p.x, z: p.z, size: p.size, bearing: -0.48 + pulled.range(-0.57, 0.35) });
+    }
+    shallows.add(new THREE.Mesh(castWrack(roots, pulled, (x, z) => Math.max(LEVELS.pool - 0.012, ground0(x, z) - 0.023, crown(x, z) - 0.009)), wrack));
   }
   const squat = squat4;
   const rocks = new THREE.Group();
@@ -770,24 +912,33 @@ export function create(ctx: Context): Piece {
     herd.instanceMatrix.needsUpdate = true;
     rocks.add(herd);
   }
-  rocks.add(shallows);
+  rocks.add(shallows, wrackWide, fans);
   ctx.scene.add(ctx.parts.built('rocks', rocks));
 
   return {
     setTime: () => {
       const staged = stagedSeconds();
+      // The approach runs into the strait without a cut in the world. The film keeps one finish on the ribs; the card keeps its own.
+      const weathered = loopPhase() === null;
+      for (const { mesh, plain, worn } of finDraws) mesh.material = weathered ? worn : plain;
+      ledges.material = loopPhase() === null && staged >= roostShot.from && staged <= roostShot.to ? roostRockClose : roostRock;
       const atGate = staged >= gateShot.from && staged <= gateShot.to;
       for (const m of gateStacks) m.visible = atGate;
       shallows.visible = staged >= feedShot.from && staged <= feedShot.to;
+      wrackWide.visible = staged >= wideShot.from && staged <= wideShot.to;
+      fans.visible = wrackWide.visible;
       for (const image of mirrors.children) (image as THREE.Mesh).material = loopPhase() === null ? glass : glassLoop;
     },
     dispose: () => {
       for (const group of [blades, skirts, rocks, mirrors]) group.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
       floor.geometry.dispose();
       ledges.geometry.dispose();
-      for (const m of new Set([ground, roostRock, weed, weedNear, fronds, boulder, kelpRock, pebble, cobble, glass, glassLoop, ...stones.values()])) m.dispose();
+      for (const m of new Set([ground, roostRock, roostRockClose, weed, weedNear, fronds, boulder, kelpRock, pebble, cobble, glass, glassLoop, ...stones.values()])) m.dispose();
+      for (const m of weatheredFinMats.values()) m.dispose();
       for (const m of wetStones) m.dispose();
       sandbar.dispose();
+      gravel.dispose();
+      wrack.dispose();
     },
   };
 }

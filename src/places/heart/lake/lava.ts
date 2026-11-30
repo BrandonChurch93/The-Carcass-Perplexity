@@ -1,5 +1,5 @@
 // Everything molten of the lake that lies open in a wide gap: the melt as a surface of its own, below the brim of the crust.
-// A ribbon lies along each seam the pictures show, flat, at the level of that seam (meltLevel in heat.ts), wider than the gap:
+// A ribbon lies along each seam the pictures show, at the level of that seam (meltLevel in heat.ts), wider than the gap:
 // the crust cuts the gap and builds its walls, and the depth test leaves of the ribbon what shows at the bottom.
 // The ribbon carries a coordinate along the seam and across it. The pattern of the melt (hot streaks of the core, plates of
 // skin, the creases where the skin tears, the ropes where it is pushed) is carried downstream in it, fastest in the middle,
@@ -55,13 +55,14 @@ interface Ribbon {
   speed: number;
 }
 
-function ribbons(): Ribbon[] {
+function ribbons(profile = false): Ribbon[] {
   const out: Ribbon[] = [];
   const speeds: Record<string, number> = { line: 1.0, group: 0.75, nearA: 0.55, nearB: 0.55, spatterRight: 0.8, spatterLeft: 0.8 };
   for (const name of Object.keys(SEAMS)) {
     const shape = AUTHORED[name];
     if (!shape) continue;
-    const line = seamLine(name, name === 'group' ? 160 : 80);
+    const stations = name === 'group' ? (profile ? 360 : 160) : name === 'line' && profile ? 180 : 80;
+    const line = seamLine(name, stations);
     if (name === 'line') {
       // The channel at the line runs left of its drawn line, as the net lays it.
       const head = line[0] as [number, number];
@@ -88,7 +89,7 @@ function ribbons(): Ribbon[] {
 const MAX_POOLS = 6;
 const TONGUE = { at: 25.4, half: 3.4 };
 
-function build(all: Ribbon[]): { geometry: THREE.BufferGeometry; pools: THREE.Vector4[] } {
+function build(all: Ribbon[], profile = false): { geometry: THREE.BufferGeometry; pools: THREE.Vector4[] } {
   const position: number[] = [];
   const flow: number[] = [];
   const seam: number[] = [];
@@ -98,6 +99,11 @@ function build(all: Ribbon[]): { geometry: THREE.BufferGeometry; pools: THREE.Ve
   all.forEach((r, which) => {
     const base = position.length / 3;
     const count = r.line.length - 1;
+    // Only the close channel and the feeding string need cross sections; the wide views keep the original meshes.
+    const sides = profile && (r.name === 'line' || r.name === 'group')
+      ? [-1, -0.66, -0.45, -0.29, -0.15, 0, 0.15, 0.29, 0.45, 0.66, 1]
+      : [-1, 1];
+    const row = sides.length;
     // Each ribbon lies a hair above the next, so that where two cross the depth test picks one and the same every frame.
     const y = levelOf(r.heat) - 0.0015 * which;
     let s = 0;
@@ -118,15 +124,17 @@ function build(all: Ribbon[]): { geometry: THREE.BufferGeometry; pools: THREE.Ve
       for (const pool of POOLS) if (pool.seam === r.name) wide += pool.add * Math.exp(-((p[0] - pool.x) ** 2 + (p[1] - pool.z) ** 2) / pool.reach2);
       // The net bends the ground under a seam by up to a metre and a half: the ribbon reaches past that.
       wide += 2.1;
-      for (const side of [-1, 1]) {
+      for (const side of sides) {
         position.push(p[0] - tz * wide * side, y, p[1] + tx * wide * side);
         flow.push(s, wide * side);
         across.push(-tz, tx);
         seam.push(r.heat, which, r.speed, along);
       }
       if (i < count) {
-        const v = base + i * 2;
-        faces.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
+        for (let j = 0; j < row - 1; j++) {
+          const v = base + i * row + j;
+          faces.push(v, v + 1, v + row, v + 1, v + row + 1, v + row);
+        }
       }
     }
     for (const pool of POOLS) {
@@ -164,6 +172,12 @@ const VERTEX = /* glsl */ `
 attribute vec2 aFlow;
 attribute vec4 aSeam;
 attribute vec2 aAcross;
+#ifdef CHANNEL_PROFILE
+uniform float uChannelProfile;
+uniform vec2 uChannelRibbons;
+varying vec2 vFold;
+${NOISE_GLSL}
+#endif
 varying vec2 vAcross;
 varying vec3 vWorld;
 varying vec2 vDrift;
@@ -172,6 +186,32 @@ varying vec4 vSeam;
 ${RIG_GLSL}
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
+#ifdef CHANNEL_PROFILE
+  vFold = vec2(0.0);
+  if (uChannelProfile > 0.5) {
+    float line = step(0.5, 1.0 - abs(aSeam.y - uChannelRibbons.x)) * (1.0 - step(1.5, uChannelProfile));
+    float groupSeam = step(0.5, 1.0 - abs(aSeam.y - uChannelRibbons.y)) * step(1.5, uChannelProfile);
+    float closeLine = 1.0 - smoothstep(5.0, 8.2, length(w.xz - vec2(-505.3, 212.6)));
+    float fromHero = length(w.xz - vec2(-404.9, 204.0));
+    // Keep the still central pool and the pads at its edge on the original planes.
+    float openGroup = smoothstep(6.5, 10.0, fromHero) * (1.0 - smoothstep(22.0, 31.0, fromHero));
+    float profile = line * closeLine + groupSeam * openGroup;
+    if (profile > 0.001) {
+      float ax = aFlow.y / max(aSeam.w + 0.43, 0.6);
+      float middle = 1.0 - smoothstep(0.02, 0.95, abs(ax));
+      float edge = smoothstep(0.28, 0.61, abs(ax)) * (1.0 - smoothstep(0.72, 1.2, abs(ax)));
+      float run = aFlow.x - (0.28 + 0.34 * middle) * aSeam.z * uTime;
+      // The stream thins around the long folds, and slower piles of stiffened skin ride nearer the banks.
+      float lane = ax + 0.23 * (vnoise(vec2(run * 0.65, 11.3)) - 0.5);
+      float thread = vnoise(vec2(run * 0.92, lane * 5.9) + 18.7);
+      float pack = smoothstep(0.41, 0.73, vnoise(vec2(run * 1.34, lane * 9.2) + 9.5));
+      float rolling = (0.06 + 0.075 * edge) * pack * (0.22 + 0.78 * edge);
+      w.y += profile * (line * (-0.024 + 0.042 * (thread - 0.5) * middle + rolling)
+        + groupSeam * (-0.012 + 0.45 * rolling + 0.021 * (thread - 0.5) * middle));
+      vFold = vec2(profile, pack * (0.2 + 0.8 * edge));
+    }
+  }
+#endif
   // The gap rides the drift of the crust, and the melt lies in it: find where this point of the crust is now.
   float dt = uTime - uFlowT0;
   vec2 d = flowVelocity(w.xz) * dt;
@@ -193,6 +233,9 @@ varying vec2 vDrift;
 varying vec2 vFlow;
 varying vec4 vSeam;
 varying vec2 vAcross;
+#ifdef CHANNEL_PROFILE
+varying vec2 vFold;
+#endif
 uniform float uLavaOn;
 uniform vec4 uPoolFlow[${MAX_POOLS}];
 uniform vec4 uTongue;
@@ -242,6 +285,10 @@ void main() {
   float stir = step(1.3, vSeam.x);
   vec2 dqx = dFdx(q);
   vec2 dqy = dFdy(q);
+#ifdef CHANNEL_PROFILE
+  vec3 rawNormal = cross(dFdx(vWorld), dFdy(vWorld));
+  vec3 liquidNormal = rawNormal * inversesqrt(max(dot(rawNormal, rawNormal), 1e-20)) * (rawNormal.y < 0.0 ? -1.0 : 1.0);
+#endif
   float grain = 1.2 * sqrt(length(dqx) * length(dqy));
   float longest = max(length(dqx), length(dqy));
   // Ropes finer than two pixels are not drawn: the skin shows the mean of crest and crease.
@@ -606,7 +653,15 @@ void main() {
       float creased = fold.b;
       float thick = 0.14 + 1.05 * smoothstep(0.0, 0.85, leanN) + 0.8 * (age - 0.42) + 0.55 * (creased - 0.45) + 0.2 * (film - 0.3);
       // In the furrow of a crease the skin is thin: there the melt shows as a thread.
-      thick -= 0.6 * (1.0 - smoothstep(0.16, 0.42, creased)) * smoothstep(0.25, 0.6, age);
+      float furrowThick = 1.0 - smoothstep(0.16, 0.42, creased);
+      float ripe = smoothstep(0.25, 0.6, age);
+      thick -= 0.6 * furrowThick * ripe;
+      // The open plug carries patches of older skin that interrupt the folds without erasing their hot threads.
+      float openCore = inPlug * (1.0 - smoothstep(0.52, 0.98, leanN));
+      float patchShare = openCore * mix(0.22, 0.52, smoothstep(0.36, 0.64, age));
+      float agePatch = 0.34 * (2.0 * smoothstep(0.35, 0.65, age) - 1.0);
+      float foldThick = 0.55 * (creased - 0.45) - 0.6 * (furrowThick - 0.30) * ripe;
+      thick += patchShare * (agePatch - foldThick);
       // Pulled apart: gashes across the flow, open to the melt, most where the skin is still thin.
       float gash = smoothstep(0.6, 0.7, 0.75 * vnoise(vec2(sk.x * 2.4, sk.y * 0.8) + 37.0) + 0.25 * vnoise(sk * 6.5 + 3.0));
       thick -= 0.7 * gash * (1.0 - smoothstep(0.5, 1.1, leanN));
@@ -673,6 +728,15 @@ void main() {
   hot *= 1.0 - smoothstep(0.0, 0.08, bank);
 
   // The skin is a surface: the sky lights the crests and leaves the creases dark, and its sheen lies on every rope that faces it.
+#ifdef CHANNEL_PROFILE
+  if (vFold.x > 0.0) {
+    float folded = vFold.x * vFold.y;
+    float thickSkin = max(onRafts, max(lineThick, feeding * smoothstep(0.55, 0.85, inFrom)));
+    nrm = normalize(nrm + vec3(liquidNormal.x, 0.0, liquidNormal.z) * vFold.x * (0.62 + 0.44 * thickSkin));
+    // A swell carries a skin where it stands high, not a second hot painted outline.
+    hot *= 1.0 - 0.56 * folded * (0.36 + 0.64 * thickSkin);
+  }
+#endif
   vec3 v = normalize(cameraPosition - vWorld);
   float openSky = landAt(vWorld.xz).g;
   // A raft is one dark plate of thick ropes, a hand and a half from crest to crest.
@@ -726,15 +790,24 @@ void main() {
 export function createLava(ctx: HeartContext, _net: Net, shared: Record<string, THREE.IUniform>): LavaPiece {
   const all = ribbons();
   const { geometry, pools } = build(all);
+  const profile = build(ribbons(true), true).geometry;
   const on = { value: 1 };
   // The open tongue of the line: metres along its ribbon, half its length, and which ribbon.
   const tongue = new THREE.Vector4(TONGUE.at, TONGUE.half, 0, Math.max(0, all.findIndex((r) => r.name === 'line')));
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
-    uniforms: { ...shared, uLavaOn: on, uPoolFlow: { value: pools }, uTongue: { value: tongue } },
+    uniforms: {
+      ...shared, uLavaOn: on, uPoolFlow: { value: pools }, uTongue: { value: tongue },
+      uChannelRibbons: { value: new THREE.Vector2(all.findIndex((r) => r.name === 'line'), all.findIndex((r) => r.name === 'group')) },
+    },
   });
   material.userData.depthFragment = DEPTH_FRAGMENT;
+  const foldedMaterial = new THREE.ShaderMaterial({
+    vertexShader: VERTEX, fragmentShader: FRAGMENT,
+    uniforms: material.uniforms, defines: { CHANNEL_PROFILE: 1 },
+  });
+  foldedMaterial.userData.depthFragment = DEPTH_FRAGMENT;
   const melt = new THREE.Mesh(geometry, material);
   melt.frustumCulled = false;
   melt.renderOrder = 1;
@@ -758,12 +831,18 @@ export function createLava(ctx: HeartContext, _net: Net, shared: Record<string, 
   }
 
   return {
-    setTime: () => undefined,
+    setTime: () => {
+      const folded = shared.uChannelProfile!.value > 0;
+      melt.geometry = folded ? profile : geometry;
+      melt.material = folded ? foldedMaterial : material;
+    },
     solo: (part) => {
       on.value = part === null || part === 'heart/lava' ? 1 : 0;
     },
     dispose: () => {
       geometry.dispose();
+      profile.dispose();
+      foldedMaterial.dispose();
       material.dispose();
     },
   };

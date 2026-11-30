@@ -69,8 +69,47 @@ export const FLIGHT: FlightPlan = {
   halfHeight: handoff.eyeHalfHeightMetres,
 };
 
+// Let the two near watchers leave the bottom of the picture before regaining the old pace. The flight path is the same.
+const EXIT_CLOCK = {
+  start: 9231,
+  slow: 9240,
+  release: 9263,
+  normal: 9279,
+  clear: 9286,
+  catch: 9300,
+  settle: 9316,
+  joined: 9345,
+  rate: 0.40,
+} as const;
+
+/** Position through a change of speed with zero acceleration at both ends. */
+function travel(frames: number, span: number, from: number, to: number): number {
+  const u = frames / span;
+  return from * frames + (to - from) * span * u ** 3 * (1 - 0.5 * u);
+}
+
+function watcherClock(frame: number): number {
+  const { start, slow, release, normal, clear, catch: peak, settle, joined, rate } = EXIT_CLOCK;
+  if (frame <= start || frame >= joined) return frame;
+  if (frame < slow) return start + travel(frame - start, slow - start, 1, rate);
+  const slowAt = start + (slow - start) * (1 + rate) / 2;
+  if (frame < release) return slowAt + (frame - slow) * rate;
+  const releaseAt = slowAt + (release - slow) * rate;
+  if (frame < normal) return releaseAt + travel(frame - release, normal - release, rate, 1);
+  const normalAt = releaseAt + (normal - release) * (1 + rate) / 2;
+  if (frame < clear) return normalAt + frame - normal;
+  // Begin catching up after both watchers are out and the camera has passed them.
+  const clearAt = normalAt + clear - normal;
+  const faster = 1 + (clear - clearAt) / ((peak - clear) / 2 + (settle - peak) + (joined - settle) / 2);
+  if (frame < peak) return clearAt + travel(frame - clear, peak - clear, 1, faster);
+  const peakAt = clearAt + (peak - clear) * (1 + faster) / 2;
+  if (frame < settle) return peakAt + (frame - peak) * faster;
+  const settleAt = peakAt + (settle - peak) * faster;
+  return settleAt + travel(frame - settle, joined - settle, faster, 1);
+}
+
 function leave(frame: number): Pose {
-  const f = flight(frame, FLIGHT);
+  const f = flight(watcherClock(frame), FLIGHT);
   const reach = 100;
   return {
     // A long lens held on the centre of the lake: the two that stand under it are a little soft, and their coats still read.

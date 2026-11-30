@@ -60,6 +60,9 @@ struct Bed {
   float dry;
   // Metres of water over it.
   float depth;
+#if EYE_RUFFLED
+  float matClear;
+#endif
 };
 
 // How much water one pixel covers, across and up the frame (metres, x and z), and the longer of the two. Set once at the top of main, before
@@ -176,9 +179,41 @@ vec3 flatsAt(vec2 b) {
   return mix(readAt(tFlat, qa, ma).rgb, readAt(tFlat, qb, mb).rgb, pick);
 }
 
+#if EYE_OPEN
+// Height and gradient together: mineral benches break into smaller plates, and water remains in the joints.
+vec3 bankHeight(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  vec2 du = 6.0 * f * (1.0 - f);
+  float a = hash12(i);
+  float b = hash12(i + vec2(1.0, 0.0));
+  float c = hash12(i + vec2(0.0, 1.0));
+  float d = hash12(i + vec2(1.0, 1.0));
+  return vec3(mix(mix(a, b, u.x), mix(c, d, u.x), u.y), du.x * mix(b - a, d - c, u.y), du.y * mix(c - a, d - b, u.x));
+}
+
+vec4 bankReliefAt(vec2 b, float lip, float inShore, float away, out float gullies) {
+  float bank = smoothstep(5.0, 28.0, inShore) * smoothstep(7.0, 36.0, lip) * (1.0 - smoothstep(190.0, 730.0, away));
+  gullies = 0.0;
+  if (bank <= 0.0) return vec4(0.0);
+  vec3 beds = bankHeight(b / 17.0 + 13.0);
+  vec3 plates = bankHeight(b / 3.8 + vec2(4.7, 21.3));
+  float finePlate = 1.0 - smoothstep(1.2, 4.2, gCovers);
+  float cut = mix(beds.x, mix(beds.x, plates.x, 0.42), finePlate);
+  gullies = 1.0 - smoothstep(0.30, 0.47, cut);
+  vec3 relief = bank * (0.60 * (beds - vec3(0.47, 0.0, 0.0)) * vec3(1.0, 1.0 / 17.0, 1.0 / 17.0) +
+                        0.23 * (plates - vec3(0.47, 0.0, 0.0)) * vec3(1.0, 1.0 / 3.8, 1.0 / 3.8) * finePlate);
+  return vec4(relief, bank);
+}
+#endif
+
 // barsAt: what shelfBars gives here (the depth was told from it, and the pale slabs are the same bars).
 Bed bedAt(vec2 b, vec3 lip, float inShore, float depth, float away, float barsAt) {
   Bed o;
+#if EYE_RUFFLED
+  o.matClear = 0.0;
+#endif
   float wLip = lip.x;
   float w = max(wLip, 0.0);
   float r = length(b);
@@ -276,6 +311,14 @@ Bed bedAt(vec2 b, vec3 lip, float inShore, float depth, float away, float barsAt
   thin = mix(thin, smoothstep(8.0, 60.0, inShore + 44.0 * (blobs - 0.5)), rimEye);
   float edge = mix(0.53, 0.35, toLip) - 0.13 * smoothstep(8.0, 40.0, cameraPosition.y);
   float cover = smoothstep(edge - 0.02, edge + 0.07, field) * thin * (1.0 - 0.92 * lanes);
+#if EYE_OPEN
+  float gullies;
+  vec4 relief = bankReliefAt(b, wLip, inShore, away, gullies);
+  float bank = relief.w;
+  cover *= 1.0 - 0.74 * gullies * bank;
+  bare *= 1.0 - 0.36 * gullies * bank;
+  depth -= relief.x;
+#endif
   // Toward the lip the weed thins to loose strands over the pale crust.
   // An eye that stands on the lip sees them run over the whole of it to the edge.
   float onFoot = smoothstep(12.0, 4.0, cameraPosition.y);
@@ -408,6 +451,12 @@ Bed bedAt(vec2 b, vec3 lip, float inShore, float depth, float away, float barsAt
     // From the rim it is the picture of the flats that says where the weed is: its channels are open water even in the thick of a bed.
     lies = mix(lies, smoothstep(0.0, 0.2, cover * 1.15 - (1.0 - combed) * 0.6) * (1.0 - 0.8 * threads), fromRim * (1.0 - told));
     o.albedo = mix(bare, weed, lies);
+#if EYE_RUFFLED
+    // The wet mesh damps the fine scattering across its own troughs. Read the gaps from the same plate as the cords, not from a screen mask.
+    float gaps = 1.0 - smoothstep(0.045, 0.16, dot(near3, vec3(0.40, 0.52, 0.08)));
+    float interior = smoothstep(0.21, 0.68, cover);
+    o.matClear = interior * lies * told * (1.0 - slabby) * (0.42 + 0.58 * gaps);
+#endif
     // Its relief says what lies where: the strands that stand highest lie in the surface, the gaps between are a hand deeper.
     float up = (high - 0.62) * 0.34;
     // Where a slab or a tuft comes out of the water it is ringed dark and wet at the waterline.
@@ -423,6 +472,12 @@ Bed bedAt(vec2 b, vec3 lip, float inShore, float depth, float away, float barsAt
     o.glow = 0.16 * lies * smoothstep(0.35, 0.8, high);
     strand = lies;
   }
+#if EYE_OPEN
+  o.tilt -= relief.yz;
+  o.occ *= 1.0 - 0.26 * gullies * bank;
+  float rimWet = bank * (1.0 - smoothstep(0.012, 0.09, abs(o.depth))) * gullies;
+  o.albedo *= 1.0 - 0.32 * rimWet;
+#endif
   // The crust of the lip itself, from its plate: pale rimmed pools and broken ledges that stand out of the water, the weed lying over them.
   float onLip = smoothstep(LIP_DEEP - LIP_OUT - 0.2, LIP_DEEP - LIP_OUT - 1.5, wLip + 0.5 * (vnoise(b / 1.1 + 4.0) - 0.5));
   if (onLip > 0.0) {
@@ -450,27 +505,95 @@ Bed bedAt(vec2 b, vec3 lip, float inShore, float depth, float away, float barsAt
 // fell: how fast the wall falls for a metre out from the lip here, across and up the frame (told at the top of the branch that calls this, from gFx and gFy).
 Bed wallAt(vec2 b, float down, float inside, vec2 fell) {
   Bed o;
+#if EYE_RUFFLED
+  o.matClear = 0.0;
+#endif
 #if EYE_EDGE || EYE_LEAVE
   // From beside the edge the wall is rock under the eye, a few metres off: broken pale stone that falls away in ledges, seen from over it.
   // The Builder's picture of the wall is a face seen from in front; laid down under the eye its beds are the lines of a map and its shading
   // is a hanging cloth. So here it is the pale stone of the shelf itself, seen from above as the eye sees it, that goes down into the water.
 #if EYE_EDGE
-  // Beside the edge it is a face: the stone is laid on it by its length round the lip and its depth, and it is ribbed down its fall.
-  vec2 face = vec2(atan(b.x, b.y) * 480.0, down * 1.3);
-  vec3 c = readAt(tSinter, face / 4.1 + 0.3, mat2(1.0 / 4.1), 2.8).rgb;
-  float great = dot(readAt(tSinter, face / 13.0 + 0.6, mat2(1.0 / 13.0)).rgb, vec3(0.33));
-  o.albedo = clamp(c * 1.45, 0.0, 0.95) * vec3(0.9, 0.95, 0.94) * (0.5 + 0.4 * vnoise(vec2(face.x / 2.6, down / 3.0 + 3.0)) + 0.4 * vnoise(vec2(face.x / 9.0 + 5.0, down / 1.1)) * vnoise(vec2(face.x / 1.3 + 9.0, down / 7.0)));
+  // The rock face is laid in metres along the lip and down into the shaft. Wide joints bend and split;
+  // pale beds sit at different heights on either side and vanish into the water at different depths.
+  vec2 mouth = b - gSlide * min(down, 60.0);
+  float faceArc = atan(b.x, b.y) * 480.0;
+  // Lay a continuous shallow grain across the shoulder. Past it, follow the shaft hit's real depth.
+  float setback = max(0.0, inside - 0.2);
+  float skin = smoothstep(0.22, 2.25, setback);
+  float faceDepth = mix(2.6 * setback, down, 0.48 * skin);
+  float arc = atan(mouth.x, mouth.y) * 480.0 - 0.08 * faceDepth;
+  vec2 face = vec2(arc, faceDepth);
+  float fold = vnoise(face / vec2(0.78, 4.1) + 4.1);
+  float chip = vnoise(face / vec2(0.19, 0.48) + 13.7);
+  float pit = vnoise(face / vec2(0.085, 0.27) + 22.3);
+  vec2 beds = face / vec2(0.42, 1.66) + vec2(0.62 * fold + 0.24 * chip, 0.25 * chip);
+  vec2 cell = floor(beds);
+  vec2 pos = fract(beds);
+  float firstD = 10.0, secondD = 10.0;
+  vec2 best = vec2(0.0);
+  vec2 toFace = vec2(0.0);
+  for (int j = -1; j <= 1; ++j) {
+    for (int i = -1; i <= 1; ++i) {
+      vec2 n = vec2(float(i), float(j));
+      vec2 centre = 0.13 + 0.74 * hash22(cell + n + 4.7);
+      vec2 delta = pos - n - centre;
+      float d = dot(delta, delta);
+      if (d < firstD) {
+        secondD = firstD;
+        firstD = d;
+        best = cell + n;
+        toFace = delta;
+      } else {
+        secondD = min(secondD, d);
+      }
+    }
+  }
+  vec2 fault = hash22(best + 23.22);
+  float cleft = smoothstep(0.017, 0.24, secondD - firstD + 0.10 * (chip - 0.5));
+  float bevel = smoothstep(-0.40, 0.43, -toFace.x + (fault.x - 0.5) * toFace.y);
+
+  // Read the broad broken faces of the wall plate, but take their colour from the pale stone.
+  // The conservative footprint keeps oblique detail from pulling into long bright threads.
+  vec2 across = 480.0 * vec2(mouth.y, -mouth.x) / max(dot(mouth, mouth), 1.0);
+  vec2 ax = vec2(dot(across, gFx) - 0.08 * fell.x, fell.x);
+  vec2 ay = vec2(dot(across, gFy) - 0.08 * fell.y, fell.y);
+  vec2 size = vec2(textureSize(tWall, 0));
+  vec2 scale = vec2(1.0 / 3.2, 1.0 / 10.0);
+  vec2 uv = vec2((arc + 0.4 * (fold - 0.5)) * scale.x,
+    0.89 - (faceDepth + 0.76 * (chip - 0.5)) * scale.y);
+  vec3 slab = textureLod(tWall, uv, levelOf(ax * size * scale, ay * size * scale) + 0.85).rgb;
+  float relief = smoothstep(0.073, 0.26, dot(slab, vec3(0.45, 0.44, 0.11)) + 0.072 * smoothstep(2.5, 6.0, faceDepth));
+
+  vec2 stoneScale = vec2(1.0 / 0.78, 1.0 / 1.45);
+  size = vec2(textureSize(tSinter, 0));
+  vec3 stone = textureLod(tSinter, (face + vec2(0.20 * chip, 0.15 * pit)) * stoneScale + 0.3,
+    levelOf(ax * size * stoneScale, ay * size * stoneScale) + 2.0).rgb;
+  float calcite = smoothstep(0.42, 0.68, 0.72 * chip + 0.25 * pit + 0.14 * cleft);
+  vec3 broken = clamp(stone * (1.34 + 0.33 * calcite), 0.0, 0.95) * vec3(1.04, 0.98, 0.85);
+  float pillar = mix(0.50, 1.11, smoothstep(0.10, 0.82, fault.y)) * mix(0.68, 1.13, bevel);
+  float body = mix(0.28, 1.02, relief) * mix(0.38, pillar, cleft);
+  float vanish = 1.0 - smoothstep(1.65, 11.5, mix(faceDepth, down, 0.57) -
+    5.8 * (0.60 * fold + 0.40 * mix(0.5, fault.x, cleft)));
+  // Keep the wet crust at the shoulder; the ledges and recesses take over below it.
+  vec2 shoulder = vec2(faceArc, down * 1.3);
+  vec3 c = readAt(tSinter, shoulder / 4.1 + 0.3, mat2(1.0 / 4.1), 2.8).rgb;
+  float great = dot(readAt(tSinter, shoulder / 13.0 + 0.6, mat2(1.0 / 13.0)).rgb, vec3(0.33));
+  vec3 first = clamp(c * 1.45, 0.0, 0.95) * vec3(0.9, 0.95, 0.94);
+  first *= 0.5 + 0.4 * vnoise(vec2(faceArc / 2.6, down / 3.0 + 3.0)) +
+    0.4 * vnoise(vec2(faceArc / 9.0 + 5.0, down / 1.1)) * vnoise(vec2(faceArc / 1.3 + 9.0, down / 7.0));
+  float shallow = (0.35 + 0.65 * smoothstep(0.25, 0.6, great)) * (0.6 + 0.4 * smoothstep(0.1, 0.45, dot(c, vec3(0.33))));
+  float rock = smoothstep(0.18, 0.96, setback + 0.30 * (chip - 0.5));
+  o.albedo = mix(first, broken, rock);
+  float ledge = mix(shallow, body * vanish, rock);
 #else
   vec3 c = readAt(tSinter, b / 4.1 + 0.3, mat2(1.0 / 4.1)).rgb;
   float great = dot(readAt(tSinter, b / 13.0 + 0.6, mat2(1.0 / 13.0)).rgb, vec3(0.33));
   o.albedo = clamp(c * 1.45, 0.0, 0.95) * vec3(0.9, 0.95, 0.94);
-#endif
   float ledge = (0.35 + 0.65 * smoothstep(0.25, 0.6, great)) * (0.6 + 0.4 * smoothstep(0.1, 0.45, dot(c, vec3(0.33))));
-  // Ledge under ledge it turns to a wall that the sky overhead no longer lights: past a few metres down only its highest ledges are seen.
-#if EYE_LEAVE
+  // Ledge under ledge, the sky overhead no longer lights the wall.
   ledge *= 1.0 - smoothstep(3.5, 17.0, down - 5.0 * great);
-#else
-  ledge *= 1.0 - smoothstep(5.0, 30.0, down - 3.0 * great);
+#endif
+#if !EYE_LEAVE
   // The weed of the lip hangs over its edge into the water: strands a hand wide and a metre or two long, each of its own length.
   float alongLip = atan(b.x, b.y) * 480.0;
   float strand = vnoise(vec2(alongLip / 0.22, down / 3.5 + 2.0));

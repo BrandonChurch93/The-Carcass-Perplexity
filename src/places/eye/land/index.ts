@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DEG, shoreAt, smooth } from '../layout';
+import { during } from '../shared/anchors';
 import type { Context, Piece } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL, RIG_VERTEX } from '../shared/glsl';
 import { vnoise } from '../shared/noise';
@@ -16,6 +17,10 @@ import { ROCK_GLSL, rockUniforms } from './rock';
 import { createStream, standingStones } from './stream';
 import { CROP, CROP_FRAGMENT, CROP_VERTEX, cropGround, outcropAt } from './outcrop';
 import { createKnobs } from './knob';
+import { createFanScree } from './fan';
+import { createDryMineral } from './dryMineral';
+import { createShoreChips, SHINGLE_GLSL } from './shoreShingle';
+import { ATLAS_BANK_SEATS, bankFoot, bankReceiver } from './wideBank';
 
 export const PARTS: readonly string[] = ['land', 'brow', 'scree', 'stream'];
 
@@ -46,6 +51,9 @@ ${RIG_GLSL}
 ${LOD_GLSL}
 ${ROCK_GLSL}
 ${CUT_GLSL}
+#ifdef EYE_SHORE_GRAIN
+${SHINGLE_GLSL}
+#endif
 void main() {
   gDx = dFdx(vWorld);
   gDy = dFdy(vWorld);
@@ -55,6 +63,19 @@ void main() {
   vec3 v = normalize(cameraPosition - vWorld);
   float face = smoothstep(0.8, 0.52, n.y);
   Rock k = rockAt(vWorld, n, face);
+  if (cameraPosition.y > 20.0) {
+    vec2 q = vWorld.xz - uAxis.xy;
+    float a = dot(q, uAxis.zw);
+    float c = dot(q, vec2(uAxis.w, -uAxis.z));
+    if (a > 10.0 && a < 130.0 && c > -65.0 && c < 102.0) {
+      float lean = c - 0.57 * a;
+      float on = smoothstep(10.0, 23.0, a) * smoothstep(130.0, 112.0, a) * smoothstep(-65.0, -43.0, c) * smoothstep(102.0, 88.0, c);
+      float fines = smoothstep(0.41, 0.69, 0.69 * vnoise(vec2(a / 10.5, lean / 5.8) + 2.0) + 0.31 * vnoise(vec2(a / 2.9, lean / 1.9) + 11.0));
+      float hollows = smoothstep(0.22, 0.5, vnoise(vec2(a / 6.2, lean / 3.7) + 3.9));
+      k.albedo *= mix(vec3(1.0), mix(vec3(0.89, 1.00, 1.09), vec3(1.18, 1.16, 1.07), fines) * mix(0.78, 1.12, hollows), on);
+      k.occ *= 1.0 - 0.18 * on * (1.0 - hollows);
+    }
+  }
   // The damp line at the water, and the stone that the lake has wetted darker.
   vec4 land = landAt(vWorld.xz);
   float damp = smoothstep(1.35, 0.7, vWorld.y + 0.7 * vnoise(vWorld.xz * 0.11) + 0.12 * vnoise(vWorld.xz * 1.3)) * (1.0 - face);
@@ -63,6 +84,9 @@ void main() {
   k.albedo *= mix(1.0, 0.36, damp) * mix(1.0, 0.28, smoothstep(0.03, -0.12, vWorld.y) * (1.0 - face));
   // Damp gravel is dark, not glossy: only under the low eye does the wet band take a sheen.
   k.rough = mix(k.rough, 0.8, damp * smoothstep(12.0, 4.0, cameraPosition.y));
+#ifdef EYE_SHORE_GRAIN
+  shoreShingle(vWorld, n, face, k);
+#endif
   // Under the brow the wall and the scree stand in a cave: the further back from the water, the less of the sky they see.
   float bearing = degrees(atan(vWorld.x, -vWorld.z));
   float roofed = smoothstep(26.0, 52.0, bearing) * (1.0 - smoothstep(116.0, 142.0, bearing));
@@ -247,6 +271,12 @@ export function create(ctx: Context): Piece {
 
   const socketMaterial = new THREE.ShaderMaterial({ uniforms: { ...ctx.rig.uniforms, ...rock, ...cut, uCut: { value: 1 } }, vertexShader: RIG_VERTEX, fragmentShader: LAND_FRAGMENT });
   socketMaterial.userData.depthFragment = LAND_DEPTH;
+  const shoreMaterial = new THREE.ShaderMaterial({
+    uniforms: { ...socketMaterial.uniforms, uShoreBay: { value: new THREE.Vector4(BAY.x, BAY.z, BAY.fx, BAY.fz) } },
+    defines: { EYE_SHORE_GRAIN: 1 },
+    vertexShader: RIG_VERTEX, fragmentShader: LAND_FRAGMENT,
+  });
+  shoreMaterial.userData.depthFragment = LAND_DEPTH;
   const patchMaterial = new THREE.ShaderMaterial({ uniforms: { ...ctx.rig.uniforms, ...rock, ...cut, uCut: { value: 0 } }, vertexShader: RIG_VERTEX, fragmentShader: LAND_FRAGMENT });
   patchMaterial.userData.depthFragment = LAND_DEPTH;
   const socket = new THREE.Mesh(socketGeometry(), socketMaterial);
@@ -271,9 +301,15 @@ export function create(ctx: Context): Piece {
   lipMaterial.userData.depthFragment = NEAR_DEPTH;
   const lipMesh = new THREE.Mesh(lipGeometry(), lipMaterial);
   const knobs = createKnobs(ctx, NEAR_DEPTH, block);
-  ctx.scene.add(ctx.parts.built('land', socket, patch, cropMesh, lipMesh, ...knobs.meshes));
+  const mineral = createDryMineral(ctx, block, NEAR_DEPTH);
+  const shingle = createShoreChips(ctx, socket.geometry, block, NEAR_DEPTH);
+  mineral.mesh.visible = false;
+  shingle.mesh.visible = false;
+  ctx.scene.add(ctx.parts.built('land', socket, patch, cropMesh, lipMesh, mineral.mesh, shingle.mesh, ...knobs.meshes));
   for (const m of knobs.meshes) ctx.scene.add(m);
   ctx.scene.add(lipMesh);
+  ctx.scene.add(mineral.mesh);
+  ctx.scene.add(shingle.mesh);
   ctx.scene.add(patch);
   ctx.scene.add(cropMesh);
   /** The ground a stone lies on: the smooth land and the broken rock over it. */
@@ -281,6 +317,9 @@ export function create(ctx: Context): Piece {
     const [along, across] = axisOf(x, z);
     return landHeight(x, z) + outcropAt(along, across);
   };
+  const receiver = bankReceiver(patch.geometry);
+  const fan = createFanScree(ctx, block, groundAt, receiver, NEAR_DEPTH);
+  const rightKnob = knobs.meshes[1];
 
   const browMaterial = new THREE.ShaderMaterial({ uniforms: { ...ctx.rig.uniforms, ...rock }, vertexShader: RIG_VERTEX, fragmentShader: BROW_FRAGMENT, side: THREE.DoubleSide });
   const brow = new THREE.Mesh(browGeometry(), browMaterial);
@@ -536,6 +575,9 @@ export function create(ctx: Context): Piece {
       { detail: 2, smoothing: 3, list: [] },
       { detail: 1, smoothing: 3, list: [] },
     ];
+    const up = new THREE.Vector3(0, 1, 0);
+    const grade = new THREE.Vector3();
+    const tilt = new THREE.Quaternion();
     for (const s of [...(stones[0] as Stone[]), ...(stones[1] as Stone[]), ...inStream]) {
       // On the broken ground the large blocks are the bedrock's own slabs: only loose stone lies on it.
       const [sa, sc] = axisOf(s.x, s.z);
@@ -570,8 +612,18 @@ export function create(ctx: Context): Piece {
         // On a slope it is sunk by as much again as its downhill side would stand clear.
         const clear = rng.range(0.06, 0.36);
         dummy.position.set(s.x, ground + sy * (s.bed === undefined ? clear : -s.bed) - 0.28 * half * Math.min(1, Math.hypot(gx, gz)) - (s.lie === 0 ? 1 : 0), s.z);
-        dummy.rotation.set(rng.range(-0.4, 0.4), rng.range(0, Math.PI * 2), rng.range(-0.4, 0.4));
+        dummy.rotation.set(rng.range(-0.4, 0.4), rng.range(0, Math.PI * 2), rng.range(-0.4, 0.4), 'XYZ');
         dummy.scale.set(half * rng.range(0.8, 1.3), sy, half * rng.range(0.8, 1.3));
+        const [sa, sc] = axisOf(s.x, s.z);
+        const fit = !s.wet && s.size > 2.2 && ATLAS_BANK_SEATS.some(([a, c]) => Math.abs(a - sa) < 0.085 && Math.abs(c - sc) < 0.085)
+          ? bankFoot(receiver, s.x, s.z, Math.max(dummy.scale.x, dummy.scale.z)) : undefined;
+        if (fit) {
+          const scale = Math.max(dummy.scale.x, dummy.scale.z);
+          dummy.position.y = Math.min(dummy.position.y - 0.21 * scale, fit.y - 0.27 * scale);
+          grade.set(-0.62 * fit.gx, 1, -0.62 * fit.gz).normalize();
+          dummy.rotation.set(0.42 * dummy.rotation.x, dummy.rotation.y, 0.42 * dummy.rotation.z, 'XYZ');
+          dummy.quaternion.premultiply(tilt.setFromUnitVectors(up, grade));
+        }
         dummy.updateMatrix();
         dummy.matrix.toArray(placed, i * 16);
         tints[i * 3] = rng.next();
@@ -579,9 +631,9 @@ export function create(ctx: Context): Piece {
         tints[i * 3 + 2] = rng.next();
         // The stone it is, and eight more if it stands in the stream.
         seats[i * 4] = (Math.floor(rng.next() * 8) % 8) + (s.wet ? 8 : 0);
-        seats[i * 4 + 1] = ground;
-        seats[i * 4 + 2] = gx;
-        seats[i * 4 + 3] = gz;
+        seats[i * 4 + 1] = fit?.y ?? ground;
+        seats[i * 4 + 2] = fit?.gx ?? gx;
+        seats[i * 4 + 3] = fit?.gz ?? gz;
       });
       // The stones go to the lens in lots, each lot the stones of one stretch of ground: a lot the lens does not hold is not drawn, and
       // raising a stone is where its cost lies. The crater is cut in sectors of 20 degrees about the lake, the spur in lengths of 40 m.
@@ -620,7 +672,8 @@ export function create(ctx: Context): Piece {
       balls.push(ball);
     }
   }
-  ctx.parts.built('scree', scree[0] as THREE.InstancedMesh, ...scree.slice(1));
+  ctx.parts.built('scree', scree[0] as THREE.InstancedMesh, ...scree.slice(1), fan.mesh);
+  ctx.scene.add(fan.mesh);
   const shade = ctx.rig.contactDiscs(discs.length * 2);
   discs.forEach((s, i) => {
     // Under the stone itself the sky is hidden whatever the sun does.
@@ -639,6 +692,16 @@ export function create(ctx: Context): Piece {
   ctx.scene.add(ctx.parts.built('stream', stream.mesh));
 
   return {
+    setTime: () => {
+      const wide = during('eye-01');
+      fan.mesh.visible = wide;
+      fan.shade.visible = wide;
+      mineral.mesh.visible = during('eye-03');
+      const onShore = during('eye-04');
+      socket.material = onShore ? shoreMaterial : socketMaterial;
+      shingle.mesh.visible = onShore;
+      if (rightKnob) rightKnob.visible = !wide;
+    },
     beforeSample: () => {
       // While a picture of the far world is hung, the brow is in the picture.
       brow.visible = (ctx.rig.uniforms.uNear as THREE.IUniform<THREE.Vector4>).value.w < 0.5;
@@ -646,9 +709,12 @@ export function create(ctx: Context): Piece {
     dispose: () => {
       for (const m of [socket, patch, cropMesh, lipMesh, brow, ...scree]) m.geometry.dispose();
       for (const b of balls) b.dispose();
-      for (const m of [socketMaterial, patchMaterial, cropMaterial, lipMaterial, browMaterial, stoneMaterial, ...blockMaterials]) m.dispose();
+      for (const m of [socketMaterial, shoreMaterial, patchMaterial, cropMaterial, lipMaterial, browMaterial, stoneMaterial, ...blockMaterials]) m.dispose();
       stream.dispose();
       knobs.dispose();
+      fan.dispose();
+      mineral.dispose();
+      shingle.dispose();
     },
   };
 }

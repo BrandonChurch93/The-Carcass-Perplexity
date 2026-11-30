@@ -19,6 +19,8 @@ export interface Gait {
   key: number;
   /** Diagonal legs together and a moment off the ground: a trot. */
   trot?: boolean;
+  /** A stretch of the route taken in longer steps, in nominal walking metres, without a clock change. */
+  stride?: [release: number, full: number, easeOff: number, settle: number, gain: number];
 }
 
 export interface Way {
@@ -55,6 +57,14 @@ export function goneAt(g: Gait, size: number, t: number): number {
 
 /** Where its way is after `gone` metres from where it was placed. */
 export function wayAt(g: Gait, x: number, z: number, bearing: number, gone: number): Way {
+  if (g.stride) {
+    const [release, full, easeOff, settle, gain] = g.stride;
+    gone += gain * (ramped(release, full, gone) - ramped(easeOff, settle, gone));
+  }
+  return routeAt(g, x, z, bearing, gone);
+}
+
+function routeAt(g: Gait, x: number, z: number, bearing: number, gone: number): Way {
   if (Math.abs(g.curve) < 1e-6) return { x: x + Math.sin(bearing) * gone, z: z - Math.cos(bearing) * gone, bearing };
   const b = bearing + g.curve * gone;
   return { x: x + (Math.cos(bearing) - Math.cos(b)) / g.curve, z: z + (Math.sin(bearing) - Math.sin(b)) / g.curve, bearing: b };
@@ -85,7 +95,10 @@ export function stepAt(g: Gait, size: number, x: number, z: number, bearing: num
   const n = Math.floor(u);
   const into = u - n;
   const set = (m: number): [number, number] => {
-    const w = wayAt(g, x, z, bearing, (m + 0.5 * g.duty - phase) * round);
+    const mid = (m + 0.5 * g.duty - phase) * round;
+    const takesLongerStep = g.stride && (m - 1 + g.duty - phase) * round >= g.stride[0];
+    // Keep every stance and already committed swing on its original station at the entry.
+    const w = takesLongerStep ? wayAt(g, x, z, bearing, mid) : routeAt(g, x, z, bearing, mid);
     const s = Math.sin(w.bearing);
     const c = Math.cos(w.bearing);
     return [w.x - c * restX + s * restZ, w.z - s * restX - c * restZ];

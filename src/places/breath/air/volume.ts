@@ -8,7 +8,6 @@
 import { HASH_GLSL } from '../../../core/post';
 import { RIG_GLSL } from '../shared/glsl';
 import { SEA } from '../land';
-import { NOISE_SIZE } from './noise';
 
 export const MAX_BODIES = 32;
 
@@ -29,7 +28,10 @@ uniform vec4 uShow;
 // x the level of the vapour in the shaft, y how far the breath has come over the lip (0 to 1), z how much lies on the apron, w how far it has spread in the channel.
 uniform vec4 uBreath;
 uniform float uSpent;
-// The air in three layers that thin with height. x thickness for a metre at sea level of the low steam of the flats, y its scale height,
+uniform float uPacketMix;
+// Wind-aligned centre, strength and inverse spread of each vent's moving packet.
+uniform vec4 uPackets[3];
+// The air in three layers that thin with height. x clear-air extinction for a metre at sea level, y its scale height,
 // z and w the same for the damp air over it. The third, the high haze, is HIGH_HAZE below.
 uniform vec4 uHaze;
 uniform int uBodyCount;
@@ -53,7 +55,7 @@ float cliffFar(vec3 rd) {
 }
 
 // The ray of this pixel: where it starts, where it goes, and how far it gets before it meets the scene.
-void viewRay(out vec3 ro, out vec3 rd, out float far, out float veil) {
+void viewRay(out vec3 ro, out vec3 rd, out float far, out float veil, out float ridge) {
   ivec2 pixel = 2 * ivec2(gl_FragCoord.xy);
   float depth = texelFetch(tDepth, pixel, 0).r;
   vec2 uv = (vec2(pixel) + 0.5) / vec2(textureSize(tDepth, 0));
@@ -64,12 +66,15 @@ void viewRay(out vec3 ro, out vec3 rd, out float far, out float veil) {
   far = length(rd);
   rd /= far;
   veil = far;
+  ridge = 0.0;
   // The sky stands behind everything: a plume or a bank is seen whole against it. The air over the sky is counted as far as the far
   // cliff stands toward that bearing: each layer thins with height, so the cliff's foot is lost in it, its top stands clear, and no
   // level band is ruled anywhere.
   if (depth >= 1.0) {
     far = 30000.0;
     veil = cliffFar(rd);
+    // Above the cliff's foot the damp deck opens around the high rock. It leaves the low banks and the sunward flats alone.
+    ridge = smoothstep(0.10, 0.35, rd.x) * smoothstep(0.014, 0.044, rd.y) * (1.0 - smoothstep(0.17, 0.29, rd.y));
   }
 }
 
@@ -77,64 +82,49 @@ void viewRay(out vec3 ro, out vec3 rd, out float far, out float veil) {
 // Air that is looked through toward the low sun throws its light forward and burns; away from the sun it stands in its own shade.
 vec3 hazeColour(vec3 d) {
   float sunward = dot(normalize(d.xz + vec2(1e-5, 0.0)), normalize(uSunDir.xz));
-  return skyRadiance(normalize(vec3(d.x, clamp(d.y, 0.0, 1.0), d.z))) * (0.7 + 0.6 * smoothstep(0.2, 1.0, sunward));
+  vec3 ray = normalize(vec3(d.x, max(d.y, 0.0), d.z + 1e-6));
+  vec3 skyShade = mix(uSkyHorizon, uSkyZenith, pow(ray.y, 0.45)) * vec3(0.76, 0.91, 1.09);
+  vec3 skyLit = skyRadiance(ray);
+  return mix(skyShade, skyLit, smoothstep(0.48, 0.93, sunward)) * (0.7 + 0.6 * smoothstep(0.2, 1.0, sunward));
 }
 
-// The low steam of the flats is not even: it lies in banks a hundred metres and more across that drift down the wind and change as
-// they go. 0.15 where the air is nearly clear between two banks, near 3 in the heart of one.
-float bankAt(vec2 xz) {
-  vec2 w = xz - WINDV * (1.7 * uTime);
-  float broad = textureLod(tNoise, vec3(w / 310.0, 0.27 + 0.006 * uTime), 0.0).g;
-  float torn = textureLod(tNoise, vec3(w / 97.0 + 0.3, 0.64 + 0.012 * uTime), 0.0).a;
-  return 0.15 + 2.6 * smoothstep(0.4, 0.68, 0.62 * broad + 0.38 * torn);
-}
 const vec2 HIGH_HAZE = vec2(9.0e-5, 420.0);
 // One layer between two heights: its mean thickness against its thickness at sea level.
 float layerOver(float y0, float y1, float scale) {
-  return scale * abs(exp(-y0 / scale) - exp(-y1 / scale)) / max(abs(y1 - y0), 1e-3);
+  float rise = abs(y1 - y0) / scale;
+  float mean = rise < 0.015 ? 1.0 - rise * (0.5 - rise / 6.0) : (1.0 - exp(-rise)) / rise;
+  return exp(-min(y0, y1) / scale) * mean;
 }
 // The part of a ray to t that the air is counted on, and the heights of its ends. Only a shaft lies under the tide, and the air in a
 // shaft is in the shadow of its rim: it carries none of the dawn's glow, so the part of a ray that runs down in one is not counted and
 // the drop stands dark.
 float airSpan(vec3 ro, vec3 rd, float t, out float y0, out float y1) {
-  float dy = abs(rd.y) < 1e-4 ? 1e-4 : rd.y;
-  float low = ro.y + dy * t;
+  float low = ro.y + rd.y * t;
   if (low < -0.5 && ro.y > -0.5) t *= (ro.y + 0.5) / (ro.y - low);
   y0 = max(ro.y, -0.5);
   y1 = max(low, -0.5);
   return t;
 }
-// How thick the banks are along a ray to t, against even steam: the mean of bankAt at three places, each a third of the low layer's
-// own thickness on from the last (the layer thins with height, so they stand where the ray is low). Smooth from pixel to pixel: the
-// places move with the ray and are never shaken.
-float banksAlong(vec3 ro, vec3 rd, float t) {
-  float y0;
-  float y1;
-  float span = airSpan(ro, rd, t, y0, y1);
-  float e0 = exp(-y0 / uHaze.y);
-  float e1 = exp(-y1 / uHaze.y);
-  float level = smoothstep(0.02, 0.2, abs(y1 - y0));
-  // A ray that climbs steeply is out of the low steam in a few metres: the banks are not asked for it.
-  float low = smoothstep(0.5, 0.3, rd.y);
-  if (low <= 0.0) return 1.0;
-  float sum = 0.0;
-  for (int i = 0; i < 3; i++) {
-    float q = (float(i) + 0.5) / 3.0;
-    float yq = -uHaze.y * log(max(mix(e0, e1, q), 1e-12));
-    float tq = mix(q, clamp((yq - y0) / (y1 - y0 + (y1 >= y0 ? 1e-4 : -1e-4)), 0.0, 1.0), level) * span;
-    sum += bankAt(ro.xz + rd.xz * tq);
-  }
-  return mix(1.0, sum / 3.0, low);
-}
-// Thickness of the air from the camera to t along the ray: three layers that thin with height, the lowest in banks.
-// The low steam is not counted over the first forty metres or so: what stands near the lens (the ground, the glints, an animal) stays
-// crisp, and the distance takes the haze.
-float hazeDepth(vec3 ro, vec3 rd, float t, float banks) {
+// The background extinction never stands in for steam. The visible wakes each have a clipped interval of their own.
+float hazeDepth(vec3 ro, vec3 rd, float t, float ridge) {
   float y0;
   float y1;
   float span = airSpan(ro, rd, t, y0, y1);
   float low = span - 40.0 * (1.0 - exp(-span / 40.0));
-  return low * uHaze.x * banks * layerOver(y0, y1, uHaze.y) + span * (uHaze.z * layerOver(y0, y1, uHaze.w) + HIGH_HAZE.x * layerOver(y0, y1, HIGH_HAZE.y));
+  // The east side opens out past the shelf. This pocket lets the shadowed cliff read behind the near banks.
+  float offshore = smoothstep(0.01, 0.63, rd.x) * (1.0 - 160.0 / max(span, 160.0));
+  float groundAir = low * uHaze.x * layerOver(y0, y1, uHaze.y);
+  float middleAir = span * uHaze.z * layerOver(y0, y1, uHaze.w);
+  float highAir = span * HIGH_HAZE.x * layerOver(y0, y1, HIGH_HAZE.y);
+  // Thin only the distant portions of the two upper layers. Their near air and the full low steam stay in front of the rock.
+  const float nearAir = 200.0;
+  if (ridge > 0.0 && span > nearAir) {
+    float yEdge = mix(y0, y1, nearAir / span);
+    float tail = span - nearAir;
+    middleAir -= 0.90 * ridge * tail * uHaze.z * layerOver(yEdge, y1, uHaze.w);
+    highAir -= 0.84 * ridge * tail * HIGH_HAZE.x * layerOver(yEdge, y1, HIGH_HAZE.y);
+  }
+  return mix(groundAir + middleAir + highAir, 0.63 * groundAir + 0.56 * middleAir + 0.76 * highAir, offshore);
 }
 
 float bumpAt(float b, float centre, float width) {
@@ -177,6 +167,22 @@ float layerMean(float top, float soft, float y, float hy) {
 // How far past the wall the vapour may stand at a height: over the brim it leans out on the west and, the higher it has climbed, down the wind.
 float leanOut(float y, float way, float surge) {
   return smoothstep(-1.0, 3.0, y) * (5.0 * way + 5.0 * surge) + 0.9 * max(y, 0.0) * (0.25 + 0.75 * way);
+}
+float packetAt(vec2 windPoint, vec4 packedVent, vec2 radius) {
+  vec2 q = (windPoint - packedVent.xy) * packedVent.w / radius;
+  return packedVent.z * smoothstep(0.0, 0.82, 1.0 - dot(q, q));
+}
+float ventPacks(vec3 p) {
+  if (uPacketMix <= 0.0 || uShow.w <= 0.0) return 0.0;
+  vec2 crosswind = vec2(-WINDV.y, WINDV.x);
+  vec2 q = vec2(dot(p.xz, WINDV) - 0.46 * max(p.y, 0.0), dot(p.xz, crosswind));
+  float nearVent = packetAt(q, uPackets[0], vec2(10.4, 5.8));
+  float lipVent = packetAt(q, uPackets[1], vec2(8.7, 4.8));
+  float backVent = packetAt(q, uPackets[2], vec2(9.1, 5.5));
+  return max(nearVent, max(lipVent, backVent));
+}
+float localSurge(float surge, float packet) {
+  return mix(surge, surge * (0.19 + 0.98 * packet), uPacketMix);
 }
 // Where the top of the pool stands at a place before its heaps, and how near the place is to the two wells (where the vapour climbs; a
 // column widens as it climbs). The pool stands to the brim only against the west wall; over the middle and the east of the shaft it lies
@@ -232,9 +238,9 @@ float pourFoot(vec2 xz, float out0) {
 }
 // The sheet on the rock by the west lip: x its top, y its softness, z its thickness for a metre of path. It leaves the brim a stride deep
 // and whole, slides down the wind at a brisk walk, lies lower the farther it has come, and is torn to shreds in thirty metres.
-vec3 pourAt(vec3 p, float way, float out0, float fine) {
-  float surge = uBreath.y * uShow.w;
-  float apron = uBreath.z * uShow.w;
+vec3 pourAt(vec3 p, float way, float out0, float fine, float packet) {
+  float surge = localSurge(uBreath.y * uShow.w, packet);
+  float apron = uBreath.z * uShow.w * mix(1.0, 0.27 + 0.94 * packet, uPacketMix);
   float gone = max(out0, 0.0) / (16.0 + 14.0 * apron + 8.0 * surge);
   float far0 = 1.0 - exp(-gone);
   vec3 q = p - vec3(WINDV.x * 2.4, -0.2, WINDV.y * 2.4) * uTime;
@@ -242,7 +248,8 @@ vec3 pourAt(vec3 p, float way, float out0, float fine) {
   float small = 0.5;
   if (fine > 0.5) small = textureLod(tNoise, (q.xzy - vec3(WINDV.x, WINDV.y, 0.0) * (0.8 * uTime)) / 15.0 + 0.31, 0.0).b;
   float n = 0.45 * big + 0.55 * small;
-  float tall = (1.7 + 1.1 * apron + 4.0 * surge) * way * exp(-gone) * (0.35 + 1.3 * big);
+  float support = mix(1.0, 0.55 + 0.45 * min(packet, 1.0), uPacketMix * uShow.w);
+  float tall = (1.7 + 1.1 * apron + 4.0 * surge) * support * way * exp(-gone) * (0.35 + 1.3 * big);
   float shred = smoothstep(0.3 + 0.26 * far0, 0.5 + 0.26 * far0, n);
   float rho = (0.075 + 0.03 * apron + 0.05 * surge) * smoothstep(0.2, 1.0, tall) * shred * smoothstep(-2.0, 0.5, out0) * (0.6 + 0.8 * small);
   // It does not reach the herds' water: thirty metres from the lip there is none, a little farther when the shaft breathes out.
@@ -296,12 +303,90 @@ bool bodyAt(int i, vec3 ro, vec3 rd, float far, out float thick, out float at, o
   return true;
 }
 
+vec4 shelfFog(int i, vec3 ro, vec3 rd, vec3 qa, vec3 qb, float at, float span, vec3 skyGrey, vec3 skyGlow, vec3 sunLight, float phase) {
+  vec4 D = uBodyD[i];
+  vec4 C = uBodyC[i];
+  bool cavity = D.x < 0.5;
+  vec2 crosswind = vec2(-WINDV.y, WINDV.x);
+  vec3 scale = vec3(0.56 / C.z, 1.0 / C.z, 0.1);
+  vec3 sunQ = scale * vec3(dot(uSunDir.xz, WINDV), dot(uSunDir.xz, crosswind), uSunDir.y) * (1.4 + 0.045 * C.z);
+  float direct = sunCloud(ro.xz + rd.xz * at) * min(phase, 2.4) * D.z;
+  float through = 1.0;
+  vec3 light = vec3(0.0);
+  for (int k = 0; k < 5; k++) {
+    float f = (float(k) + 0.5) / 5.0;
+    vec3 qn = mix(qa, qb, f);
+    vec3 p = ro + rd * (at + (f - 0.5) * span);
+    float up = clamp(0.5 + 0.5 * qn.y, 0.0, 1.0);
+    vec3 q = scale * vec3(dot(p.xz, WINDV) - uTime * mix(0.9, 2.5, up), dot(p.xz, crosswind), p.y - D.w * uTime) + D.y;
+    vec4 curl = textureLod(tNoise, q, 0.0);
+    vec3 warped = q * 1.55 + vec3(0.32, 0.61, 0.77) + 0.28 * (curl.gab - 0.5);
+    vec4 rag = textureLod(tNoise, warped, 0.0);
+    float support = 1.0 - dot(qn, qn);
+    qn.y += (0.7 * curl.g + 0.3 * rag.a - 0.5) * 1.25;
+    qn.z += (curl.a - 0.5) * 0.65;
+    float shape = 1.0 - dot(qn, qn);
+    float edge = smoothstep(0.0, 0.65, shape) * smoothstep(0.0, 0.24, support);
+    float torn = smoothstep(0.33 + 0.11 * C.w, 0.58 + 0.12 * C.w, 0.59 * curl.r + 0.24 * rag.r + 0.17 * curl.a);
+    float rho = uBodyB[i].w * edge * torn;
+    if (rho < 1e-5) continue;
+    vec4 land = landAt(p.xz);
+    rho *= smoothstep(land.r - 0.05, land.r + 0.4, p.y);
+    float transmit = exp(-rho * span / 5.0);
+    float rim = clamp(0.8 + 4.0 * (curl.r - textureLod(tNoise, q + sunQ, 0.0).r), 0.33, 1.34);
+    float cap = smoothstep(0.15, 0.87, up + 0.4 * (curl.a - 0.5));
+    // The wakes see open sky, with a little warm light on their ragged crowns. The fold below the shaft lip has no warm fill.
+    vec3 shade = cavity ? skyGrey * vec3(0.72, 0.86, 1.05) * (0.48 + 0.62 * cap)
+      : skyGrey * vec3(1.15, 1.26, 1.46) * (0.77 + 1.13 * cap) + skyGlow * 0.23;
+    vec3 lit = sunLight * (direct * sunSeen(land, p.y) * rim * (0.06 + 0.16 * cap));
+    light += through * (1.0 - transmit) * (shade + lit);
+    through *= transmit;
+  }
+  return vec4(VAPOUR_ALBEDO * light, through);
+}
+
+// The wake's two chord nodes integrate a smooth envelope without a height slab or a fixed cutoff on screen.
+vec4 windStreak(int i, vec3 mid, vec3 rd, vec3 qa, vec3 qb, float span, vec3 skyGrey, vec3 sunLight, float phase) {
+  vec4 C = uBodyC[i];
+  vec4 D = uBodyD[i];
+  vec2 across = vec2(-WINDV.y, WINDV.x);
+  vec3 metres = vec3(1.0 / (1.5 * C.z), 1.0 / (0.56 * C.z), 1.0 / (1.3 + 0.13 * C.z));
+  vec3 toLight = metres * vec3(dot(uSunDir.xz, WINDV), dot(uSunDir.xz, across), uSunDir.y) * (0.12 * C.z);
+  float direct = sunCloud(mid.xz) * min(phase, 2.1) * D.z;
+  float through = 1.0;
+  vec3 light = vec3(0.0);
+  for (int k = 0; k < 2; k++) {
+    float f = 0.2113248654 + 0.5773502692 * float(k);
+    vec3 qn = mix(qa, qb, f);
+    vec3 p = mid + rd * (span * (f - 0.5));
+    float up = clamp(0.5 + 0.5 * qn.y, 0.0, 1.0);
+    vec3 q = metres * vec3(dot(p.xz, WINDV) - uTime * (1.45 + (1.3 + 2.0 * D.w) * up), dot(p.xz, across), p.y - 0.12 * uTime * D.w) + D.y;
+    vec4 curl = textureLod(tNoise, q, 0.0);
+    float skin = max(1.0 - dot(qn, qn), 0.0);
+    qn.y += 1.05 * (curl.g - 0.5);
+    qn.z += 0.47 * (curl.a - 0.5);
+    float shape = smoothstep(0.0, 0.64, 1.0 - dot(qn, qn)) * smoothstep(0.0, 0.26, skin);
+    float lanes = smoothstep(0.30 + 0.10 * C.w, 0.65 + 0.06 * C.w, 0.52 * curl.r + 0.34 * curl.a + 0.14 * curl.g);
+    float rho = uBodyB[i].w * shape * lanes * smoothstep(-0.38, 0.42, p.y) * mix(1.12, 0.68, up);
+    if (rho < 1e-5) continue;
+    float rim = smoothstep(-0.12, 0.11, curl.g - textureLod(tNoise, q + toLight, 0.0).g);
+    float cap = smoothstep(0.25, 0.85, up + 0.24 * (curl.a - 0.5));
+    vec3 shade = skyGrey * vec3(1.04, 1.31, 1.56) * (0.62 + 1.12 * cap);
+    vec3 lit = sunLight * (direct * (0.017 + 0.058 * rim) * (0.59 + 0.41 * cap));
+    float next = exp(-rho * span * 0.5);
+    light += through * (1.0 - next) * (shade + lit);
+    through *= next;
+  }
+  return vec4(VAPOUR_ALBEDO * light, through);
+}
+
 void main() {
   vec3 ro;
   vec3 rd;
   float far;
   float veil;
-  viewRay(ro, rd, far, veil);
+  float ridge;
+  viewRay(ro, rd, far, veil, ridge);
   float toSun = max(dot(rd, uSunDir), 0.0);
   // Vapour throws the sun forward: it glows where the view runs toward the sun and is plain white to the side.
   float phase = 0.3 + 0.9 * toSun * toSun + 1.6 * pow(toSun, 12.0);
@@ -365,7 +450,10 @@ void main() {
       vec3 litSun = vec3(0.0);
       float thru = 1.0;
       float spent = uSpent * uShow.w;
-      vec3 lightWay = normalize(uSunDir + vec3(0.0, 0.7, 0.0));
+      vec3 lightWay = normalize(uSunDir + vec3(0.0, 0.17, 0.0));
+      vec2 crosswind = vec2(-WINDV.y, WINDV.x);
+      vec3 cool = skyGrey * vec3(1.19, 1.32, 1.54) + skyGlow * 0.16;
+      vec3 warm = skyGrey * vec3(1.57, 1.57, 1.52) + skyGlow * 0.65;
       bool asked = false;
       float underWas = 0.0;
       for (int i = 0; i < ${STEPS}; i++) {
@@ -374,6 +462,8 @@ void main() {
         float out0;
         float way;
         if (!vapourNear(p, out0, way)) continue;
+        float packet = ventPacks(p);
+        float surgeHere = localSurge(surge, packet);
         float under = -40.0;
         float lumps = 0.5;
         float wells = 0.0;
@@ -382,22 +472,28 @@ void main() {
         float sky = 1.0;
         float edge = 1.0;
         if (out0 < 9.0 + 0.9 * max(p.y, 0.0) + 5.0 * uBreath.y) {
-          float level = poolLevel(p, surge, wells, west);
+          float level = poolLevel(p, surgeHere, wells, west);
           // No picture is read where the place stands clear over all the steam can reach.
-          if (p.y < level + 10.5 + 4.0 * (1.3 + (5.0 + 3.0 * surge) * wells * wells + 4.0 * surge)) {
+          if (p.y < level + 10.5 + 4.0 * (1.3 + (5.0 + 3.0 * surgeHere) * wells * wells + 4.0 * surgeHere)) {
             float top = vapourTop(p, level, west);
             under = top - p.y;
             // The steam climbs at a walk and is bent down the wind once it clears the brim.
             vec3 q = p - vec3(WINDV.x * 0.35, 0.8, WINDV.y * 0.35) * uTime;
             q.xz -= WINDV * (0.2 * max(p.y + 1.0, 0.0));
             if (under < 16.0) {
-              lumps = textureLod(tNoise, q.xzy / 23.0 + 0.19, 0.0).g;
-              float small = textureLod(tNoise, q.xzy / 7.3 + 0.61, 0.0).r;
+              vec3 broad = q.xzy / 23.0 + 0.19;
+              vec4 folds = textureLod(tNoise, broad, 0.0);
+              vec3 narrow = vec3(dot(q.xz, WINDV) / 13.0, dot(q.xz, crosswind) / 7.8, q.y / 4.6);
+              vec4 strands = textureLod(tNoise, narrow + 0.61 + 0.18 * (folds.abg - 0.5), 0.0);
               // A billow's side toward the light is thinner that way than where it stands: it is lit, and its far side is dark.
-              edge = clamp(1.0 + 5.0 * (lumps - textureLod(tNoise, (q + lightWay * 3.0).xzy / 23.0 + 0.19, 0.0).g), 0.5, 1.9);
-              lumps += 0.28 * (small - 0.5);
+              float ahead = textureLod(tNoise, broad + lightWay.xzy * (3.0 / 23.0), 0.0).g;
+              edge = mix(0.38, 1.74, smoothstep(-0.09, 0.09, folds.g - ahead));
+              lumps = folds.g + 0.39 * (strands.r - 0.5) + 0.14 * (strands.a - 0.5);
+              // Thin the folds a little more below the lip so the lowest bend holds a gap in backlight.
+              float cavity = 1.0 - smoothstep(-7.5, -1.0, p.y);
+              lumps -= (0.048 + 0.060 * cavity) * (1.0 - smoothstep(0.25, 0.47, strands.r));
             }
-            cut = smoothstep(1.5, -3.0, out0 - leanOut(p.y, way, surge));
+            cut = smoothstep(1.5, -3.0, out0 - leanOut(p.y, way, surgeHere));
             // The hollow between two heaps sees less of the sky than a heap's crown.
             sky = mix(0.55, 1.0, smoothstep(-3.5, 3.0, top - vapourTop0(p, level)));
           }
@@ -405,11 +501,12 @@ void main() {
         float sheet = 0.0;
         float sheetSun = 0.0;
         if (way >= 0.02 && out0 > -2.0) {
-          vec3 lay = pourAt(p, way, out0, 1.0);
+          vec3 lay = pourAt(p, way, out0, 1.0, packet);
           // Never a wash on the lens: within a few metres of the camera the sheet is not there.
           sheet = lay.z * layerMean(lay.x, lay.y, p.y, hy) * smoothstep(3.0, 11.0, t);
           if (sheet > 0.0004) {
-            vec3 next = pourAt(p + uSunDir * 3.0, way, out0, 0.0);
+            vec3 ps = p + uSunDir * 3.0;
+            vec3 next = pourAt(ps, way, out0, 0.0, ventPacks(ps));
             sheetSun = 9.0 * next.z * clamp((next.x - p.y) / max(next.y, 0.3), 0.0, 1.5);
           } else {
             sheet = 0.0;
@@ -422,8 +519,13 @@ void main() {
         underWas = under;
         if ((cut <= 0.0 && sheet <= 0.0) || fade <= 0.0) continue;
         vec4 land = landAt(p.xz);
-        // The rim's shadow in the vapour is three metres deep: light gets about in it.
-        float sun = smoothstep(-2.6, 1.2, p.y - land.b) * sunCloud(p.xz);
+        // The rim stops low sun while the exposed crown catches it. Beneath the lip the sky is a smaller, cooler source.
+        float penumbra = smoothstep(-1.28, 0.65, p.y - land.b);
+        float sun = penumbra * sunCloud(p.xz);
+        float cap = smoothstep(-3.5, 1.1, p.y) * (0.24 + 0.76 * penumbra);
+        float opening = mix(mix(0.74, 1.0, land.g), 1.0, smoothstep(-7.5, 2.0, p.y));
+        vec3 domeLight = mix(cool, warm, cap) * opening;
+        float crown = (0.82 + 0.30 * smoothstep(0.35, 0.67, lumps)) * (0.87 + 0.13 * edge);
         // Down the shaft the sky closes to a disc overhead, and what lies deep under the top is in the shade of what lies over it.
         float sunk = max(exp(min(p.y + 0.5, 0.0) / 5.0), 0.08);
         // The top is smooth, but the vapour under it thickens and darkens within a stride: a step that took it at one depth drew
@@ -431,12 +533,12 @@ void main() {
         // it on the slope: no picture is read for the cuts.
         for (int k = 0; k < 4; k++) {
           float u = under + slope * dl * ((float(k) + 0.5) / 4.0 - 0.5);
-          vec2 v = cut > 0.0 ? vapourRho(u, wells, west, surge, spent, lumps) * vec2(cut, 1.0) : vec2(0.0);
+          vec2 v = cut > 0.0 ? vapourRho(u, wells, west, surgeHere, spent, lumps) * vec2(cut, 1.0) : vec2(0.0);
           float rho = (v.x + sheet) * fade;
           float sunTau = 3.0 * v.y + sheetSun * sheet / max(v.x + sheet, 1e-5);
           float gone = exp(-rho * dl / 4.0);
           float w = thru * (1.0 - gone);
-          litSky += w * (skyGrey * 1.6 + skyGlow * 0.6) * (sunk * edge * (0.15 + 0.85 * exp(-4.0 * v.y) * sky));
+          litSky += w * domeLight * (sunk * crown * (0.15 + 0.85 * exp(-4.0 * v.y) * sky));
           litSun += w * sunLight * (sun * edge * (0.1 * min(phase, 1.9) * exp(-1.5 * sunTau) + (0.012 + 0.04 * toSun * toSun) * exp(-0.22 * sunTau)));
           thru *= gone;
         }
@@ -457,7 +559,7 @@ void main() {
     float oe;
     float we;
     if (vapourNear(ps, oe, we) && we >= 0.02 && oe > -2.0) {
-      vec3 lay = pourAt(ps, we, oe, 0.0);
+      vec3 lay = pourAt(ps, we, oe, 0.0, ventPacks(ps));
       through *= 1.0 - 0.3 * (1.0 - exp(-6.0 * lay.z * clamp(lay.x - pe.y, 0.0, 4.0)));
     }
   }
@@ -511,7 +613,6 @@ void main() {
   // The haze and the far bodies, nearest first: each body stands in the haze at its own distance.
   vec3 haze = hazeColour(rd);
   float air = uShow.x;
-  float banks = banksAlong(ro, rd, veil);
   float done = 0.0;
   for (int i = 0; i < ${MAX_BODIES}; i++) {
     if (i >= uBodyCount || through < 0.01) break;
@@ -526,6 +627,20 @@ void main() {
     vec3 qb;
     float span;
     if (!bodyAt(i, ro, rd, far, thick, at, sunward, mid, qa, qb, span)) continue;
+    if ((D.x > 1.1 && D.x < 1.5) || D.x == 0.25) {
+      vec4 deck = D.x > 1.3 ? windStreak(i, mid, rd, qa, qb, span, skyGrey, sunLight, phase)
+        : shelfFog(i, ro, rd, qa, qb, at, span, skyGrey, skyGlow, sunLight, phase);
+      if (deck.a < 0.9998) {
+        float here = air * hazeDepth(ro, rd, at, ridge);
+        float seg = exp(-max(here - done, 0.0));
+        colour += through * (1.0 - seg) * haze;
+        through *= seg;
+        done = max(done, here);
+        colour += through * deck.rgb;
+        through *= deck.a;
+      }
+      continue;
+    }
     vec4 C = uBodyC[i];
     if (D.x < 0.5 && uBodyB[i].y > 1.2) {
       // The plume of a smaller shaft is not one reading at its middle (that was a pale disc that kept its face to the lens): the ray
@@ -536,7 +651,7 @@ void main() {
       float tauAll = 0.0;
       vec3 lit = vec3(0.0);
       float thru = 1.0;
-      float here = air * hazeDepth(ro, rd, at, banks);
+      float here = air * hazeDepth(ro, rd, at, ridge);
       float seg = exp(-max(here - done, 0.0));
       colour += through * (1.0 - seg) * haze;
       through *= seg;
@@ -593,7 +708,7 @@ void main() {
     // Billows: the body is whole in its middle and eaten by its own lumps toward its edge. sunward carries how deep the ray runs in it.
     float tau = thick * sunward * sunward * smoothstep(0.0, 0.7, sunward - (0.55 + 1.1 * C.w) * (1.0 - 1.35 * lumps));
     if (tau <= 0.002) continue;
-    float here = air * hazeDepth(ro, rd, at, banks);
+    float here = air * hazeDepth(ro, rd, at, ridge);
     float seg = exp(-max(here - done, 0.0));
     colour += through * (1.0 - seg) * haze;
     through *= seg;
@@ -609,7 +724,7 @@ void main() {
     colour += through * (1.0 - gone) * VAPOUR_ALBEDO * light;
     through *= gone;
   }
-  float all = air * hazeDepth(ro, rd, veil, banks);
+  float all = air * hazeDepth(ro, rd, veil, ridge);
   float seg = exp(-max(all - done, 0.0));
   colour += through * (1.0 - seg) * haze;
   through *= seg;
