@@ -852,21 +852,24 @@ void main() {
     albedo = mix(albedo, vec3(0.255, 0.235, 0.204) * (0.75 + 0.25 * tone), 0.72 * edge);
     rough = mix(rough, mix(0.68, 0.33, film), stone);
   }
-  // The tiers carried on round the side that fell: bands of the arches' own stone, cream with rust in it, and under each the wall is
-  // rust-dark and wet with what runs off it.
+  // The short continuations at the wall are the same grey-brown mineral as the freestanding hoops, not cream caps.
+  // Leave the shale between the bands and the separately seated fall of blocks to their own materials.
   float bearing = degrees(atan(p.x, -p.z));
   float band = smoothstep(0.03, 0.3, bandOn(bearing, p.y));
   float underBand = bandOn(bearing, p.y + 1.25) * (1.0 - band);
-  vec3 trav = mix(vec3(0.47, 0.42, 0.335), vec3(0.71, 0.65, 0.55), smoothstep(0.3, 0.7, a.r + 0.4 * (grey - 1.0)));
+  vec3 trav = mix(vec3(0.25, 0.240, 0.224), vec3(0.44, 0.419, 0.385), smoothstep(0.3, 0.7, a.r + 0.4 * (grey - 1.0)));
   // Its rust is flowstone's: marbled patches that wander, darker at the heart, and runs under the lip. Ruled bed by bed it was a striped sweet.
   vec4 lie = texture2D(tRock, vec2(vUv.x / 13.0, p.y / 4.6) + 0.3 * b.ar);
   float flow = smoothstep(0.46, 0.66, lie.a + 0.5 * (b.a - 0.5) + 0.2 * (c.a - 0.5));
-  trav = mix(trav, mix(vec3(0.46, 0.25, 0.1), vec3(0.22, 0.1, 0.04), smoothstep(0.62, 0.8, lie.a + 0.5 * (b.a - 0.5))), 0.66 * flow);
+  trav = mix(trav, mix(vec3(0.31, 0.255, 0.208), vec3(0.154, 0.128, 0.105), smoothstep(0.62, 0.8, lie.a + 0.5 * (b.a - 0.5))), 0.69 * flow);
   trav *= 0.86 + 0.28 * lie.g;
-  trav *= tone * mix(1.0, 0.8, bedFoot) * mix(1.0, 0.86 + 0.28 * bedLone, 0.5 * bedSeen) * mix(1.0, 0.7, wetRun);
+  float tierDepth = smoothstep(2.5, 17.0, -p.y + 1.7 * (lie.g - 0.5));
+  float bandFilm = clamp(0.13 + 0.38 * wetRun + 0.25 * flow + 0.25 * tierDepth - 0.19 * face, 0.0, 1.0);
+  trav *= tone * mix(1.0, 0.8, bedFoot) * mix(1.0, 0.86 + 0.28 * bedLone, 0.5 * bedSeen);
+  trav *= mix(vec3(1.0), vec3(0.46, 0.53, 0.57), bandFilm);
   albedo = mix(albedo, trav, band);
-  albedo = mix(albedo, vec3(0.15, 0.07, 0.03) * tone, 0.6 * underBand);
-  rough = mix(rough, mix(0.2, 0.5, smoothstep(0.35, 0.65, lie.g)), band);
+  albedo = mix(albedo, vec3(0.108, 0.078, 0.061) * tone, 0.6 * underBand);
+  rough = mix(rough, mix(0.59, 0.31, bandFilm), band);
   rough = mix(rough, 0.14, 0.7 * underBand);
 
   // Down the shaft: the land map says where the pit is. A face there sees the sky as a disc overhead, smaller the deeper it is.
@@ -902,6 +905,7 @@ void main() {
   vec3 v = normalize(cameraPosition - p);
   vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
   float rad = length(p.xz);
+  float faceUp = n.y;
   vec3 er = vec3(p.x, 0.0, p.z) / max(rad, 1.0);
   vec3 et = vec3(-er.z, 0.0, er.x);
   float wt = abs(dot(n, et));
@@ -953,38 +957,47 @@ void main() {
   float under = (1.0 - 0.7 * level) * clamp(0.25 * grad.y, 0.0, 1.0);
   n = normalize(n - grad);
 
-  // Ivory, with the sheet's own rust, pits and beds as tone and hue; paler on the beds that stand out.
+  // Calcified rock and bone. Keep the baked beds' differences in mineral content, but not their cream value range.
   float grey = dot(tex, vec3(0.3333));
   vec3 hue = tex / max(grey, 0.05);
-  vec3 ivory = mix(vec3(0.68, 0.645, 0.575), vec3(0.88, 0.855, 0.79), clamp(0.45 + 1.4 * (a.r - 0.5) + 0.5 * (height - 0.5), 0.0, 1.0));
-  vec3 albedo = ivory * mix(vec3(1.0), hue, 0.24) * clamp(mix(1.0, grey, 0.3), 0.5, 1.3);
+  float bed = clamp(0.45 + 1.4 * (a.r - 0.5) + 0.5 * (height - 0.5), 0.0, 1.0);
+  vec3 baseRock = mix(vec3(0.29, 0.282, 0.268), vec3(0.47, 0.448, 0.411), bed);
+  vec3 albedo = baseRock * mix(vec3(1.0), hue, 0.13) * clamp(0.66 + 0.34 * grey, 0.56, 1.30);
   // Rust beyond the sheet's own: broad marbled patches with dark hearts, and runs down the face from them.
   float patch0 = smoothstep(0.5, 0.66, b.a + 0.5 * (a.a - 0.5) + 0.14 * (1.0 - up) - 0.1 * (height - 0.5) + 0.12 * (c.a - 0.5));
   float heart = smoothstep(0.66, 0.8, b.a + 0.5 * (a.a - 0.5));
   float runs = smoothstep(0.5, 0.7, c.r + 0.25 * patch0) * smoothstep(0.75, 0.2, n.y) * smoothstep(-0.95, -0.3, n.y);
-  vec3 rust = mix(vec3(0.52, 0.29, 0.11), vec3(0.24, 0.11, 0.04), heart);
+  vec3 rust = mix(vec3(0.31, 0.263, 0.213), vec3(0.16, 0.129, 0.108), heart);
   albedo = mix(albedo, rust * clamp(grey, 0.5, 1.4), 0.72 * patch0);
-  albedo = mix(albedo, vec3(0.42, 0.21, 0.08) * clamp(grey, 0.5, 1.4), 0.62 * runs * (1.0 - 0.6 * patch0));
+  albedo = mix(albedo, vec3(0.235, 0.194, 0.163) * clamp(grey, 0.5, 1.4), 0.62 * runs * (1.0 - 0.6 * patch0));
   // Green and dark with damp where it meets the wall and under its belly, and in the recesses between the beds there.
   float damp = smoothstep(0.8, 0.45, vOcc + 0.25 * (c.a - 0.5) + 0.2 * (height - 0.5));
-  albedo = mix(albedo, vec3(0.13, 0.15, 0.075) * (0.5 + 0.6 * grey), 0.75 * damp);
-  // Dust and grit lie on its top, in the lows of the skin.
+  albedo = mix(albedo, vec3(0.108, 0.122, 0.105) * (0.5 + 0.6 * grey), 0.75 * damp);
+  // Grit remains where a top pocket dries, not as a cream line around the entire tier.
   float dust = smoothstep(0.86, 0.98, up) * smoothstep(0.55, 0.3, height + 0.4 * (a.a - 0.5));
-  albedo = mix(albedo, vec3(0.5, 0.47, 0.42) * clamp(grey, 0.6, 1.3), 0.5 * dust);
-  float rough = mix(mix(0.46, 0.24, level), 0.85, dust);
-  rough = mix(rough, 0.26, 0.6 * damp);
+  albedo = mix(albedo, vec3(0.315, 0.295, 0.268) * clamp(grey, 0.6, 1.3), 0.33 * dust);
   float occ = vOcc * mix(0.74, 1.04, smoothstep(0.12, 0.62, height)) * (1.0 - 0.4 * under);
 
   vec4 land = landAt(p.xz);
   float pit = smoothstep(-6.0, -30.0, land.r) * smoothstep(1.5, -1.5, p.y);
   float depth = max(-p.y, 0.0);
+  float belly = 1.0 - smoothstep(-0.30, 0.52, faceUp);
+  float down = smoothstep(2.4, 17.0, depth + 2.8 * (a.a - 0.5) + 2.5 * (b.r - 0.5));
+  float seep = smoothstep(0.35, 0.72, 0.43 * b.a + 0.26 * (1.0 - a.a) + 0.19 * c.r + 0.16 * (1.0 - height));
+  float drained = smoothstep(0.50, 0.85, height) * smoothstep(0.31, 0.83, faceUp);
+  // A thin, irregular film over the high faces too. Where it collects beneath a ledge, the light comes from the sky,
+  // not a long repeated strip of pale rock; only the drained mineral highs retain a broken matte edge.
+  float wetCourse = clamp(0.13 + 0.51 * seep + (0.20 * belly + 0.22 * down) * pit - 0.21 * drained + 0.17 * damp, 0.0, 1.0);
+  albedo *= mix(vec3(1.0), vec3(0.52, 0.58, 0.61), wetCourse);
+  float rough = mix(0.59 + 0.12 * dust, 0.315, wetCourse * (0.78 + 0.22 * (1.0 - belly)));
   float openUp = 1.0 / (1.0 + depth * depth / 700.0);
   float openSide = 0.6 / (1.0 + depth * depth / 1500.0);
   float open = mix(1.0, mix(openSide, openUp, up), pit);
-  vec3 colour = rigShadeOn(land, p, n, v, albedo, rough, occ * open);
+  float exposure = 1.0 - pit * (0.21 * belly + 0.31 * down) * (0.54 + 0.46 * seep);
+  vec3 colour = rigShadeOn(land, p, n, v, albedo, rough, occ * open * exposure);
   vec3 bounce = (0.55 * uSkyHorizon * uFill + 0.3 * uGlowColour) * (pit * (1.0 - open) * (0.55 + 0.45 * smoothstep(-0.2, 0.6, -n.y + 0.4)));
   bounce += uSunColour * (0.12 * pit * exp(-depth / 30.0));
-  colour += albedo * bounce * occ;
+  colour += albedo * bounce * occ * (1.0 - 0.61 * wetCourse);
   gl_FragColor = vec4(rigOut(colour), 1.0);
 }`;
 
