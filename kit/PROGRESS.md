@@ -24,6 +24,13 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
+Status 319, 2026-11-30 01:54 UTC (6:54 PM Mountain Time):
+
+Phase 6 step 1 remains open; no freeze or 8 PM desktop launch. A replayed standalone Heart topology fixture catches both bridging depth and a foot-height change missed by checking support points only outside an aperture; no validated Heart picture candidate. Round 32 Eye-03 handoff targets the single former turquoise smear at f8761, not the remaining entry streak, hard shelf or reflection. Current-source image custody check in progress for a neutral recheck; no new formal score or render. Preview 11 is still latest; 5,037 ElevenLabs credits used out of 17,000 with 3,000 held, no new calls.
+
+- Still 592, asset `1112201e-d521-417d-9afb-98e652eab661`: f8761 older picture, current depth edit and approved lake, from existing UHD evidence.
+- Still 593, asset `b014d330-1e61-4a98-bc74-6250c53e7675`: existing f8761 native crop before and after the local depth edit.
+
 Status 318, 2026-11-30 01:30 UTC:
 
 Private Stills 590 and 591 show why the late Heart shore is still below the visual bar. The earlier seam is a different view; the late far edge requires a true topology/melt/depth change and also crosses an earlier same-shot control. Keep stock, no new trial. Scratch R2 single-chunk limits passed 18/18 independent synthetic cases but is not integrated or Windows proof. No new full preview, formal score, freeze, desktop contact/start or sound calls. Next finishing step remains the authorized native preflight and frozen evidence, not another unsupported Heart tweak.
@@ -43,11 +50,11 @@ Status 312, 2026-11-29 23:51 UTC, showed: no picture.
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-30T01:30:47Z
-phase 6: 11.26 h used of 24.00 h
-build: 11.26 h used of 24.00 h
+2026-11-30T01:54:28Z
+phase 6: 11.66 h used of 24.00 h
+build: 11.66 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 40, status overdue
+minutes since the last status: 24
 ```
 
 ## Phases
