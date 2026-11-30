@@ -9,6 +9,8 @@ import { during } from '../shared/anchors';
 import type { Context, Piece } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL, farNames } from '../shared/glsl';
 import { BED_GLSL, bedUniforms } from './bed';
+import { CONTACT_GLSL } from './contact';
+import { SEEP_GLSL, createSeep } from './seep';
 import { createMirror } from './water';
 import { WAVES_GLSL, WAVE_TILES, createWaves } from './waves';
 
@@ -115,6 +117,10 @@ varying vec3 vWorld;
 uniform vec3 uRiser[9];
 uniform sampler2D tMirror;
 uniform mat4 uMirrorMatrix;
+#if EYE_MIRRORED && EYE_SHINGLE
+uniform sampler2D tMirrorDepth;
+uniform mat4 uMirrorWorldFromClip;
+#endif
 uniform float uMirrorOn;
 uniform float uLens;
 uniform vec4 uLap[${LAPS}];
@@ -154,6 +160,32 @@ ${RIG_GLSL}
 ${BED_GLSL}
 ${WAVES_GLSL}
 ${DOME_GLSL}
+${SEEP_GLSL}
+${CONTACT_GLSL}
+
+#if EYE_MIRRORED && EYE_SHINGLE
+vec2 shoreMirrorAt(vec4 plane, vec3 v, vec2 slope, float away) {
+  vec2 uv = plane.xy / plane.w;
+  if (away >= 85.0 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return uv;
+  vec2 resolution = vec2(textureSize(tMirrorDepth, 0));
+  vec2 texel = (clamp(floor(uv * resolution), vec2(0.0), resolution - 1.0) + 0.5) / resolution;
+  float depth = textureLod(tMirrorDepth, texel, 0.0).r;
+  // The clipped pass holds the actual posed body. Unproject at its texel centre, with the same oblique projection it used.
+  float height = 0.15;
+  if (depth < 1.0) {
+    vec4 world = uMirrorWorldFromClip * vec4(2.0 * texel - 1.0, 2.0 * depth - 1.0, 1.0);
+    height = max(0.0, world.y / max(world.w, 1e-6));
+  }
+  // The ray bends after hitting the water, not before it. Its lateral displacement is zero at a wet hoof or muzzle.
+  float reach = clamp((height - 0.025) / max(v.y, 0.03), 0.0, 32.0);
+  vec2 tip = slope * (0.42 / (1.0 + 28.0 * length(slope)));
+  vec3 turned = reflect(-v, normalize(vec3(-tip.x, 1.0, -tip.y)));
+  vec4 fromSurface = plane + reach * (uMirrorMatrix * vec4(turned, 0.0));
+  vec2 offset = fromSurface.xy / max(fromSurface.w, 1e-5) - uv;
+  vec2 limit = vec2(0.006, 0.010);
+  return uv + offset * limit / (limit + abs(offset)) * (1.0 - smoothstep(50.0, 85.0, away));
+}
+#endif
 
 #if EYE_EDGE
 // A lens through one rounded lobe of a fracture. The segment marks its two ends; the transverse axes give
@@ -238,6 +270,9 @@ void main() {
   vec2 slope = vec2(0.0);
   // The rings of what drinks, kept apart: they are read on the whole of the water, the mirror and what lies under it.
   vec2 lapped = vec2(0.0);
+#if EYE_LAPS && (EYE_SHINGLE || EYE_OPEN)
+  float contactLight = 0.0;
+#endif
   float lost = 0.0;
   float churn = 0.0;
   float lifted = 0.0;
@@ -253,12 +288,19 @@ void main() {
     float k1 = waveKept(covers * 4.0, ${WAVE_TILES[1].toFixed(1)});
     float k2 = waveKept(covers * 4.0, ${WAVE_TILES[2].toFixed(1)});
     vec3 breath = uBreath.xyz * alive;
+#if EYE_OPEN
+    breath *= vec3(0.72, 0.50, 0.31);
+#endif
     if (k0 > 0.02) slope += breath.x * waveRead(tWave0, p.xz, ${WAVE_TILES[0].toFixed(1)}, waveLevel(covers, ${WAVE_TILES[0].toFixed(1)}) + 2.0);
     if (k1 > 0.02) slope += breath.y * waveRead(tWave1, p.xz, ${WAVE_TILES[1].toFixed(1)}, waveLevel(covers, ${WAVE_TILES[1].toFixed(1)}) + 2.0);
     // The longest field is as wide as the lake: it is read once, there is no second tile of it to hide.
     slope += breath.z * textureLod(tWave2, p.xz / ${WAVE_TILES[2].toFixed(1)}, waveLevel(covers, ${WAVE_TILES[2].toFixed(1)}) + 2.0).rg;
     lost += breath.x * breath.x * (1.0 - k0) + breath.y * breath.y * (1.0 - k1) + breath.z * breath.z * (1.0 - k2);
   }
+#if EYE_OPEN
+  vec3 fromSeep = seepAt(p.xz, fx, fy, -level);
+  slope += 0.32 * fromSeep.xy;
+#else
   // Rings that leave the centre. Whatever heaves there sends out waves of four lengths, each at the speed water gives a wave of that length,
   // so that the long ones run ahead and the train never repeats. Each length is sent in its own uneven bursts and is stronger on one bearing
   // than the next, and its crests are bent by the ground they cross: no ring is whole, no two are the same way apart.
@@ -397,8 +439,10 @@ void main() {
       }
     }
   }
+#endif
   // Each small thing that breaks the surface round the swell sends out its own rings, which cross those of the centre.
   float splash = 0.0;
+#if !EYE_OPEN
   if (r < 320.0 && alive > 0.0) {
     for (int i = 0; i < 9; i++) {
       vec3 at = uRiser[i];
@@ -426,6 +470,7 @@ void main() {
       }
     }
   }
+#endif
   // Rings where something drinks or stands: three lengths of small wave that leave it in the beat of its lapping, each at its own speed, and die within a few metres.
   // Not looked for where no ring can be: away from all that drinks, or where a pixel is wider than the longest of them.
 #if EYE_LAPS
@@ -444,6 +489,20 @@ void main() {
     float m = length(d);
     if (l.w > 0.0 && m < 14.0) {
       vec2 dir = d / max(m, 1e-3);
+#if EYE_SHINGLE || EYE_OPEN
+      // Only consume the released-event format in the two shots its owners author it for.
+      if (EYE_SHINGLE == 1 || l.z < 0.0) {
+        if (m < 4.0) {
+          float fp = max(abs(dot(dir, fx)), abs(dot(dir, fy)));
+          vec3 touch = contactAt(l, dir, m, fp, uneven);
+          slope += dir * touch.x;
+          lapped += dir * touch.x;
+          lost += touch.y;
+          contactLight += touch.z;
+        }
+        continue;
+      }
+#endif
       m += 0.65 * uneven * smoothstep(0.15, 1.6, m);
       float fp = max(abs(dot(dir, fx)), abs(dot(dir, fy)));
       float dm = 0.0;
@@ -496,7 +555,14 @@ void main() {
   lost += uRuffle * smoothstep(25.0, 110.0, away);
   float spread = max(sqrt(0.5 * lost), 0.012 * lowDeep * uDeepMirror.w);
   float soft = 0.5 + 1.0 * smoothstep(100.0, 1400.0, away) + 1.7 * lowEye * uDeepMirror.w + 1.5 * uLeave.x;
+#if EYE_SHINGLE
+  // The far wall has its own quiet reflection. The nearby standing and released contacts only bend the posed mirror and the bed.
+  vec2 farSlope = slope - lapped;
+  vec3 rd = reflect(-v, normalize(vec3(-farSlope.x, 1.0, -farSlope.y)));
+  soft += 1.15 * smoothstep(32.0, 135.0, away);
+#else
   vec3 rd = reflect(-v, n);
+#endif
   rd.y = max(abs(rd.y), 0.003);
   rd = normalize(rd);
   // How much of the picture of the far world one pixel of the mirror holds, waves and all. It is measured here, where every pixel has come
@@ -513,6 +579,9 @@ void main() {
   vec3 skyDown = skyIrradiance(vec3(0.0, 1.0, 0.0));
   vec3 under = vec3(0.0);
   float dry = 0.0;
+#if EYE_RUFFLED
+  float matVeil = 0.0;
+#endif
   if (crusted > 0.0) {
     // The bed is seen where the bent look meets it, a little way off from under the pixel. The shelf is nowhere deeper than 0.6 m: where
     // that way is less than a third of what the pixel covers, the bed under the pixel is the same bed, and nothing is asked a second time.
@@ -522,6 +591,10 @@ void main() {
     float in2 = inShore;
     if (0.6 * length(rf.xz) / fall > 0.33 * covers) {
       float depth = shelfDepthAt(p.xz, inShore, w, shelfBars(p.xz));
+#if EYE_OPEN
+      float gullies;
+      depth -= bankReliefAt(p.xz, w, inShore, away, gullies).x;
+#endif
       b = p.xz + rf.xz * (max(depth, 0.0) / fall);
       lip2 = lipNear(b, p.xz, lip);
       land2 = landAt(b);
@@ -586,6 +659,7 @@ void main() {
     // mats to the mirror at thirty metres, an eye at three at a hundred.
 #if EYE_RUFFLED
     dry *= mix(1.0, smoothstep(0.05, 0.15, v.y), smoothstep(12.0, 4.0, cameraPosition.y));
+    matVeil = 0.69 * bed.matClear * (1.0 - smoothstep(5.2, 9.3, away));
 #else
     dry *= mix(1.0, smoothstep(0.022, 0.085, v.y), smoothstep(12.0, 4.0, cameraPosition.y));
 #endif
@@ -822,6 +896,14 @@ void main() {
 #if EYE_MIRRORED
     {
       vec4 m4 = uMirrorMatrix * vec4(p.x, 0.0, p.z, 1.0);
+#if EYE_SHINGLE
+      vec2 uv = shoreMirrorAt(m4, v, slope, away);
+      vec4 seen = textureLod(tMirror, clamp(uv, 0.001, 0.999), 0.0);
+      vec2 inside = smoothstep(vec2(0.0), vec2(0.03), uv) * smoothstep(vec2(1.0), vec2(0.97), uv);
+      float screen = inside.x * inside.y;
+      // Filtering the transparent black margin has already multiplied RGB by its coverage.
+      refl = refl * (1.0 - screen * seen.a) + seen.rgb * (0.82 * screen);
+#else
       vec3 bent = (viewMatrix * vec4(n.x, 0.0, n.z, 0.0)).xyz;
       vec2 uv = m4.xy / m4.w + vec2(bent.x * 0.04, -bent.z * 0.16) * uLens;
       vec4 seen = texture2D(tMirror, clamp(uv, 0.001, 0.999));
@@ -830,14 +912,26 @@ void main() {
       seen.a *= inside.x * inside.y;
 #if EYE_RUFFLED
       // What stands in ruffled water is given back dim, and far off hardly at all.
+      // Keep the posed reflection even where it lies across the clear part of the mat.
+      matVeil *= 1.0 - smoothstep(0.006, 0.32, seen.a);
       seen.rgb *= mix(vec3(1.0), vec3(0.36, 0.39, 0.46), staged);
       seen.a *= 1.0 - 0.8 * staged * smoothstep(uMirrorSpan.y * 0.7, uMirrorSpan.y * 2.2, away);
 #endif
       refl = mix(refl, seen.rgb * 0.82, seen.a);
+#endif
     }
 #endif
   }
+#if EYE_RUFFLED
+  f *= 1.0 - matVeil;
+#endif
   vec3 c = mix(under, refl, f);
+#if EYE_OPEN
+  // The tilted face of a crest catches another part of the evening sky, even in stretches without a cliff to mirror.
+  float seepLean = dot(fromSeep.xy, -level);
+  c *= 1.0 + clamp(6.0 * seepLean, -0.075, 0.075);
+  c += skyDown * vec3(0.77, 0.89, 1.0) * min(12.0 * fromSeep.z, 0.125) * (1.0 - dry);
+#endif
   // Past the pale wall the deep goes down out of the light: dark blue-green, then black.
   // Only its own blue is taken down: what it mirrors of the wall keeps its colour.
   float blueOfIt = (1.0 - crusted) * noRock * smoothstep(1.3, 2.6, c.b / max(c.r, 1e-4)) * uDeepTone.x;
@@ -891,7 +985,14 @@ void main() {
 #if EYE_LAPS
   if (lapsNear) {
     float lap = tanh(22.0 * dot(lapped, normalize(v.xz)) * 0.08 / max(v.y, 0.04));
+#if EYE_SHINGLE
+    c = c * (1.0 - 0.28 * max(lap, 0.0)) + skyRadiance(vec3(-v.x, 0.12, -v.z)) * (0.23 * max(-lap, 0.0));
+#else
     c = c * (1.0 - 0.45 * max(lap, 0.0)) + skyRadiance(vec3(-v.x, 0.12, -v.z)) * (0.3 * max(-lap, 0.0));
+#endif
+#if EYE_SHINGLE || EYE_OPEN
+    c += skyDown * min(4.2 * contactLight, 0.16) * (1.0 - dry);
+#endif
   }
 #endif
 
@@ -963,7 +1064,7 @@ void main() {
 // as what it lets in. So whatever a whole frame has no use for (the looks of a low eye seen from the rim, the water from over its centre
 // before the camera leaves, rings where nothing drinks) is left out of the program itself, by these names. Each is told from the frame
 // alone, by the same test the shader would have made of its uniforms, so the picture is the same picture.
-function variantOf(eyeHeight: number, plate: number, leaving: boolean, climbing: boolean, swell: boolean, lapping: boolean, mirrored: boolean, ruffled: boolean, edge: boolean, shingle: boolean, dome = 0, wake = false): Record<string, number> {
+function variantOf(eyeHeight: number, plate: number, leaving: boolean, climbing: boolean, swell: boolean, lapping: boolean, mirrored: boolean, ruffled: boolean, edge: boolean, shingle: boolean, dome = 0, wake = false, opening = false): Record<string, number> {
   const rim = eyeHeight <= 8 ? 0 : eyeHeight >= 40 ? 2 : 1;
   return {
     // rimEye: 0 where it is nothing, 2 where it is all, 1 between.
@@ -978,6 +1079,7 @@ function variantOf(eyeHeight: number, plate: number, leaving: boolean, climbing:
     EYE_MIRRORED: mirrored ? 1 : 0,
     EYE_RUFFLED: ruffled ? 1 : 0,
     EYE_EDGE: edge ? 1 : 0,
+    EYE_OPEN: opening ? 1 : 0,
     // The shore's stones gone on under the water, each with its height: only the shot that stands on the shore can tell them.
     EYE_SHINGLE: shingle ? 1 : 0,
     // What only one shot or one height of the swell has, by the test the shader itself makes of its uniforms: the two faces of a ring
@@ -1059,6 +1161,7 @@ export function create(ctx: Context): Piece {
   const lip = lipTexture();
   const waveSeed = ctx.rng('waves');
   const waves = createWaves(() => waveSeed.next());
+  const seep = createSeep();
   const bed = bedUniforms(ctx, lip);
   const laps = Array.from({ length: LAPS }, () => new THREE.Vector4(0, 0, 0, 0));
   const dome = new THREE.Vector4(0, 60, 0, 0);
@@ -1096,6 +1199,7 @@ export function create(ctx: Context): Piece {
       uLapZone: { value: lapZone },
       uLeave: { value: leave },
       ...waves.uniforms,
+      ...seep.uniforms,
       uBreath: { value: new THREE.Vector4(0.0012, 0.0022, 0.004, 0) },
       uRing: { value: ringsLake },
       uRiserRing: { value: ringsOf([1.1, 2.0, 3.6], [0.03, 0.03, 0.025], 0.8) },
@@ -1142,6 +1246,7 @@ void main() {
   ctx.reflected.push(risers);
 
   let onShore = false;
+  let opening = false;
   const rise = ctx.events.rise;
   const end = ctx.events.end;
   const hidden: THREE.Object3D[] = [];
@@ -1150,6 +1255,8 @@ void main() {
     setTime: (t) => {
       waves.setTime(t);
       onShore = during('eye-04');
+      opening = during('eye-01');
+      if (opening) seep.setTime(t);
       const swell = smooth(rise - 1.9, rise - 0.1, t) * (1 - smooth(rise + 1.0, rise + 3.2, t));
       // The centre is never still: a low hump of water that breathes, and at the crest of the place it stands up.
       const overIt = during('eye-05') ? smooth(rise + LEAVE_FROM, rise + LEAVE_FROM + 1.2, t) : 0;
@@ -1158,7 +1265,7 @@ void main() {
       // The water round it is churned as it comes up, while it stands, and most as it goes down; then that dies in a few seconds.
       dome.w = Math.max(0.12, smooth(rise - 1.9, rise - 0.6, t) * (0.7 + 0.5 * smooth(rise + 1.0, rise + 2.2, t)) * (1 - smooth(rise + 3.0, rise + 7.5, t)));
       // Staged for the wide shot: the lip is drawn 270 m nearer the centre at the sides, so that the dark of the deep is an oval the frame holds whole.
-      (material.uniforms.uLipIn as THREE.IUniform<number>).value = during('eye-01') ? 270 : 0;
+      (material.uniforms.uLipIn as THREE.IUniform<number>).value = opening ? 270 : 0;
       const mirrorTone = material.uniforms.uMirror as THREE.IUniform<THREE.Vector4>;
       if (during('eye-04')) mirrorTone.value.set(0.46, 0.68, 0.98, 0.3);
       else if (during('eye-05')) mirrorTone.value.set(0.76, 0.78, 0.8, 1);
@@ -1223,7 +1330,8 @@ void main() {
         far = Math.max(far, Math.hypot(lap.x - midX, lap.y - midZ));
         nearest = Math.min(nearest, Math.hypot(lap.x, lap.y));
       }
-      lapZone.set(midX, midZ, far + 14, nearest - 14);
+      const reach = onShore ? 4 : 14;
+      lapZone.set(midX, midZ, far + reach, nearest - reach);
     },
     beforeSample: (renderer, camera) => {
       const variant = variantOf(
@@ -1239,6 +1347,7 @@ void main() {
         onShore,
         dome.x,
         (material.uniforms.uWake as THREE.IUniform<number>).value > 0,
+        opening,
       );
       // And what the picture hung in this frame never asks of the far world.
       Object.assign(variant, farNames(material.uniforms));

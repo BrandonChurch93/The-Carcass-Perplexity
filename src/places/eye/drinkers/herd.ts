@@ -3,6 +3,7 @@
 import { KEYS, SHORE_HEADING } from '../cameras';
 import { DEG, at, shoreAt } from '../layout';
 import type { Rng } from '../../../core/rng';
+import { bell, REPLANT_SECONDS, SHORE_BEATS, WIDE_BEATS, WIDE_REPLANT, type ShoreRole, type WideRole } from './acting';
 import { goneAt, paceAt, stepAt, wayAt, type Gait } from './gait';
 import { restHoof, standing, type Build, type Hoof, type Pose, type V3 } from './skeleton';
 
@@ -19,11 +20,12 @@ export interface Drinker {
   /** One of the animals a close shot is about: it is drawn with the full body and has rings round its legs. */
   close: boolean;
   /** The four side-on animals have one quiet exchange while the near one drinks. */
-  shoreBeat?: 'watch' | 'calf' | 'middle' | 'near';
+  shoreBeat?: ShoreRole;
   /** The original sip clock, to retain its ripple slot when the new gesture briefly breaks contact. */
   shoreSip?: (t: number) => number;
   /** One of the herd that stands where a low camera of a close shot would meet it: it is there for the wide shot alone. */
   wideOnly?: boolean;
+  wideRole?: WideRole;
   /** The level its feet stand at, where that is not the ground under it. */
   level?: number;
   /** How deep it wades at most, in its own sizes, where that is not WADE. */
@@ -306,6 +308,14 @@ export function herd(rng: Rng, riseAt: number): Drinker[] {
       list[k] = stands;
     }
   }
+  // Four legible individuals across the bank, without changing the routes of their neighbours.
+  for (const [id, wideRole] of [[5, 'resting'], [8, 'walker'], [14, 'scout'], [23, 'sentinel']] as const) {
+    const i = id + CLOSE_COUNT;
+    const d = list[i] as Drinker;
+    if (wideRole === 'scout') list[i] = { ...d, wideRole, moves: [WIDE_REPLANT] };
+    else if (wideRole === 'sentinel') list[i] = { ...d, wideRole, down: (t) => d.down(t) - 0.40 * bell([2.44, 2.98, 3.57, 4.42], t) };
+    else list[i] = { ...d, wideRole };
+  }
   return list;
 }
 
@@ -334,6 +344,11 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
   const shift: V3 = [0, 0, 0];
   let roll = 0;
   let tip = 0;
+  let load = 0;
+  let pressureAcross = 0;
+  let pressureAlong = 0;
+  let compression = 0;
+  const trackedWalker = d.wideRole === 'walker';
   const hooves: Hoof[] = [];
   // It stands on three legs and rests the fourth, a hind one: that hock is slack and forward, the toe only touches, the hip on that side hangs
   // and the trunk is carried over the three that bear. What takes its attention puts the leg back under it.
@@ -346,7 +361,8 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
   const rests = g || d.lies ? 0 : 0.8 * ease(0.07, 0.2, into) * (1 - ease(0.92, 1, into)) * (d.alert === undefined ? 1 : 1 - ease(d.alert - 0.1, d.alert + 0.3, t));
   for (let k = 0; k < 4; k++) {
     const every = d.stepEvery * (0.75 + 0.6 * hash(o * 17 + k));
-    const u = (t - d.key) / every + 0.22 + 0.56 * hash(o * 31 + k * 3.7);
+    const standby = d.wideRole === 'scout' && k === WIDE_REPLANT.leg ? WIDE_KEY : t;
+    const u = (standby - d.key) / every + 0.22 + 0.56 * hash(o * 31 + k * 3.7);
     const m = Math.floor(u);
     const since = (u - m) * every;
     const until = every - since;
@@ -364,7 +380,7 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
     // it there. It has made the move by its key if the move is before the key, so it stands at the key as it was placed.
     for (const move of d.moves ?? []) {
       if (move.leg !== k) continue;
-      const done = ease(move.at, move.at + 0.6, t);
+      const done = ease(move.at, move.at + REPLANT_SECONDS, t);
       const far = done - (move.at < d.key ? 1 : 0);
       hx += move.by[0] * s * far;
       hz += move.by[1] * s * far;
@@ -396,6 +412,14 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
       weight = step.stands < 0 ? Math.min(1, 2.5 * pace) : Math.max(ease(0.82, 1, step.stands), 1 - ease(0, 0.14, step.stands)) * Math.min(1, 2.5 * pace);
       // The cannon goes with the leg: forward at the top as the hoof is left behind, back as it reaches out.
       lean = -0.42 * (hz - rest[2]) / s;
+      if (trackedWalker && step.stands >= 0) {
+        const f = step.stands;
+        const press = ease(0, 0.25, f) * (1 - ease(0.69, 1, f));
+        load += press;
+        pressureAcross += press * hx;
+        pressureAlong += press * (hz - 0.75 * rest[2]);
+        compression += ease(0, 0.10, f) * (1 - ease(0.13, 0.38, f));
+      }
     }
     if (d.lies) {
       hx = rest[0] * 0.85;
@@ -425,6 +449,14 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
     // The hip over a leg at rest hangs, and the trunk stands over the other hind leg.
     shift[0] -= side * 0.085 * s * slack;
   }
+  if (trackedWalker && load > 0) {
+    // Follow the centre of the live support polygon without changing any world-space foot target.
+    shift[0] += 0.31 * pressureAcross / load * pace;
+    shift[2] += 0.23 * pressureAlong / load * pace;
+    shift[1] -= 0.031 * s * compression * pace;
+    roll -= 0.082 * pressureAcross / (load * s) * pace;
+    tip += 0.065 * pressureAlong / (load * s) * pace;
+  }
   // What takes its attention sets it back on its haunches: the weight goes onto the hind legs and the croup sinks a little, then it eases.
   const taken = d.alert === undefined ? 0 : ease(d.alert - 0.05, d.alert + 0.5, t) * (1 - 0.45 * ease(d.alert + 1.6, d.alert + 4.2, t));
   shift[2] -= 0.075 * s * taken;
@@ -433,7 +465,7 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
   if (d.lies) shift[1] -= standing(b) - 0.6 * s * b.depth;
   // One that walks sinks as each pair of legs takes its weight and rises over them, twice in a round; a trot throws it up off the ground.
   const tread = pace * Math.cos(round * Math.PI * 4 + 0.6);
-  shift[1] += (g?.trot ? 0.05 : 0.02) * s * tread;
+  shift[1] += (g?.trot ? 0.05 : trackedWalker ? 0.006 : 0.02) * s * tread;
   // Before it sets off it leans back onto its haunches and then forward into the first step; as it halts the trunk runs on over the fore legs and settles back.
   if (g?.from !== undefined) shift[2] += s * (0.07 * ease(g.from - 0.1, g.from + 0.5, t) * (1 - ease(g.from + 0.6, g.from + 1.4, t)) - 0.05 * ease(g.from - 0.7, g.from - 0.25, t) * (1 - ease(g.from - 0.15, g.from + 0.3, t)));
   if (g?.to !== undefined) shift[2] += 0.06 * s * ease(g.to + 0.3, g.to + 0.9, t) * (1 - ease(g.to + 1.0, g.to + 2.0, t));
@@ -493,13 +525,38 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
     for (let i = 0; i < 4; i++) turn[i] += 0.1 * to;
     turn[4] += 0.6 * to;
   }
+  const authored = d.shoreBeat ? SHORE_BEATS[d.shoreBeat] : d.wideRole ? WIDE_BEATS[d.wideRole] : undefined;
+  let expansion = 0;
+  let dorsal = 0;
+  let croup = 0;
+  for (const act of authored ?? []) {
+    const elapsed = d.shoreBeat ? t - SHORE_KEY : t;
+    const [x, y, z, dip, bank] = act.mass;
+    const load = bell(act.time, elapsed);
+    shift[0] += x * s * load;
+    shift[1] += y * s * load;
+    shift[2] += z * s * load;
+    tip += dip * load;
+    roll += bank * load;
+    expansion += act.ribs * bell(act.time, elapsed - 0.12);
+    const glance = act.attention[1];
+    dorsal += 0.13 * glance * bell(act.time, elapsed - 0.035);
+    croup -= 0.07 * glance * load;
+    for (let i = 0; i < 5; i++) {
+      // The neck receives the movement from the rib cage. The head settles last, with soft follow-through.
+      const following = bell(act.time, elapsed - 0.045 * (i + 1));
+      neck[i] = (neck[i] as number) + act.attention[0] * following * (0.38 + i * 0.15);
+      turn[i] = (turn[i] as number) + glance * following * (i === 4 ? 0.39 : 0.12);
+    }
+  }
   // The tail hangs and now and then flicks.
   const flickEvery = 3.2 + 4 * hash(o * 23);
   const fu = t / flickEvery + hash(o * 67);
   const fs = (fu - Math.floor(fu)) * flickEvery;
   const tail: [number, number] = [0.05 + 0.04 * Math.sin(t * 0.7 + o * 9), 0.07 * Math.sin(t * 1.3 + o * 20) + 0.55 * Math.sin(fs * 15) * Math.exp(-fs * 3.5)];
+  if (d.wideRole) tail[1] = 0.055 * Math.sin(t * 1.3 + o * 20) + 0.65 * croup - 0.37 * roll;
   const breathEvery = 2.7 + 1.2 * hash(o * 83);
-  const breath = 0.05 * Math.sin((t / breathEvery + o) * Math.PI * 2) + 0.035 * w - 0.022 * m
+  const breath = 0.05 * Math.sin((t / breathEvery + o) * Math.PI * 2) + 0.035 * w - 0.022 * m + expansion
     + (d.shoreBeat === 'near' ? 0.072 * settle(t - 0.16) : 0);
   shift[0] += 0.012 * s * Math.sin(t * 0.47 + o * 12);
   shift[2] += 0.01 * s * Math.sin(t * 0.31 + o * 25) + 0.07 * s * low;
@@ -514,8 +571,8 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
     roll,
     yaw: 0.01 * Math.sin(t * 0.37 + o * 3),
     // In a walk the hind end swings with the hind legs and the fore end against it: the spine bends from side to side once in a round.
-    chest: [0.04 * neckTurn * free - 0.05 * pace * Math.sin(round * Math.PI * 2 + 0.9), 0.03 * low],
-    pelvis: [0.3 * roll + 0.07 * pace * Math.sin(round * Math.PI * 2 + 0.9), 0],
+    chest: [0.04 * neckTurn * free - 0.05 * pace * Math.sin(round * Math.PI * 2 + 0.9) + dorsal, 0.03 * low],
+    pelvis: [0.3 * roll + 0.07 * pace * Math.sin(round * Math.PI * 2 + 0.9) + croup, 0],
     neck,
     turn,
     gulp,
