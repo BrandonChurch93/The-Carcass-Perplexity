@@ -20,7 +20,7 @@ varying vec3 vRestN;
 uniform float uPixel;
 uniform float uMirror;
 uniform float uSea;
-uniform vec3 uVeiled;
+uniform vec4 uVeiled;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vUv;
@@ -71,7 +71,7 @@ varying vec3 vRestN;
 uniform float uSea;
 uniform float uPixel;
 uniform float uDead;
-uniform vec3 uVeiled;
+uniform vec4 uVeiled;
 uniform float uMirror;
 uniform sampler2D tHide;
 uniform sampler2D tHideNh;
@@ -430,7 +430,17 @@ void main() {
   // Staged: the sun breaks through on the one far off in the vapour, so it is paler than the vapour it stands in, and it keeps its body:
   // the back that faces the sun is brightest and the belly and the side in its own shade the least.
   float veil = uVeiled.z * smoothstep(8.0, 5.0, length(vWorld.xz - uVeiled.xy));
-  colour = mix(colour, max(colour * 8.0, (0.66 * albedo + vec3(0.2, 0.16, 0.14) * (1.0 - tendril)) * fogColour * mix(8.5, 25.0, clamp(0.45 + 0.4 * n.y + 0.3 * dot(n, flat_), 0.0, 1.0)) * (0.75 + 0.25 * occ)), veil);
+  if (veil > 0.0) {
+    float faceLight = clamp(0.45 + 0.4 * n.y + 0.3 * dot(n, flat_), 0.0, 1.0);
+    vec3 glow = max(colour * 8.0, (0.66 * albedo + vec3(0.2, 0.16, 0.14) * (1.0 - tendril)) * fogColour * mix(8.5, 25.0, faceLight) * (0.75 + 0.25 * occ));
+    // Keep the lit crest and airy neck, but take the veil off the interior of the flank and tassel.
+    float ownVeil = 1.0 - step(0.5, abs(vLimb.y - uVeiled.w));
+    float flank = (1.0 - smoothstep(0.23, 0.79, faceLight)) * (1.0 - 0.80 * smoothstep(0.17, 0.56, vInfo.x));
+    float inside = 0.18 + 0.82 * smoothstep(0.10, 0.65, nv);
+    float neck = 1.0 - 0.56 * whole * smoothstep(0.025, 0.16, u);
+    float shade = ownVeil * mix(0.58 * flank * inside * neck, 0.21 + 0.14 * smoothstep(0.25, 0.9, u), tendril);
+    colour = mix(colour, glow * (1.0 - shade), veil);
+  }
   if (uMirror > 0.5) {
     if (vWorld.y < uSea) discard;
     gl_FragColor = vec4(colour * (1.0 - uSolo), 1.0);
