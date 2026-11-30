@@ -1,5 +1,5 @@
 // The brine's own surface, its domes of gas, and what a dome becomes when it tears.
-import { BEASTS, F, K1_AT, POOL_R, R, STUCK, rel } from '../shared/anchors';
+import { BEASTS, F, HERO_DOME, K1_AT, POOL_R, R, STUCK, rel } from '../shared/anchors';
 
 const STUCK_AT = rel(STUCK[0], STUCK[1]);
 import { BRINE_GLSL } from '../shared/brine-glsl';
@@ -108,6 +108,7 @@ uniform vec4 uStir[${MAX_STIR}];
 uniform int uStirCount;
 // Centre in world metres and age of the isolated left splash; negative age means no change to this receiver.
 uniform vec3 uSmallSplash;
+uniform float uIntactHero;
 ${RIG_GLSL}
 ${FIELD_GLSL}
 ${BRINE_GLSL}
@@ -282,7 +283,19 @@ ${stirWaves}
       if (ring.w < 0.0) {
         float crest = r - ring.z + 0.067 + (bend.g - 0.5) * 0.027;
         float foamGaps = smoothstep(0.24, 0.64, 0.65 * carriedFine.r + 0.35 * fine.g);
-        footFoam = max(footFoam, exp(-crest * crest / 0.0058) * smoothstep(0.0, 0.42, amp) * (0.47 + 0.53 * foamGaps));
+        float howMuch = smoothstep(0.0, 0.42, amp);
+        float skinFoam = exp(-crest * crest / 0.0058) * howMuch * (0.47 + 0.53 * foamGaps);
+        if (uIntactHero > 0.0 && abs(crest) < 0.28 && distance(ring.xy, ${v2(HERO_DOME)}) < 0.002) {
+          float az = atan(d.y, d.x + 1e-7);
+          float slack = 0.57 * sin(az * 3.0 + 0.45 + uTime * 0.78) + 0.43 * sin(az * 7.0 - 1.38 - uTime * 1.1);
+          float moved = crest - (0.036 + 0.050 * slack + 0.025 * (bend.r - 0.5));
+          float rise = exp(-moved * moved / (0.005 + 0.004 * foamGaps));
+          float nearFoot = uIntactHero * (1.0 - smoothstep(0.20, 0.28, abs(crest)));
+          slope -= d / max(0.03, r) * rise * nearFoot * (0.16 + 0.14 * slack);
+          float clumps = smoothstep(0.34, 0.69, 0.56 * carriedFine.r + 0.32 * bend.g + 0.12 * slack);
+          skinFoam = mix(skinFoam, rise * howMuch * (0.23 + 0.93 * clumps), 0.76 * nearFoot);
+        }
+        footFoam = max(footFoam, skinFoam);
       }
       if (abs(r - ring.z) > 3.2 * wide + 0.25) continue;
       // No ring is a circle drawn with a compass: the front runs ahead here and lags there, and is higher where more was thrown.
@@ -469,6 +482,10 @@ varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
 varying vec4 vLife;
+#ifndef DROP
+uniform float uIntactHero;
+varying float vIntact;
+#endif
 ${DOME_TEAR_GLSL}
 void main() {
   vec3 q = position;
@@ -483,6 +500,18 @@ void main() {
   q.xz *= (1.0 + 0.048 * skirt * skirt) * swell;
   q.y *= 1.0 - 0.045 * position.y * (0.5 + 0.5 * sin(az + aLife.y * 50.0));
   n.y += 0.17 * skirt * skirt;
+  vIntact = gl_InstanceID == 0 && aLife.w <= 0.0 ? uIntactHero : 0.0;
+  if (vIntact > 0.0) {
+    // Thin sections spread into the water at different radii. Raised pockets are the curved shoulder of the same film.
+    float slack = 0.57 * sin(az * 3.0 + 0.45 + uTime * 0.78) + 0.43 * sin(az * 7.0 - 1.38 - uTime * 1.1);
+    float head = 0.125 + 0.065 * slack;
+    float ease = 1.0 - smoothstep(0.0, 0.38, position.y);
+    float above = (position.y - head) / 0.124;
+    float lap = exp(-above * above) * (0.53 + 0.47 * slack);
+    q.xz *= 1.0 + vIntact * (0.096 * lap + 0.065 * slack * ease);
+    q.y += vIntact * ease * (0.028 * slack - 0.034);
+    n.y += vIntact * (0.24 * lap * above + 0.082 * slack * ease);
+  }
   if (aLife.w > 0.0) {
     vec3 from = tearOrigin(aLife.y);
     vec3 at = normalize(position);

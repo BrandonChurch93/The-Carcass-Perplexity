@@ -3,7 +3,7 @@
 // All of it is a function of the place's seconds: every dome has a period and a moment in it, and nothing is remembered between frames.
 import * as THREE from 'three';
 import { secondsInPlace, shotById } from '../../../film/cut';
-import { BEASTS, BURST, HERO_DOME, POOL_R, SMALL_BURST, SMALL_DOME, TAU, UNIT, fract, keyTime, rel } from '../shared/anchors';
+import { BEASTS, BURST, HERO_DOME, POOL_R, SMALL_BURST, SMALL_DOME, TAU, UNIT, fract, keyTime, rel, smooth } from '../shared/anchors';
 import type { Context, Piece } from '../shared/context';
 import { stagedSeconds } from '../shared/stage';
 import { landShared } from '../land';
@@ -36,6 +36,7 @@ const RING_SPEED = 0.9;
 const MACRO = shotById('marsh-03');
 const MACRO_START = secondsInPlace(UNIT, MACRO.first);
 const MACRO_END = secondsInPlace(UNIT, MACRO.last + 1);
+const SEEP_PLATE = keyTime('marsh-1');
 const reachedByTear = (cosine: number): number => TEAR * Math.sqrt(Math.max(0, (1 - cosine) * 0.5));
 
 export function create(ctx: Context): Piece {
@@ -58,6 +59,7 @@ export function create(ctx: Context): Piece {
   const uniforms = { ...ctx.rig.uniforms, tGrain: { value: grain }, tPlates: { value: plates } };
   const smallSplash = createSmallSplash(uniforms, SMALL_DOME[0], SMALL_DOME[1]);
   const smallSplashFlow = new THREE.Vector3(SMALL_DOME[0], SMALL_DOME[1], -1);
+  const intactHero = { value: 0 };
   const rings = Array.from({ length: MAX_RINGS }, () => new THREE.Vector4());
   const ringCount = { value: 0 };
   // Where gas comes up all the time: the main seep under the steam, and lesser ones over the pool's floor.
@@ -102,6 +104,7 @@ export function create(ctx: Context): Piece {
   });
   surface.userData.depthFragment = BRINE_DEPTH;
   surface.uniforms.uSmallSplash = { value: smallSplashFlow };
+  surface.uniforms.uIntactHero = intactHero;
   // The surface is laid only where there is brine: squares of two metres, kept where any of their ground is within a stride of a shore.
   const cell = 2;
   const half = 250;
@@ -148,7 +151,7 @@ export function create(ctx: Context): Piece {
   let backdrop: THREE.FramebufferTexture | undefined;
   const skin = new THREE.ShaderMaterial({
     vertexShader: DOME_VERTEX, fragmentShader: DOME_FRAGMENT,
-    uniforms: { ...uniforms, tFilmBackdrop: filmPlate, uFilmRect: { value: filmRect }, uFilmBend: filmBend },
+    uniforms: { ...uniforms, tFilmBackdrop: filmPlate, uFilmRect: { value: filmRect }, uFilmBend: filmBend, uIntactHero: intactHero },
     toneMapped: false, transparent: true, depthWrite: true,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
     blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
@@ -225,6 +228,8 @@ export function create(ctx: Context): Piece {
     // The photographed left burst has finished well before the great dome opens. All other bursts use the original path.
     const leftAge = t - (SMALL_BURST - 0.2);
     const stage = stagedSeconds();
+    // One weight for the crowded film and its receiving meniscus, clear before the delivered tear begins.
+    intactHero.value = smooth(MACRO_START, MACRO_START + 0.28, stage) * (1 - smooth(SEEP_PLATE + 0.19, SEEP_PLATE + 0.69, stage));
     const leftShot = stage >= MACRO_START && stage < MACRO_END && leftAge >= 0 && leftAge < 1.10;
     const leftNow = leftShot ? leftAge : -1;
     smallSplash.setAge(leftNow);
