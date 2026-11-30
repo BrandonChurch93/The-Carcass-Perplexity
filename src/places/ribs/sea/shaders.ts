@@ -820,6 +820,32 @@ const WET_EDGE: [string, string][] = [
     '  refl += uSunColour * (pow(max(dot(n, hv), 0.0), 500.0) * 4.0 + pow(max(dot(n, hv), 0.0), 90.0) * 0.9) * sun;',
   ],
   ['uHaze * 1.9 * (0.4 + 0.8 * c2.a), 0.85 * lane);', 'uHaze * 1.9 * clamp(1.0 + 9.0 * slope.y, 0.4, 1.4) * (0.75 + 0.5 * c2.a), 0.85 * lane);'],
+  [
+    '  alpha = mix(band * max(0.42, 0.85 * fres), alpha, edge);',
+    `  alpha = mix(band * max(0.42, 0.85 * fres), alpha, edge);
+  // At the eastern toe of L1, keep the deeper runnels open between the two rock shelves.
+  vec2 foot = p - vec2(-204.8, 37.6);
+  if (dist < 42.0 && abs(foot.x) < 3.5 && abs(foot.y) < 4.5) {
+    vec2 fore = p - vec2(-204.42, 38.95);
+    vec2 aft = p - vec2(-205.96, 36.15);
+    vec2 foreShelf = vec2(dot(fore, vec2(0.92, 0.39)), dot(fore, vec2(-0.39, 0.92))) / vec2(2.27, 1.08);
+    vec2 aftShelf = vec2(dot(aft, vec2(0.53, 0.85)), dot(aft, vec2(-0.85, 0.53))) / vec2(1.65, 0.75);
+    float shelf = min(dot(foreShelf, foreShelf), dot(aftShelf, aftShelf));
+    float taper = (1.0 - smoothstep(0.45, 1.0, shelf)) * (1.0 - smoothstep(34.0, 42.0, dist));
+    // Use vertical water depth, not the length of a grazing ray.
+    float thickness = standing * max(v.y, 0.02);
+    // The first shelf under the foot is shallow even where the height field already puts the bed close to the surface.
+    float solid = max(smoothstep(0.04, 0.65, stone), 1.0 - smoothstep(0.34, 0.50, thickness));
+    taper *= solid * (1.0 - smoothstep(0.36, 0.50 + 0.08 * (barB.b - 0.5), thickness));
+    // Thick troughs keep the pool's mirror. Between short catches, the wet glaze lets the rock show through.
+    float catches = smoothstep(0.54, 0.76, 0.54 * lace + 0.46 * c1.a + 0.28 * (barB.a - 0.5));
+    taper *= 1.0 - 0.18 * catches;
+    float glazeAlpha = min(alpha, 0.11 + 0.27 * catches);
+    vec3 glaze = glazeAlpha * (vec3(0.10, 0.125, 0.115) * e / 3.14159 + (0.10 + 0.36 * catches) * refl);
+    col = mix(col, glaze, taper);
+    alpha = mix(alpha, glazeAlpha, taper);
+  }`,
+  ],
 ];
 export const POOL_FRAGMENT = (rings: number): string =>
   WET_EDGE.reduce((text, [from, to]) => {
