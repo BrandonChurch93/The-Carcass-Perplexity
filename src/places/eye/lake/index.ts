@@ -11,6 +11,7 @@ import { NOISE_GLSL, RIG_GLSL, farNames } from '../shared/glsl';
 import { BED_GLSL, bedUniforms } from './bed';
 import { CONTACT_GLSL } from './contact';
 import { SEEP_GLSL, createSeep } from './seep';
+import { SHAFT_GLSL } from './shaft';
 import { createMirror } from './water';
 import { WAVES_GLSL, WAVE_TILES, createWaves } from './waves';
 
@@ -158,6 +159,7 @@ uniform vec4 uDeepMirror;
 ${NOISE_GLSL}
 ${RIG_GLSL}
 ${BED_GLSL}
+${SHAFT_GLSL}
 ${WAVES_GLSL}
 ${DOME_GLSL}
 ${SEEP_GLSL}
@@ -665,6 +667,24 @@ void main() {
 #endif
     dry *= 1.0 - smoothstep(600.0, 1000.0, away) * (1.0 - smoothstep(0.03, 0.07, v.y));
   }
+  float shaftWeight = 0.0;
+#if EYE_EDGE
+  float shaftNoRock = 0.0;
+  // Where the edge is close, see the shelf and the wall by their connected profile. The dry lip and its reflection retain their own edge.
+  shaftWeight = smoothstep(-24.0, -12.0, w) * (1.0 - smoothstep(0.65, 3.2, w)) * (1.0 - smoothstep(43.0, 78.0, away)) * (1.0 - dry);
+  if (shaftWeight > 0.0) {
+    vec2 aGrad = 480.0 * vec2(p.z, -p.x) / max(dot(p.xz, p.xz), 1.0);
+    vec2 square = vec2(lip.z, -lip.y);
+    vec2 aw = vec2(480.0 * atan(p.x, p.z), w);
+    vec2 run = vec2(dot(gSlide, aGrad), dot(gSlide, square));
+    float hit = shaftHit(aw, run);
+    shaftNoRock = smoothstep(7.0, 26.0, hit * (1.0 + 1.0 / fall) * 0.5);
+    float open = mix(skyOpen(vec3(p.x, 0.0, p.z)), 0.92, smoothstep(4.0, 60.0, -w));
+    vec3 edgeBed = shaftLight(aw, run, aGrad, square, hit, fall, skyDown, open);
+    edgeBed *= mix(vec3(1.0), vec3(0.55, 0.84, 0.98), smoothstep(12.0, 4.0, cameraPosition.y) * smoothstep(0.2, 2.0, hit));
+    under = mix(under, edgeBed, shaftWeight);
+  }
+#endif
   if (crusted < 1.0) {
     // Under the lip the bed falls away, steep and then steeper, ledge under ledge: pale rock, seen for as far down as the water lets the light go and come back.
     float inside = max(-shoalAt, 0.0) + 0.2;
@@ -708,14 +728,18 @@ void main() {
 #endif
     vec3 deep = uDeep * skyDown * open * (1.0 - through);
     noRock = 1.0 - smoothstep(0.08, 0.6, through.b);
+#if EYE_EDGE
+    noRock = mix(noRock, shaftNoRock, shaftWeight);
+#endif
     // Where no light comes back from the rock it is not looked for.
-    if (through.b > 0.015) {
+    if (through.b > 0.015 && shaftWeight < 1.0) {
       // How fast the wall falls across this pixel: its depth is counted from the line of the lip, square to it, and stops where its picture ends.
       float falls = uWallFall * (mix(1.7, 0.22, rimEye) + 2.0 * mix(0.16, 0.004, rimEye) * inside) * step(down, 16.6);
       vec2 square = vec2(lip.z, -lip.y);
       Bed bed = wallAt(b, down, inside, falls * vec2(dot(square, fx), dot(square, fy)));
       deep += bed.albedo * e * (bed.occ / 3.14159) * through;
     }
+    deep *= 1.0 - shaftWeight;
 #if EYE_EDGE
     // Far down in the shaft a few pale things stand upright, each on its own, seen only as far as the water lets them be.
     {
@@ -1185,6 +1209,8 @@ export function create(ctx: Context): Piece {
     uniforms: {
       ...rig,
       ...bed,
+      tShaftRock: { value: ctx.assets.texture('mat/cliff.jpg', { anisotropy: 1 }) },
+      tShaftRockNh: { value: ctx.assets.texture('mat/cliff-nh.png', { kind: 'data' }) },
       ...mirror.uniforms,
       uMirrorOn: { value: 0 },
       uLens: { value: 1 },
