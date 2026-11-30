@@ -442,6 +442,34 @@ void main() {
   skin = mix(skin, grey * vec3(0.995, 1.0, 0.99), 0.58 + 0.21 * carry);
   skin *= mix(vec3(0.90, 0.91, 0.90), vec3(1.02, 1.02, 0.975), carry * (0.48 + 0.52 * tide)) * (0.94 + 0.13 * downStroke);
   skin *= mix(vec3(1.0), vec3(0.87, 0.81, 0.78), 0.48 * healed);
+#ifdef REAR_NEAR_COAT
+  // The near animal's high back carries a continuous stain, combed lengthwise and interrupted at the crest.
+  float mantle = trunk * smoothstep(1.94, 2.23, vRest.y) * (1.0 - smoothstep(0.63, 0.88, vRest.z))
+    * smoothstep(0.14, 0.73, rn.y + 0.26 * (w1 - 0.5));
+  if (mantle > 0.0) {
+    vec3 grainAt = vec3(18.5 * at.x - 2.9 * at.z, 7.8 * at.y + 2.1 * at.z, 6.7 * at.z);
+    float channels = n3(grainAt + 14.3);
+    float mottling = smoothstep(0.26, 0.76, 0.46 * tide + 0.39 * channels + 0.15 * w2) - 0.49;
+    skin *= 1.0 + mantle * (vec3(0.30, 0.34, 0.36) * mottling + 0.105 * (channels - 0.5));
+
+    // Old cuts lie in the colour, not above the skin. Both lines have torn edges and missing patches.
+    float runA = (vRest.z + 1.18) / 0.61;
+    float traceA = -0.084 - 0.143 * runA + 0.034 * sin(4.3 * runA - 0.3) + 0.037 * (w1 - 0.5) + 0.018 * (w2 - 0.5);
+    float widthA = mix(0.009, 0.015, smoothstep(0.24, 0.73, channels));
+    float splitA = 1.0 - smoothstep(0.36, 0.42, runA) * (1.0 - smoothstep(0.55, 0.62, runA));
+    float awayA = vRest.x - traceA;
+    float lengthA = smoothstep(0.04, 0.13, runA) * (1.0 - smoothstep(0.82, 0.98, runA)) * splitA;
+    float cutA = lengthA * (1.0 - smoothstep(0.62 * widthA, 1.5 * widthA, abs(awayA)));
+    float rimA = lengthA * shallowFold((awayA + widthA * 1.5) / widthA);
+    float runB = (vRest.z + 0.77) / 0.65;
+    float traceB = -0.026 - 0.076 * runB + 0.039 * runB * runB + 0.039 * (channels - 0.5);
+    float widthB = mix(0.011, 0.020, smoothstep(0.26, 0.82, w2));
+    float cutB = smoothstep(0.035, 0.14, runB) * (1.0 - smoothstep(0.73, 0.94, runB))
+      * (1.0 - smoothstep(0.29, 0.37, runB) * (1.0 - smoothstep(0.50, 0.59, runB)))
+      * (1.0 - smoothstep(0.41 * widthB, 1.2 * widthB, abs(vRest.x - traceB)));
+    skin *= mix(vec3(1.0), vec3(0.76, 0.62, 0.56), mantle * (0.96 * cutA + 0.79 * cutB)) * (1.0 + 0.06 * mantle * rimA);
+  }
+#endif
   // Dry hide remains stone-coloured right through the cap. Only the part of a muzzle in reach of real surface water can darken further.
   float capAxial = dot(vRest - vec3(0.0, 3.60, 1.52), vec3(0.0, -0.1075, 0.9942));
   float capWet = headJoin * uPose.z * smoothstep(0.34, 0.64, capAxial) * (1.0 - smoothstep(0.005, 0.045, vWorld.y));
@@ -669,7 +697,7 @@ export function create(ctx: Context): Piece {
       uniforms: { ...ctx.rig.uniforms, uBones: { value: bones }, uOwn: { value: own }, uPose: { value: pose }, uFlex: { value: flex }, uTone: { value: tone }, uKin: { value: near }, tHide, tFolds, tSlope },
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
-      defines: lead ? leadHide : index < 4 ? shoreHide : animal.level === undefined ? {} : { BACK: 1 },
+      defines: lead ? leadHide : index < 4 ? shoreHide : animal.level === undefined ? {} : index === 4 ? { BACK: 1, REAR_NEAR_COAT: 1 } : { BACK: 1 },
       // The surface is wound with its outside as its back: only that side is drawn.
       side: THREE.BackSide,
     });
