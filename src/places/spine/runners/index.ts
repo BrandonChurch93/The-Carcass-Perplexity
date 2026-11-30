@@ -305,9 +305,10 @@ export function create(ctx: Context): Piece {
 
   ctx.scene.add(ctx.parts.built('ridge-runners', part));
 
-  const discs = ctx.rig.contactDiscs(HUDDLE.length + CROSSING + 1 + 4 + 4);
   const FOOT_DISC = HUDDLE.length + CROSSING + 1;
   const DEAD_DISC = FOOT_DISC + 4;
+  const REST_DISC = DEAD_DISC + 4;
+  const discs = ctx.rig.contactDiscs(REST_DISC + 3);
   const place = (a: Animal, at: Vec3, yaw: number): void => {
     q1.setFromEuler(e1.set(0, yaw, 0, 'YXZ'));
     a.group.position.set(at[0], at[1], at[2]);
@@ -778,7 +779,14 @@ export function create(ctx: Context): Piece {
           tread(a, gone, at[0], floor, at[2], yaw);
         } else idle(a, seconds, (0.45 + 0.07 * i) * start * (i % 2 ? 1 : -1), 0.03 * start, start);
         const contact = i === 0 ? Math.max(a.pawBlend.value, 0.74 * seatingAt(strides(gone))) : 0;
-        ctx.rig.setDisc(discs, i, at[0], at[2], (h.act === 'stand' ? 1.1 - 0.23 * contact : 1.6) * a.role.size, i === 0 ? 0.95 - 0.23 * contact : 1);
+        ctx.rig.setDisc(discs, i, at[0], at[2], (h.act === 'stand' ? 1.1 - 0.23 * contact : i === 1 ? 1.36 : 1.6) * a.role.size, i === 0 ? 0.95 - 0.23 * contact : i === 1 ? 0.56 : 1);
+        if (i === 1) {
+          // Only ambient contact here. The floor owns the pressed frost and the pad keeps its measured pose.
+          // These are the posed belly, far back pad, and nearer fore pad, not the animal's group origin.
+          ctx.rig.setDisc(discs, REST_DISC, 77.186, 46.812, 0.28, 0.99, 3.05, 2.396);
+          ctx.rig.setDisc(discs, REST_DISC + 1, 77.323, 47.589, 0.21, 0.98, 1.18, 2.640);
+          ctx.rig.setDisc(discs, REST_DISC + 2, 76.411, 46.144, 0.18, 0.88, 1.48, 1.819);
+        }
         const n = BREATHERS.indexOf(i);
         const b = breaths[n];
         if (!b) return;
