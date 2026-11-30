@@ -11,6 +11,10 @@ uniform sampler2D uBodyMap;
 uniform sampler2D uBodyRelief;
 uniform sampler2D uBodyLight;
 #endif
+#ifdef BODYONLY
+uniform sampler2D uBodyProvinces;
+uniform vec4 uProvinceRect;
+#endif
 // How strongly the relief of the body is lit from orbit, how long its ranges' shadows are drawn, and how much finer it is read.
 uniform vec4 uBodyRelief2;
 // The plate of the hips from orbit: the heights between which its salt ends, and how much thinner the red mark is drawn.
@@ -108,6 +112,42 @@ export const BODY_GROUND = /* glsl */ `
     float mud = (0.7 + 0.3 * nBay) * (1.0 - smoothstep(0.25, 2.0, coastKm));
     ground *= mix(vec3(1.0), vec3(0.72, 0.78, 0.79), 0.56 * bodyDrain * land * mud);
     river = max(river, bodyDrain * (1.0 - land));
+  }
+#endif
+`;
+
+/** Local deposits on top of the relief, not replacements for the range colours or the emissive drawings. */
+export const BODY_PROVINCES = /* glsl */ `
+#ifdef BODYONLY
+  // The crossing program already uses the hardware's fragment sampler budget.
+  // Start at zero as it gives way to the body, then reveal the deposits over the last kilometres of the fast rise.
+  float provinceSeen = smoothstep(1380.0, 1410.0, uViewKm);
+  if (provinceSeen > 0.0 && land > 0.0) {
+    vec2 uvProvince = (xz - uProvinceRect.xy) * uProvinceRect.zw;
+    float coverage = inside(uvProvince, 0.025);
+    if (coverage > 0.0) {
+      vec3 facies = textureLod(uBodyProvinces, uvProvince,
+        max(0.0, groundLevel + log2(uProvinceRect.z * float(textureSize(uBodyProvinces, 0).x)))).rgb;
+      float blend = provinceSeen * coverage * land * (1.0 - 0.72 * uEmber.x);
+      float stone = dot(ground, vec3(0.30, 0.55, 0.15));
+      // The oldest, oxidised flows keep a little warmth. Dense cooled basalt follows the younger lobes.
+      vec3 oldFlow = stone * vec3(0.76, 0.67, 0.62);
+      vec3 basalt = stone * vec3(0.39, 0.45, 0.51);
+      ground = mix(ground, mix(oldFlow, basalt, smoothstep(0.02, 0.36, facies.g)),
+        blend * smoothstep(0.02, 0.68, facies.r) * 0.76);
+      // Carbonate rests on concave benches. The mouth shader below still owns the actual pits and their rims.
+      float benches = smoothstep(0.016, 0.48, facies.b);
+      vec3 lime = mix(vec3(0.26, 0.20, 0.14), vec3(0.48, 0.43, 0.34), smoothstep(0.05, 0.35, stone));
+      ground = mix(ground, lime, 0.5 * blend * benches);
+    }
+    // Broken remnants of a higher shore use the Eye's mapped sediment and the existing slope. Do not draw a complete ring.
+    if (inBed > 0.0 && lakeFar < 1.45 && bedKm > 0.0 && bedKm < 15.0) {
+      float ledge = smoothstep(1.4, 3.8, bedKm) * (1.0 - smoothstep(8.0, 15.0, bedKm));
+      float strata = smoothstep(0.25, 0.63, 0.67 * bedMap.g + 0.33 * nBay);
+      float underWall = 1.0 - smoothstep(0.28, 0.69, length(relief.rg - 0.5));
+      float dryBed = provinceSeen * inBed * land * ledge * strata * underWall * (1.0 - 0.85 * uEmber.x);
+      ground = mix(ground, ground * vec3(1.21, 1.075, 0.86), 0.58 * dryBed);
+    }
   }
 #endif
 `;
