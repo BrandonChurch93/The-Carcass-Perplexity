@@ -24,6 +24,14 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
+Status 320, 2026-11-30 02:04 UTC (7:04 PM Mountain Time, rounded):
+
+Phase 6 step 1. Two fresh single-key Eye-03 R1 reviewers on exact P11 gave 5 and 4 out of 10, below 9, not unit or record scores. The isolated blue plume is gone from the working picture; the subtler traces still received a major match note. Hard reflection, striped shelf and skeleton mismatch remain. One isolated wall-texture attribution planned only if branch/footprint guards hold. The Breath frond still reads markedly denser than reference at 400; projected strip-floor contributions are large in preview but small at official 4K, not proof of visible coverage. No Breath patch, no new preview, no freeze, no desktop contact/launch, no sound calls. Preview 11 stays current, 5,037 of 17,000 ElevenLabs credits used and 3,000 held.
+
+- Still 594, asset `54f9a038-1851-4a89-9877-f9ab630815a9`: approved Eye-03 beside the current exact-source full frame.
+- Still 595, asset `c4fcbc4d-d6aa-46b9-84b7-dac4e8e9b2b5`: exact source-scale underwater comparison used for the one-key review.
+- Still 596, asset `1434c4b9-8171-4d3c-8fdf-bede6bc5752d`: approved Breath frond and Preview 11 at source f4972.
+
 Status 319, 2026-11-30 01:54 UTC (6:54 PM Mountain Time):
 
 Phase 6 step 1 remains open; no freeze or 8 PM desktop launch. A replayed standalone Heart topology fixture catches both bridging depth and a foot-height change missed by checking support points only outside an aperture; no validated Heart picture candidate. Round 32 Eye-03 handoff targets the single former turquoise smear at f8761, not the remaining entry streak, hard shelf or reflection. Current-source image custody check in progress for a neutral recheck; no new formal score or render. Preview 11 is still latest; 5,037 ElevenLabs credits used out of 17,000 with 3,000 held, no new calls.
@@ -50,11 +58,11 @@ Status 312, 2026-11-29 23:51 UTC, showed: no picture.
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-30T01:54:28Z
-phase 6: 11.66 h used of 24.00 h
-build: 11.66 h used of 24.00 h
+2026-11-30T02:03:56Z
+phase 6: 11.81 h used of 24.00 h
+build: 11.81 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 24
+minutes since the last status: 9
 ```
 
 ## Phases
