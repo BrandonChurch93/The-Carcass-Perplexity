@@ -18,6 +18,13 @@ const seed = (n: number): number => {
   const h = Math.sin(1.47 + n * 93.819) * 19751.761;
   return h - Math.floor(h);
 };
+const GRIP_X = 0.036;
+const GRIP_Y = -0.047;
+const GRIP_NEAR = 0.040;
+const WRAP = [
+  [[-0.108, 0.020, 0.048], [-0.058, -0.005, 0.067], [-0.014, -0.029, 0.073]],
+  [[-0.112, -0.117, 0.019], [-0.062, -0.100, 0.048], [-0.012, -0.084, 0.066]],
+] as const;
 const RELEASE = 0.225;
 const PREY_RINGS = 39;
 const PREY_SIDES = 12;
@@ -49,16 +56,17 @@ varying vec3 vSkin;
 void main() {
   float r = vSkin.x;
   float s = vSkin.y;
-  float groove = pow(0.5 + 0.5 * cos(43.98 * s + 0.25 * sin(r * 6.28)), 7.0);
-  float worn = vnoise(vec2(r * 11.0 + 8.1, s * 29.0));
-  float belly = 0.5 + 0.5 * sin(r * 6.28 + 0.4);
-  vec3 ochre = mix(vec3(0.23, 0.085, 0.040), vec3(0.55, 0.268, 0.143), belly);
-  vec3 clay = vec3(0.175, 0.115, 0.071);
-  vec3 shell = mix(clay, ochre, smoothstep(0.01, 0.31, s));
-  shell *= (0.84 + 0.27 * worn) * (1.0 - 0.39 * groove * smoothstep(0.02, 0.16, s));
+  float groove = pow(0.5 + 0.5 * cos(6.283 * vSkin.z + 0.16 * sin(r * 6.283)), 5.0);
+  float grain = vnoise(vec2(r * 9.0 + 8.1, s * 28.0));
+  float worn = vnoise(vec2(r * 4.0 + 1.2, s * 14.0));
+  float belly = 0.5 + 0.5 * sin(r * 6.283 + 0.4);
+  vec3 ochre = mix(vec3(0.16, 0.070, 0.036), vec3(0.32, 0.155, 0.087), belly);
+  vec3 clay = vec3(0.089, 0.055, 0.035);
+  vec3 shell = mix(clay, ochre, smoothstep(0.07, 0.29, s));
+  shell *= (0.88 + 0.22 * grain) * (1.0 - 0.22 * groove * smoothstep(0.09, 0.22, s));
   vec3 n = normalize(vN);
   vec3 view = normalize(cameraPosition - vWorld);
-  vec3 lit = rigShade(vWorld, n, view, shell, 0.46 + 0.17 * worn, 1.0);
+  vec3 lit = rigShade(vWorld, n, view, shell, 0.20 + 0.19 * worn, 1.0);
   if (vWorld.y < uPool + 0.009) discard;
   gl_FragColor = vec4(rigOut(lit), 1.0);
 }`;
@@ -139,17 +147,17 @@ function lattice(rows: number, cols: number, copies: number, fragmentShader: str
 // Two pools of film draw up on different schedules, each at surveyed local offsets from the crown.
 const THREADS = [
   { strand: 0, early: -0.245, torn: 0.045, late: 0.225, foot: [0.40, 0.21], broad: 0.21 },
-  { strand: 3, early: -0.192, torn: 0.15, late: 0.39, foot: [-0.49, 0.24], broad: 0.33 },
-  { strand: 4, early: -0.15, torn: 0.255, late: 0.51, foot: [-0.17, 0.53], broad: 0.27 },
-  { strand: 3, early: 0.79, torn: 0.992, late: 1.20, foot: [-0.42, 0.30], broad: 0.24 },
-  { strand: 4, early: 0.87, torn: 1.106, late: 1.37, foot: [-0.02, 0.38], broad: 0.29 },
+  { strand: 2, early: -0.192, torn: 0.15, late: 0.39, foot: [-0.49, 0.24], broad: 0.33 },
+  { strand: 3, early: -0.15, torn: 0.255, late: 0.51, foot: [-0.17, 0.53], broad: 0.27 },
+  { strand: 2, early: 0.79, torn: 0.992, late: 1.20, foot: [-0.42, 0.30], broad: 0.24 },
+  { strand: 3, early: 0.87, torn: 1.106, late: 1.37, foot: [-0.02, 0.38], broad: 0.29 },
 ] as const;
 
 export class FeedingPull {
   private readonly prey;
   private readonly film;
   readonly meshes;
-  readonly tuft: TuftPull = { pin: Array.from({ length: 5 }, point), end: Array.from({ length: 5 }, point), grip: 0, drain: 0, fan: 0 };
+  readonly tuft: TuftPull = { pin: Array.from({ length: 4 }, point), wrap: WRAP.map((row) => row.map(point)), end: Array.from({ length: 4 }, point), grip: 0, drain: 0, fan: 0 };
   private x = 0;
   private z = 0;
   private laterX = 0;
@@ -175,13 +183,20 @@ export class FeedingPull {
   private pinch(t: number, out: Point): Point {
     const lift = ramp(-0.34, 0.025, t);
     const strain = ramp(0.015, RELEASE, t);
-    return this.into(out, 0.21 + 0.12 * lift + 0.069 * strain, -0.20 + 0.625 * lift + 0.073 * strain, 0.10 + 0.04 * lift - 0.08 * strain);
+    return this.into(out, 0.16 + 0.075 * lift + 0.060 * strain, -0.20 + 0.625 * lift + 0.073 * strain, 0.10 + 0.067 * lift - 0.08 * strain);
+  }
+
+  private off(out: Point, p: Point, right: number, up: number, near: number): Point {
+    out[0] = p[0] + this.rx * right - this.rz * near;
+    out[1] = p[1] + up;
+    out[2] = p[2] + this.rz * right + this.rx * near;
+    return out;
   }
 
   private drainAt(strand: number, t: number, out: Point): Point {
-    if (strand === 0) return this.pinch(t, out);
+    if (strand === 0) return this.off(out, this.pinch(t, point()), GRIP_X, GRIP_Y, GRIP_NEAR);
     const later = t > 0.65;
-    const split = strand === 3;
+    const split = strand === 2;
     const lift = later ? ramp(0.78, 1.04, t) : ramp(-0.235, -0.01, t);
     const ease = later ? ramp(1.08, 1.37, t) : ramp(0.27, 0.53, t);
     return this.into(out, (split ? -0.38 : -0.095) + 0.08 * lift - 0.068 * ease,
@@ -198,17 +213,14 @@ export class FeedingPull {
     this.laterZ = laterZ;
     this.rx = rightX;
     this.rz = rightZ;
-    const p = this.pinch(t, this.tuft.pin[0] as Point);
-    const q = this.tuft.pin[1] as Point;
-    const r = this.tuft.pin[2] as Point;
-    // Two other strands close around the first knuckle, not around an empty point.
-    q[0] = p[0] + 0.046 * this.rx - 0.035 * this.rz;
-    q[1] = p[1] - 0.039;
-    q[2] = p[2] + 0.046 * this.rz + 0.035 * this.rx;
-    r[0] = p[0] - 0.031 * this.rx + 0.032 * this.rz;
-    r[1] = p[1] - 0.010;
-    r[2] = p[2] - 0.031 * this.rz - 0.032 * this.rx;
-    for (let k = 3; k < 5; k++) this.drainAt(k, t, this.tuft.pin[k] as Point);
+    const p = this.pinch(t, point());
+    // One curls down across the near surface; the other takes the far edge from under the collar.
+    this.off(this.tuft.pin[0] as Point, p, GRIP_X, GRIP_Y, GRIP_NEAR);
+    this.off(this.tuft.pin[1] as Point, p, 0.035, -0.066, 0.020);
+    for (const [i, row] of WRAP.entries()) for (const [j, [right, up, near]] of row.entries()) {
+      this.off(this.tuft.wrap[i]?.[j] as Point, p, right, up, near);
+    }
+    for (let k = 2; k < 4; k++) this.drainAt(k, t, this.tuft.pin[k] as Point);
     this.tuft.grip = pulse(-0.63, -0.34, RELEASE, 0.42, t);
     this.tuft.drain = Math.max(pulse(-0.48, -0.245, 0.44, 0.64, t), pulse(0.67, 0.79, 1.24, 1.48, t));
     this.tuft.fan = pulse(-1.12, -0.32, 0.99, 1.67, t);
@@ -222,7 +234,7 @@ export class FeedingPull {
 
   draw(): void {
     const t = this.t;
-    const origin = this.tuft.end[0] as Point;
+    const origin = this.off(point(), this.tuft.end[0] as Point, -GRIP_X, -GRIP_Y, -GRIP_NEAR);
     if (t >= -0.34 && t < 0.73) {
       const free = Math.max(0, t - RELEASE);
       const at = free > 0 ? this.pinch(RELEASE, point()) : origin;
@@ -256,9 +268,11 @@ export class FeedingPull {
           c.fromArray(line(s));
           n.crossVectors(along, eye).normalize();
           b.crossVectors(along, n).normalize();
-          const seam = (0.5 + 0.5 * Math.cos(7 * TAU * s)) ** 7;
-          const radius = (0.084 - 0.022 * s - 0.031 * s ** 4) * (1 - 0.24 * seam)
-            * ramp(0, 0.065, s) * (1 - ramp(0.91, 1.0, s));
+          const joint = 6.4 * s + 0.18 * Math.sin(11.4 * s + 1.1) + 0.13 * Math.sin(23.4 * s - 0.8);
+          const seam = (0.5 + 0.5 * Math.cos(TAU * joint)) ** 6;
+          const taper = 0.047 + 0.011 * Math.sin(Math.PI * s) - 0.033 * s ** 3 + 0.006 * Math.sin(18.0 * s + 1.1);
+          const radius = taper * (1 - (0.10 + 0.14 * s) * seam * ramp(0.12, 0.27, s))
+            * ramp(0, 0.046, s) * (1 - ramp(0.87, 1.0, s));
           for (let k = 0; k <= PREY_SIDES; k++) {
             const u = k / PREY_SIDES;
             const angle = u * TAU;
@@ -267,7 +281,7 @@ export class FeedingPull {
             normal.setXYZ(j, v.x, v.y, v.z);
             v.multiplyScalar(radius).add(c);
             pos.setXYZ(j, v.x, v.y, v.z);
-            skin.setXYZ(j, u, s, 0);
+            skin.setXYZ(j, u, s, joint);
           }
         }
         this.prey.draw(1);

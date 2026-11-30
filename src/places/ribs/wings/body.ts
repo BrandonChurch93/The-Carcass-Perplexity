@@ -17,10 +17,11 @@ const FLANK: [number, number, number, number] = [500, 235, 110, 90];
 type V3 = [number, number, number];
 type Node = [number, number, number];
 
-/** Three grips and two other draining strands. The pull reads the actual end-rings written by the loft, not a second head pose. */
-export const PULL_STRANDS = [3, 6, 19, 11, 17] as const;
+/** Two grips and two draining strands. The pull reads the end-rings written by the loft, not a second head pose. */
+export const PULL_STRANDS = [3, 6, 11, 17] as const;
 export interface TuftPull {
   pin: V3[];
+  wrap: V3[][];
   end: V3[];
   grip: number;
   drain: number;
@@ -1140,7 +1141,7 @@ export class Bodies {
     for (let s = 0; s < STRANDS; s++) {
       const picked = pull ? PULL_STRANDS.findIndex((strand) => strand === s) : -1;
       const pin = picked < 0 ? undefined : pull?.pin[picked];
-      const catchAt = picked < 0 ? 0 : picked < 3 ? (pull?.grip ?? 0) : (pull?.drain ?? 0);
+      const catchAt = picked < 0 ? 0 : picked < 2 ? (pull?.grip ?? 0) : (pull?.drain ?? 0);
       const k1 = hash1(s * 3.1 + p.seed * 91);
       const k2 = hash1(s * 7.7 + p.seed * 53 + 2);
       const k3 = hash1(s * 1.3 + p.seed * 17 + 5);
@@ -1182,6 +1183,8 @@ export class Bodies {
       let lastX = x;
       let lastY = y;
       let lastZ = z;
+      const hand = pull && picked >= 0 && picked < 2 ? pull.wrap[picked] : undefined;
+      let sx0 = 0, sy0 = 0, sz0 = 0, sx1 = 0, sy1 = 0, sz1 = 0;
       for (let r = 0; r < STRAND_RINGS; r++) {
         const part = r / (STRAND_RINGS - 1);
         const water = load * smooth(0.46, 0.96, part) * (0.81 + 0.19 * k1);
@@ -1219,7 +1222,35 @@ export class Bodies {
         let tx = wx;
         let ty = wy;
         let tz = wz;
-        if (pin && catchAt > 0 && r > 0) {
+        if (pin && hand && catchAt > 0 && r === 4) {
+          sx0 = x; sy0 = y; sz0 = z;
+          const reach = Math.min(0.48 * size, 0.50 * Math.hypot(pin[0] - x, pin[1] - y, pin[2] - z));
+          sx1 = x + wx * reach; sy1 = y + wy * reach; sz1 = z + wz * reach;
+        }
+        if (pin && hand && catchAt > 0 && r > 4) {
+          const near = STRAND_RINGS - 4;
+          if (r >= near) {
+            const contact = hand[r - near] ?? pin;
+            rx += (contact[0] - x) * catchAt;
+            ry += (contact[1] - y) * catchAt;
+            rz += (contact[2] - z) * catchAt;
+          } else {
+            const before = hand[0] as V3;
+            const around = hand[1] as V3;
+            // Match the ordinary strand at one end and the tangent of the wrapped section at the other.
+            const u = (r - 4) / (near - 4);
+            const v = 1 - u;
+            const a = v * v * v, b = 3 * u * v * v, c = 3 * u * u * v, d = u * u * u;
+            const hold = catchAt * smooth(0, 0.40, u);
+            rx += (a * sx0 + b * sx1 + c * (before[0] * 2.25 - around[0] * 1.25) + d * before[0] - x) * hold;
+            ry += (a * sy0 + b * sy1 + c * (before[1] * 2.25 - around[1] * 1.25) + d * before[1] - y) * hold;
+            rz += (a * sz0 + b * sz1 + c * (before[2] * 2.25 - around[2] * 1.25) + d * before[2] - z) * hold;
+          }
+          const run = Math.hypot(rx - lastX, ry - lastY, rz - lastZ) || 1;
+          tx = (rx - lastX) / run;
+          ty = (ry - lastY) / run;
+          tz = (rz - lastZ) / run;
+        } else if (pin && !hand && catchAt > 0 && r > 0) {
           const bend = smooth(0.22 + 0.15 * k1, 1, part) * catchAt;
           const sleeve = Math.sin(part * Math.PI) * bend;
           rx += (pin[0] - x) * bend + tipSide[0] * (k2 - 0.38) * 0.16 * sleeve;
@@ -1245,8 +1276,10 @@ export class Bodies {
         const sz = tx * py - ty * px;
         const fine = spare > 0 ? spare * smooth(0.15, 0.80, part) * (0.58 + 0.33 * k1) : 0;
         const lace = pull ? pull.fan * smooth(0.23, 0.72, part) : 0;
-        const w = thick * (1 - 0.7 * part) * (r === STRAND_RINGS - 1 ? 0.3 : 1) * (1 + 0.83 * water) * (1 - 0.63 * fine) * (1 - lace * (0.26 + 0.32 * k1));
-        if (p.wetTip !== undefined) for (let side = 0; side < STRAND_SIDES; side++) this.mix[this.n + side * 3] = -water * (1 - 0.64 * lace);
+        const drawn = hand ? catchAt * smooth(0.38, 0.85, part) : 0;
+        const w = thick * (1 - 0.7 * part) * (r === STRAND_RINGS - 1 ? 0.3 : 1) * (1 + 0.83 * water) * (1 - 0.63 * fine)
+          * (1 - lace * (0.19 + 0.45 * k1 * k1 + 0.20 * k3) * (1 - 0.52 * drawn)) * (1 - 0.18 * drawn);
+        if (p.wetTip !== undefined) for (let side = 0; side < STRAND_SIDES; side++) this.mix[this.n + side * 3] = -water * (1 - 0.64 * lace) - 0.22 * drawn;
         this.ring(rx, ry, rz, px, py, pz, sx, sy, sz, w, w * (1 - 0.31 * fine), STRAND_SIDES, COS.strand, SIN.strand);
         if (pull && picked >= 0 && r === STRAND_RINGS - 1) {
           const end = pull.end[picked] as V3;
