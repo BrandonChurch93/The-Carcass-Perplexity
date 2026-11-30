@@ -1,0 +1,2203 @@
+{
+  "at": "2026-11-30T23:17:24.799Z",
+  "phase": 6,
+  "asked": [],
+  "cover": {
+    "all": true,
+    "units": [
+      "heart",
+      "ribs",
+      "breath",
+      "marsh",
+      "spine",
+      "eye",
+      "reveal",
+      "film"
+    ],
+    "why": {
+      "heart": "a unit of Phase 3, and the gate of Phase 6 named no unit",
+      "ribs": "a unit of Phase 4, and the gate of Phase 6 named no unit",
+      "breath": "a unit of Phase 4, and the gate of Phase 6 named no unit",
+      "marsh": "a unit of Phase 4, and the gate of Phase 6 named no unit",
+      "spine": "a unit of Phase 4, and the gate of Phase 6 named no unit",
+      "eye": "a unit of Phase 4, and the gate of Phase 6 named no unit",
+      "reveal": "a unit of Phase 4, and the gate of Phase 6 named no unit",
+      "film": "a unit of Phase 5, and the gate of Phase 6 named no unit"
+    },
+    "film": "film"
+  },
+  "ok": true,
+  "min": 8,
+  "parts": [
+    {
+      "id": "ribs/land",
+      "state": "built",
+      "live": {
+        "id": "ribs/land",
+        "unit": "ribs",
+        "name": "land",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a47e1bb458475047",
+      "frames": 11,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 256242,
+        "total": 518400,
+        "mean": 31.10432325692119,
+        "now": "out/work/gate/g13/ribs/land.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "ribs/ribs",
+      "state": "built",
+      "live": {
+        "id": "ribs/ribs",
+        "unit": "ribs",
+        "name": "ribs",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a47e1bb458475047",
+      "frames": 11,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 239850,
+        "total": 518400,
+        "mean": 96.66709888124522,
+        "now": "out/work/gate/g13/ribs/ribs.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "ribs/ledges",
+      "state": "built",
+      "live": {
+        "id": "ribs/ledges",
+        "unit": "ribs",
+        "name": "ledges",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a47e1bb458475047",
+      "frames": 11,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 354263,
+        "total": 518400,
+        "mean": 86.19453343984554,
+        "now": "out/work/gate/g13/ribs/ledges.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "ribs/weed",
+      "state": "built",
+      "live": {
+        "id": "ribs/weed",
+        "unit": "ribs",
+        "name": "weed",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a47e1bb458475047",
+      "frames": 11,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 308017,
+        "total": 518400,
+        "mean": 30.56447641959156,
+        "now": "out/work/gate/g13/ribs/weed.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "ribs/rocks",
+      "state": "built",
+      "live": {
+        "id": "ribs/rocks",
+        "unit": "ribs",
+        "name": "rocks",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a47e1bb458475047",
+      "frames": 11,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 61696,
+        "total": 518400,
+        "mean": 38.94505316390042,
+        "now": "out/work/gate/g13/ribs/rocks.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "ribs/sea",
+      "state": "built",
+      "live": {
+        "id": "ribs/sea",
+        "unit": "ribs",
+        "name": "sea",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a47e1bb458475047",
+      "frames": 11,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 393891,
+        "total": 518400,
+        "mean": 67.85465268310269,
+        "now": "out/work/gate/g13/ribs/sea.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "ribs/runnels",
+      "state": "built",
+      "live": {
+        "id": "ribs/runnels",
+        "unit": "ribs",
+        "name": "runnels",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a47e1bb458475047",
+      "frames": 11,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 335723,
+        "total": 518400,
+        "mean": 55.40410993586975,
+        "now": "out/work/gate/g13/ribs/runnels.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "ribs/surf",
+      "state": "built",
+      "live": {
+        "id": "ribs/surf",
+        "unit": "ribs",
+        "name": "surf",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a47e1bb458475047",
+      "frames": 11,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 77046,
+        "total": 518400,
+        "mean": 173.5364284539972,
+        "now": "out/work/gate/g13/ribs/surf.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "ribs/bore",
+      "state": "built",
+      "live": {
+        "id": "ribs/bore",
+        "unit": "ribs",
+        "name": "bore",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a47e1bb458475047",
+      "frames": 11,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 375462,
+        "total": 518400,
+        "mean": 110.20119301908937,
+        "now": "out/work/gate/g13/ribs/bore.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "ribs/drowned",
+      "state": "built",
+      "live": {
+        "id": "ribs/drowned",
+        "unit": "ribs",
+        "name": "drowned",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a47e1bb458475047",
+      "frames": 11,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 105523,
+        "total": 518400,
+        "mean": 65.84878494103971,
+        "now": "out/work/gate/g13/ribs/drowned.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "ribs/kite-wings",
+      "state": "built",
+      "live": {
+        "id": "ribs/kite-wings",
+        "unit": "ribs",
+        "name": "kite-wings",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a47e1bb458475047",
+      "frames": 11,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 227159,
+        "total": 518400,
+        "mean": 135.7728228538894,
+        "now": "out/work/gate/g13/ribs/kite-wings.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "ribs/sky",
+      "state": "built",
+      "live": {
+        "id": "ribs/sky",
+        "unit": "ribs",
+        "name": "sky",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a47e1bb458475047",
+      "frames": 11,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 518400,
+        "total": 518400,
+        "mean": 24.97838348765432,
+        "now": "out/work/gate/g13/ribs/sky.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "ribs/air",
+      "state": "built",
+      "live": {
+        "id": "ribs/air",
+        "unit": "ribs",
+        "name": "air",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "a47e1bb458475047",
+      "frames": 11,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 233623,
+        "total": 518400,
+        "mean": 34.628237231208686,
+        "now": "out/work/gate/g13/ribs/air.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "ribs/cloud",
+      "state": "built",
+      "live": {
+        "id": "ribs/cloud",
+        "unit": "ribs",
+        "name": "cloud",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "a47e1bb458475047",
+      "frames": 11,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 245258,
+        "total": 518400,
+        "mean": 100.99264448050624,
+        "now": "out/work/gate/g13/ribs/cloud.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "heart/land",
+      "state": "built",
+      "live": {
+        "id": "heart/land",
+        "unit": "heart",
+        "name": "land",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "45229c736911dcd4",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 515146,
+        "total": 518400,
+        "mean": 35.099006236419704,
+        "now": "out/work/gate/g13/heart/land.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "heart/bench",
+      "state": "built",
+      "live": {
+        "id": "heart/bench",
+        "unit": "heart",
+        "name": "bench",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "45229c736911dcd4",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 265405,
+        "total": 518400,
+        "mean": 21.453450387144176,
+        "now": "out/work/gate/g13/heart/bench.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "heart/sulphur-crack",
+      "state": "built",
+      "live": {
+        "id": "heart/sulphur-crack",
+        "unit": "heart",
+        "name": "sulphur-crack",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "45229c736911dcd4",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 7544,
+        "total": 518400,
+        "mean": 107.21138211382114,
+        "now": "out/work/gate/g13/heart/sulphur-crack.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "heart/foundering",
+      "state": "built",
+      "live": {
+        "id": "heart/foundering",
+        "unit": "heart",
+        "name": "foundering",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "45229c736911dcd4",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 6113,
+        "total": 518400,
+        "mean": 85.59408909973281,
+        "now": "out/work/gate/g13/heart/foundering.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "heart/crust",
+      "state": "built",
+      "live": {
+        "id": "heart/crust",
+        "unit": "heart",
+        "name": "crust",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "45229c736911dcd4",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 341010,
+        "total": 518400,
+        "mean": 25.713238125959162,
+        "now": "out/work/gate/g13/heart/crust.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "heart/lava",
+      "state": "built",
+      "live": {
+        "id": "heart/lava",
+        "unit": "heart",
+        "name": "lava",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "45229c736911dcd4",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 313801,
+        "total": 518400,
+        "mean": 89.82859731698326,
+        "now": "out/work/gate/g13/heart/lava.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "heart/vessel-mouth",
+      "state": "built",
+      "live": {
+        "id": "heart/vessel-mouth",
+        "unit": "heart",
+        "name": "vessel-mouth",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "45229c736911dcd4",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 84753,
+        "total": 518400,
+        "mean": 43.34343327079868,
+        "now": "out/work/gate/g13/heart/vessel-mouth.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "heart/lava-fall",
+      "state": "built",
+      "live": {
+        "id": "heart/lava-fall",
+        "unit": "heart",
+        "name": "lava-fall",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "45229c736911dcd4",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 67253,
+        "total": 518400,
+        "mean": 71.00030234091169,
+        "now": "out/work/gate/g13/heart/lava-fall.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "heart/surge",
+      "state": "built",
+      "live": {
+        "id": "heart/surge",
+        "unit": "heart",
+        "name": "surge",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "45229c736911dcd4",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 17775,
+        "total": 518400,
+        "mean": 153.00892639474918,
+        "now": "out/work/gate/g13/heart/surge.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "heart/crust-walkers",
+      "state": "built",
+      "live": {
+        "id": "heart/crust-walkers",
+        "unit": "heart",
+        "name": "crust-walkers",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "45229c736911dcd4",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 159957,
+        "total": 518400,
+        "mean": 29.79690791900323,
+        "now": "out/work/gate/g13/heart/crust-walkers.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "heart/sunk-walker",
+      "state": "built",
+      "live": {
+        "id": "heart/sunk-walker",
+        "unit": "heart",
+        "name": "sunk-walker",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "45229c736911dcd4",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 190304,
+        "total": 518400,
+        "mean": 42.1363327448013,
+        "now": "out/work/gate/g13/heart/sunk-walker.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "heart/sky",
+      "state": "built",
+      "live": {
+        "id": "heart/sky",
+        "unit": "heart",
+        "name": "sky",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "45229c736911dcd4",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 518400,
+        "total": 518400,
+        "mean": 40.234892618312756,
+        "now": "out/work/gate/g13/heart/sky.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "heart/air",
+      "state": "built",
+      "live": {
+        "id": "heart/air",
+        "unit": "heart",
+        "name": "air",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "45229c736911dcd4",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 364912,
+        "total": 518400,
+        "mean": 38.77842329109484,
+        "now": "out/work/gate/g13/heart/air.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "heart/fume",
+      "state": "built",
+      "live": {
+        "id": "heart/fume",
+        "unit": "heart",
+        "name": "fume",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "45229c736911dcd4",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 91588,
+        "total": 518400,
+        "mean": 57.8014004745891,
+        "now": "out/work/gate/g13/heart/fume.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "heart/ash",
+      "state": "built",
+      "live": {
+        "id": "heart/ash",
+        "unit": "heart",
+        "name": "ash",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "45229c736911dcd4",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": null,
+      "faults": []
+    },
+    {
+      "id": "breath/land",
+      "state": "built",
+      "live": {
+        "id": "breath/land",
+        "unit": "breath",
+        "name": "land",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a50bc51f294f7a1c",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 498303,
+        "total": 518400,
+        "mean": 90.51038625093568,
+        "now": "out/work/gate/g13/breath/land.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "breath/shaft",
+      "state": "built",
+      "live": {
+        "id": "breath/shaft",
+        "unit": "breath",
+        "name": "shaft",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a50bc51f294f7a1c",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 480638,
+        "total": 518400,
+        "mean": 53.7109515546697,
+        "now": "out/work/gate/g13/breath/shaft.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "breath/hoops",
+      "state": "built",
+      "live": {
+        "id": "breath/hoops",
+        "unit": "breath",
+        "name": "hoops",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a50bc51f294f7a1c",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 263063,
+        "total": 518400,
+        "mean": 116.29054003540344,
+        "now": "out/work/gate/g13/breath/hoops.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "breath/slabs",
+      "state": "built",
+      "live": {
+        "id": "breath/slabs",
+        "unit": "breath",
+        "name": "slabs",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a50bc51f294f7a1c",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 125668,
+        "total": 518400,
+        "mean": 107.04102078492537,
+        "now": "out/work/gate/g13/breath/slabs.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "breath/cliff",
+      "state": "built",
+      "live": {
+        "id": "breath/cliff",
+        "unit": "breath",
+        "name": "cliff",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a50bc51f294f7a1c",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 103544,
+        "total": 518400,
+        "mean": 89.34117862937495,
+        "now": "out/work/gate/g13/breath/cliff.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "breath/sea",
+      "state": "built",
+      "live": {
+        "id": "breath/sea",
+        "unit": "breath",
+        "name": "sea",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a50bc51f294f7a1c",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 383620,
+        "total": 518400,
+        "mean": 90.93115583129138,
+        "now": "out/work/gate/g13/breath/sea.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "breath/gill-plumes",
+      "state": "built",
+      "live": {
+        "id": "breath/gill-plumes",
+        "unit": "breath",
+        "name": "gill-plumes",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a50bc51f294f7a1c",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 235340,
+        "total": 518400,
+        "mean": 56.140286394153144,
+        "now": "out/work/gate/g13/breath/gill-plumes.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "breath/waders",
+      "state": "built",
+      "live": {
+        "id": "breath/waders",
+        "unit": "breath",
+        "name": "waders",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a50bc51f294f7a1c",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 108823,
+        "total": 518400,
+        "mean": 125.55928127938641,
+        "now": "out/work/gate/g13/breath/waders.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "breath/dead-wader",
+      "state": "built",
+      "live": {
+        "id": "breath/dead-wader",
+        "unit": "breath",
+        "name": "dead-wader",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a50bc51f294f7a1c",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 29997,
+        "total": 518400,
+        "mean": 91.75175295307308,
+        "now": "out/work/gate/g13/breath/dead-wader.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "breath/sky",
+      "state": "built",
+      "live": {
+        "id": "breath/sky",
+        "unit": "breath",
+        "name": "sky",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "a50bc51f294f7a1c",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 518400,
+        "total": 518400,
+        "mean": 44.54975180041152,
+        "now": "out/work/gate/g13/breath/sky.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "breath/air",
+      "state": "built",
+      "live": {
+        "id": "breath/air",
+        "unit": "breath",
+        "name": "air",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "a50bc51f294f7a1c",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 411244,
+        "total": 518400,
+        "mean": 30.928254272402757,
+        "now": "out/work/gate/g13/breath/air.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "breath/fog",
+      "state": "built",
+      "live": {
+        "id": "breath/fog",
+        "unit": "breath",
+        "name": "fog",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "a50bc51f294f7a1c",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 36462,
+        "total": 518400,
+        "mean": 132.66858647358893,
+        "now": "out/work/gate/g13/breath/fog.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "breath/vapour",
+      "state": "built",
+      "live": {
+        "id": "breath/vapour",
+        "unit": "breath",
+        "name": "vapour",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "a50bc51f294f7a1c",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 208247,
+        "total": 518400,
+        "mean": 73.15553965563329,
+        "now": "out/work/gate/g13/breath/vapour.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "breath/exhale",
+      "state": "built",
+      "live": {
+        "id": "breath/exhale",
+        "unit": "breath",
+        "name": "exhale",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "a50bc51f294f7a1c",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 96320,
+        "total": 518400,
+        "mean": 179.13965946843854,
+        "now": "out/work/gate/g13/breath/exhale.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "marsh/land",
+      "state": "built",
+      "live": {
+        "id": "marsh/land",
+        "unit": "marsh",
+        "name": "land",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "21a5beac24efc1b3",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 420361,
+        "total": 518400,
+        "mean": 52.53947995492763,
+        "now": "out/work/gate/g13/marsh/land.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "marsh/crust",
+      "state": "built",
+      "live": {
+        "id": "marsh/crust",
+        "unit": "marsh",
+        "name": "crust",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "21a5beac24efc1b3",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 367890,
+        "total": 518400,
+        "mean": 54.141267770257414,
+        "now": "out/work/gate/g13/marsh/crust.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "marsh/brine",
+      "state": "built",
+      "live": {
+        "id": "marsh/brine",
+        "unit": "marsh",
+        "name": "brine",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "21a5beac24efc1b3",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 462770,
+        "total": 518400,
+        "mean": 43.15609193912022,
+        "now": "out/work/gate/g13/marsh/brine.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "marsh/domes",
+      "state": "built",
+      "live": {
+        "id": "marsh/domes",
+        "unit": "marsh",
+        "name": "domes",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "21a5beac24efc1b3",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 219471,
+        "total": 518400,
+        "mean": 89.01816185281882,
+        "now": "out/work/gate/g13/marsh/domes.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "marsh/burst",
+      "state": "built",
+      "live": {
+        "id": "marsh/burst",
+        "unit": "marsh",
+        "name": "burst",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "21a5beac24efc1b3",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 209896,
+        "total": 518400,
+        "mean": 116.39137477607959,
+        "now": "out/work/gate/g13/marsh/burst.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "marsh/stalks",
+      "state": "built",
+      "live": {
+        "id": "marsh/stalks",
+        "unit": "marsh",
+        "name": "stalks",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "21a5beac24efc1b3",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 281743,
+        "total": 518400,
+        "mean": 76.02159533096948,
+        "now": "out/work/gate/g13/marsh/stalks.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "marsh/insects",
+      "state": "built",
+      "live": {
+        "id": "marsh/insects",
+        "unit": "marsh",
+        "name": "insects",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "21a5beac24efc1b3",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 133522,
+        "total": 518400,
+        "mean": 82.34687916598014,
+        "now": "out/work/gate/g13/marsh/insects.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "marsh/wallowers",
+      "state": "fallback",
+      "live": {
+        "id": "marsh/wallowers",
+        "unit": "marsh",
+        "name": "wallowers",
+        "kind": "solid",
+        "state": "fallback"
+      },
+      "hashNow": "21a5beac24efc1b3",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 352027,
+        "total": 518400,
+        "mean": 59.39894572480709,
+        "now": "out/work/gate/g13/marsh/wallowers.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "marsh/dead",
+      "state": "built",
+      "live": {
+        "id": "marsh/dead",
+        "unit": "marsh",
+        "name": "dead",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "21a5beac24efc1b3",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 354282,
+        "total": 518400,
+        "mean": 83.16065827034208,
+        "now": "out/work/gate/g13/marsh/dead.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "marsh/fliers",
+      "state": "built",
+      "live": {
+        "id": "marsh/fliers",
+        "unit": "marsh",
+        "name": "fliers",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "21a5beac24efc1b3",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 25631,
+        "total": 518400,
+        "mean": 99.85665795325973,
+        "now": "out/work/gate/g13/marsh/fliers.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "marsh/sky",
+      "state": "built",
+      "live": {
+        "id": "marsh/sky",
+        "unit": "marsh",
+        "name": "sky",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "21a5beac24efc1b3",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 518400,
+        "total": 518400,
+        "mean": 19.139343492798353,
+        "now": "out/work/gate/g13/marsh/sky.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "marsh/air",
+      "state": "built",
+      "live": {
+        "id": "marsh/air",
+        "unit": "marsh",
+        "name": "air",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "21a5beac24efc1b3",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 408366,
+        "total": 518400,
+        "mean": 31.700454984009443,
+        "now": "out/work/gate/g13/marsh/air.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "marsh/rain",
+      "state": "built",
+      "live": {
+        "id": "marsh/rain",
+        "unit": "marsh",
+        "name": "rain",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "21a5beac24efc1b3",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 56025,
+        "total": 518400,
+        "mean": 102.67556150528038,
+        "now": "out/work/gate/g13/marsh/rain.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "marsh/steam",
+      "state": "built",
+      "live": {
+        "id": "marsh/steam",
+        "unit": "marsh",
+        "name": "steam",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "21a5beac24efc1b3",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 251824,
+        "total": 518400,
+        "mean": 76.29166269563929,
+        "now": "out/work/gate/g13/marsh/steam.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "spine/land",
+      "state": "built",
+      "live": {
+        "id": "spine/land",
+        "unit": "spine",
+        "name": "land",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "13d6af953b6ec3cb",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 505054,
+        "total": 518400,
+        "mean": 106.81284971507998,
+        "now": "out/work/gate/g13/spine/land.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "spine/strike-1",
+      "state": "fallback",
+      "live": {
+        "id": "spine/strike-1",
+        "unit": "spine",
+        "name": "strike-1",
+        "kind": "solid",
+        "state": "fallback"
+      },
+      "hashNow": "13d6af953b6ec3cb",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 518400,
+        "total": 518400,
+        "mean": 112.97907921810699,
+        "now": "out/work/gate/g13/spine/strike-1.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "spine/strike-2",
+      "state": "built",
+      "live": {
+        "id": "spine/strike-2",
+        "unit": "spine",
+        "name": "strike-2",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "13d6af953b6ec3cb",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 518400,
+        "total": 518400,
+        "mean": 111.84916087962964,
+        "now": "out/work/gate/g13/spine/strike-2.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "spine/strike-3",
+      "state": "built",
+      "live": {
+        "id": "spine/strike-3",
+        "unit": "spine",
+        "name": "strike-3",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "13d6af953b6ec3cb",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 518400,
+        "total": 518400,
+        "mean": 110.22619855967078,
+        "now": "out/work/gate/g13/spine/strike-3.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "spine/strike-4",
+      "state": "built",
+      "live": {
+        "id": "spine/strike-4",
+        "unit": "spine",
+        "name": "strike-4",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "13d6af953b6ec3cb",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 518400,
+        "total": 518400,
+        "mean": 103.07722029320988,
+        "now": "out/work/gate/g13/spine/strike-4.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "spine/strike-5",
+      "state": "built",
+      "live": {
+        "id": "spine/strike-5",
+        "unit": "spine",
+        "name": "strike-5",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "13d6af953b6ec3cb",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 518400,
+        "total": 518400,
+        "mean": 124.52035622427984,
+        "now": "out/work/gate/g13/spine/strike-5.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "spine/strike-6",
+      "state": "built",
+      "live": {
+        "id": "spine/strike-6",
+        "unit": "spine",
+        "name": "strike-6",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "13d6af953b6ec3cb",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 518400,
+        "total": 518400,
+        "mean": 112.60388374485596,
+        "now": "out/work/gate/g13/spine/strike-6.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "spine/tether-kites",
+      "state": "built",
+      "live": {
+        "id": "spine/tether-kites",
+        "unit": "spine",
+        "name": "tether-kites",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "13d6af953b6ec3cb",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 285063,
+        "total": 518400,
+        "mean": 111.78629636255845,
+        "now": "out/work/gate/g13/spine/tether-kites.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "spine/ridge-runners",
+      "state": "built",
+      "live": {
+        "id": "spine/ridge-runners",
+        "unit": "spine",
+        "name": "ridge-runners",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "13d6af953b6ec3cb",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 281766,
+        "total": 518400,
+        "mean": 81.07733840610057,
+        "now": "out/work/gate/g13/spine/ridge-runners.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "spine/sky",
+      "state": "built",
+      "live": {
+        "id": "spine/sky",
+        "unit": "spine",
+        "name": "sky",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "13d6af953b6ec3cb",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 518400,
+        "total": 518400,
+        "mean": 37.990726594650205,
+        "now": "out/work/gate/g13/spine/sky.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "spine/air",
+      "state": "built",
+      "live": {
+        "id": "spine/air",
+        "unit": "spine",
+        "name": "air",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "13d6af953b6ec3cb",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 517994,
+        "total": 518400,
+        "mean": 45.34456576717105,
+        "now": "out/work/gate/g13/spine/air.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "spine/cloud-sea",
+      "state": "built",
+      "live": {
+        "id": "spine/cloud-sea",
+        "unit": "spine",
+        "name": "cloud-sea",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "13d6af953b6ec3cb",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 122511,
+        "total": 518400,
+        "mean": 86.57412803748235,
+        "now": "out/work/gate/g13/spine/cloud-sea.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "spine/cloud",
+      "state": "built",
+      "live": {
+        "id": "spine/cloud",
+        "unit": "spine",
+        "name": "cloud",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "13d6af953b6ec3cb",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 382657,
+        "total": 518400,
+        "mean": 117.33630030723772,
+        "now": "out/work/gate/g13/spine/cloud.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "spine/spindrift",
+      "state": "built",
+      "live": {
+        "id": "spine/spindrift",
+        "unit": "spine",
+        "name": "spindrift",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "13d6af953b6ec3cb",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 340008,
+        "total": 518400,
+        "mean": 39.85137114420837,
+        "now": "out/work/gate/g13/spine/spindrift.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "eye/land",
+      "state": "built",
+      "live": {
+        "id": "eye/land",
+        "unit": "eye",
+        "name": "land",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "29bc6d19859873e9",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 269078,
+        "total": 518400,
+        "mean": 138.83758860503895,
+        "now": "out/work/gate/g13/eye/land.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "eye/brow",
+      "state": "built",
+      "live": {
+        "id": "eye/brow",
+        "unit": "eye",
+        "name": "brow",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "29bc6d19859873e9",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 98701,
+        "total": 518400,
+        "mean": 90.67442747962703,
+        "now": "out/work/gate/g13/eye/brow.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "eye/scree",
+      "state": "built",
+      "live": {
+        "id": "eye/scree",
+        "unit": "eye",
+        "name": "scree",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "29bc6d19859873e9",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 108954,
+        "total": 518400,
+        "mean": 118.07564966254873,
+        "now": "out/work/gate/g13/eye/scree.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "eye/stream",
+      "state": "built",
+      "live": {
+        "id": "eye/stream",
+        "unit": "eye",
+        "name": "stream",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "29bc6d19859873e9",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": null,
+      "faults": []
+    },
+    {
+      "id": "eye/drinkers",
+      "state": "built",
+      "live": {
+        "id": "eye/drinkers",
+        "unit": "eye",
+        "name": "drinkers",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "29bc6d19859873e9",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 163543,
+        "total": 518400,
+        "mean": 151.31375642287756,
+        "now": "out/work/gate/g13/eye/drinkers.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "eye/skeleton",
+      "state": "built",
+      "live": {
+        "id": "eye/skeleton",
+        "unit": "eye",
+        "name": "skeleton",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "29bc6d19859873e9",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 35428,
+        "total": 518400,
+        "mean": 128.5674043129728,
+        "now": "out/work/gate/g13/eye/skeleton.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "eye/lake",
+      "state": "built",
+      "live": {
+        "id": "eye/lake",
+        "unit": "eye",
+        "name": "lake",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "29bc6d19859873e9",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 356728,
+        "total": 518400,
+        "mean": 60.35687881710061,
+        "now": "out/work/gate/g13/eye/lake.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "eye/shallows",
+      "state": "built",
+      "live": {
+        "id": "eye/shallows",
+        "unit": "eye",
+        "name": "shallows",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "29bc6d19859873e9",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 275125,
+        "total": 518400,
+        "mean": 108.1273760411934,
+        "now": "out/work/gate/g13/eye/shallows.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "eye/shaft",
+      "state": "built",
+      "live": {
+        "id": "eye/shaft",
+        "unit": "eye",
+        "name": "shaft",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "29bc6d19859873e9",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 358969,
+        "total": 518400,
+        "mean": 143.30874996633878,
+        "now": "out/work/gate/g13/eye/shaft.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "eye/mats",
+      "state": "built",
+      "live": {
+        "id": "eye/mats",
+        "unit": "eye",
+        "name": "mats",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "29bc6d19859873e9",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 308891,
+        "total": 518400,
+        "mean": 139.21687046023786,
+        "now": "out/work/gate/g13/eye/mats.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "eye/riser",
+      "state": "built",
+      "live": {
+        "id": "eye/riser",
+        "unit": "eye",
+        "name": "riser",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "29bc6d19859873e9",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 83768,
+        "total": 518400,
+        "mean": 106.07310269633591,
+        "now": "out/work/gate/g13/eye/riser.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "eye/sky",
+      "state": "built",
+      "live": {
+        "id": "eye/sky",
+        "unit": "eye",
+        "name": "sky",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "29bc6d19859873e9",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 518400,
+        "total": 518400,
+        "mean": 72.55055041152264,
+        "now": "out/work/gate/g13/eye/sky.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "eye/air",
+      "state": "built",
+      "live": {
+        "id": "eye/air",
+        "unit": "eye",
+        "name": "air",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "29bc6d19859873e9",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 353355,
+        "total": 518400,
+        "mean": 19.67408979638041,
+        "now": "out/work/gate/g13/eye/air.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "eye/mist",
+      "state": "built",
+      "live": {
+        "id": "eye/mist",
+        "unit": "eye",
+        "name": "mist",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "29bc6d19859873e9",
+      "frames": 6,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 123801,
+        "total": 518400,
+        "mean": 93.3271136743645,
+        "now": "out/work/gate/g13/eye/mist.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "reveal/continent",
+      "state": "built",
+      "live": {
+        "id": "reveal/continent",
+        "unit": "reveal",
+        "name": "continent",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "05069ab891b92f17",
+      "frames": 9,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 413433,
+        "total": 518400,
+        "mean": 71.53624166430836,
+        "now": "out/work/gate/g13/reveal/continent.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "reveal/sea",
+      "state": "built",
+      "live": {
+        "id": "reveal/sea",
+        "unit": "reveal",
+        "name": "sea",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "05069ab891b92f17",
+      "frames": 9,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 518400,
+        "total": 518400,
+        "mean": 28.659717721193417,
+        "now": "out/work/gate/g13/reveal/sea.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "reveal/salt",
+      "state": "built",
+      "live": {
+        "id": "reveal/salt",
+        "unit": "reveal",
+        "name": "salt",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "05069ab891b92f17",
+      "frames": 9,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 2193,
+        "total": 518400,
+        "mean": 61.68414652682779,
+        "now": "out/work/gate/g13/reveal/salt.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "reveal/lake",
+      "state": "built",
+      "live": {
+        "id": "reveal/lake",
+        "unit": "reveal",
+        "name": "lake",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "05069ab891b92f17",
+      "frames": 9,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 110139,
+        "total": 518400,
+        "mean": 27.260818904596313,
+        "now": "out/work/gate/g13/reveal/lake.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "reveal/lava",
+      "state": "built",
+      "live": {
+        "id": "reveal/lava",
+        "unit": "reveal",
+        "name": "lava",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "05069ab891b92f17",
+      "frames": 9,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 1742,
+        "total": 518400,
+        "mean": 84.57481821660926,
+        "now": "out/work/gate/g13/reveal/lava.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "reveal/vapour",
+      "state": "built",
+      "live": {
+        "id": "reveal/vapour",
+        "unit": "reveal",
+        "name": "vapour",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "05069ab891b92f17",
+      "frames": 9,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 20976,
+        "total": 518400,
+        "mean": 124.523646071701,
+        "now": "out/work/gate/g13/reveal/vapour.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "reveal/cloud",
+      "state": "built",
+      "live": {
+        "id": "reveal/cloud",
+        "unit": "reveal",
+        "name": "cloud",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "05069ab891b92f17",
+      "frames": 9,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 145664,
+        "total": 518400,
+        "mean": 78.12706411101347,
+        "now": "out/work/gate/g13/reveal/cloud.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "reveal/storm",
+      "state": "built",
+      "live": {
+        "id": "reveal/storm",
+        "unit": "reveal",
+        "name": "storm",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "05069ab891b92f17",
+      "frames": 9,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 1521,
+        "total": 518400,
+        "mean": 70.25224632916941,
+        "now": "out/work/gate/g13/reveal/storm.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "reveal/cyclone",
+      "state": "built",
+      "live": {
+        "id": "reveal/cyclone",
+        "unit": "reveal",
+        "name": "cyclone",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "05069ab891b92f17",
+      "frames": 9,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 27587,
+        "total": 518400,
+        "mean": 86.28358768018752,
+        "now": "out/work/gate/g13/reveal/cyclone.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "reveal/space",
+      "state": "built",
+      "live": {
+        "id": "reveal/space",
+        "unit": "reveal",
+        "name": "space",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "05069ab891b92f17",
+      "frames": 9,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 28261,
+        "total": 518400,
+        "mean": 35.651404173006384,
+        "now": "out/work/gate/g13/reveal/space.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "reveal/atmosphere",
+      "state": "built",
+      "live": {
+        "id": "reveal/atmosphere",
+        "unit": "reveal",
+        "name": "atmosphere",
+        "kind": "solid",
+        "state": "built"
+      },
+      "hashNow": "05069ab891b92f17",
+      "frames": 9,
+      "flagged": [],
+      "listed": false,
+      "picture": {
+        "pixels": 18189,
+        "total": 518400,
+        "mean": 38.055308153279455,
+        "now": "out/work/gate/g13/reveal/atmosphere.png"
+      },
+      "faults": []
+    },
+    {
+      "id": "film/opening",
+      "state": "fallback",
+      "live": {
+        "id": "film/opening",
+        "unit": "film",
+        "name": "opening",
+        "kind": "effect",
+        "state": "fallback"
+      },
+      "hashNow": "a811eb13089eda90",
+      "frames": 14,
+      "flagged": [],
+      "listed": false,
+      "picture": null,
+      "faults": []
+    },
+    {
+      "id": "film/handoff",
+      "state": "built",
+      "live": {
+        "id": "film/handoff",
+        "unit": "film",
+        "name": "handoff",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "a811eb13089eda90",
+      "frames": 14,
+      "flagged": [],
+      "listed": false,
+      "picture": null,
+      "faults": []
+    },
+    {
+      "id": "film/ending",
+      "state": "fallback",
+      "live": {
+        "id": "film/ending",
+        "unit": "film",
+        "name": "ending",
+        "kind": "effect",
+        "state": "fallback"
+      },
+      "hashNow": "a811eb13089eda90",
+      "frames": 14,
+      "flagged": [],
+      "listed": false,
+      "picture": null,
+      "faults": []
+    },
+    {
+      "id": "film/loop",
+      "state": "built",
+      "live": {
+        "id": "film/loop",
+        "unit": "film",
+        "name": "loop",
+        "kind": "effect",
+        "state": "built"
+      },
+      "hashNow": "a811eb13089eda90",
+      "frames": 14,
+      "flagged": [],
+      "listed": false,
+      "picture": null,
+      "faults": []
+    }
+  ]
+}
