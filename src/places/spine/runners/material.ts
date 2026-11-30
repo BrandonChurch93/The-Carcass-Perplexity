@@ -531,7 +531,7 @@ void main() {
 
 
 // A front arrives at the roots at different times, then takes time to reach the loose ends.
-export const CARCASS_WIND_GLSL = /* glsl */ `
+const CARCASS_WIND_GLSL = /* glsl */ `
 uniform vec3 uGustAt;
 vec2 carcassWind(vec3 root, float reach) {
   vec2 offset = root.xz - uGustAt.xz;

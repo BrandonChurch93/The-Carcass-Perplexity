@@ -10,7 +10,7 @@ import { stagedSeconds } from '../shared/stage';
 import { FLOOR, MOUTH_S, canalL, first, flare, frameAt, locate, world } from '../ridge';
 import { floorRise } from '../land/meshes';
 import { flashAt } from '../strikes/bolt';
-import { BURN_NARROW, STRAND_FRAGMENT, STRAND_VERTEX, MARK_FRAGMENT, MARK_VERTEX, SKIN_FRAGMENT, SKIN_VERTEX, TENDRIL_FRAGMENT, TENDRIL_VERTEX } from './material';
+import { BURN_NARROW, CARCASS_STRAND_FRAGMENT, CARCASS_STRAND_VERTEX, STRAND_FRAGMENT, STRAND_VERTEX, MARK_FRAGMENT, MARK_VERTEX, SKIN_FRAGMENT, SKIN_VERTEX, TENDRIL_FRAGMENT, TENDRIL_VERTEX } from './material';
 import { PELT_FRAGMENT, PELT_VERTEX, tuftGeometry } from './groom';
 import { BONES, carcassJoints, claws, coat, skin, strandGeometry, tendrilGeometry, type Joints, type LegPose, type Pose, type Skin, type V3 } from './skin';
 
@@ -103,7 +103,7 @@ const smooth = (a: number, b: number, v: number): number => {
 
 export function create(ctx: Context): Piece {
   const rng = ctx.rng('runners');
-  const hairsCarcass = tuftGeometry(4, 10, 3, 6);
+  const hairsCarcass = strandGeometry(10, 8, 3, 5);
   const hairsClose = tuftGeometry(3, 8, 4, 5);
   const hairsShelter = tuftGeometry(3, 6, 3, 4);
   const hairsFar = strandGeometry(6, 6);
@@ -135,7 +135,6 @@ export function create(ctx: Context): Piece {
     const groom = carcass ? { CARCASS_GROOM: 1 } : undefined;
     const resting = role.inside && (role.act === 'lie' || role.act === 'sit');
     const pelt = resting ? { CAVE_TUFT_PELT: 1 } : groom;
-    const modeledPelt = carcass || resting;
     const bones = Array.from({ length: BONES }, () => new THREE.Matrix4());
     const ground = new THREE.Vector4(0, 0, 0, 0);
     const coatSet = new THREE.Vector4(1, 0.1, 0.0, 0);
@@ -203,7 +202,7 @@ export function create(ctx: Context): Piece {
     if (c.frame) locks.setAttribute('aFiberFrame', new THREE.InstancedBufferAttribute(c.frame, 4));
     locks.instanceCount = c.count;
     locks.boundingSphere = body.geometry.boundingSphere;
-    const lockMesh = new THREE.Mesh(locks, new THREE.ShaderMaterial({ vertexShader: modeledPelt ? PELT_VERTEX : STRAND_VERTEX, fragmentShader: modeledPelt ? PELT_FRAGMENT : STRAND_FRAGMENT, uniforms: shared, defines: pelt, side: modeledPelt ? THREE.FrontSide : THREE.DoubleSide, transparent: true, depthWrite: true }));
+    const lockMesh = new THREE.Mesh(locks, new THREE.ShaderMaterial({ vertexShader: carcass ? CARCASS_STRAND_VERTEX : resting ? PELT_VERTEX : STRAND_VERTEX, fragmentShader: carcass ? CARCASS_STRAND_FRAGMENT : resting ? PELT_FRAGMENT : STRAND_FRAGMENT, uniforms: shared, side: resting ? THREE.FrontSide : THREE.DoubleSide, transparent: true, depthWrite: true }));
     // Laid over the hide and the ground behind it, so that its edges can be soft; before the air's veils, which lie over it.
     lockMesh.renderOrder = -1;
     group.add(lockMesh);

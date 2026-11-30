@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { NOISE_GLSL, RIG_GLSL, RIG_UNIFORMS_GLSL } from '../shared/glsl';
-import { BONES_GLSL, CARCASS_WIND_GLSL, LIGHT_GLSL } from './material';
+import { BONES_GLSL, LIGHT_GLSL } from './material';
 
 export function tuftGeometry(guards: number, guardSpans: number, wool: number, woolSpans: number): THREE.BufferGeometry {
   const positions: number[] = [];
@@ -46,9 +46,6 @@ attribute vec4 aFiberFrame;
 ${RIG_GLSL}
 ${LIGHT_GLSL}
 ${BONES_GLSL}
-#ifdef CARCASS_GROOM
-${CARCASS_WIND_GLSL}
-#endif
 varying vec3 vLight;
 varying vec4 vFiber;
 varying vec4 vPelt;
@@ -60,11 +57,7 @@ vec3 unitOr(vec3 v, vec3 fallback) {
 }
 
 void main() {
-  #ifdef CARCASS_GROOM
-  mat4 bone = modelMatrix;
-  #else
   mat4 bone = modelMatrix * boneOf(aLockBones.xyz);
-  #endif
   vec3 r = (bone * vec4(aRoot, 1.0)).xyz;
   vec3 c = (bone * vec4(aCtrl, 1.0)).xyz;
   vec3 e = (bone * vec4(aTip, 1.0)).xyz;
@@ -78,10 +71,7 @@ void main() {
   float h = fract(seed * 7.339 + aStrand.y);
   float k = fract(seed * 5.181 + aStrand.z);
   float weather = aFiberFrame.w;
-  float crust = smoothstep(0.41, 0.81, weather + 0.37 * aFiberFrame.y) * aCard.w;
-  #ifdef CAVE_TUFT_PELT
-  crust = smoothstep(0.38, 0.88, weather + 0.51 * aFiberFrame.y) * aCard.w;
-  #endif
+  float crust = smoothstep(0.38, 0.88, weather + 0.51 * aFiberFrame.y) * aCard.w;
   if (visibleFace < 0.001 || (crystal && (crust < 0.48 || j < 0.29 || aFiberFrame.y < -0.08))) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     return;
@@ -97,35 +87,18 @@ void main() {
   float drift = (2.0 * h - 1.0) * (0.32 + 0.23 * (1.0 - crust)) * span;
   float loft = span * mix(0.03, 0.24, j) * (1.0 - 0.57 * crust);
   float loose = smoothstep(0.76, 0.98, k) * (1.0 - shortHair);
-  #ifdef CARCASS_GROOM
-  float reach = mix(mix(0.47, 0.94, k) + 0.10 * loose, mix(0.29, 0.56, k), shortHair);
-  reach *= 1.0 - 0.19 * crust;
-  #else
   float reach = mix(mix(0.30, 0.59, k) + 0.26 * loose, mix(0.23, 0.48, k), shortHair);
   reach *= 1.0 - 0.26 * crust;
-  #endif
   vec3 p0 = r + across * ((2.0 * j - 1.0) * w * 0.95) - n * 0.001;
   vec3 p1 = mix(r, c, 0.92) + n * (loft + w * j) - across * (0.42 * matBend + 0.32 * drift);
   vec3 p2 = mix(c, e, 0.54) + across * (matBend + 0.72 * drift) + n * (loft * (0.10 + j) + 0.50 * w * shortHair);
   vec3 p3 = e + across * (0.20 * matBend - 0.64 * drift) + n * (loft * (j - 0.64) + span * 0.15 * loose);
-  #ifdef CARCASS_GROOM
-  float above = r.y - groundY(r);
-  float free = smoothstep(0.012, 0.11, above) * (1.0 - 0.68 * crust) * aCard.w * (1.0 - 0.62 * shortHair);
-  vec2 gale = carcassWind(r, 0.50 + 0.22 * h);
-  vec3 force = uWind.xyz * (0.43 * gale.x + 0.06 * gale.y - 0.07)
-             + vec3(-uWind.z * 0.07 * gale.y, (0.13 + 0.07 * loose) * gale.x + 0.06 * gale.y, uWind.x * 0.07 * gale.y);
-  p1 += span * free * force * 0.08;
-  p2 += span * free * force * 0.40;
-  p3 += span * free * force;
-  #endif
-
   // The strand and the frost are in the skin's frame, independent of the lens.
   float arc = position.y;
   float t = crystal ? 0.22 + 0.20 * k : arc * reach;
   float s = 1.0 - t;
   vec3 center = s * s * s * p0 + 3.0 * s * s * t * p1 + 3.0 * s * t * t * p2 + t * t * t * p3;
   vec3 direction = 3.0 * (s * s * (p1 - p0) + 2.0 * s * t * (p2 - p1) + t * t * (p3 - p2));
-  #ifdef CAVE_TUFT_PELT
   // Each loose end curves out over the next lock, independent of its guide.
   float waveRate = 9.2 + 8.6 * j;
   float waveAt = waveRate * t + 6.283 * h;
@@ -133,7 +106,6 @@ void main() {
   vec3 wander = across * sin(waveAt) + n * (0.30 * cos(waveAt));
   center += t * waviness * wander;
   direction += waviness * (wander + t * waveRate * (across * cos(waveAt) - n * (0.30 * sin(waveAt))));
-  #endif
   vec3 tangent = unitOr(direction, across);
   vec3 orthogonal = unitOr(across - tangent * dot(across, tangent), unitOr(cross(tangent, n), across));
   vec3 radialUp = cross(orthogonal, tangent);
@@ -141,11 +113,7 @@ void main() {
   float pixel = 2.0 * max(-view.z, 0.012) / (projectionMatrix[1][1] * 2160.0);
   float taper = mix(1.0 - 0.94 * smoothstep(0.22, 1.0, arc), 1.0 - 0.85 * arc * arc, shortHair);
   float ownRadius = w * mix(0.039 + 0.038 * j, 0.086 + 0.058 * h, shortHair) * taper;
-  #ifdef CAVE_TUFT_PELT
   ownRadius *= mix(0.66 + 0.17 * k, 1.06, shortHair);
-  #else
-  ownRadius *= mix(1.22, 1.16, shortHair);
-  #endif
   float radius = max(ownRadius, 0.43 * pixel);
   vec3 radial = position.x * orthogonal + position.z * radialUp;
   center.y = max(center.y, groundY(center) + 0.003 + 0.002 * k);
@@ -153,9 +121,6 @@ void main() {
   if (crystal) {
     // Low, irregular ice grains grow into the fibers, with their long edge along the mat.
     float grain = w * mix(0.12, 0.37, j * j) * (0.82 + 0.37 * crust);
-    #ifdef CARCASS_GROOM
-    grain *= 1.42;
-    #endif
     float scallop = 0.88 + 0.23 * sin(19.0 * j + 7.3 * position.x + 3.4 * position.z + 11.0 * arc);
     center += n * (0.09 * w + 0.15 * grain);
     vec3 uneven = orthogonal * position.x + radialUp * position.z * (0.23 + 0.33 * h);
@@ -191,15 +156,10 @@ void main() {
   float wool = step(0.5, vPelt.w) - nodule;
   float frost = smoothstep(0.29, 0.85, vPelt.x + 0.46 * (salt - 0.50) + 0.12 * (j - 0.50)) * (0.58 + 0.38 * wool);
   frost *= smoothstep(0.10, 0.38, arc) * (1.0 - 0.54 * smoothstep(0.62, 0.98, arc));
-  #ifdef CARCASS_GROOM
-  vec3 hair = mix(vec3(0.31, 0.28, 0.23), vec3(0.69, 0.63, 0.53), smoothstep(0.06, 0.95, arc));
-  hair *= mix(uTone.rgb, vec3(1.0), 0.6);
-  #else
   vec3 hair = mix(uTone.rgb, vec3(dot(uTone.rgb, vec3(0.29, 0.54, 0.17))), 0.63)
             * mix(vec3(0.60, 0.55, 0.48), vec3(0.86, 0.83, 0.75), smoothstep(0.02, 0.85, arc));
   frost = max(frost, smoothstep(0.43, 0.88, vPelt.x + 0.26 * (salt - 0.5)) * (0.45 + 0.55 * wool)
                    * smoothstep(0.08, 0.23, arc) * (1.0 - smoothstep(0.48, 0.89, arc)));
-  #endif
   hair *= (0.75 + 0.37 * j) * (0.77 + 0.25 * vPelt.z + 0.18 * salt) * mix(1.0, 0.90, wool);
   hair = mix(hair, vec3(0.058, 0.044, 0.036), smoothstep(0.10, 0.83, 1.0 - vPelt.y) * (0.49 + 0.30 * salt));
   vec3 ice = mix(vec3(0.48, 0.54, 0.63), vec3(0.89, 0.92, 0.95), 0.14 + 0.68 * salt);
