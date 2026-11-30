@@ -729,16 +729,24 @@ export function create(ctx: Context): Piece {
       }
     }
     // A few insects touch each of these trunks. Contacts belong to their own stem, not the rest of the stand.
-    const closeLines = lines(closeW);
-    const grips = Array.from({ length: 3 }, (_, i) => closeLines['aGrip' + i] = new Float32Array(closeW.length * 4));
-    const rowOf = new Map(closeW.map((w, i) => [w, i * 4]));
+    const fracture = closeW.filter((w) => w.kind === 2 && w.phase === 2.7 && Math.hypot(w.x - K2_AT[0], w.z - K2_AT[1]) < 3);
+    const ordinary = closeW.filter((w) => !fracture.includes(w));
+    const rowOf = new Map<Wild, { grips: Float32Array[]; row: number }>();
+    const bindBark = (stems: Wild[], skin: 'colony' | 'fracture', rings: number, sides: number): THREE.Mesh => {
+      const stemLines = lines(stems);
+      const grips = Array.from({ length: 3 }, (_, i) => stemLines['aGrip' + i] = new Float32Array(stems.length * 4));
+      stems.forEach((w, i) => rowOf.set(w, { grips, row: i * 4 }));
+      return stemMesh(ctx, growth, stems.length, stemLines, rings, sides, 2, false, skin);
+    };
+    closeSet.add(bindBark(ordinary, 'colony', 150, 28));
+    if (fracture.length) closeSet.add(bindBark(fracture, 'fracture', 170, 48));
     shadeGrip = (w, p, width) => {
-      const row = rowOf.get(w);
-      if (row === undefined) return;
+      const at = rowOf.get(w);
+      if (!at) return;
+      const { grips, row } = at;
       grips.find((grip) => grip[row + 3] === 0)?.set([...p, width], row);
     };
     closeSet.add(
-      stemMesh(ctx, growth, closeW.length, closeLines, 150, 28, 2, false, 'colony'),
       frondMesh(ctx, growth, blades, 24, { wet: 1 }), dropMesh(ctx, growth, beads), closedBudMesh(ctx, buds),
       frondMesh(ctx, growth, lensBlades, 26, { wet: 1, wetCrown: true }),
       frondMesh(ctx, growth, lensLocks, 29, { wet: 1, wetCrown: true, keel: true }), dropMesh(ctx, growth, lensBeads),
