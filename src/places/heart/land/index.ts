@@ -6,7 +6,8 @@ import { secondsInPlace, shotById } from '../../../film/cut';
 import { CRACK_FOOT, CRACK_TOP, UNIT } from '../shared/anchors';
 import type { HeartContext, HeartPiece } from '../shared/context';
 import { stagedSeconds } from '../shared/stage';
-import { BUTTE, SPUR, buttressHeight, crackDip, crustAt, flowDip, inArch, landHeight, landHeightUncut, lineChannelDistance, lineChannelRoom, nearCrack, noise, rubbleAt, setCracks, stagedButteHeight, wallHeight, widePath, type Crack } from './height';
+import { BUTTE, SPUR, buttressHeight, crackDip, crustAt, flowDip, landHeight, landHeightUncut, lineChannelDistance, lineChannelRoom, nearCrack, noise, rubbleAt, setCracks, stagedButteHeight, wallHeight, widePath, type Crack } from './height';
+import { atEastCrown, clipEastCrown, inWallArch } from './arch-join';
 import { fracture, type Joints } from './fracture';
 import { splitExterior } from './exterior';
 import { ribs, sheet, shoreLip, wallRibs, type Rib } from './meshes';
@@ -89,7 +90,7 @@ export function create(ctx: HeartContext): HeartPiece {
   const underMouth = (x: number, z: number, y: number): number => 1 + 2.2 * unit01((250 - Math.abs(x - MOUTH.x)) / 50) * unit01(-(z + 150) / 40) * unit01((y - 0.5) / 2) * unit01((100 - y) / 15);
   const wallAll = ribs(wallHeight, wallRibs(spacing, -16, 470, [20, 60, 130, 250, 450, 750, 1200, 1900, 2900, 4300, 6000]), 190, 0.8, 0.3, [1.6, 5, 16], flowDip, underMouth, 8);
   // The wall stands whole over the mouth and is opened only inside the arch, a little wider than the arch itself: the fall's rim covers the edge.
-  open(wallAll, (x, y, z) => inArch(x, y, z, 1.03));
+  const crownCuts = open(wallAll);
   // The wall is broken along its joints: blocks the size of a house stand back from the face and leave notches in the rim, smaller ones in them.
   // Not beside the fall, whose channel and arch are built on the land as it is, nor on the aprons, nor where the mesh is too coarse to carry a block.
   const CRAG_JOINTS: Joints[] = [
@@ -160,7 +161,9 @@ export function create(ctx: HeartContext): HeartPiece {
     g.dispose();
     return made;
   };
+  const crown = clipEastCrown(wallAll, crownCuts);
   const wallFaces = byFace(wallAll, { FAR_LIGHT: '' });
+  const crownFaces = byFace(crown, { FAR_LIGHT: '' });
   const wall = wallFaces[0] as THREE.Mesh;
   const fallShot = shotById('heart-05');
   const fallFrom = secondsInPlace(UNIT, fallShot.first) - 0.3 / 60;
@@ -438,7 +441,7 @@ export function create(ctx: HeartContext): HeartPiece {
   const butteShot = shotById('heart-02');
   const butteFrom = secondsInPlace(UNIT, butteShot.first) - 0.3 / 60;
   const butteTo = secondsInPlace(UNIT, butteShot.last) + 0.7 / 60;
-  const wallParts = [...wallFaces.slice(1), ...fallWall.map((entry) => entry.mesh), ...buttressFaces];
+  const wallParts = [...wallFaces.slice(1), ...fallWall.map((entry) => entry.mesh), ...crownFaces, ...buttressFaces];
   ctx.scene.add(ctx.parts.built('land', wall, ...wallParts, butte, ...rocks.land), ...wallParts, butte, ...rocks.land);
   // The shore of the line view, 80 m of it: where the lens stands on the last rocks, the bench ends in an undercut lip of spatter.
   const lip = mesh(shoreLip(landHeight, benchDistance, noise, [-493.5, 176], 80, (x, z) => inPatch(x, z) > 0.6), lipMaterial);
@@ -525,20 +528,21 @@ function latticed(x0: number, z0: number, x1: number, z1: number, cell: number, 
   };
 }
 
-// Drops the triangles of a surface that lie wholly below a height: what is under the lake is never seen and still costs.
-// Drops every triangle with a corner where `hole` says yes.
-function open(g: THREE.BufferGeometry, hole: (x: number, y: number, z: number) => boolean): void {
+// Save the dropped upper east faces so the join can recover their uncut outer portions.
+function open(g: THREE.BufferGeometry): number[] {
   const p = g.getAttribute('position') as THREE.BufferAttribute;
   const index = g.getIndex() as THREE.BufferAttribute;
-  const kept: number[] = [];
+  const kept: number[] = [], crown: number[] = [];
   for (let i = 0; i < index.count; i += 3) {
     const a = index.getX(i);
     const b = index.getX(i + 1);
     const c = index.getX(i + 2);
-    if (hole(p.getX(a), p.getY(a), p.getZ(a)) || hole(p.getX(b), p.getY(b), p.getZ(b)) || hole(p.getX(c), p.getY(c), p.getZ(c))) continue;
-    kept.push(a, b, c);
+    if (inWallArch(p.getX(a), p.getY(a), p.getZ(a)) || inWallArch(p.getX(b), p.getY(b), p.getZ(b)) || inWallArch(p.getX(c), p.getY(c), p.getZ(c))) {
+      if (atEastCrown(p, a, b, c)) crown.push(a, b, c);
+    } else kept.push(a, b, c);
   }
   g.setIndex(kept);
+  return crown;
 }
 
 function keepOnly(g: THREE.BufferGeometry, keep: (x: number, z: number, y: number) => boolean): void {
