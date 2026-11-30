@@ -17,7 +17,6 @@ varying vec3 vNormal;
 varying vec4 vStrand;
 varying vec4 vLight;
 varying float vFilm;
-varying vec2 vWrap;
 ${RIG_GLSL}
 ${SWAY_GLSL}
 void main() {
@@ -51,7 +50,6 @@ void main() {
   vNormal = span * (r1 * position.y) + over * (r0 * position.z);
   vStrand = vec4(s, aC.w, aB.w, aTint.z);
   vFilm = aTint.w;
-  vWrap = position.yz;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 
@@ -62,7 +60,6 @@ varying vec3 vNormal;
 varying vec4 vStrand;
 varying vec4 vLight;
 varying float vFilm;
-varying vec2 vWrap;
 uniform float uGlow;
 uniform float uShade;
 ${NOISE_GLSL}
@@ -81,23 +78,23 @@ void main() {
   float realWidth = sqrt(vLight.z);
   float skin = vnoise(vec2(45.0 * seed + s * (6.0 + seed * 9.0), 19.0 * seed));
   skin = mix(skin, 0.5, smoothstep(0.026, 0.08, footprint));
-  float grain = vnoise(vec2(22.0 * seed + s * (21.0 + 12.0 * seed), 67.0 * seed + 1.9 * vWrap.x + 0.6 * vWrap.y));
-  grain = mix(grain, 0.5, smoothstep(0.014, 0.054, footprint));
-  float film = clamp(vFilm * (0.44 + 0.37 * skin + 0.26 * grain), 0.0, 1.0);
+  float film = clamp(vFilm * (0.32 + 0.87 * skin * skin), 0.0, 1.0);
   float wetString = smoothstep(1.0, 1.32, vFilm);
-  vec3 wine = mix(vec3(0.073, 0.016, 0.020), vec3(0.28, 0.060, 0.052), tone) * (0.63 + 0.42 * skin + 0.22 * grain);
+  // Wet pigment gathers at the roots of a lock; only thin free ends catch the same light across their width.
+  float free = smoothstep(0.08, 0.73, s);
+  vec3 wine = mix(vec3(0.047, 0.010, 0.017), vec3(0.23, 0.044, 0.049), tone) * (0.57 + 0.19 * free + 0.45 * skin);
   vec3 colour = wine * (skyIrradiance(n) * (0.33 + 0.67 * vLight.y) / 3.14159 + uSunColour * (0.07 + 0.93 * lin) * vLight.x);
   float thin = exp2(-2.2 * vLight.w * (0.29 + 0.71 * nv));
   float warm = thin * (0.43 + 0.57 * max(-sunSide, 0.0)) * (0.22 + 0.78 * back * back) * vLight.x * realWidth;
-  vec3 tissue = mix(vec3(0.28, 0.034, 0.028), vec3(0.66, 0.129, 0.061), tone * (0.51 + 0.49 * s));
-  colour += tissue * uSunColour * warm * uGlow * (0.36 + 0.37 * film);
+  vec3 tissue = mix(vec3(0.23, 0.021, 0.029), vec3(0.58, 0.092, 0.052), tone * (0.51 + 0.49 * s));
+  colour += tissue * uSunColour * warm * uGlow * ((0.27 + 0.30 * film) * (0.49 + 0.51 * free));
   float edge = 1.0 - nv;
   float fresnel = edge * edge;
   fresnel *= fresnel;
   vec3 reflected = mix(uSkyHorizon, uSkyZenith, 0.58 * max(n.y, 0.0));
-  colour += reflected * ((0.026 + 0.17 * fresnel) * (film + 0.12) * (0.17 + 0.83 * vLight.y) * realWidth);
-  float gleam = sunLobe(n, v, mix(0.48, 0.25, film));
-  colour += uSunColour * (vLight.x * realWidth * (0.045 + 0.19 * film) * gleam * lin);
+  colour += reflected * ((0.015 + 0.37 * fresnel) * (film * film + 0.08) * (0.17 + 0.83 * vLight.y) * realWidth);
+  float gleam = sunLobe(n, v, mix(0.47, 0.18, film));
+  colour += uSunColour * (vLight.x * realWidth * (0.038 + 0.35 * film * film) * gleam * lin);
   colour = mix(colour, colour * 0.63 + (uSkyHorizon * 0.08 + uSunColour * warm * 0.22) * realWidth, wetString);
   gl_FragColor = vec4(rigOut(colour * uShade), 1.0);
 }`;

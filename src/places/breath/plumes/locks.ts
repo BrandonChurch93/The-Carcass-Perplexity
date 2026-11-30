@@ -62,6 +62,7 @@ export function wetLocks(
     const [side, over] = branchFrame(pivot.t);
     const skirt = rng.range(-1, 1);
     const elliptic = rng.range(-0.34, 0.42);
+    const hang = 1 + 0.42 * Math.sin(d * 27 / tall + 4.1 * skirt);
     const lock = tall * scale * rng.range(0.087, 0.22) * (1.13 - 0.44 * s);
     const n = 4 + rng.int(5);
     const strands: LockStrand[] = [];
@@ -71,8 +72,9 @@ export function wetLocks(
       const offset = (k - 0.5 * (n - 1)) / n;
       const out = skirt * 0.41 + offset * rng.range(0.24, 0.82) + rng.range(-0.23, 0.23);
       const arch = 0.18 + elliptic + rng.range(-0.12, 0.15);
-      const fall = rng.range(0.16, 0.49) + 0.27 * s * s;
-      const goal = end(add(on.p, mul(add(add(mul(pivot.t, 0.81), mul(side, out)), add(mul(over, 0.35 * elliptic), mul(UP, -fall))), span)));
+      const hook = k === 0 && hang > 1.22 ? 0.21 : 0;
+      const fall = (rng.range(0.14, 0.47) + 0.23 * s * s) * hang + hook;
+      const goal = end(add(on.p, mul(add(add(mul(pivot.t, 0.84 - hook), mul(side, out)), add(mul(over, 0.35 * elliptic), mul(UP, -fall))), span)));
       const heading = unit(add(add(mul(on.t, 0.75), mul(side, out * 0.97)), add(mul(over, rng.range(-0.18, 0.24)), mul(UP, arch))));
       const b = mul(heading, span * rng.range(0.91, 1.25));
       const heft = k === 0 ? rng.range(0.78, 1) : rng.next();

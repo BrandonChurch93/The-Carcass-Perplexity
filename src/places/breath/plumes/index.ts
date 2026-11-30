@@ -294,7 +294,7 @@ export function create(ctx: Context): Piece {
   // Only the bushes a lens comes close to have drops that can be seen.
   const nearOnes = grown.filter((_g, i) => (bushes[i] as Bush).detail >= 1);
   const rimDrops = ctx.rng('gill-plume-rim-drops');
-  const dropGeometries = [dropsOf(nearOnes, 150), dropsOf(coralGrown.slice(0, 3), 7, rimDrops), dropsOf(hangGrown, 90), dropsOf(heroGrown, 72, ctx.rng('gill-lock-beads'), 0.75)];
+  const dropGeometries = [dropsOf(nearOnes, 150), dropsOf(coralGrown.slice(0, 3), 7, rimDrops), dropsOf(hangGrown, 90), dropsOf(heroGrown, 91, ctx.rng('gill-lock-beads'), 0.81)];
   const dropMaterialOf = (stagger: number): THREE.ShaderMaterial => new THREE.ShaderMaterial({
     vertexShader: DROP_VERTEX,
     fragmentShader: DROP_FRAGMENT,
