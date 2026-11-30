@@ -148,7 +148,7 @@ function bank(along: number, across: number): number {
     const d = Math.hypot(along - a, across - c) / (wide * 1.6);
     if (d < 2.5) b += 0.9 * Math.exp(-d * d) * side;
   }
-  const clear = smooth(1.2, 3.2, Math.abs(across - streamAcross(along)));
+  const clear = smooth(1.8, 4.4, Math.abs(across - streamAcross(along)));
   return Math.min(1.4, b) * edge * clear;
 }
 
@@ -197,7 +197,7 @@ export function outcropAt(along: number, across: number, cell = 0): number {
   const C = scree as Lattice;
   const amount = bank(along, across);
   const edge = smooth(CROP.along0, CROP.along0 + 6, along) * smooth(CROP.along1, CROP.along1 - 6, along) * smooth(CROP.across0, CROP.across0 + 6, across) * smooth(CROP.across1, CROP.across1 - 6, across);
-  const clear = smooth(1.5, 3.4, Math.abs(across - streamAcross(along)));
+  const clear = smooth(1.8, 4.5, Math.abs(across - streamAcross(along)));
   // The joints are not straight: the ground is pulled about before it is cut.
   const wx = along + 1.5 * (vnoise(along / 4.7 + 9, across / 4.7 + 2) - 0.5) + 0.14 * (vnoise(along / 0.9, across / 0.9 + 4) - 0.5);
   const wy = across + 1.5 * (vnoise(along / 4.7 + 31, across / 4.7 + 17) - 0.5) + 0.14 * (vnoise(along / 0.9 + 13, across / 0.9) - 0.5);
@@ -344,6 +344,50 @@ function cropGrid(): { us: number[]; vs: number[] } {
 /** The heights the mesh's picture can hold, in metres: sixteen bits from `low` over `span`. */
 const HELD = { low: -16, span: 128 };
 
+function heldHeight(along: number, across: number, rim: boolean): number {
+  const [x, z] = onAxis(along, across);
+  const ground = Math.max(-0.6, landHeight(x, z));
+  const y = ground + outcropAt(along, across, Math.abs(across) > FINE ? 0.45 : 0.16) - (rim ? 7 : 0);
+  return Math.round(((y - HELD.low) / HELD.span) * 65535);
+}
+
+/** Height from the same quantised corners and diagonal as the raised crop mesh. */
+export function cropReceiver(): (along: number, across: number) => number {
+  const { us, vs } = cropGrid();
+  const find = (grid: readonly number[], v: number): number => {
+    let l = 0;
+    let h = grid.length - 1;
+    while (h - l > 1) {
+      const m = (l + h) >>> 1;
+      if (v < (grid[m] as number)) h = m;
+      else l = m;
+    }
+    return l;
+  };
+  const held = new Map<number, number>();
+  const corner = (i: number, j: number): number => {
+    const key = j * us.length + i;
+    let y = held.get(key);
+    if (y === undefined) {
+      const rim = i === 0 || j === 0 || i === us.length - 1 || j === vs.length - 1;
+      y = HELD.low + HELD.span * heldHeight(us[i] as number, vs[j] as number, rim) / 65535;
+      held.set(key, y);
+    }
+    return y;
+  };
+  return (along, across) => {
+    const i = find(us, along);
+    const j = find(vs, across);
+    const u = (along - (us[i] as number)) / ((us[i + 1] as number) - (us[i] as number));
+    const v = (across - (vs[j] as number)) / ((vs[j + 1] as number) - (vs[j] as number));
+    const b = corner(i + 1, j);
+    const c = corner(i, j + 1);
+    return u + v <= 1
+      ? b * u + c * v + corner(i, j) * (1 - u - v)
+      : b * (1 - v) + c * (1 - u) + corner(i + 1, j + 1) * (u + v - 1);
+  };
+}
+
 /** What every corner of the mesh carries, as the picture `land/outcrop-mesh.png` holds it: two tiles side by side, each a texel a
  * corner. Left: the height in r and g (sixteen bits), how much standing rock the place has in b. Right: the lie of the smooth ground
  * in r and g (x and z of its normal), wet beside the stream in b. Three seconds of work, so it is baked with the map. */
@@ -361,9 +405,8 @@ export function cropMeshData(): { data: Uint8Array; W: number; H: number } {
       const ground = Math.max(-0.6, landHeight(x, z));
       const rim = i === 0 || j === 0 || i === nu - 1 || j === nv - 1;
       base[j * nu + i] = ground;
-      const y = ground + outcropAt(along, across, Math.abs(across) > FINE ? 0.45 : 0.16) - (rim ? 7 : 0);
-      const held = Math.round(((y - HELD.low) / HELD.span) * 65535);
-      if (held < 0 || held > 65535) throw new Error(`The outcrop's mesh is at ${y} m, outside what its picture holds.`);
+      const held = heldHeight(along, across, rim);
+      if (held < 0 || held > 65535) throw new Error(`The outcrop mesh height at ${along}, ${across} is outside what its picture holds.`);
       const o = (j * 2 * nu + i) * 3;
       data[o] = held >> 8;
       data[o + 1] = held & 255;

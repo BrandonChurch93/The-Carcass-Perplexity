@@ -239,7 +239,7 @@ interface Group {
 export interface Cards {
   meshes: THREE.Mesh[];
   /** Sets the cards at t and writes their rings from the first slot on; `bodies` says which of them are drawn as bodies just now and so have no card. Returns the next free slot. */
-  setTime: (t: number, bodies: (index: number) => boolean) => number;
+  setTime: (t: number, bodies: (index: number) => boolean, emitLaps?: boolean) => number;
   dispose: () => void;
 }
 
@@ -286,7 +286,7 @@ export function createCards(ctx: Context): Cards {
 
   return {
     meshes: groups.map((g) => g.mesh),
-    setTime: (t, bodies) => {
+    setTime: (t, bodies, emitLaps = true) => {
       let lap = 0;
       const ring = (x: number, z: number, strength: number): void => {
         const slot = ctx.laps[lap];
@@ -315,6 +315,7 @@ export function createCards(ctx: Context): Cards {
           const long = wide ? 1.3 : 2.6;
           const off = size * 1.5 * (long - 1) * 0.5;
           ctx.rig.setDisc(shade, i, d.x - sun.direction.x * off, d.z - sun.direction.z * off, size * (wide ? 1.7 : 1.2), d.level === undefined ? (wide ? 1 : 0.7) : 0, long, sun.shadowYaw);
+          if (!emitLaps) return;
           // Rings where its mouth is in the water and round its legs, for the ones the shots are about.
           if (drinks && size > 0) {
             const reach = g.sheet.reach * size * d.flip;

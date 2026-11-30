@@ -23,7 +23,12 @@ export function axisOf(x: number, z: number): [number, number] {
 /** The stream: it leaves the lake left of the spur and runs out through the rim. `across` of its middle at `along`, and the level of its bed. */
 // Down the fan it keeps to the left shoulder, where the wide camera sees it fall past the foot of the left knob, and it turns to its mouth
 // only on the beach: the mouth itself lies where it lay.
-export const streamAcross = (along: number): number => -11.5 - 15.5 * smooth(138, 108, along) - 10.5 * smooth(62, 22, along) + 2.2 * Math.sin(along / 11 + 0.6) * smooth(150, 120, along) + 1.2 * Math.sin(along / 4.7 + 2);
+export function streamAcross(along: number): number {
+  const old = -11.5 - 15.5 * smooth(138, 108, along) - 10.5 * smooth(62, 22, along) + 2.2 * Math.sin(along / 11 + 0.6) * smooth(150, 120, along) + 1.2 * Math.sin(along / 4.7 + 2);
+  const lower = smooth(7, 26, along) * smooth(124, 105, along);
+  const channel = -38 + 20.5 * smooth(23, 104, along) - 1.4 * Math.sin(along / 9 + 1.4) + 0.6 * Math.sin(along / 3.4);
+  return old + lower * (channel - old);
+}
 export const streamBed = (along: number): number =>
   -0.35 + 0.012 * Math.min(17, Math.max(0, along)) + 33.5 * smooth(17, 105, along) + 9 * smooth(150, 320, along) + 0.9 * smooth(112, 116, along) + 1.1 * smooth(127, 130, along) + 1.3 * smooth(141, 145, along);
 
@@ -173,8 +178,31 @@ function landBase(x: number, z: number): number {
       // camera looks down on its top, where the fan itself runs away under the foot of its picture: the stream crosses the bench in its
       // sight and falls from the end, and the left knob stands on it.
       const top = BENCH.level + (along > BENCH.end ? 0.16 : 0.05) * (along - BENCH.end) + 0.7 * (fbm(x / 9, z / 9, 3) - 0.5);
-      const on = smooth(-8, -19, across) * smooth(-68, -55, across) * smooth(BENCH.end - 14, BENCH.end, along + 3 * (vnoise(across / 4.1, 4.4) - 0.5)) * smooth(122, 108, along);
+      const inside = -8 - 13 * smooth(121, 97, along);
+      const on = smooth(inside, inside - 11, across) * smooth(-68, -55, across) * smooth(BENCH.end - 14, BENCH.end, along + 3 * (vnoise(across / 4.1, 4.4) - 0.5)) * smooth(122, 108, along);
       if (top > y) y += (top - y) * on;
+    }
+
+    // Irregular toes of the slide run past the older fan. They rise into the right shoulder and leave open
+    // wet gravel beside the herd and in the notch. The lowest toe ends well above the waterline.
+    if (along > 7 && along < 135 && across > -40 && across < 106) {
+      const s = along - 24;
+      const right = Math.exp(-(((across - 34 - 0.17 * s) / 16) ** 2));
+      const flank = across - 55 - 0.13 * s + 3 * Math.sin(along / 11);
+      const escarpment = smooth(20, 79, across) * smooth(102, 90, across);
+      const talweg = across + 6 - 0.4 * s;
+      const middle = Math.exp(-((talweg / 10.5) ** 2));
+      const lobe = 0.54 + 0.67 * vnoise(along / 8.1, (across - 0.44 * along) / 4.9 + 8);
+      const toe = smooth(8, 36 - 15 * smooth(32, 66, across), along) * smooth(135, 98, along);
+      const coarse = 0.68 + 0.61 * vnoise(along / 3.9 + 12, across / 3.15);
+      const wash = smooth(3.5, 10, Math.abs(across - streamAcross(along)));
+      const waviness = 0.26 * (vnoise(x / 4.1, z / 4.1 + 14) - 0.5);
+      const nose = (3.5 + 9 * escarpment) * Math.exp(-((flank / 19) ** 2)) * (0.9 + 0.15 * vnoise(along / 11, across / 8)) * smooth(8, 48, along);
+      const cuts = escarpment * (0.38 + 0.9 * smooth(24, 60, along)) * smooth(0.37, 0.64, vnoise(along / 5.5, (across - 0.77 * along) / 9)) * Math.sin((across - 0.27 * along) / 6.8 + 0.8);
+      const rise = 7.2 * smooth(34, 82, along) * Math.exp(-(((across - 38 - 0.09 * (along - 62)) / 11) ** 2));
+      const apron = 1.38 * smooth(13, 25, along) * smooth(53, 34, along) * Math.exp(-(((across - 16 + 0.33 * (along - 30)) / 14) ** 2));
+      const tongues = 0.70 + 0.52 * vnoise(along / 5.4 + 2.7, (across + 0.73 * along) / 4.9);
+      y += toe * wash * ((2.5 + 2.5 * smooth(24, 52, along)) * right * lobe + nose + cuts + rise + 1.15 * middle * coarse + waviness) + apron * tongues;
     }
 
   }
@@ -203,8 +231,13 @@ function cutFloor(along: number): number {
   const t = lie / rise;
   const whole = Math.floor(t);
   const cut = lie + ((whole + smooth(0.2, 0.8, t - whole)) * rise - lie) * 0.6 * smooth(30, 46, along) * (1 - smooth(100, 112, along));
+  // The run-out is shallow and long. Its bed makes one continuous grade through the inner wall of the old bench.
+  const run = -0.22 + 0.014 * Math.max(0, along) + 21.2 * smooth(21, 101, along) + 10.3 * smooth(81, 122, along);
+  const cutIn = smooth(3, 22, along) * smooth(129, 115, along);
+  const tooth = (vnoise(along / 1.5 + 31, 13.8) - 0.5) * 0.38;
+  const channel = Math.min(run + tooth, Math.min(bed, cut) + 1.0);
   const upper = smooth(132, 140, along);
-  return Math.min(bed, cut) * (1 - upper) + bed * upper;
+  return (Math.min(bed, cut) * (1 - cutIn) + channel * cutIn) * (1 - upper) + bed * upper;
 }
 
 // Water does not run uphill: from the lake up, the floor is never lower than it was below. Hollows of the ground fill to their sills.
@@ -248,19 +281,20 @@ export function landHeight(x: number, z: number): number {
   const [along, across] = axisOf(x, z);
   if (along > -6 && along < 2600 && Math.abs(across) < 400) {
     const off = Math.abs(across - streamAcross(along));
-    const reach = 7 + 5 * vnoise(along / 31, 7.7);
+    const openBench = 5.4 * smooth(20, 48, along) * smooth(119, 92, along);
+    const reach = 7 + 5 * vnoise(along / 31, 7.7) + openBench;
     if (off < reach) {
       // On the beach it has cut itself a narrow bed with short banks; on the fan and in the ravine the ground opens wide to it.
       // Over the bench it spreads: bedrock gives it no bed to keep to.
-      const wet = 1.2 + 1.2 * vnoise(along / 9, 3.3) + 1.7 * smooth(66, 78, along) * smooth(124, 110, along);
-      const open = smooth(wet, wet + 1.5 + (reach - wet - 1.5) * smooth(28, 60, along), off);
+      const wet = 1.35 + 1.2 * vnoise(along / 9, 3.3) + 1.4 * smooth(8, 32, along) * smooth(124, 110, along);
+      const open = smooth(wet, wet + 1.5 + (reach - wet - 1.5) * smooth(20, 50, along), off);
       const floor = streamFloor(along);
       const bed = floor + 0.4 * (vnoise(x / 2.3, z / 2.3) - 0.5) * smooth(18, 40, along);
       // It runs all the way to the lake: its bed dies out only at the water.
       const from = smooth(-4, 3, along);
       if (bed < y) y = y * (1 - from) + (bed * (1 - open) + y * open) * from;
       // Where the ground falls away beside it, the stones it has thrown out stand as a low bank and keep it in.
-      const bank = floor + 0.6 * smooth(1.5, 3.2, off) * (1 - smooth(4.6, reach, off)) * smooth(26, 40, along) * (1 - smooth(130, 140, along));
+      const bank = floor + 0.54 * smooth(wet - 0.75, wet + 0.5, off) * (1 - smooth(4.6, reach, off)) * smooth(19, 40, along) * (1 - smooth(130, 140, along));
       // Beyond its crest the bank goes down to the ground it lies on as a slope of its own stones, here and past the reach (below).
       // Held level out to the reach and stopped there, it stood as a wall as high as the ground lies below the bed.
       const fill = bank - 0.75 * Math.max(0, off - 4.6);
