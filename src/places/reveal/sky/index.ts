@@ -6,7 +6,7 @@ import { AT, KM, LIMB, LIMB_FOLLOW, LIVE_FROM, RISE_FIRST, X, Z, driftAt } from 
 import { FPS } from '../../../config';
 import type { Context, Piece } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
-import { BANK_KM, FOG_KM, GROUND_RECT, HIGH_KM, LOW_KM, WEATHER_GLSL } from '../shared/weather';
+import { BANK_KM, FOG_KM, GROUND_RECT, HIGH_KM, LOW_KM, TRADE_FROM_KM, TRADE_FULL_KM, WEATHER_GLSL } from '../shared/weather';
 
 export const PARTS = ['cloud', 'cyclone', 'storm', 'vapour', 'space', 'atmosphere'] as const;
 
@@ -113,6 +113,13 @@ void main() {
   if (uViewKm < 1200.0) under = (1.0 - smoothstep(850.0, 1200.0, uViewKm)) * highDepth(xz + uSunDir.xz / max(uSunDir.y, 0.2) * ${(HIGH_KM - LOW_KM).toFixed(1)});
 
   vec3 lowColour = cloudLight(xz, 0.12 + 0.95 * self, 0.35 + 0.65 * low.x, 0.0) * (0.72 + 0.5 * low.y) * (1.0 - 0.3 * under);
+#if !defined(TRADE_LEGACY)
+  float crest = smoothstep(0.09, 0.66, low.y + 0.23 * flank);
+  float face = clamp(0.47 + 2.3 * flank, 0.0, 1.0);
+  vec3 deck = cloudLight(xz, 0.08 + 1.25 * face, 0.52 + 0.48 * low.y, 0.12);
+  deck *= mix(vec3(0.54, 0.65, 0.82), vec3(1.28, 1.24, 1.18), crest);
+  lowColour = mix(lowColour, deck, tradeBlend());
+#endif
   vec3 highColour = cloudLight(up, 0.5 + 0.45 * highFlank, 0.5 + 0.5 * high, 1.0);
   // (By night the moon is on the ice, and it is seen to the last frame crossing the dark sea.)
   if (uDusk > 0.0) highColour *= 1.0 + 1.0 * uEmber.x;
@@ -411,6 +418,7 @@ export function create(ctx: Context): Piece {
   // Where the weather stands (assets-src/reveal/sky/make_cover.py), and the Builder's photographs of cloud from orbit (assets-src/reveal/mat/RECIPE.md).
   const shared: [string, string, boolean][] = [['uCover', 'sky/cover.png', false], ['uMatPopcorn', 'mat/popcorn.jpg', true], ['uMatStreaks', 'mat/streaks.jpg', true], ['uMatSpecks', 'mat/specks.jpg', true], ['uMatCellsNh', 'mat/cells-nh.png', true], ['uMatPopcornNh', 'mat/popcorn-nh.png', true], ['uMatSpecksNh', 'mat/specks-nh.png', true], ['uMatStreaksNh', 'mat/streaks-nh.png', true], ['uMatVeilNh', 'mat/veil-nh.png', true], ['uMatVeil', 'mat/veil.jpg', true], ['uBanks', 'sky/banks.png', false]];
   (ctx.rig.uniforms.uCloudTile as THREE.IUniform).value = tile;
+  (ctx.rig.uniforms.uTradeDeck as THREE.IUniform).value = data('sky/trade-deck.jpg', false);
   for (const [uniform, file, repeat] of shared) (ctx.rig.uniforms[uniform] as THREE.IUniform).value = data(file, repeat);
 
   const made: { geometry: THREE.BufferGeometry; material: THREE.ShaderMaterial }[] = [];
@@ -453,10 +461,17 @@ export function create(ctx: Context): Piece {
     uWind: { value: wind },
   });
   // (The stratus is filled against the land's own widest relief, blue the height: the picture and its rectangle are the land's, read only.)
-  sheet('cloud', new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2).translate(0, LOW_KM, 0), CLOUD_FRAGMENT, {
+  const cloud = sheet('cloud', new THREE.PlaneGeometry(90000, 90000).rotateX(-Math.PI / 2).translate(0, LOW_KM, 0), CLOUD_FRAGMENT, {
     uGround: { value: data('land/relief-a.png', false) },
     uGroundRect: { value: new THREE.Vector4(...GROUND_RECT) },
   });
+  const cloudCrossing = cloud.material as THREE.ShaderMaterial;
+  const cloudLegacy = cloudCrossing.clone();
+  cloudLegacy.uniforms = cloudCrossing.uniforms;
+  cloudLegacy.defines = { WEATHER_LEGACY: 1 };
+  const cloudTrade = cloudCrossing.clone();
+  cloudTrade.uniforms = cloudCrossing.uniforms;
+  cloudTrade.defines = { WEATHER_TRADE: 1 };
   sheet('storm', quad({ x: AT.storm.x - 40, y: AT.storm.y }, 256, 80, 7, 0.03), STORM_FRAGMENT, { uPicture: { value: data('mat/storm.jpg', false) } });
   sheet('cyclone', quad(AT.cyclone, 1250, 1250, 6, 0), CYCLONE_FRAGMENT, { uStreaks: { value: data('mat/streaks.jpg', true) } });
   const centre = { x: LIMB.cx, y: LIMB.cy };
@@ -470,8 +485,12 @@ export function create(ctx: Context): Piece {
     setTime: (seconds) => {
       const [driftX, driftZ] = driftAt(RISE_FIRST + seconds * FPS);
       for (const edge of edges) edge.position.set(LIMB_FOLLOW * driftX, 0, LIMB_FOLLOW * driftZ);
+      const view = (ctx.rig.uniforms.uViewKm as THREE.IUniform<number>).value;
+      cloud.material = view <= TRADE_FROM_KM ? cloudLegacy : view >= TRADE_FULL_KM ? cloudTrade : cloudCrossing;
     },
     dispose: () => {
+      cloudLegacy.dispose();
+      cloudTrade.dispose();
       for (const m of made) {
         m.geometry.dispose();
         m.material.dispose();

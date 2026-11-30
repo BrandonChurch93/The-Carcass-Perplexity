@@ -13,6 +13,17 @@ python3 assets-src/reveal/sky/make_banks.py
 
 They need python 3 with numpy, scipy, opencv and Pillow. Each takes under a minute.
 
+## `public/assets/reveal/sky/trade-deck.jpg`
+
+Made by: `assets-src/reveal/sky/make_trade_deck.py` (Python 3, NumPy, SciPy, Pillow)
+From: `public/assets/reveal/mat/streaks.jpg`, `public/assets/reveal/mat/veil.jpg`, `public/assets/reveal/mat/popcorn.jpg`
+Prompt or command: `python3 assets-src/reveal/sky/make_trade_deck.py` from the repository root
+Takes: broken fronts rather than uniform lanes, kept; image encoded at JPEG quality 86 with no chroma subsampling
+Why this one: one mipped field carries optical coverage and the sloping tops of the same broad, curved wind lanes, so their visible relief and their displaced shadow do not use separate patterns
+Date: 2026-11-30
+
+3200 x 1800, rectangle in master coordinates: x -3000 through 9000 px, y -2600 through 4150 px. Red and green are the x and z components of the normal, encoded from -1 to 1. Blue is the fraction of light extinguished through the cloud column. The changing light uses the decoded normal, not the source image's colour. Read by `src/places/reveal/shared/weather.ts`.
+
 ## `public/assets/reveal/sky/cloud-tile.jpg`
 
 Made by `make_sky.py`. 1024 x 1024, repeats. Noise shaped in the frequency plane, so the tile has no seam. The place reads blue (slow clumps: where a
