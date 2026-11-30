@@ -144,7 +144,7 @@ export function create(ctx: Context): Piece {
       const rim = rimRadius(bearingOf(sx, sz));
       const run = (rim - 0.2 - Math.hypot(sx, sz)) / (rim - 5.2);
       const sy = talusSurface(sx, sz, run).height;
-      shaleSlab = block(188, [8.45, 1.48, 4.1], [sx, sy + 0.51, sz], [-0.14, 0.12, 0.88], 58);
+      shaleSlab = block(188, [8.45, 1.48, 4.1], [sx, sy + 0.63, sz], [-0.14, 0.12, 0.88], 58);
     } else {
       blocks.push(block(i + 1, size, [x, y, z], turn, 34));
     }
@@ -192,7 +192,7 @@ export function create(ctx: Context): Piece {
   const fallen = rock.bone(0.72, [0.56, 0.51, 0.43], [0.26, 0.225, 0.18], { ...tile('crust', [0.307, 0.255, 0.218], 5.5) }, THREE.FrontSide);
   slabs.add(mesh(mergeGeometries(blocks), fallen));
   if (shaleSlab) {
-    const cleft = rock.bone(0.60, [0.46, 0.430, 0.39], [0.18, 0.16, 0.14], tile('crust', [0.307, 0.255, 0.218], 3.1));
+    const cleft = rock.bone(0.70, [0.575, 0.535, 0.469], [0.245, 0.220, 0.188], tile('crust', [0.307, 0.255, 0.218], 3.6));
     slabs.add(mesh(shaleSlab, cleft));
   }
   slabs.add(mesh(heap(), rubble));

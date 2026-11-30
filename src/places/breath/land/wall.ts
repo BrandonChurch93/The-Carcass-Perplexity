@@ -53,7 +53,9 @@ function scars(deg: number, depth: number, protection: number) {
   const left = between(deg, 18, 62, 7) * between(depth, 3.4, 19, 2.8);
   const right = between(deg, 60, 110, 7) * between(depth, 2.5, 34, 3.7);
   const west = 0.48 * between(deg, -67, -29, 9) * between(depth, 2, 12, 3);
-  const gate = Math.max(left, right, west) * protection;
+  // The old boulder covered this patch. A dislodged block leaves one weathered face, not another course of thin beds.
+  const heel = 0.91 * between(deg, 49, 85, 8) * between(depth, 29, 47, 4.5);
+  const gate = Math.max(left, right, west, heel) * protection;
   if (gate === 0) return { gate, recess: 0, cut: 0, lip: 0 };
   const a = slide((deg - 39) * RAD * 32, depth - 10.2, 9.4, 2.38, -0.19, 11);
   const b = slide((deg - 84) * RAD * 32, depth - 10.3, 8.2, 3.40, 0.50, 27);
