@@ -562,10 +562,6 @@ void main() {
   soft += 1.15 * smoothstep(32.0, 135.0, away);
 #else
   vec3 rd = reflect(-v, n);
-#if EYE_OPEN
-  // Distance filtering only: leave the angular extent and timing of the seep glints intact.
-  soft += 1.45 * smoothstep(125.0, 375.0, away);
-#endif
 #endif
   rd.y = max(abs(rd.y), 0.003);
   rd = normalize(rd);
