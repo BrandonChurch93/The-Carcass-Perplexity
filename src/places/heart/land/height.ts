@@ -796,10 +796,21 @@ export function stagedButteHeight(x: number, z: number): number {
   const d2 = 4.5 * Math.max(0, blocks(b / 7.3 + 1.9, 3.3) - 0.4);
   const t = Math.min(1, Math.max(0, (s + 34) / 34));
   const apron = foot * Math.pow(t, 1.25) + 1.3 * t * (noise(x / 2.7, z / 2.7) - 0.5) + 0.5 * t * (noise(x / 0.9 + 3, z / 0.9) - 0.5);
+  // Runoff cuts two hollows into the talus. They widen toward the base and peter out before the toe.
+  const down = Math.max(0, -s);
+  const side = b - 1.8 * (noise(down / 8 + 2.1, 3.4) - 0.5);
+  const westCut = smooth(3.6 + 0.095 * down, 1.1, Math.abs(side - (13.5 - 0.23 * down)));
+  const eastCut = smooth(4.5 + 0.06 * down, 1.4, Math.abs(side - (35.5 + 0.13 * down)));
+  const runoff = Math.min(2.3, 0.32 * apron) * smooth(0.02, 0.35, t) * smooth(1, 0.76, t) * Math.max(westCut, 0.81 * eastCut);
   const ledge = 2.5 * Math.min(1, Math.max(0, s / d1)) + 0.8 * (noise(x / 1.7 + 5, z / 1.7) - 0.5) * smooth(0, 2, s);
-  const low = apron + (lower - foot) * smooth(0, 1.3, s + 0.5 * (noise(b / 0.7, 3.9) - 0.5)) + ledge;
+  const low = apron - runoff + (lower - foot) * smooth(0, 1.3, s + 0.5 * (noise(b / 0.7, 3.9) - 0.5)) + ledge;
   const mid = lower + 2.5 + (0.45 + 0.2 * (blocks(b / 9.1 + 4.4, 8.8) - 0.5)) * (top - lower - 2.5);
-  let upper = (mid - lower - 2.5) * smooth(d1, d1 + 1.5, s + 0.5 * (noise(b / 0.6 + 2, 1.1) - 0.5)) + (top - mid) * smooth(d1 + d2, d1 + d2 + 1.4, s + 0.4 * (noise(b / 0.5, 6.3) - 0.5));
+  // The lower flow survived in two separate shoulders. Their fronts stand out from the upper riser, whose position is unchanged.
+  const westShoulder = 3.3 * smooth(16, 22, b) * smooth(35, 28, b);
+  const eastShoulder = 2.6 * smooth(37, 43, b) * smooth(59, 50, b);
+  const shoulder = Math.min(d1 - 1.8, Math.max(westShoulder, eastShoulder) * (0.82 + 0.36 * noise(b / 6.8 + 1.4, 5.3)));
+  const riser = d1 - shoulder;
+  let upper = (mid - lower - 2.5) * smooth(riser, riser + 1.5, s + 0.5 * (noise(b / 0.6 + 2, 1.1) - 0.5)) + (top - mid) * smooth(d1 + d2, d1 + d2 + 1.4, s + 0.4 * (noise(b / 0.5, 6.3) - 0.5));
   // The left end of the cliff is sheer, and seen edge on by that lens. Left of it the low band comes down as a ridge of crags and talus.
   const end = 14 + 0.1 * Math.max(0, s) + 1.6 * (noise(s / 3 + 1.1, 7.7) - 0.5);
   const lean = (b - end + 0.6) * 22 + 6 * (blocks(s / 2.1 + 3.3, b / 1.7) - 0.5) + 2 * (noise(s / 0.6, b / 0.6 + 4.2) - 0.5);
