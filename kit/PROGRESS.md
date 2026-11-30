@@ -24,13 +24,14 @@ The Builder's memory. Read it at the start of every task and after every compact
 
 The pictures of the newest status, with their captions and the time. Files are in `out/stills/status/`.
 
-Status 315, 2026-11-30 00:21 UTC:
+Status 316, 2026-11-30 00:25 UTC:
 
-Private Stills 584 and 585 (assets `6bb81b04-8ba6-44da-a7a7-27e639a3040b` and `e55a8168-6126-4533-84e2-4a446a860808`) show the Blood Marsh wave runout and the source-pixel bank. The shallow-shelf idea misses the visible open-water arcs. No picture change, new full preview, freeze or desktop start.
+Private Stills 586 and 587 are new sheets from the released Preview 11, not fresh renders. Independent sampled motion review found no sustained hold or reversal in either requested sequence. Preserve both animal edits; exact paw contact and odd-frame cadence are not established by the 30 fps preview. Marsh optics unchanged after the contact follow-up. The isolated writer-retention helper passed six synthetic tests independently on pinned Node 22.23.5, with no integration or Windows proof. No new full preview, picture freeze, desktop start or sound calls.
 
-- `01-the-carcass-still-584-blood.jpg`: Released Preview 11: f6190, f6210, f6230 and f6250 in reading order. Dark bands expand across the pool as the burst settles.
-- `02-the-carcass-still-585-blood.jpg`: Stock source-pixel crops at f6210 and f6230. The proposed shoreline trial falls mostly on already broken water and foam, not the long dark arcs.
+- Still 586, asset `a84762d5-3a2c-4407-ba91-9ad0eaabd109`: The two lead flyers separate through six samples from 1.60 to 3.00 s.
+- Still 587, asset `dc936a67-92c6-46d2-8367-ee6f4fa0c083`: The cave walker, 2:15.07 to 2:17.33, including decoded pair f8160/f8162 across the old snap.
 
+Status 315, 2026-11-30 00:21 UTC, showed: private Stills 584 and 585 (Marsh wave runout and source-pixel bank).
 Status 314, 2026-11-30 00:12 UTC, showed: private Stills 582 and 583 (mouth comparison and depth bands).
 Status 313, 2026-11-29 23:58 UTC, showed: private Stills 580 and 581 (native seam attribution and whole-frame change map).
 Status 312, 2026-11-29 23:51 UTC, showed: no picture.
@@ -40,11 +41,11 @@ Status 312, 2026-11-29 23:51 UTC, showed: no picture.
 Copied from the last tick of `npm run clock`.
 
 ```
-2026-11-30T00:21:31Z
-phase 6: 10.11 h used of 24.00 h
-build: 10.11 h used of 24.00 h
+2026-11-30T00:25:56Z
+phase 6: 10.18 h used of 24.00 h
+build: 10.18 h used of 24.00 h
 extra rounds: no
-minutes since the last status: 9
+minutes since the last status: 4
 ```
 
 ## Phases
