@@ -51,3 +51,12 @@ Each side was independently forced at final/preview on its own unit pin from the
 | 9540 / 9541 | Eye / Reveal | The blue-black lake opening and surrounding clouds match in weight. Clouds shift along their edges. Full-frame mean luma 107.64 to 107.68 codes; mean absolute RGB difference 6.12 codes. |
 
 No optional-print jump is present in these baseline stills. The Eye-to-Reveal cut is the strongest guard against a visible grade step because both frames present nearly the same subject and lighting.
+
+A local trial at f9541 changed only the Reveal's inherited vignette from `0.10` to the Eye's `0.14` (`eaa8374f982f`). It lowered each corner box's mean by about 1.7 display-luma codes and left the centre unchanged. The whole cut did not visibly improve, and the lake blacks did not change. Keep the existing legacy values rather than equalizing numbers without a visible gain. This is not an optional `printVignette` trial.
+
+### Reported look faults
+
+| Unit and field | Native witness and disposition |
+| --- | --- |
+| Heart `printToe` | Reported and independently reproduced on `7c00c064cfa19c44cf6d489241dd06951aa34da9`, final/UHD f2722. Adding `-0.065` to shoulder `[1.95,9]` moved the detail ratio from `0.7530063` to `0.7429326` against a `0.75` floor. All changed pixels brighten by at most one RGB code. The curve lowers local contrast in this range as designed; no visible approved-match gain. Closed: leave off, no runtime mend. |
+| Marsh `focusDiscs` | Marsh sky's final/UHD f5943 on/off crop shows new hard red frond steps against the sky, near x600 y2. Unit confirms off at `ed551ba51893ab975eb31decb24f5fbcc9a35124`. Lens builder reproducing at the exact settings; keep off in the meantime. |
