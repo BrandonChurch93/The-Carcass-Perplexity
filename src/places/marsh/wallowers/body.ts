@@ -495,6 +495,7 @@ uniform float uFloor;
 uniform float uHang;
 uniform float uDroop;
 uniform float uTint;
+uniform float uTrail;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLook;
@@ -517,6 +518,13 @@ void main() {
   centre += cross(dir, bend) * (0.05 * iShape.x * uHang * s * sin(s * 6.0 + a * 3.1)) + bend * (0.035 * iShape.x * uHang * s * sin(s * 9.0 + a * 1.7));
   vec3 tangent = cos(t) * dir + sin(t) * bend;
   vec3 n1 = -sin(t) * dir + cos(t) * bend;
+  if (uTrail != 0.0) {
+    // Loose tips lag behind the jaw; their roots are carried by the jaw without slipping.
+    vec3 give = uTrail * (0.12 * cross(dir, bend) * sin(2.3 * a) + (0.09 + 0.14 * fract(a)) * bend);
+    centre += iShape.x * give * (s * s);
+    tangent = normalize(tangent + 2.0 * s * give);
+    n1 = normalize(n1 - tangent * dot(n1, tangent));
+  }
   vec3 n2 = cross(tangent, n1);
   // Thick where it leaves the lip, a long taper, a blunt tip.
   float knuckle = exp(-pow((s - 0.3) / 0.05, 2.0)) + 0.7 * exp(-pow((s - 0.58) / 0.045, 2.0));
@@ -691,6 +699,7 @@ export class Beast {
   readonly feelerMaterial: THREE.ShaderMaterial;
   readonly stood: Stood = { x: 0, z: 0, yaw: 0, feet: [0, 1, 2, 3].map(() => ({ x: 0, z: 0, lift: 0 })), muzzle: { x: 0, y: 0, z: 0 }, belly: { x: 0, y: 0, z: 0 } };
   private readonly skeleton: Skeleton;
+  private readonly spans: (readonly [number, number])[];
   private readonly bones = new Float32Array(BONES * 16);
   private readonly mats: THREE.Matrix4[] = Array.from({ length: BONES }, () => new THREE.Matrix4());
   private readonly world = new THREE.Matrix4();
@@ -706,6 +715,11 @@ export class Beast {
   ) {
     const hide = hideOf(b.young > 0.5 ? 1 : 0, 1, look.cell * (b.young > 0.5 ? 1.3 : 1));
     this.skeleton = hide.skeleton;
+    this.spans = this.skeleton.hip.map((hip, l) => {
+      const knee = this.skeleton.knee[l] as V3;
+      const ankle = this.skeleton.ankle[l] as V3;
+      return [Math.hypot(knee[0] - hip[0], knee[1] - hip[1], knee[2] - hip[2]), Math.hypot(ankle[0] - knee[0], ankle[1] - knee[1], ankle[2] - knee[2])] as const;
+    });
     this.rise = look.mudded ? 0.6 : 0;
     const seed = b.seed;
     const lx = b.young > 0.5 ? 0.9 : 1;
@@ -801,7 +815,7 @@ export class Beast {
     geometry.setAttribute('iShape', new THREE.InstancedBufferAttribute(shape, 4));
     geometry.instanceCount = lip.length;
     this.feelerMaterial = new THREE.ShaderMaterial({
-      uniforms: { ...ctx.rig.uniforms, uHead: { value: this.head }, uSeconds: { value: 0 }, uSplay: { value: 0.3 }, uCurl: { value: 1 }, uFloor: { value: -1e9 }, uWet: { value: look.wet }, uHang: { value: many ? (look.hang ?? 1) : 0 }, uDroop: { value: look.droop ?? 0 }, uSalted: { value: look.crust ? 1 : 0 }, uTint: { value: look.coat ? (look.tint ?? 0.3) : look.shade ? 0.75 : 1 } },
+      uniforms: { ...ctx.rig.uniforms, uHead: { value: this.head }, uSeconds: { value: 0 }, uSplay: { value: 0.3 }, uCurl: { value: 1 }, uFloor: { value: -1e9 }, uWet: { value: look.wet }, uHang: { value: many ? (look.hang ?? 1) : 0 }, uDroop: { value: look.droop ?? 0 }, uSalted: { value: look.crust ? 1 : 0 }, uTint: { value: look.coat ? (look.tint ?? 0.3) : look.shade ? 0.75 : 1 }, uTrail: { value: 0 } },
       vertexShader: FEELER_VERTEX,
       fragmentShader: FEELER_FRAGMENT,
     });
@@ -826,6 +840,37 @@ export class Beast {
     (M[PELVIS] as THREE.Matrix4).copy(this.trunk).multiply(about(t1, sk.joint[BELLY] as V3, m.makeRotationY(-d.bend)));
     (M[BELLY] as THREE.Matrix4).copy(this.trunk).multiply(t1.makeTranslation(0, 0, d.sway / k));
     (M[CHEST] as THREE.Matrix4).copy(this.trunk).multiply(about(t1, sk.joint[CHEST] as V3, m.makeRotationY(d.bend)));
+    const support = d.support;
+    if (support) {
+      const { fore, side, ribs } = support;
+      const pelvis = M[PELVIS] as THREE.Matrix4;
+      const chest = M[CHEST] as THREE.Matrix4;
+      const belly = M[BELLY] as THREE.Matrix4;
+      // The girdles settle in opposite directions around the belly. Their uneven roll bends the near knee first.
+      pelvis.multiply(t1.makeTranslation(0, 0.043 * fore, 0.029 * side)).multiply(about(t1, sk.joint[PELVIS] as V3, m.makeRotationX(0.032 * side)));
+      chest.multiply(t1.makeTranslation(0, -0.103 * fore + 0.041 * ribs, 0.056 * side)).multiply(about(t1, sk.joint[CHEST] as V3, m.makeRotationX(0.066 * side)));
+      belly.multiply(t1.makeTranslation(0, -0.029 * fore + 0.033 * ribs, 0.022 * side));
+      // Stop the trunk inside the reach of the planted pads. An ankle must not follow a hip when the leg reaches full length.
+      let excess = 0;
+      for (let l = 0; l < 4; l++) {
+        const hip = sk.hip[l] as V3;
+        const foot = d.feet[l] as V3;
+        const H = va.set(...hip).applyMatrix4(l % 2 === 0 ? pelvis : chest);
+        const [upper, lower] = this.spans[l] as readonly [number, number];
+        const span = (upper + lower) * 0.9945;
+        const dx = H.x - foot[0] / k;
+        const dz = H.z - foot[2] / k / this.b.bulk;
+        const high = foot[1] / k + (sk.ankle[l] as V3)[1] + Math.sqrt(Math.max(0, span * span - dx * dx - dz * dz));
+        excess += Math.max(0, H.y - high) ** 2;
+      }
+      if (excess > 0) {
+        const drop = Math.sqrt(excess);
+        this.trunk.elements[13] -= drop;
+        pelvis.elements[13] -= drop;
+        chest.elements[13] -= drop;
+        belly.elements[13] -= drop;
+      }
+    }
     (M[NECK] as THREE.Matrix4).copy(M[CHEST] as THREE.Matrix4).multiply(about(t1, sk.joint[NECK] as V3, m.makeRotationFromEuler(euler.set(0, d.headYaw * 0.4, -(d.headPitch - this.rise) * 0.4, 'YZX'))));
     (M[HEAD] as THREE.Matrix4).copy(M[NECK] as THREE.Matrix4).multiply(about(t1, sk.joint[HEAD] as V3, m.makeRotationFromEuler(euler.set(0, d.headYaw * 0.6, -(d.headPitch - this.rise) * 0.6, 'YZX'))));
 
@@ -838,8 +883,7 @@ export class Beast {
       // The hip rides on the trunk; the foot is where the gait put it, on the ground.
       const H = va.set(hip[0], hip[1], hip[2]).applyMatrix4(M[hind ? PELVIS : CHEST] as THREE.Matrix4);
       const A = vb.set(foot[0] / k, foot[1] / k + ankle[1], foot[2] / k / this.b.bulk);
-      const l1 = Math.hypot(knee[0] - hip[0], knee[1] - hip[1], knee[2] - hip[2]);
-      const l2 = Math.hypot(ankle[0] - knee[0], ankle[1] - knee[1], ankle[2] - knee[2]);
+      const [l1, l2] = this.spans[l] as readonly [number, number];
       const HA = vc.copy(A).sub(H);
       const far = Math.min(HA.length(), (l1 + l2) * 0.995);
       HA.normalize();
@@ -878,7 +922,10 @@ export class Beast {
     (u.uRaise as THREE.IUniform<THREE.Vector4>).value.set(d.acted * (lifts[0] as number[])[1]!, d.acted * (lifts[1] as number[])[1]!, d.acted * (lifts[2] as number[])[1]!, d.acted * (lifts[3] as number[])[1]!);
     // How much of the weight each leg has: all of it while its fellow across the body is in the air, and more as the trunk leans over it.
     const up = (l: number): number => Math.min(1, Math.max(0, (lifts[l] as number[])[1]! / (0.08 * k)));
-    const load = (l: number): number => (1 - up(l)) * Math.min(1, Math.max(0, 0.3 + 0.7 * up((l + 2) % 4) + (l < 2 ? -2 : 2) * (d.shift / k)));
+    const load = (l: number): number => {
+      const stress = support ? 0.28 * support.fore * (l % 2 ? 1 : -1) + 0.26 * support.side * (l < 2 ? -1 : 1) : 0;
+      return (1 - up(l)) * Math.min(1, Math.max(0, 0.3 + 0.7 * up((l + 2) % 4) + (l < 2 ? -2 : 2) * (d.shift / k) + stress));
+    };
     (u.uBlade as THREE.IUniform<THREE.Vector4>).value.set(load(0), load(1), load(2), load(3));
     (u.uTurned as THREE.IUniform<THREE.Vector2>).value.set(d.acted > 0 && d.under !== 0 ? 1 : 0, d.under);
     (u.uMud as THREE.IUniform<number>).value = d.acted > 0 ? d.mud : -1e9;
@@ -888,6 +935,7 @@ export class Beast {
     (fu.uSplay as THREE.IUniform<number>).value = d.splay;
     (fu.uCurl as THREE.IUniform<number>).value = d.curl[0] ?? 1;
     (fu.uFloor as THREE.IUniform<number>).value = d.floor;
+    (fu.uTrail as THREE.IUniform<number>).value = support?.trail ?? 0;
 
     const s = this.stood;
     va.set(0, 0, 0).applyMatrix4(m.multiplyMatrices(this.world, this.trunk));
