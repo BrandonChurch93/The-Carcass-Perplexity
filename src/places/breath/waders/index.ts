@@ -119,6 +119,7 @@ export function create(ctx: Context): Piece {
   const RAD = Math.PI / 180;
   const shaft = shotSpan('breath-02');
   const mist = shotSpan('breath-03');
+  const channel = shotSpan('breath-04');
   const rimView = shotSpan('breath-05');
   // Staged: in the wide view only the three in the channel are near. The others of the herd are half as far again out on the flats, small, as the
   // picture has them; in the view in the channel they are where they were.
@@ -144,6 +145,7 @@ export function create(ctx: Context): Piece {
       const at = stagedSeconds();
       const away = at >= shaft[0] && at <= shaft[1];
       const misted = at >= mist[0] && at <= mist[1];
+      const inChannel = at >= channel[0] && at <= channel[1];
       const nearRim = at >= rimView[0] && at <= rimView[1];
       rim.plan.x = away ? AWAY.x : misted ? MIST.x : nearRim ? RIM_NEAR.x : RIM_WADER.x;
       rim.plan.z = away ? AWAY.z : misted ? MIST.z : nearRim ? RIM_NEAR.z : RIM_WADER.z;
@@ -172,7 +174,7 @@ export function create(ctx: Context): Piece {
       ripples.begin();
       drips.begin();
       herd.forEach((animal, i) => {
-        const stood = animal.pose(seconds);
+        const stood = animal.pose(seconds, inChannel);
         if (wading.includes(i)) {
           const seed = animal.b.seed;
           stood.feet.forEach((foot, j) => {
