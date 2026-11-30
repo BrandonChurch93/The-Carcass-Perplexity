@@ -70,7 +70,8 @@ void main() {
   float tall = wide * (0.22 + 0.5 * vLife.x);
   vec3 ray = normalize(-view / vec3(wide, tall, wide));
   vec3 exitAt = nearAt - 2.0 * dot(ray, nearAt) * ray;
-  float abovePool = smoothstep(-0.055, 0.045, exitAt.y);
+  // Through the skirt the exit ray reaches a ruffled waterline, not the hard edge of an ellipsoid cut in half.
+  float abovePool = uFilmBend > 0.0 ? smoothstep(-0.105, 0.135, exitAt.y) : smoothstep(-0.055, 0.045, exitAt.y);
   vec3 farAt = normalize(vec3(exitAt.x, max(0.0, exitAt.y), exitAt.z) + vec3(0.0, 1e-5, 0.0));
 
   vec4 dN = filmGrain(nearAt.xz * 2.8 + vLife.y * 7.0 + nearAt.y * 0.22, 3.1);
@@ -106,7 +107,16 @@ void main() {
   vec3 lightF = filmLight(reflect(-view, nF), dF.r, kF.y) * fF;
   vec3 lit = (lightN + (1.0 - fN) * tN * lightF) * mix(0.58, 1.0, open);
   lit += dirt * ((1.0 - tN.g) + tN.g * (1.0 - tF.g) * 0.52);
+  vec4 runnels = vec4(0.5);
+  float gather = 0.0;
+  if (uFilmBend > 0.0) {
+    // What drains is organized along meridians: a few uneven runnels, with quiet film between them.
+    vec2 meridian = nearAt.xz / max(length(nearAt.xz), 0.12);
+    runnels = filmGrain(meridian * 0.79 + vec2(0.047, 0.089) * nearAt.y + vLife.y * 3.17 + vec2(0.0, 0.009 * uTime), 5.4);
+    gather = smoothstep(0.47, 0.66, 0.78 * runnels.g + 0.22 * kN.y);
+  }
   float grit = smoothstep(0.61, 0.73, 0.37 * dN.g + 0.63 * flecks.g) * smoothstep(0.48, 0.68, flecks.r) * front.x;
+  if (uFilmBend > 0.0) grit *= 0.13 + 0.87 * gather;
   lit += mix(vec3(0.07, 0.031, 0.017), vec3(0.24, 0.15, 0.1), flecks.g) * above * grit * (0.35 + 0.65 * (1.0 - nearAt.y));
 
   vec2 uv = (gl_FragCoord.xy - uFilmRect.xy) * uFilmRect.zw;
@@ -120,11 +130,30 @@ void main() {
     vec3 bends = front.x * (refract(-view, nN, 0.75) + view) * (1.0 + 2.1 * kN.x)
       - 0.64 * back.x * (refract(-view, nF, 0.75) + view) * (1.0 + 2.1 * kF.x);
     vec2 shift = (mat3(viewMatrix) * bends).xy * uFilmBend * uFilmRect.zw;
-    vec2 seen = uv + shift * inPlate;
-    vec2 scatter = vec2(0.56, 1.0) * uFilmRect.zw * uFilmBend * (0.05 + 0.55 * (kN.x * front.x + kF.x * back.x));
+    float wall = kN.x * front.x + kF.x * back.x;
+    // Very low rays cross the far bank through the film. Small variations in the draining wall spread that horizon
+    // vertically, while the rest of the pool remains legible through the cap. This only changes the intervening film.
+    float waterline = (1.0 - smoothstep(0.055, 0.15, abs(view.y - 0.01))) * clamp(0.9 * front.x + 0.45 * back.x, 0.0, 1.0);
+    vec2 smears = (runnels.rb - 0.5) * vec2(0.19, 1.15);
+    smears += vec2(dN.g - dF.b, 2.0 * (dN.b - dF.g)) * (0.085 * gather);
+    smears *= waterline;
+    vec2 seen = uv + (shift + smears * uFilmRect.zw * uFilmBend) * inPlate;
+    vec2 scatter = vec2(0.56, 1.0) * uFilmRect.zw * uFilmBend * (0.05 + 0.55 * wall);
     vec3 incident = textureLod(tFilmBackdrop, clamp(seen, 0.0, 1.0), 0.0).rgb * 0.54;
     incident += textureLod(tFilmBackdrop, clamp(seen + scatter, 0.0, 1.0), 0.0).rgb * 0.23;
     incident += textureLod(tFilmBackdrop, clamp(seen - scatter, 0.0, 1.0), 0.0).rgb * 0.23;
+    if (waterline > 0.002) {
+      // Integrate a low ray across the uneven back wall rather than stippling the entire skirt.
+      vec2 spread = vec2(0.09, 0.23 + 0.16 * runnels.r) * uFilmRect.zw * uFilmBend;
+      vec3 blurred = textureLod(tFilmBackdrop, clamp(seen, 0.0, 1.0), 0.0).rgb * 0.20;
+      blurred += (textureLod(tFilmBackdrop, clamp(seen + spread, 0.0, 1.0), 0.0).rgb
+        + textureLod(tFilmBackdrop, clamp(seen - spread, 0.0, 1.0), 0.0).rgb) * 0.18;
+      blurred += (textureLod(tFilmBackdrop, clamp(seen + 2.0 * spread, 0.0, 1.0), 0.0).rgb
+        + textureLod(tFilmBackdrop, clamp(seen - 2.0 * spread, 0.0, 1.0), 0.0).rgb) * 0.13;
+      blurred += (textureLod(tFilmBackdrop, clamp(seen + 3.0 * spread, 0.0, 1.0), 0.0).rgb
+        + textureLod(tFilmBackdrop, clamp(seen - 3.0 * spread, 0.0, 1.0), 0.0).rgb) * 0.09;
+      incident = mix(incident, blurred, 0.84 * waterline);
+    }
     gl_FragColor = vec4(reflection + max(incident, vec3(0.0)) * through * inPlate, mix(alpha, 1.0, inPlate));
   }
 }`;
