@@ -188,6 +188,27 @@ vec2 lidTile(vec2 q, int i) {
   return vec2(lay.z * p.x - lay.w * p.y, lay.w * p.x + lay.z * p.y) * LID_DECK[i].z + lay.xy;
 }
 
+#if !defined(EYE_LID)
+// Four linear taps reconstruct a cubic surface at the base mip, so magnified density has no texel facets.
+float lidBaseHeight(vec2 p) {
+  vec2 grid = p * LID_TILE - 0.5;
+  vec2 u = fract(grid);
+  vec2 v = 1.0 - u;
+  vec2 w0 = v * v * v * (1.0 / 6.0);
+  vec2 w1 = (4.0 + u * u * (3.0 * u - 6.0)) * (1.0 / 6.0);
+  vec2 w2 = (4.0 + v * v * (3.0 * v - 6.0)) * (1.0 / 6.0);
+  vec2 w3 = u * u * u * (1.0 / 6.0);
+  vec2 low = w0 + w1;
+  vec2 high = w2 + w3;
+  vec2 left = (floor(grid) - 0.5 + w1 / low) / LID_TILE;
+  vec2 right = (floor(grid) + 1.5 + w3 / high) / LID_TILE;
+  vec2 a = vec2(textureLod(uLidMap, left, 0.0).r, textureLod(uLidMap, vec2(right.x, left.y), 0.0).r);
+  vec2 b = vec2(textureLod(uLidMap, vec2(left.x, right.y), 0.0).r, textureLod(uLidMap, right, 0.0).r);
+  vec2 rows = mix(a, b, high.y);
+  return mix(rows.x, rows.y, high.x);
+}
+#endif
+
 // How high the bank stands over a place, 0 to 1 of the deck, read from the photograph: its banks, and the same banks smaller, which
 // tear the edges and heap the tops. 'lod' is how coarse the eye sees the place: nothing finer than a pixel is read, so nothing swims.
 float lidBank(vec2 q, int i, float open, float lod, bool rough) {
@@ -197,6 +218,15 @@ float lidBank(vec2 q, int i, float open, float lod, bool rough) {
   // is left of a deck stands in unlike patches with clear air between.
   open += (0.2 + 0.25 * smoothstep(0.2, 0.5, uLid.z)) * (1.0 - smoothstep(0.05, 0.3, textureLod(uLidMap, (p - LID_LAY[i].xy) * 0.37 + vec2(0.656, 0.719) + float(i) * vec2(0.37, 0.21), 5.0).r));
   float big = textureLod(uLidMap, p, lod).r;
+#if !defined(EYE_LID)
+  // The highest shreds are briefly close enough to show the grid of the photograph. Reconstruct only their view-side density.
+  if (i == 0 && !rough && uLid.z > 0.25 && uLid.z < 0.76 && lod < 0.65) {
+    float pass = smoothstep(0.25, 0.43, uLid.z) * (1.0 - smoothstep(0.54, 0.76, uLid.z));
+    float edge = smoothstep(-0.16, -0.07, big - open) * (1.0 - smoothstep(0.32, 0.46, big - open));
+    float rebuild = pass * edge * (1.0 - smoothstep(0.0, 0.65, lod));
+    if (rebuild > 0.0) big = mix(big, lidBaseHeight(p), rebuild);
+  }
+#endif
   if (big <= open) return 0.0;
   vec2 p2 = vec2(0.8 * p.x - 0.6 * p.y, 0.6 * p.x + 0.8 * p.y) * 3.3 + 0.37;
   float n = big * (0.68 + 0.32 * textureLod(uLidMap, p2, lod + 1.72).r);
