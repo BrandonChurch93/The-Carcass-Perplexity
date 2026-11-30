@@ -1,0 +1,30 @@
+START-21:16:38
+
+> the-carcass@0.1.0 pack
+> node tools/pack.mjs --round 32 --unit heart --record
+
+pack: R1-1: 10 files in out/work/packs/round-32/heart/R1-1
+pack: R1-2: 7 files in out/work/packs/round-32/heart/R1-2
+pack: R1: rendered at the final tier in uhd
+pack: R2-1: 1 files in out/work/packs/round-32/heart/R2-1
+pack: R2-2: 1 files in out/work/packs/round-32/heart/R2-2
+pack: R2-3: 1 files in out/work/packs/round-32/heart/R2-3
+pack: R2-4: 1 files in out/work/packs/round-32/heart/R2-4
+pack: R2-5: 1 files in out/work/packs/round-32/heart/R2-5
+pack: R2-6: 1 files in out/work/packs/round-32/heart/R2-6
+pack: R2-7: 1 files in out/work/packs/round-32/heart/R2-7
+pack: R2-8: 1 files in out/work/packs/round-32/heart/R2-8
+pack: R2-9: 1 files in out/work/packs/round-32/heart/R2-9
+pack: R2-10: 1 files in out/work/packs/round-32/heart/R2-10
+pack: R2: Each pack is one picture for one call. Each goes to 5 jurors. The votes on a control are collected once and reused.
+pack: R2: rendered at the final tier in uhd
+pack: R3-1: 9 files in out/work/packs/round-32/heart/R3-1
+pack: R3-2: 6 files in out/work/packs/round-32/heart/R3-2
+pack: R3: rendered at the final tier in uhd
+pack: R4-1: 10 files in out/work/packs/round-32/heart/R4-1
+pack: R4-2: 2 files in out/work/packs/round-32/heart/R4-2
+pack: R4: The sheets of each moving thing are consecutive frames from each key frame and across each event: the interface does not say where each fluid, weather or animal of kit/02-SUBJECT.md is in frame.
+pack: R4: rendered at the review tier in preview
+pack: out/work/packs/round-32/heart/manifest.json
+ENDED-heart 0
+END-21:54:04

@@ -1,0 +1,140 @@
+{
+  "round": 32,
+  "unit": "heart",
+  "pack": "R1-1",
+  "family": "gpt",
+  "answered": "2026-11-30 22:08 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "the lava channel from the left vent to the lower-right corner",
+        "what": "The flow spreads into a wide, nearly continuous orange ribbon with clean bands and flat yellow patches. The target has a narrower, more recessed run with broken hot pools and dark crust curling through the liquid.",
+        "fix": "Narrow and recess the run, break up the yellow into smaller white-hot pools, and carry twisting sheets of cooler crust through the flow. Let the glow fall off into the rough banks."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the plane behind the foreground arch, from the left walker to the far cliffs",
+        "what": "The background retains enough sharp animal outlines and cliff texture to compete with the arch. The target isolates the arch against a much softer field, with distance lights dissolving into warm points.",
+        "fix": "Keep focus on the arch and its immediate rock. Increase optical falloff behind it, especially on the walkers, fissures, and cave wall."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "the lava plain from the camera to the far rim",
+        "what": "Long, straight, evenly spaced orange lines cross a comparatively smooth dark floor. The target reads as overlapping volcanic plates with irregular branching cracks, broken dark stretches, and smaller localized patches of glow.",
+        "fix": "Replace the long stripes with more fractured, uneven seams and overlapping plates. Concentrate light where lava opens up rather than tracing every seam evenly."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the half-buried body and raised limbs in the right foreground",
+        "what": "The high limb makes a wider, more even A-shape, with a thin cross-arch exposed beneath it. The body looks like a separate pile of black shards, rather than a rounded form partly swallowed by the rock.",
+        "fix": "Give the tall limb a more upright, uneven bend, tuck the lower arch deeper behind it, and embed a fuller body into the surrounding cooled flow."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the cooled crust across the middle and right foreground",
+        "what": "Broad flat gray plates, deep black cuts, and dense, repeated grooves replace the target's darker, rounded, overlapping ropes with a gritty skin.",
+        "fix": "Reduce the width and contrast of the black gaps, vary the scale and direction of the ropes, and add grain and fine irregular relief to the larger folds."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the arch surface, the body beneath it, and the nearest cooled flow",
+        "what": "Large gray patches, hard facet breaks, and long combed striations read flatter and more uniform than the target's layered, weathered flakes and granular crust. The crest also lacks the same soft warm edge light.",
+        "fix": "Layer smaller irregular flakes over the dark material, round and vary the surrounding ridges, and add a restrained warm highlight across the upper faces."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the left foreground ledge, rockfall, and sulfur vents",
+        "what": "The ledge is a steeper heap of mostly gray boulders and fine debris. Its little upright steam tufts and discrete yellow patches lack the target's broken stepped shelves, ropy rock, and broad low steam rolling over pale mineral crust.",
+        "fix": "Build out the stepped shelves with angular coarse rubble and exposed ropey basalt; broaden and soften the yellow crust and allow the steam to roll across it before rising."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the caldera rim, cave mouth, lava fall, and right promontory",
+        "what": "The rim is jaggier and less layered, the cave is flatter and more cut off by a dark sill, and the promontory reads as a broader, closer block. The flow is a thinner, more angular strip instead of the wider braided cascade that lights the cave arch and spreads at the toe.",
+        "fix": "Restore a more continuous stratified rim and a taller, irregular cave arch; pull back the promontory, then widen and braid the cascade and warm the rock close to its source and toe."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the cave, spillway, and right buttress along the horizon",
+        "what": "The cave and rim occupy more of the left backdrop, while the right rock mass reads larger and clearer. The target puts these behind a hazier, more distant plane, with a stronger orange halo in and around the cave.",
+        "fix": "Reduce the apparent scale of the backdrop and lower its contrast. Let the cascade cast a softer, broader orange glow onto the arch and nearby haze."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the far cliff, cave, and right rim beyond the arch",
+        "what": "The far wall is craggier and taller in the composition, the cave appears dark above an abrupt lip, and the lava fall lights less of the arch and cliff. The far-right glow is also reduced relative to the target.",
+        "fix": "Restore the broad stratified silhouette and light the cave's rounded inner lip from below; let the toe of the fall and the right-hand lava bed brighten the nearby low air."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the animals across the left foreground and middle-right field",
+        "what": "The middle animals are dispersed across a wider strip, leaving less of the target's tight grouping around one hot seam. The nearest animal's lowered tip and several feet get weaker orange light than in the target.",
+        "fix": "Gather more of the middle animals around the same branching seam, and let the nearest hot cracks cast local light up the ends of limbs that approach them."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the three walkers against the backlit plain",
+        "what": "The central walker's reaching limb cuts nearly horizontally across the image, and its branching tip reads dark. The right pair are more angular and distinct, rather than soft silhouettes receding into illuminated haze.",
+        "fix": "Steepen the central reach toward the hot seam and warm the branching tip. Reduce contrast on the two farther walkers and separate their silhouettes with atmospheric depth."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the left walker and the herd behind the arch",
+        "what": "The nearest tall walker is crowded toward the left edge and planted higher on the plain, with a bulky, looping reach; the distant walkers make more distinct overlapping forms directly behind the arch. The target keeps the left walker farther into the frame, with a long slender reach and clearer separation from the distant herd.",
+        "fix": "Shift the left walker inward and lower its foot line, simplify the reaching limb, and space the farther silhouettes so they do not compete with the arch."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the left edge rock face, vent vapor, and sulfur base",
+        "what": "Tall rusty vapor columns and coarse yellow plating dominate the edge. The target has softer gray-white steam escaping low over a finer pale-yellow deposit, against a less dominant near rock face.",
+        "fix": "Lower and spread the vapor, cool and lighten it except immediately beside the lava, soften the sulfur deposit, and pull back the bulky edge rock."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the central smoke, distant right vent, and right lava spray",
+        "what": "Smoke spreads into broad, nearly uniform gray-brown layers and the right vent throws a wide orange bank. The target keeps better-defined rising plumes with cooler gray air between them and clearer individual orange sparks over the near-right crack.",
+        "fix": "Separate the plumes with cooler transparent air, give the smoke an uneven upward drift, and concentrate the near-right light and sparks at the fissure."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the middle-distance plain and right-hand haze",
+        "what": "A broad dark band separates the foreground from a nearly continuous orange horizon; the target has more staggered seams and a softly graded mixture of cooler ground haze and orange near the vents.",
+        "fix": "Break up the horizontal bands, stagger the firelight across depth, and blend cool transparent ground haze into localized orange vapour."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the vent at the base of the foreground body and the rock behind it",
+        "what": "Small, saturated orange cuts sit in tall ribbed mounds and release a faint brown wisp. The target has a subtler ember in a lower pocket and cool steam spreading across the edge of the body.",
+        "fix": "Lower the crust around the pocket, reduce hard orange edges, and spread a pale translucent wisp along the ground."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the small half-buried form in the lower-right plain",
+        "what": "The limbs are a thinner pointed outline and the body is less distinct, so the form reads more like scattered debris than something caught in the cooled crust.",
+        "fix": "Recover a broader rounded mass and a more solid raised bend, with crust wrapping around the points of contact."
+      }
+    ]
+  }
+}

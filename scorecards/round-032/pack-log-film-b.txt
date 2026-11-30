@@ -1,0 +1,10 @@
+START-21:44:59
+
+> the-carcass@0.1.0 pack
+> node tools/pack.mjs --round 32 --unit film --critic R5 --record
+
+pack: R5: 9 files in out/work/packs/round-32/film/R5
+pack: R5: rendered at the final tier in uhd and the review tier in preview
+pack: out/work/packs/round-32/film/manifest.json
+ENDED-film 0
+END-22:12:52

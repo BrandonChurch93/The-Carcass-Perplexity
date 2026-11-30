@@ -1,0 +1,70 @@
+{
+  "round": 32,
+  "unit": "heart",
+  "pack": "R4-1",
+  "family": "gemini",
+  "answered": "2026-11-30 22:10 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-02.png",
+        "where": "the central feeding creature between frames 3136 and 3175 (already snapped by frame 3156 in set-A-09.png) and its legs through frame 3374",
+        "what": "within a third of a second after frame 3136 the creature abruptly pops upward from a low crouch while its dark shaggy curved neck morphs into a straight pale glowing tube, and from frames 3215 to 3374 its rear-left foot slides backward across the crust while a front limb bends sharply over the neck without grounded weight transfer",
+        "fix": "animate a continuous, heavy weight shift when the creature rises or pulls back, preserve consistent neck and tendril geometry throughout the feeding beat, and lift and plant each foot cleanly instead of sliding or morphing limbs"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-02.png",
+        "where": "the bright molten lava cascade on the left side of the frame (also in set-A-09.png)",
+        "what": "the entire glowing cascade holds the exact same frozen shape and bright-spot pattern across all 7.3 seconds and consecutive frames 3156 to 3167, reading as a still image while the camera pushes in",
+        "fix": "animate continuous heavy downward flow, folding crust, and evolving bright streaks through the cascade and the pool at its base"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03.png",
+        "where": "the foreground diagonal lava river (also in set-A-07.png)",
+        "what": "the dark crust islands and bright veins stay locked relative to the basalt banks instead of flowing downstream, and as the camera slows from frames 3541 to 3578 the glow simply dims in place like a fading emissive texture rather than thick moving lava",
+        "fix": "advect the molten core and folding surface skin physically down the channel with viscous drag along the banks so the river keeps flowing even as the camera eases"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "the entire background behind the foreground carcass—the large left creature, the two distant creatures, the cliffside lava fall, and the sky haze (also in set-A-08.png)",
+        "what": "aside from a brief orange vent flare at frame 3752, every living creature, the lava cascade, and the atmosphere stay completely frozen across all 3.5 seconds, making the shot read like a camera sliding across a still diorama",
+        "fix": "add unhurried weight shifts, neck sway, or steps to the background creatures, keep the distant lava cascade pouring, and give the haze and ground vents slow continuous drift"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01.png",
+        "where": "the herd of six background creatures across the lava plain",
+        "what": "every creature in the background herd remains locked in an identical frozen pose for all 7.15 seconds with no stepping, turning, or weight shift, reading as static models (while the foreground-left creature also stays largely motionless with planted feet until frame 2819)",
+        "fix": "give each creature in the herd independent, staggered motion—weight-shifted steps, occasional head turns, and slow grazing sway—with none frozen or synchronized"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the distant cliffside lava cascade and the diagonal smoke plumes across the upper sky",
+        "what": "the lava cascade retains a nearly fixed S-curve silhouette and the upper sky smoke plumes stay locked in place across all 7.15 seconds instead of pouring and drifting at altitude",
+        "fix": "drive visible downward flow through the cliffside cascade and give the high smoke plumes steady lateral and upward drift"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "the three horizon creatures, distant cliff lava fall, and final camera framing at frames 3560 to 3578",
+        "what": "the distant creatures and lava fall stay completely frozen throughout the shot, and the camera glide eases to an end after the smoking fumarole exits frame left and the foreground lava dims, finishing on a noticeably weaker picture than frame 3504",
+        "fix": "add subtle motion to the distant herd and cascade, and end the push-in where the active lava stream and venting bank still anchor a strong composition"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "the silhouetted creatures at the base of the lava fan and the horizontal glowing cracks along the bottom plain (frames 3908 to 4220)",
+        "what": "while the cavern lava surge moves with convincing weight, the creatures standing right beside the active fan stay frozen like cutouts for over 5 seconds and the glowing fissures along the bottom plain never shift",
+        "fix": "animate slow staggered movement or grazing shifts on the creatures at the base of the slope and subtle evolution along the bottom plain fissures"
+      }
+    ]
+  }
+}

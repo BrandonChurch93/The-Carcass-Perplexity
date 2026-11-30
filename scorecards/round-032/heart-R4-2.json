@@ -1,0 +1,42 @@
+{
+  "round": 32,
+  "unit": "heart",
+  "pack": "R4-2",
+  "family": "gemini",
+  "answered": "2026-11-30 22:11 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-02.png",
+        "where": "the herd of stilt-legged creatures across the midground plain and the crouching creature in the lower-right foreground",
+        "what": "every animal in the midground herd and the foreground-right creature stay completely frozen in the exact same positions and poses across all 6.00 seconds, with no stepping, weight shifts, head turns, or reaction to the eruption, reading as static models",
+        "fix": "animate each creature with independent, asynchronous weight shifts, slow steps, subtle head and neck turns, and a staggered reaction when the lava surges"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-02.png",
+        "where": "the lava cascade pouring from the distant cave mouth down to the basal fan between 3.27 s and 3.82 s",
+        "what": "the lava holds as a narrow trickle for 3.27 seconds and then abruptly pops into a full-width torrent with a large glowing fan already spread across the base in 0.55 seconds, breaking lava viscosity and travel time down the cliff",
+        "fix": "build the surge gradually at the cave lip first and let the thick molten front creep and fold down the slope over several seconds before pooling into the wider fan"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the molten lava stream along the cave lip and central chute across consecutive frames 4008 to 4019",
+        "what": "bright hot features race roughly a third of the chute length in 11 frames (0.18 seconds), crossing a cliff-scale drop at waterfall speed and reading like a fast-scrolling emissive texture rather than thick, folding lava",
+        "fix": "slow the lava advection down dramatically to match cliff scale and give the crusted surface heavier, folding motion instead of rapid scrolling highlights"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the large foreground strider standing beside the left rocky slope",
+        "what": "the creature holds nearly stiffly in place from 0.00 s to 3.82 s, drops abruptly into a much lower crouch between 3.82 s and 4.36 s without shifting weight or stepping its feet, and then remains locked in that lower pose through 6.00 s",
+        "fix": "add continuous subtle weight shift and breathing while standing, lead into the crouch with an anticipated leg bend and foot adjustment, and follow through with slow settling movement"
+      }
+    ]
+  }
+}

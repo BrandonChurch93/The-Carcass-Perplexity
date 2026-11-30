@@ -1,0 +1,105 @@
+{
+  "round": 32,
+  "unit": "heart",
+  "pack": "R1-2",
+  "family": "gpt",
+  "answered": "2026-11-30 22:08 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the upper-right crag and the basin behind the animals",
+        "what": "The crag reads as a hard, near wall with an exposed rubble apron. In the target it recedes into smoke, with softer relief and more space behind the right animal.",
+        "fix": "Push the crag and its base back visually. Suppress the small, high-contrast rock detail and veil the apron with depth-dependent haze."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the cascade from the cave lip to the basin floor",
+        "what": "The flow makes a nearly continuous diagonal chute, ending in a narrow fan further down and right. The target makes several distinct, near-vertical drops over stacked benches before spreading left as well as right across a wider, higher toe.",
+        "fix": "Bring the foot of the cascade up and left, widen its low fan, and break the descent into broad benches with clear vertical falls and sideways runs."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the foreground lava seams from lower center to the right edge",
+        "what": "Broad, smooth lines of solid yellow-orange stitch across a large part of the near floor. The target has fewer, thinner, broken seams with bright knots, crust caught at the edges, and much more dark floor between them.",
+        "fix": "Break up and thin the foreground seams, vary their temperature and edge shape, and preserve the largest concentration of light around the probing tendrils and the right-midground seam."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the cave mouth and its rim",
+        "what": "The mouth is a largely flat dark opening beneath a broad rust-red face. The target is a deep, vaulted tunnel: warm light picks out multiple layers on the inner left and upper arch that fade steeply into a dark core.",
+        "fix": "Give the inner arch more receding layers and shadow, localize the brighter warm bounce to the inner vault, and pull back the wash on the outer face."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the upper-left cave outlet and distant lava fall",
+        "what": "The outlet is a large cropped dark arc and the fall is fronted by a broad, nearly solid yellow patch. The target reads as a small recessed mouth with a narrow, branching orange fall and a longer soft glowing toe behind the animals.",
+        "fix": "Make the mouth and fall read farther back, narrow and break up the yellow area, and carry the low orange glow farther behind the herd."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the air across the center and right of the basin",
+        "what": "The haze sits in broad low orange ribbons, leaving a hard division against the clearer rock above. In the target it curls through the basin at several depths and glows in taller, irregular pockets on the right.",
+        "fix": "Break up the horizontal bands, add cooler smoke higher in the middle distance, and let light from the lava pick out a few localized rising plumes."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the central animal's probing tendrils and the ground they touch",
+        "what": "Orange light runs far up the neck, while the finer tips meet a flatter pool. In the target the strongest light is concentrated at the splayed tips, with tiny hot breaks in the crust and a soft glow hanging just above the contact.",
+        "fix": "Keep the upper neck cooler, concentrate bright bounce at the tips, and break the pool edge into hot crust and small wisps of lit vapor."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the left and right animals' hanging tendrils and feet",
+        "what": "The hanging strands read largely dark, especially at far right, and the feet get little local orange bounce. In the target the far-right tips catch a distinct warm rim and the legs and feet sit in more diffuse orange backlight.",
+        "fix": "Preserve the different poses but add localized warm rim and ground bounce where hot lava and vapor sit behind the animals."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the stepped rock faces beside the central cascade and the left scree bank",
+        "what": "The central rock shows broad planar, mottled patches and the left bank becomes a dark low-relief texture. The target has irregular fractured ledges and distinguishable angular scree, with selectively lit faces giving the slope depth.",
+        "fix": "Replace the broad facets and flat mottling with layered breaks and mixed-size rubble; pick out a few ridges with warm spill while retaining cooler shaded faces."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the molten lips, channels and lower fan",
+        "what": "Several ledges have dark, wide red borders and long soft drips, and the lower stream is sheetlike and uniformly vivid. The target has pin-bright strands separating around dark crust, textured white-hot lips, and broken orange veins across the fan.",
+        "fix": "Add intermittent white-yellow cores, darker crust rafts and lacy branches, and make the surrounding glow respond to individual active drops rather than outlining the whole sheet."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the lower right ravine and the air around the two animals",
+        "what": "Vapor hangs broadly over the base and up the wall while the animals sit in a lower, near-white strip of lava. The target backlights the silhouettes with a more concentrated rising amber plume, with cooler translucent air above it and a dark floor clearly visible underfoot.",
+        "fix": "Concentrate the warm vapor just behind the animals, soften it upward into cooler haze, and keep enough dark ground in front of the bright toe to separate their legs."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the low foreground floor",
+        "what": "The frame has a shallower band of foreground crossed by several dull, almost parallel orange bands. The target keeps more near dark floor in frame and leads into the scene with one brighter, broken diagonal seam.",
+        "fix": "Restore a deeper foreground wedge and a single irregular diagonal accent; suppress the stacked horizontal bands without removing the intended blur."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the lower-left foreground rock and nearby crust",
+        "what": "The foreground obstruction takes up more of the floor and carries conspicuous orange smears. The target rock is a quieter dark blur that lets the ground and the main animal's feet read through the lower left.",
+        "fix": "Lower or retreat the foreground rock and mute the orange patches on it without sharpening it."
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+START-21:44:12
+
+> the-carcass@0.1.0 measure
+> node tools/measure.mjs --unit ribs
+
+measure: ribs, final tier in uhd
+measure: M1 pass  ribs-0, frame 1241: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  ribs-1, frame 2081: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  ribs-2, frame 1759: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  ribs-3, frame 1546: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  ribs-4, frame 2401: 0 of 8294400 pixels hold an invalid value
+measure: M2 pass  ribs-0, frame 1241: 24.38% of the picture moves, the floor is 8.00%
+measure: M2 pass  ribs-1, frame 2081: 53.98% of the picture moves, the floor is 8.00%
+measure: M2 pass  ribs-2, frame 1759: 41.76% of the picture moves, the floor is 8.00%
+measure: M2 pass  ribs-3, frame 1546: 15.70% of the picture moves, the floor is 8.00%
+measure: M2 pass  ribs-4, frame 2401: 64.27% of the picture moves, the floor is 8.00%
+measure: M3 pass  ribs-0, frame 1241: fine detail is 0.8986 of the approved picture, the floor is 0.75
+measure: M3 pass  ribs-1, frame 2081: fine detail is 0.9934 of the approved picture, the floor is 0.75
+measure: M3 pass  ribs-2, frame 1759: fine detail is 1.0192 of the approved picture, the floor is 0.75
+measure: M3 pass  ribs-3, frame 1546: fine detail is 0.7928 of the approved picture, the floor is 0.75
+measure: M3 pass  ribs-4, frame 2401: fine detail is 1.0084 of the approved picture, the floor is 0.75
+measure: M1 green, M2 green, M3 green
+measure: out/work/measure/ribs.json
+ENDED-ribs 0
+END-22:04:29

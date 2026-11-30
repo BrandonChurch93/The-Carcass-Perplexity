@@ -1,0 +1,77 @@
+{
+  "round": 32,
+  "unit": "heart",
+  "pack": "R3-2",
+  "family": "claude",
+  "answered": "2026-11-30 22:07 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the bottom of the lava flow, where it meets the flat dark foreground (about y 88% across the frame)",
+        "what": "the lava fan stops on a dead straight horizontal line, like a seam between two layers. The foreground below it is a flat plane of smeared horizontal orange stripes, which reads as a banded card, not ground or a pool",
+        "fix": "break the contact edge with crust, cooled rinds and rubble. Give the foreground real surface detail and let the lava light it from below the flow rather than as painted stripes"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the cave arch above the flow",
+        "what": "the arch lip is one smooth, even, sculpted shell with a uniform rolled rim. It looks like moulded clay or plastic, not fractured rock, and the inside is an empty brown void with no form",
+        "fix": "break the rim into fractured, uneven rock with different materials, and give the cave interior shape and some glow or depth falloff"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-05.png / set-B-06.png",
+        "where": "the lava channel in crop x 42 to 58%, y 58 to 75%",
+        "what": "the lava surface is stretched, smeared streaks of flat yellow-orange with no crust plates, skin or cooling dark edge. The texture is visibly pulled along the flow like a stretched UV",
+        "fix": "add a cooling crust with cracks that show the glow underneath, and darker rinds at the banks. Remove the stretched texture direction"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the background lava fall on the left, crop x 0 to 17%, y 25 to 42%",
+        "what": "the lava is soft, rounded, blobby orange shapes with no crust or edge detail. It reads as a flat painted card or clay, and its glow barely lights the dark rock directly behind and around it",
+        "fix": "give the fall layered crust and spatter, and let it throw orange light and lit fume onto the surrounding rock"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the glowing cracks in the foreground ground",
+        "what": "the cracks are thin lines of nearly the same width with clean, bright edges. They read like decals laid on the ground, with no raised crust lips and little light on the rock beside them",
+        "fix": "vary the crack widths, add charred crust edges and a soft spill of light onto the nearby ground and any low fume"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the two creatures standing at the base of the lava fan",
+        "what": "they stand directly on the brightest lava with no sign of contact. There is no silhouette rim from the glow, no heat shimmer and no dark footprint in the crust",
+        "fix": "move them to cooled ground at the edge of the flow, or add contact detail such as a crust break, a rim light from the lava, and fume around the feet"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-05.png",
+        "where": "the right cliff, crop x 83 to 100%, y 25 to 42%",
+        "what": "the haze is a flat, even grey-pink tint over the rock, with no variation in density or light inside it",
+        "fix": "give the fume uneven density with drifting wisps, and lit undersides where the lava is below it"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-01.png",
+        "where": "the two far creatures, left and right",
+        "what": "their body builds and leg proportions are almost identical, which hints at a copied model",
+        "fix": "vary their size, posture and limb proportions between individuals"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-01.png",
+        "where": "the right-hand rock spire",
+        "what": "the rock surface is an even scatter of light speckles of the same size, which looks like a single procedural noise rather than layered rock",
+        "fix": "add strata, fractures and larger-scale changes in the material"
+      }
+    ]
+  }
+}

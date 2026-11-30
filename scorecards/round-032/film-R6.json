@@ -1,0 +1,28 @@
+{
+  "round": 32,
+  "unit": "film",
+  "pack": "R6",
+  "family": "gpt",
+  "answered": "2026-11-30 22:11 UTC",
+  "answer": {
+    "critic": "R6",
+    "score": 7,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-01.png",
+        "where": "the opening skyline between the pale left spire and the dark right cliff",
+        "what": "The stormy seascape reads immediately, but the pale shapes register as separate rock spires, and the cliff takes up more attention than the small, low-contrast flyers. There is no single unmistakable hook at phone size.",
+        "fix": "Open on a cleaner silhouette through the spires, with one large flyer crossing a lighter patch of sky to give the viewer an immediate focal point."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-10.png",
+        "where": "the newly exposed arches at center-right",
+        "what": "The cliff sliding out and surf breaking give the shot motion, but the shapes revealed behind them still overlap in mist, so the reveal is less legible than the movement leading into it.",
+        "fix": "Let the moving cliff uncover one clean arch silhouette against the sky before the spray washes over its base."
+      }
+    ]
+  }
+}

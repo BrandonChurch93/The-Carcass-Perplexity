@@ -1,0 +1,25 @@
+START-21:44:17
+
+> the-carcass@0.1.0 measure
+> node tools/measure.mjs --unit marsh
+
+measure: marsh, final tier in uhd
+measure: M1 pass  marsh-0, frame 5725: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  marsh-1, frame 6102: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  marsh-2, frame 5940: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  marsh-3, frame 6424: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  marsh-4, frame 6800: 0 of 8294400 pixels hold an invalid value
+measure: M2 pass  marsh-0, frame 5725: 19.19% of the picture moves, the floor is 8.00%
+measure: M2 pass  marsh-1, frame 6102: 49.19% of the picture moves, the floor is 8.00%
+measure: M2 pass  marsh-2, frame 5940: 33.63% of the picture moves, the floor is 8.00%
+measure: M2 pass  marsh-3, frame 6424: 51.26% of the picture moves, the floor is 8.00%
+measure: M2 pass  marsh-4, frame 6800: 23.03% of the picture moves, the floor is 8.00%
+measure: M3 pass  marsh-0, frame 5725: fine detail is 0.9469 of the approved picture, the floor is 0.75
+measure: M3 pass  marsh-1, frame 6102: fine detail is 2.275 of the approved picture, the floor is 0.75
+measure: M3 pass  marsh-2, frame 5940: fine detail is 1.1201 of the approved picture, the floor is 0.75
+measure: M3 pass  marsh-3, frame 6424: fine detail is 1.6364 of the approved picture, the floor is 0.75
+measure: M3 pass  marsh-4, frame 6800: fine detail is 1.2273 of the approved picture, the floor is 0.75
+measure: M1 green, M2 green, M3 green
+measure: out/work/measure/marsh.json
+ENDED-marsh 0
+END-22:10:25

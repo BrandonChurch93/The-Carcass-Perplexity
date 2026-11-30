@@ -1,0 +1,229 @@
+{
+  "unit": "ribs",
+  "tier": "final",
+  "format": "uhd",
+  "measures": [
+    "M1",
+    "M2",
+    "M3"
+  ],
+  "colour": {
+    "M1": "green",
+    "M2": "green",
+    "M3": "green"
+  },
+  "missing": [],
+  "frames": [
+    {
+      "id": "ribs-0",
+      "frame": 1241,
+      "key": true
+    },
+    {
+      "id": "ribs-1",
+      "frame": 2081,
+      "key": true
+    },
+    {
+      "id": "ribs-2",
+      "frame": 1759,
+      "key": true
+    },
+    {
+      "id": "ribs-3",
+      "frame": 1546,
+      "key": true
+    },
+    {
+      "id": "ribs-4",
+      "frame": 2401,
+      "key": true
+    }
+  ],
+  "results": [
+    {
+      "measure": "M1",
+      "id": "ribs-0",
+      "frame": 1241,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "ribs-1",
+      "frame": 2081,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "ribs-2",
+      "frame": 1759,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "ribs-3",
+      "frame": 1546,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "ribs-4",
+      "frame": 2401,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M2",
+      "id": "ribs-0",
+      "frame": 1241,
+      "status": "pass",
+      "share": 0.243822,
+      "floor": 0.08,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M2",
+      "id": "ribs-1",
+      "frame": 2081,
+      "status": "pass",
+      "share": 0.539846,
+      "floor": 0.08,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M2",
+      "id": "ribs-2",
+      "frame": 1759,
+      "status": "pass",
+      "share": 0.417575,
+      "floor": 0.08,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M2",
+      "id": "ribs-3",
+      "frame": 1546,
+      "status": "pass",
+      "share": 0.157039,
+      "floor": 0.08,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M2",
+      "id": "ribs-4",
+      "frame": 2401,
+      "status": "pass",
+      "share": 0.642657,
+      "floor": 0.08,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M3",
+      "id": "ribs-0",
+      "frame": 1241,
+      "status": "pass",
+      "ratio": 0.8986,
+      "floor": 0.75,
+      "frameEnergy": 880.2515,
+      "approvedEnergy": 979.6302,
+      "size": {
+        "width": 1672,
+        "height": 941
+      },
+      "approved": "references/approved/1-ribs/ribs-0-establishing.jpg"
+    },
+    {
+      "measure": "M3",
+      "id": "ribs-1",
+      "frame": 2081,
+      "status": "pass",
+      "ratio": 0.9934,
+      "floor": 0.75,
+      "frameEnergy": 368.2255,
+      "approvedEnergy": 370.6849,
+      "size": {
+        "width": 1672,
+        "height": 941
+      },
+      "approved": "references/approved/1-ribs/ribs-1-the-drowned-hanging-in-the-weed.jpg"
+    },
+    {
+      "measure": "M3",
+      "id": "ribs-2",
+      "frame": 1759,
+      "status": "pass",
+      "ratio": 1.0192,
+      "floor": 0.75,
+      "frameEnergy": 236.3679,
+      "approvedEnergy": 231.9135,
+      "size": {
+        "width": 1672,
+        "height": 941
+      },
+      "approved": "references/approved/1-ribs/ribs-2-tide-pool-feeders.jpg"
+    },
+    {
+      "measure": "M3",
+      "id": "ribs-3",
+      "frame": 1546,
+      "status": "pass",
+      "ratio": 0.7928,
+      "floor": 0.75,
+      "frameEnergy": 486.3523,
+      "approvedEnergy": 613.4912,
+      "size": {
+        "width": 1672,
+        "height": 941
+      },
+      "approved": "references/approved/1-ribs/ribs-3-the-colony.jpg"
+    },
+    {
+      "measure": "M3",
+      "id": "ribs-4",
+      "frame": 2401,
+      "status": "pass",
+      "ratio": 1.0084,
+      "floor": 0.75,
+      "frameEnergy": 257.7713,
+      "approvedEnergy": 255.6116,
+      "size": {
+        "width": 1672,
+        "height": 941
+      },
+      "approved": "references/approved/1-ribs/ribs-4-the-bore-arrives.jpg"
+    }
+  ],
+  "usual": {
+    "tier": "final",
+    "format": "uhd"
+  },
+  "thresholds": {
+    "pixelThreshold": 4,
+    "checkGapSeconds": 1,
+    "minSharpnessRatio": 0.75
+  },
+  "sharpness": "The mean squared response of a four neighbour Laplacian on the Rec. 709 luminance of the 8 bit picture, over every pixel that is not on the border. The approved picture is cropped at its centre to the shape of the frame, and both pictures go through the same lanczos3 resize to the size of that crop.",
+  "state": {
+    "engine": "10ef2df13d6e1058",
+    "units": {
+      "heart": "45229c736911dcd4",
+      "ribs": "a47e1bb458475047",
+      "breath": "a50bc51f294f7a1c",
+      "marsh": "21a5beac24efc1b3",
+      "spine": "13d6af953b6ec3cb",
+      "eye": "29bc6d19859873e9",
+      "reveal": "05069ab891b92f17",
+      "film": "a811eb13089eda90"
+    },
+    "browser": "147.0.7727.15"
+  }
+}

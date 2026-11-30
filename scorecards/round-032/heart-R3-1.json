@@ -1,0 +1,105 @@
+{
+  "round": 32,
+  "unit": "heart",
+  "pack": "R3-1",
+  "family": "claude",
+  "answered": "2026-11-30 22:08 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-06.png",
+        "where": "the crust slabs in both crops (x 42-100%, y 58-75%), also across the whole foreground of set-A-04",
+        "what": "the ropy pahoehoe is a stamped contour or wood-grain swirl pattern that repeats from slab to slab at the same scale. In the left crop the crust breaks into visible triangle facets with dark seams. It reads as a displaced CG texture, not cooled lava",
+        "fix": "use real ropy-crust scans with varied scale and direction, raise the tessellation or smooth the normals to remove the facets, and add glassy sheen, small spatter and dust variation"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-09.png",
+        "where": "right crop (x 83-100%, y 58-75%): the root-like ground under the arch",
+        "what": "the texture is smeared into long horizontal streaks, which is UV stretching. The left crop shows the same bark-like grain all over, so the lava ground reads as carved wood or plastic",
+        "fix": "re-project the UVs or triplanar-map that mesh and give it a basalt material instead of a wood grain"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "bottom-right crop (x 0-17%, y 58-75%): the near ground",
+        "what": "the crust texture is stretched into soft directional streaks, so close to camera it reads as a blurred bitmap",
+        "fix": "use a higher-resolution or triplanar texture on the near ground, with grain the size of real crust"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "right crop (x 83-100%, y 58-75%): the glowing crack and the pools above it",
+        "what": "the crack is a glowing line of constant width that breaks and steps. The band of crust along it is a noisy dot stipple, the line lights none of the ground beside it, and the pools at the top are flat orange blobs with no crust rim",
+        "fix": "vary the width of the crack, give it a cooled dark rim and drop the stipple. Let the glow light the crust near it and break the pool edges with crust and skin"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "left crop (x 42-58%, y 58-75%): top edge, near the far cracks",
+        "what": "a thin pale dashed line runs straight across the ground. It reads as a mesh seam or tile border",
+        "fix": "find and close the seam in the terrain tile or decal"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the cracked floor across the mid and far plain",
+        "what": "the glowing cracks are thin, even-width lines like painted strokes. They light no fume or ground around them, and the plain at lower right is one tiled mud-crack texture with no change in material",
+        "fix": "give the cracks varied widths and emissive falloff that lights the crust and the low fume, and break the floor up with spatter, rubble and changes in tone"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "top-left and bottom-right crops (x 0-17%): the foreground rock",
+        "what": "the rock texture is smeared and stretched, with soft clay-like faces. The yellow sulfur patch reads as a pattern pasted on, not a deposit",
+        "fix": "use a sharper scanned basalt with real vesicles and fractures where the camera is close, and make the sulfur a crust built up around the vents"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "bottom-left crop (x 83-100%, y 25-42%): the far haze",
+        "what": "the haze is an almost flat orange-pink gradient with no structure in it and no light changing through it",
+        "fix": "add volumetric fume with density variation, lit from below by the lava glow"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "bottom-left crop (x 83-100%, y 25-42%): the creature legs",
+        "what": "the far legs render pale and see-through, like a double exposure, with no solid read against the haze",
+        "fix": "check the depth-of-field and fog compositing on the thin leg geometry so the legs stay solid and dark"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the mid-ground herd",
+        "what": "several creatures share nearly the same silhouette and stance, and the feet show almost no contact shadow or disturbed ground",
+        "fix": "vary their poses and gait phases, and add contact shadows plus dust or crust kicked up at the feet"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-01.png",
+        "where": "the lava fountain at far right",
+        "what": "the spray reads as separate bright dots with no glow or motion blur",
+        "fix": "add motion blur, bloom and fume lit by the spatter"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-08.png",
+        "where": "top-right crop (x 42-58%, y 25-42%): the far lava",
+        "what": "the lava is bright blobs with hard outlines that light nothing above them",
+        "fix": "soften the emissive edges and let the glow light the haze and the creature legs near it"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-04.png",
+        "where": "the cracks between the slabs",
+        "what": "the deep cracks read as pure black with no bounce light from the nearby lava",
+        "fix": "lift the shadows in the cracks with warm bounce light"
+      }
+    ]
+  }
+}
