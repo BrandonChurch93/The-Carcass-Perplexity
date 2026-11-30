@@ -170,7 +170,8 @@ export function scatterRocks(ctx: HeartContext, shared: Record<string, THREE.IUn
     // took a fiftieth of the fine contrast of its frame, which has none to spare. Not taken.)
     const dark = !o.stand && size < 0.5 && g > 0.9 && Math.hypot(x + 510.5, z - 215.5) < 20 ? 0.45 : 1;
     const seed: [number, number, number, number] = [rng.next(), size, base, (o.tone ?? rng.range(0.6, 1.25)) * dark];
-    if (now < g - 0.005 && !o.onLake) {
+    const raisedSeat = k.part === 'land' && now > g + 0.005;
+    if ((now < g - 0.005 || raisedSeat) && !o.onLake) {
       if (now < 0.05) return true;
       at.y -= g - Math.max(now, 0.04);
       seed[2] = Math.max(now, 0.04);
