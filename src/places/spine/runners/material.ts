@@ -612,14 +612,18 @@ attribute vec3 aTip;
 attribute vec4 aCard;
 attribute vec4 aStrand;
 attribute vec4 aFiberFrame;
+attribute vec4 aLockBones;
 ${RIG_GLSL}
 ${LIGHT_GLSL}
 ${BONES_GLSL}
+${BURN_GLSL}
+${NOISE_GLSL}
 ${CARCASS_WIND_GLSL}
 varying vec3 vLight;
 varying vec4 vFiber;
 varying vec4 vGroom;
 varying float vSleet;
+varying float vWetRim;
 void main() {
   vec3 r = (modelMatrix * vec4(aRoot, 1.0)).xyz;
   vec3 n = normalize(mat3(modelMatrix) * aFiberFrame.xyz);
@@ -649,11 +653,22 @@ void main() {
   float crust = smoothstep(0.13, 0.86, n.y + 0.66 * (weather - 0.48))
               * smoothstep(0.27, 0.69, weather + 0.23 * rank + 0.15 * n.y) * aCard.w;
   float reach = mix(0.49, 0.96, fract(aStrand.z + 3.1 * seed)) * (1.0 - 0.31 * crust);
-  float t = arc * mix(reach + 0.13 * stray, 0.42 * reach, under);
+  // Use the rest-space burn field. Leave the body's outside silhouette and the hair away from this rim alone.
+  float rootDist = burnAt(aRoot);
+  float driftDist = burnAt(0.31 * aRoot + 0.48 * aCtrl + 0.21 * aTip);
+  float nearRim = (1.0 - step(1.5, aLockBones.w))
+    * smoothstep(0.59, 0.82, rootDist) * (1.0 - smoothstep(1.37, 1.99, min(rootDist, driftDist)))
+    * smoothstep(0.06, 0.42, dot(n, toLens));
+  float lockPatch = vnoise3(aRoot * vec3(21.0, 29.0, 23.0) + vec3(8.7, 17.2, 4.9));
+  float pressedLock = smoothstep(0.27, 0.74, lockPatch);
+  float reachHere = mix(reach + 0.13 * stray, 0.42 * reach, under);
+  // A few uneven locks remain over the wet hide, with smaller, tighter roots between them.
+  float trim = nearRim * mix(0.63, 0.28, pressedLock) * mix(0.91, 1.09, rank) * (1.0 - 0.35 * under);
+  float t = arc * reachHere * (1.0 - trim);
   vec3 p = mix(mix(r, c, t), mix(c, e, t), t);
 
   // Lay and crimp are in the hide's frame. Only the thin coverage quad turns toward the lens.
-  float gathered = mix(1.0, 0.23 + 0.52 * rank, t);
+  float gathered = mix(1.0, 0.23 + 0.52 * rank, t) * (1.0 - nearRim * (0.18 + 0.13 * pressedLock) * smoothstep(0.0, 0.45, arc));
   float spread = w * sqrt(0.15 + 0.85 * rank) * gathered * (1.0 + 0.7 * under);
   float knot = fract(aCard.z * 2.372 + 0.71);
   float bowPitch = 3.1 + 3.4 * knot;
@@ -707,6 +722,7 @@ void main() {
   vFiber = vec4(position.x, arc, fract(hair * 13.7 + seed), min(1.0, own / drawn));
   vGroom = vec4(crust, 1.0 - aCard.w, highlight, under + 0.89 * aFiberFrame.w);
   vSleet = sleet;
+  vWetRim = nearRim * mix(0.62, 1.0, 1.0 - pressedLock);
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 
@@ -718,6 +734,7 @@ varying vec3 vLight;
 varying vec4 vFiber;
 varying vec4 vGroom;
 varying float vSleet;
+varying float vWetRim;
 void main() {
   float arc = vFiber.y;
   float seed = vFiber.z;
@@ -729,6 +746,7 @@ void main() {
   float salt = vnoise(vec2(arc * (6.0 + 8.0 * seed) + 37.0 * seed, 28.0 * seed + 5.0));
   salt = mix(salt, 0.5, smoothstep(0.014, 0.08, width));
   float ice = smoothstep(0.31, 0.80, vGroom.x * (0.28 + 1.03 * salt)) * smoothstep(0.12, 0.56, arc) * (1.0 - 0.15 * under);
+  ice *= 1.0 - vWetRim * mix(0.87, 0.41, smoothstep(0.39, 0.96, arc) * salt);
   float ash = smoothstep(0.14, 0.85, vGroom.y);
   float damp = (1.0 - ice) * (1.0 - 0.48 * smoothstep(0.3, 0.94, arc));
   vec3 tip = mix(vec3(0.59, 0.52, 0.44), vec3(0.90, 0.87, 0.79), smoothstep(0.28, 0.70, weather));
@@ -736,6 +754,9 @@ void main() {
   base *= mix(uTone.rgb, vec3(1.0), 0.6);
   base = mix(base, vec3(0.044, 0.036, 0.03), ash * (0.48 + 0.37 * salt));
   base *= 1.0 - 0.35 * vSleet * (1.0 - salt);
+  // Ash-brown roots carry the remaining pale tips instead of a white band from root to end.
+  vec3 wetRoot = mix(vec3(0.09, 0.067, 0.055), vec3(0.23, 0.17, 0.14), seed);
+  base = mix(base, wetRoot, vWetRim * (0.75 - 0.52 * smoothstep(0.14, 0.95, arc)));
   base = mix(base, vec3(0.88, 0.90, 0.93), max(ice, 0.43 * vSleet * smoothstep(0.55, 0.83, salt) * (1.0 - ash)));
   vec3 sheen = vec3(0.81, 0.87, 0.95) * vGroom.z * (damp * (0.06 + 0.09 * vSleet) + ice * (0.02 + 0.09 * salt));
   vec3 c = vLight * (base * (0.62 + 0.38 * profile) + sheen * profile);
