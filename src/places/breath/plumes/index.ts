@@ -144,6 +144,7 @@ export function create(ctx: Context): Piece {
   const pixel = { value: 0.001 };
   const seconds = { value: 0 };
   const surge = { value: 0 };
+  const lipGust = { value: 0 };
   const lensOf = { value: new THREE.Vector2(0, 1) };
   const uniforms = {
     ...rig.uniforms,
@@ -152,6 +153,7 @@ export function create(ctx: Context): Piece {
     uSurge: surge,
     uWind: { value: new THREE.Vector2(WIND[0], WIND[1]) },
     uStagger: { value: 0 },
+    uLipGust: lipGust,
     uLens: lensOf,
   };
   // Opaque and whole: the engine lays their depth first, and a strip behind another costs only that. Each bush has its own two
@@ -162,8 +164,9 @@ export function create(ctx: Context): Piece {
     const glowOf = { value: glow };
     const shadeOf = { value: 1 };
     const own = { ...uniforms, uBush: { value: g.root }, uTall: { value: g.tall }, uGlow: glowOf, uShade: shadeOf, uStagger: { value: stagger } };
-    const threadMaterial = new THREE.ShaderMaterial({ vertexShader: THREAD_VERTEX, fragmentShader: THREAD_FRAGMENT, uniforms: own, defines: g.solid ? { FROND_VOLUME: 1 } : {}, side: g.solid ? THREE.FrontSide : THREE.DoubleSide });
-    const stemMaterial = new THREE.ShaderMaterial({ vertexShader: STEM_VERTEX, fragmentShader: STEM_FRAGMENT, uniforms: own });
+    const gust = stagger > 0 ? { LIP_GUST: 1 } : {};
+    const threadMaterial = new THREE.ShaderMaterial({ vertexShader: THREAD_VERTEX, fragmentShader: THREAD_FRAGMENT, uniforms: own, defines: g.solid ? { FROND_VOLUME: 1 } : gust, side: g.solid ? THREE.FrontSide : THREE.DoubleSide });
+    const stemMaterial = new THREE.ShaderMaterial({ vertexShader: STEM_VERTEX, fragmentShader: STEM_FRAGMENT, uniforms: own, defines: gust });
     materials.push(threadMaterial, stemMaterial);
     into.add(new THREE.Mesh(g.threads, threadMaterial), new THREE.Mesh(g.stems, stemMaterial));
     return { glow: glowOf, shade: shadeOf };
@@ -283,6 +286,7 @@ export function create(ctx: Context): Piece {
     vertexShader: DROP_VERTEX,
     fragmentShader: DROP_FRAGMENT,
     uniforms: { ...uniforms, uStagger: { value: stagger } },
+    defines: stagger > 0 ? { LIP_GUST: 1 } : {},
     transparent: true,
     depthWrite: false,
     blending: THREE.CustomBlending,
@@ -314,6 +318,7 @@ export function create(ctx: Context): Piece {
   const wideSpan = shotSpan('breath-01');
   const hangDiscs = rig.contactDiscs(hangBushes.length);
   const hangSpan = shotSpan('breath-02');
+  const heroSpan = shotSpan('breath-03');
 
   let height = 0;
   const size = new THREE.Vector2();
@@ -323,6 +328,7 @@ export function create(ctx: Context): Piece {
       surge.value = surgeAt(t);
       // Staged by shot: the growth by the rim wader is on the set for breath-05, and for the wide lens of breath-01.
       const at = stagedSeconds();
+      lipGust.value = at >= heroSpan[0] && at <= heroSpan[1] ? 1 : 0;
       const shown = at >= rimSpan[0] && at <= rimSpan[1];
       const wide = at >= wideSpan[0] && at <= wideSpan[1];
       // The two tall ones are grown for the lens that stands among them (breath-03). From the rim's lens they stood over the wader as
