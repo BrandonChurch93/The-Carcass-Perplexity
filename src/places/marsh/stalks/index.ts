@@ -659,8 +659,8 @@ export function create(ctx: Context): Piece {
   // They are built whole: a trunk fine enough to carry its ledges and its crust in relief, and a plume of blades, each one a mesh.
   {
     const closeW: Wild[] = [];
-    const blades = new Fronds();
-    const beads = new Fronds();
+    const blades = new Fronds(true);
+    const beads = new Fronds(true);
     // The air has combed their plumes the way the approved picture has them: across the lens to its right, a little away from it.
     const want = Math.atan2(K2_RIGHT[1] + 0.3 * K2_DIR[1], K2_RIGHT[0] + 0.3 * K2_DIR[0]);
     for (const s of sets[0] as Stalk[]) {
@@ -684,7 +684,7 @@ export function create(ctx: Context): Piece {
       plumeDrawn(w, own);
       plumeOf(blades, beads, w, ctx.rng('stalks-plume-' + closeW.length), (s.kind === 0 ? 0.52 : s.kind === 3 ? 0.46 : 0.6) * s.size * (0.75 + 0.5 * ((seed * 71.3) % 1)), comb);
     }
-    closeSet.add(stemMesh(ctx, growth, closeW.length, lines(closeW), 150, 28, 2), frondMesh(ctx, growth, blades, 24, { wet: 1 }), dropMesh(ctx, growth, beads));
+    closeSet.add(stemMesh(ctx, growth, closeW.length, lines(closeW), 150, 28, 2, false, true), frondMesh(ctx, growth, blades, 24, { wet: 1 }), dropMesh(ctx, growth, beads));
     // Seen from the other shots they are far off, and are made as the far ones are.
     const plain = new Fronds();
     const less = ctx.rng('stalks-close-far');
