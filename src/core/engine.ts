@@ -98,6 +98,23 @@ const FLAG_SOLID = new THREE.Color().setRGB(1, 0, 1);
 const FLAG_EFFECT = new THREE.Color().setRGB(1, 160 / 255, 0);
 const CENTRE: Sample = { px: 0, py: 0, lensX: 0, lensY: 0, shutter: 0 };
 
+const STEADY_FINAL_PIXEL_PATTERN = true;
+const CENTRED_FOUR_PIXELS = [[1 / 8, 1 / 8], [-3 / 8, -3 / 8], [3 / 8, -1 / 8], [-1 / 8, 3 / 8]] as const;
+
+export function renderSamples(seq: number, tier: string, format: Format['id']): Sample[] {
+  const samples = frameSamples(seq, samplesOf(tier));
+  if (STEADY_FINAL_PIXEL_PATTERN && tier === 'final' && format !== 'preview' && samples.length === CENTRED_FOUR_PIXELS.length) {
+    // Preserve the four pixel strata, but always pair them with the same lens points.
+    // Re-scrambling these pairs changes the projected blur on fine detail between frames.
+    CENTRED_FOUR_PIXELS.forEach(([px, py], i) => {
+      const sample = samples[i]!;
+      sample.px = px;
+      sample.py = py;
+    });
+  }
+  return samples;
+}
+
 type Drawn = THREE.Mesh | THREE.Points | THREE.Line;
 const isDrawn = (o: THREE.Object3D): o is Drawn => (o as THREE.Mesh).isMesh === true || (o as THREE.Points).isPoints === true || (o as THREE.Line).isLine === true;
 
@@ -490,7 +507,7 @@ export class Engine {
   }
 
   render(stage: Stage, frame: number, seq: number, tier: string, earlier: Earlier | null = null): void {
-    const samples = frameSamples(seq, samplesOf(tier));
+    const samples = renderSamples(seq, tier, this.format.id);
     this.earlier = earlier;
     if (this.diagnostic === 'standins') this.renderStandIns(stage, frame, seq);
     else if (this.diagnostic === 'solo') this.renderSolo(stage, frame, seq, samples);
