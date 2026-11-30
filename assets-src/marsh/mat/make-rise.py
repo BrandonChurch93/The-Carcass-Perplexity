@@ -73,15 +73,65 @@ weather = noise(0.52, 1.9)
 competence = rng.uniform(0.65, 1, size=len(horizons)).astype(np.float32)[bed]
 ledge = (smooth(0.36 - 0.055 * weather, 0.65 + 0.042 * weather, phase) - phase) * width
 eroded = smooth(-0.62, 0.89, 0.82 * noise(0.75, 1.25) + 0.27 * weather)
-h = ledge * (0.38 + 0.58 * competence) * (0.35 + 0.65 * eroded) * (1 - 0.52 * toe) + 0.74 * throw - 0.12 * fissure
+# Across the exposed toe those bedding planes have partly gone. Keep the
+# large fall of the bed, but truncate its small continuous ridges in patches.
+toeBreak = smooth(-12.1, -5.6, l) * smooth(4.85, 2.08, base) * smooth(0.23, 0.69, base) * smooth(3.8, 7.5, d)
+intact = 1 - toeBreak * (0.76 + 0.22 * smooth(0.20, 0.67, eroded))
+h = ledge * (0.38 + 0.58 * competence) * (0.35 + 0.65 * eroded) * (1 - 0.52 * toe) * intact
+h += 0.74 * throw * (1 - 0.65 * toeBreak) - 0.12 * fissure * (1 - 0.74 * toeBreak)
 
 # Angular spalls occupy intersections of two families of fractures. Their
 # extent is bounded by the eroded beds, not by a texture tile or a cell edge.
 a = noise(0.21, 0.63) + 0.3 * noise(0.51, 0.27)
 b = noise(0.52, 0.23) - 0.22 * noise(0.14, 0.32)
 spall = smooth(-0.5, 1.05, np.minimum(a, b)) * (0.45 + 0.55 * eroded)
-h += (0.095 + 0.105 * toe) * spall + 0.041 * np.tanh(noise(0.91, 1.58)) + 0.029 * np.tanh(noise(0.32, 0.61))
+h += (0.095 + 0.105 * toe * (1 - 0.59 * toeBreak)) * spall + 0.041 * np.tanh(noise(0.91, 1.58)) + 0.029 * np.tanh(noise(0.32, 0.61))
 h += 0.011 * np.tanh(noise(0.075, 0.17)) + 0.0042 * np.tanh(noise(0.031, 0.045))
+
+# A separate substream keeps the large beds and fine grains fixed while we
+# place local breaks. These are solid wedges and shallow recesses measured in
+# metres, big enough for several vertices on the 5 cm grid.
+breaks = np.zeros_like(h)
+pits = np.zeros_like(h)
+chip_rng = np.random.default_rng(np.random.SeedSequence([5725, 4]))
+pitch = 0.40
+for z in np.arange(-SV / 2 + 0.16, SV / 2, pitch):
+    for x in np.arange(-SU / 2 + 0.16, SU / 2, pitch):
+        cx, cz = chip_rng.uniform(-0.18, 0.18, 2) + (x, z)
+        i = int((cx + SU / 2) / TEXEL)
+        j = int((cz + SV / 2) / (SV / H))
+        if not (0 <= i < W and 0 <= j < H) or base[j, i] < 0.34:
+            continue
+        roll = chip_rng.random()
+        pocket = toeBreak[j, i]
+        grey = eroded[j, i]
+        scatter = 0.17 + 0.18 * pocket + 0.14 * grey
+        if roll > scatter:
+            continue
+        is_pit = roll < scatter * 0.24
+        angle = chip_rng.uniform(0, np.pi)
+        long = chip_rng.uniform(0.103, 0.275) * (0.89 if is_pit else 1.0)
+        wide = long * chip_rng.uniform(0.49, 0.98)
+        cut = chip_rng.uniform(0.66, 0.94)
+        pad = int(np.ceil(long * 1.72 / TEXEL)) + 2
+        jj = slice(max(0, j - pad), min(H, j + pad + 1))
+        ii = slice(max(0, i - pad), min(W, i + pad + 1))
+        du, dv = U[jj, ii] - cx, V[jj, ii] - cz
+        qx = (du * np.cos(angle) + dv * np.sin(angle)) / long
+        qz = (-du * np.sin(angle) + dv * np.cos(angle)) / wide
+        p = np.maximum.reduce((np.abs(qx + 0.18 * qz), 0.73 * np.abs(qz) + 0.29 * np.abs(qx),
+                               np.abs(0.59 * qx - cut * qz)))
+        p += 0.21 * (eroded[jj, ii] - grey)
+        place = smooth(0.29, 0.83, base[jj, ii]) * (0.23 + 0.77 * toeBreak[jj, ii])
+        if is_pit:
+            dent = (1 - smooth(0.16, 1.15, p)) * place * chip_rng.uniform(0.045, 0.109)
+            pits[jj, ii] = np.maximum(pits[jj, ii], dent)
+        else:
+            flank = chip_rng.uniform(-0.29, 0.29)
+            scarp = 1 - smooth(chip_rng.uniform(0.35, 0.69), 1.09, p)
+            chunk = scarp * (0.88 + flank * qx - 0.13 * qz) * place * chip_rng.uniform(0.055, 0.166)
+            breaks[jj, ii] = np.maximum(breaks[jj, ii], chunk)
+h += breaks - pits
 
 # It dies out toward the sheet's rim, where the plain ground takes over.
 rim = np.minimum(np.minimum(U + SU / 2, SU / 2 - U), np.minimum(V + SV / 2, SV / 2 - V))
@@ -111,13 +161,17 @@ openness = np.clip(1 - shut / WAYS, 0, 1) ** 1.3
 # Red water runs to what is low among its neighbours and dries there; salt dries on what is proud, level and open.
 low = blur(h, 0.3) - h
 lower = blur(h, 0.09) - h
-gather = smooth(0.016, 0.12, low + 0.6 * lower + 0.045 * fissure + 0.018 * noise(0.67, 1.5))
+gather = smooth(0.016, 0.12, low + 0.6 * lower + 0.045 * fissure * intact + 0.018 * noise(0.67, 1.5))
 gather *= 0.55 + 0.45 * smooth(-0.6, 0.6, noise(1.6))
 gather = np.maximum(gather, smooth(0.70, 0.44, openness) * (0.45 + 0.42 * fissure))
 sy, sx = np.gradient(blur(h, 0.05), SV / H, TEXEL)
 level = 1 / np.sqrt(sx * sx + sy * sy + 1)
 salt = smooth(-0.02, 0.05, -low + 0.017 * noise(0.34, 0.7)) * smooth(0.69, 0.91, level) * smooth(0.61, 0.86, openness)
-salt *= smooth(-0.29, 0.75, 0.45 * weather + 0.5 * noise(0.16, 0.31) + 0.28 * noise(0.04, 0.07)) * (1 - 0.82 * fissure)
+stoneGrain = 0.45 * weather + 0.5 * noise(0.16, 0.31) + 0.28 * noise(0.04, 0.07)
+salt *= smooth(-0.29, 0.75, stoneGrain) * (1 - 0.82 * fissure * intact)
+# Powder settles in some small hollows, away from the brine-soaked foot.
+settled = smooth(0.023, 0.076, pits + 0.33 * low) * smooth(0.53, 1.1, base)
+salt = np.maximum(salt, 0.51 * settled * smooth(-0.09, 0.64, stoneGrain) * smooth(0.43, 0.83, level))
 
 
 def save(name, r, g, b, size, quality):
