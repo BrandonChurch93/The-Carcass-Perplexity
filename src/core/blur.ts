@@ -120,8 +120,9 @@ function gatherFragment(taps: Tap[], spacing: number, kind: Kind, last: boolean,
     fine: discs ? `  float edge = reach(min(s.a, centre));
   float w = smoothstep(d - ${DISC_GATHER.radiusEdge}, d + ${DISC_GATHER.radiusEdge}, edge) * onset * tapOnset;
   if (centre < -${SHARP_PX.toFixed(2)}) w *= 1.0 - smoothstep(${DISC_GATHER.farther.join(', ')}, s.a - centre);
-  sum.rgb += clean(s.rgb) * w;
-  total += w;` : `  float w = clamp(reach(min(s.a, centre)) - d + 0.5, 0.0, 1.0) * onset;
+  float filteredWeight = clamp(reach(min(filteredTap.a, centre)) - d + 0.5, 0.0, 1.0) * onset * tapOnset;
+  sum.rgb += mix(clean(s.rgb) * w, clean(filteredTap.rgb) * filteredWeight, nearCrossing);
+  total += mix(w, filteredWeight, nearCrossing);` : `  float w = clamp(reach(min(s.a, centre)) - d + 0.5, 0.0, 1.0) * onset;
   sum.rgb += clean(s.rgb) * w;
   total += w;`,
     // A texel in front of the focus is seen through: what lies behind it counts in full. Any other tap counts only if its own blur reaches here.
@@ -175,8 +176,12 @@ ${discs ? `  vec2 uv = vUv + o * uTexel;
   ivec2 size = textureSize(tSrc, 0);
   ivec2 coord = clamp(ivec2(uv * vec2(size)), ivec2(0), size - 1);
   vec4 nearest = texelFetch(tSrc, coord, 0);
-  // Filter radiance within a surface, not between two unrelated depths.
-  s.rgb = mix(s.rgb, nearest.rgb, smoothstep(${DISC_GATHER.mixedDepth.join(', ')}, abs(s.a - nearest.a)));
+  vec4 filteredTap = s;
+  float depthDelta = abs(s.a - nearest.a);
+  // Only a footprint that mixes foreground depths needs its original subpixel coverage.
+  float foreground = 1.0 - smoothstep(-0.75, -${SHARP_PX.toFixed(2)}, min(centre, min(s.a, nearest.a)));
+  float nearCrossing = foreground * smoothstep(0.02, 0.20, depthDelta);
+  s.rgb = mix(s.rgb, nearest.rgb, smoothstep(${DISC_GATHER.mixedDepth.join(', ')}, depthDelta));
   s.a = nearest.a;` : '  vec4 s = textureLod(tSrc, vUv + o * uTexel, 0.0);'}
 ${tap}
 }
