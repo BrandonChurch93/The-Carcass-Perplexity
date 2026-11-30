@@ -37,11 +37,12 @@ function courseBack(arc: number, depth: number): number {
 // kinks, and an open end where the bed thins. `x` is measured along the wall, `d` down it, both in metres.
 function slide(x: number, d: number, width: number, tall: number, slope: number, seed: number) {
   const corner = noise3(x * 0.38, d * 0.55, seed);
-  const step = d - slope * x + 0.31 * noise3(x * 0.49 + seed, 7.1, 1.4);
-  const side = Math.min(x + width + 0.32 * d, width - x - 0.5 * d);
-  const roof = step + 0.86 * tall - 0.14 * Math.max(x, 0);
-  const floor = tall - step - 0.22 * Math.max(-x, 0);
-  const inside = smooth(Math.min(side / 0.68, roof / 0.32, floor / 0.62));
+  const sag = noise3(x * 0.19 + seed, 7.1, 1.4);
+  const step = d - slope * x + 0.57 * sag + 0.22 * noise3(x * 0.72, 9.7, seed);
+  const side = Math.min(x + width + 0.32 * d, width - x - 0.5 * d) + 0.39 * corner;
+  const roof = step + 0.86 * tall - 0.14 * Math.max(x, 0) + 0.29 * corner;
+  const floor = tall - step - 0.22 * Math.max(-x, 0) - 0.22 * corner;
+  const inside = smooth(Math.min(side / 0.78, roof / 0.49, floor / 0.66));
   const rim = smooth((0.57 - Math.abs(floor + 0.13 + 0.1 * corner)) / 0.46) * smooth(side / 0.83) * smooth(roof);
   return [inside * (0.84 + 0.15 * corner), rim, corner] as const;
 }
@@ -55,13 +56,14 @@ function scars(deg: number, depth: number, protection: number) {
   const gate = Math.max(left, right, west) * protection;
   if (gate === 0) return { gate, recess: 0, cut: 0, lip: 0 };
   const a = slide((deg - 39) * RAD * 32, depth - 10.2, 9.4, 2.38, -0.19, 11);
-  const b = slide((deg - 84) * RAD * 32, depth - 10.3, 8.3, 3.48, 0.61, 27);
+  const b = slide((deg - 84) * RAD * 32, depth - 10.3, 8.2, 3.40, 0.50, 27);
   const c = slide((deg - 87) * RAD * 30, depth - 22, 6.9, 2.73, -0.48, 46);
   const x = deg * RAD * 32;
   // Thin spalls on two lower edges. Their seams are oblique and have different throws; the pieces do not tile.
   const chips = Math.max(a[1] * smooth((a[2] + 0.35) / 0.87), c[1] * smooth((c[2] + 0.39) / 0.7));
-  const recess = sat(Math.max(a[0], 0.86 * b[0], 0.78 * c[0]));
-  const lip = Math.max(0.7 * a[1], b[1], 0.7 * c[1]);
+  const taper = 1 - 0.67 * smooth((deg - 89.5 + 1.2 * b[2]) / 9);
+  const recess = sat(Math.max(a[0], 0.86 * b[0] * taper, 0.78 * c[0]));
+  const lip = Math.max(0.7 * a[1], b[1] * taper, 0.7 * c[1]);
   const split = (deg - 91) * RAD * 34 - 0.29 * (depth - 14) + 0.28 * noise3(x * 0.43, depth * 0.45, 51);
   const joint = smooth(1 - Math.abs(split) * 2.2) * between(depth, 6.4, 22.1, 2.1) * right;
   return {

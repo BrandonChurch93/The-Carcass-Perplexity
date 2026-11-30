@@ -7,14 +7,14 @@ import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
 type V3 = [number, number, number];
 
 const GRIT_VERTEX = /* glsl */ `
-attribute float aTone;
+attribute vec2 aGrit;
 varying vec3 vWorld;
 varying vec3 vNormal;
-varying float vTone;
+varying vec2 vGrit;
 void main() {
   vWorld = position;
   vNormal = normal;
-  vTone = aTone;
+  vGrit = aGrit;
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
 }`;
 
@@ -22,21 +22,23 @@ const GRIT_FRAGMENT = /* glsl */ `
 precision highp float;
 varying vec3 vWorld;
 varying vec3 vNormal;
-varying float vTone;
+varying vec2 vGrit;
 ${NOISE_GLSL}
 ${RIG_GLSL}
 void main() {
   vec3 n = normalize(vNormal);
   vec3 v = normalize(cameraPosition - vWorld);
   float speck = vnoise(vWorld.xz * 160.0 + vWorld.y * 90.0);
-  vec3 albedo = mix(vec3(0.34, 0.29, 0.25), vec3(0.62, 0.56, 0.49), vTone) * (0.8 + 0.4 * speck);
-  // Salt has dried on what faces up.
-  albedo = mix(albedo, vec3(0.66, 0.63, 0.58), 0.3 * smoothstep(0.5, 0.95, n.y) * smoothstep(0.35, 0.7, speck + 0.3 * vTone));
-  float occ = 0.5 + 0.5 * smoothstep(-0.4, 0.5, n.y);
+  float load = vGrit.y;
+  vec3 albedo = mix(vec3(0.34, 0.29, 0.25), vec3(0.62, 0.56, 0.49), vGrit.x) * (0.8 + 0.4 * speck);
+  // Compressed silt stays damp and grey under the body. The spare grains farther out catch a little dried salt.
+  albedo = mix(albedo, vec3(0.22, 0.20, 0.179) * (0.70 + 0.43 * speck), 0.63 * load);
+  albedo = mix(albedo, vec3(0.66, 0.63, 0.58), 0.3 * smoothstep(0.5, 0.95, n.y) * smoothstep(0.35, 0.7, speck + 0.3 * vGrit.x) * (1.0 - 0.83 * load));
+  float occ = (0.5 + 0.5 * smoothstep(-0.4, 0.5, n.y)) * (1.0 - 0.40 * load);
   // The body's own shade on the rock is a dark disc: read through it each grain was a black bead. They are lit above it and shaded by hand.
-  vec3 colour = rigShade(vWorld + vec3(0.0, 5.0, 0.0), n, v, albedo, 0.85, 0.9 * occ);
+  vec3 colour = rigShade(vWorld + vec3(0.0, 5.0, 0.0), n, v, albedo, 0.85 - 0.23 * load, 0.9 * occ);
   // Against the low sun the shaded side of a grain has the bright haze over the shaft in it, as the rock about it has.
-  colour += albedo * skyIrradiance(normalize(vec3(uSunDir.x, 0.4, uSunDir.z))) * (0.5 / 3.14159);
+  colour += albedo * skyIrradiance(normalize(vec3(uSunDir.x, 0.4, uSunDir.z))) * ((0.5 - 0.22 * load) / 3.14159);
   gl_FragColor = vec4(rigOut(colour), 1.0);
 }`;
 
@@ -50,7 +52,7 @@ export function makeGround(ctx: Context, world: (p: V3) => V3, lines: readonly (
   const each = basePositions.count;
   const gritPositions = new Float32Array(count * each * 3);
   const gritNormals = new Float32Array(count * each * 3);
-  const gritTones = new Float32Array(count * each);
+  const gritTones = new Uint8Array(count * each * 2);
   for (let n = 0; n < count; n++) {
     const line = lines[rng.int(lines.length)] as readonly V3[];
     const at = rng.next() * (line.length - 1);
@@ -75,6 +77,7 @@ export function makeGround(ctx: Context, world: (p: V3) => V3, lines: readonly (
     // The heap: three fingers high at the body, gone a forearm out from it.
     const heap = 0.02 * k * Math.exp(-out / 0.13) * rng.range(0.2, 1);
     const tone = rng.next();
+    const load = Math.round(255 * Math.exp(-out / 0.19));
     const lump = rng.range(0, 40);
     for (let v = 0; v < each; v++) {
       const px = basePositions.getX(v);
@@ -90,7 +93,8 @@ export function makeGround(ctx: Context, world: (p: V3) => V3, lines: readonly (
       gritPositions[o] = centre[0] + lx * c + lz * s;
       gritPositions[o + 1] = centre[1] + ly + heap + 0.3 * sy;
       gritPositions[o + 2] = centre[2] - lx * s + lz * c;
-      gritTones[n * each + v] = tone;
+      gritTones[(n * each + v) * 2] = Math.round(255 * tone);
+      gritTones[(n * each + v) * 2 + 1] = load;
     }
     // Flat faces: the normal of each triangle from its own three corners.
     for (let t = 0; t < each; t += 3) {
@@ -116,7 +120,7 @@ export function makeGround(ctx: Context, world: (p: V3) => V3, lines: readonly (
   const gritGeometry = new THREE.BufferGeometry();
   gritGeometry.setAttribute('position', new THREE.BufferAttribute(gritPositions, 3));
   gritGeometry.setAttribute('normal', new THREE.BufferAttribute(gritNormals, 3));
-  gritGeometry.setAttribute('aTone', new THREE.BufferAttribute(gritTones, 1));
+  gritGeometry.setAttribute('aGrit', new THREE.BufferAttribute(gritTones, 2, true));
   const gritMaterial = new THREE.ShaderMaterial({ vertexShader: GRIT_VERTEX, fragmentShader: GRIT_FRAGMENT, uniforms: { ...ctx.rig.uniforms } });
   const grit = new THREE.Mesh(gritGeometry, gritMaterial);
   grit.frustumCulled = false;
