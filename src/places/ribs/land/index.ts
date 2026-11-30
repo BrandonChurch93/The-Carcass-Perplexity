@@ -200,28 +200,86 @@ function colonyRock(): THREE.BufferGeometry {
   const profile: [number, number][] = [];
   for (let j = Math.floor(-16 / CRAG.row); j * CRAG.row < top + 3; j++) profile.push([j * CRAG.row, 10]);
   const around = 900;
-  const g = lathe(x, z, profile, around, (y, _r, angle) => {
-    const r = COLONY.cragAt(angle, y);
-    if (r <= 1) return [y, r];
+  const rows = profile.length;
+  const radii = new Float64Array(rows * around);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < around; i++) {
+    radii[j * around + i] = COLONY.cragAt(i / around * Math.PI * 2, (profile[j] as [number, number])[0]);
+  }
+  const radius = (j: number, i: number): number => radii[j * around + (i + around) % around] as number;
+  const original = (y: number, angle: number, j: number): number => {
+    const i = Math.round(angle / (2 * Math.PI) * around);
+    const r = radius(j, i);
+    if (r <= 1) return r;
     const px = x + Math.cos(angle) * r;
     const pz = z + Math.sin(angle) * r;
-    // The faces are rough rock; a block's top is left nearly as it is, so that what nests on it stands on it.
-    const d = 0.12 * relief(px * 1.3, y * 1.3, pz * 1.3) + 0.25 * (fbm3(px / 5, y / 5, pz / 5, 2) - 0.5);
-    return [y, Math.max(0.01, r + d)];
-  });
+    const d0 = 0.12 * relief(px * 1.3, y * 1.3, pz * 1.3) + 0.25 * (fbm3(px / 5, y / 5, pz / 5, 2) - 0.5);
+    return Math.max(0.01, r + d0);
+  };
+  const g = lathe(x, z, profile, around, (y, _r, angle, j) => [y, original(y, angle, j)]);
+  const cols = around + 1;
+  const position = g.getAttribute('position') as THREE.BufferAttribute;
+  const normal = g.getAttribute('normal') as THREE.BufferAttribute;
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  const indices = g.getIndex() as THREE.BufferAttribute;
+  const locked = new Uint8Array(position.count);
+  const touched = new Uint8Array(position.count);
+  const p = new THREE.Vector3(), q = new THREE.Vector3(), r = new THREE.Vector3(), s = new THREE.Vector3();
+  // Perches use these very triangles. Hold every upward face, including sloping ledge returns, before carving any recess.
+  for (let k = 0; k < indices.count; k += 3) {
+    const a = indices.getX(k), b = indices.getX(k + 1), c = indices.getX(k + 2);
+    p.fromBufferAttribute(position, a);
+    q.fromBufferAttribute(position, b).sub(p);
+    r.fromBufferAttribute(position, c).sub(p);
+    q.cross(r);
+    if (q.y > 0 && q.y * q.y > 0.04 * q.lengthSq()) locked[a] = locked[b] = locked[c] = 1;
+  }
+  for (let j = 0; j < rows; j++) locked[j * cols] = locked[j * cols + around] = Math.max(locked[j * cols] as number, locked[j * cols + around] as number);
+  for (let j = 1; j + 1 < rows; j++) for (let i = 1; i < around; i++) {
+    const k = j * cols + i;
+    if (locked[k]) continue;
+    const y = position.getY(k);
+    if (y <= LEVELS.tide + 1 || y >= top - 1) continue;
+    const a = radius(j, i);
+    // Leave the old lip's angular neighbours and the cliff's outside profile alone.
+    let reliefGate = 0;
+    for (let col = i - 1; col <= i + 1; col++) {
+      const here = radius(j, col);
+      reliefGate = Math.max(reliefGate, Math.abs(radius(j + 1, col) - here), Math.abs(here - radius(j - 1, col)));
+    }
+    const face = (1 - smooth(0.12, 0.33, reliefGate)) * smooth(LEVELS.tide + 1, LEVELS.tide + 7, y) * smooth(top - 1, top - 6, y);
+    if (face <= 0 || a <= 1) continue;
+    const px = position.getX(k), pz = position.getZ(k);
+    const fault = 0.62 * noise3(px * 0.62, y * 1.52 + px * 0.22, pz * 0.63) + 0.38 * noise3(px * 1.43, y * 2.36, pz * 1.43);
+    const recess = 0.13 * face * smooth(0.46, 0.73, fault);
+    if (recess <= 1e-4) continue;
+    const f = 1 - recess / Math.max(1, Math.hypot(px - x, pz - z));
+    position.setXYZ(k, x + f * (px - x), y, z + f * (pz - z));
+    touched[k - 1] = touched[k + 1] = touched[k - cols] = touched[k + cols] = 1;
+    if (i === 1) touched[j * cols + around] = 1;
+    if (i === around - 1) touched[j * cols] = 1;
+  }
+  // Recompute the same centred differences as the lathe only near the recesses. The original shelf normals aren't replaced by a new average.
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const k = j * cols + i;
+    if (!touched[k] || locked[k]) continue;
+    p.fromBufferAttribute(position, j * cols + (i === 0 ? around - 1 : i - 1));
+    q.fromBufferAttribute(position, j * cols + (i === around ? 1 : i + 1));
+    r.fromBufferAttribute(position, Math.max(0, j - 1) * cols + i);
+    s.fromBufferAttribute(position, Math.min(rows - 1, j + 1) * cols + i);
+    s.sub(r).cross(q.sub(p));
+    if (s.lengthSq() <= 1e-12) continue;
+    if (s.dot(p.fromBufferAttribute(normal, k)) < 0) s.negate();
+    s.normalize();
+    normal.setXYZ(k, s.x, s.y, s.z);
+  }
   // What hangs from a ledge is drawn by how far under its lip a place is: each point carries the metres down from the lip over it,
   // and how deep that ledge is (a deep one holds a crowd).
-  const position = g.getAttribute('position') as THREE.BufferAttribute;
-  const uv = g.getAttribute('uv') as THREE.BufferAttribute;
-  const cols = around + 1;
-  const rows = profile.length;
-  const reach = (k: number): number => Math.hypot(position.getX(k) - x, position.getZ(k) - z);
   for (let i = 0; i < cols; i++) {
     let lip = 1e3;
     let deep = 0;
     for (let j = rows - 2; j >= 0; j--) {
       const k = j * cols + i;
-      const out = reach(k) - reach(k + cols);
+      const out = radius(j, i) - radius(j + 1, i);
       if (out > 0.7) {
         lip = position.getY(k);
         deep = out;
