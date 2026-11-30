@@ -438,6 +438,11 @@ ${BODY_COARSE}
   // Each is laid by world position at the size at which one of its texels is about a pixel, in octaves of its real size and cross-faded
   // between two octaves, each octave turned against the last, so no repeat shows and the detail keeps arriving as the eye rises.
   float lum = dot(ground, vec3(0.3, 0.55, 0.15));
+#ifndef BODYONLY
+  // The cradle de-lights the map's broad baked contrast, not the fine ground material laid under it.
+  float plateLum = lum;
+  vec2 photoSlope = vec2(0.0);
+#endif
   float tileLit = 1.0;
   if (GROUND_DETAIL && detail > 0.0) {
     float octave = log2(max(pixelKm * 1024.0 * 1.3 / 40.0, 0.25));
@@ -487,6 +492,9 @@ ${BODY_COARSE}
       }
 #endif
       vec2 small = mix(vec2(a1.x, a1.y) * turnA, vec2(a2.x, a2.y) * turnB, share);
+#ifndef BODYONLY
+      photoSlope = small * detail * (0.45 + 0.55 * high);
+#endif
       slope += small * mix(mix(1.15, 0.62, smoothstep(90.0, 150.0, uViewKm)), 1.5, smoothstep(150.0, 260.0, uViewKm) * (1.0 - smoothstep(600.0, 900.0, uViewKm))) * detail * land * (0.4 + 0.6 * high);
     } else {
       // Under shallow water: bars, channels and silt.
@@ -725,17 +733,43 @@ ${BODY_PAN}
     float crest = smoothstep(0.038, 0.135, height - broad) * smoothstep(0.27, 0.48, height);
     float spread = smoothstep(0.02, 0.115, length(massSlope));
     float flank = exposure * (1.0 - 0.9 * crest) * (0.45 + 0.55 * spread);
+    // Inland cradle shoulders only. The water and its wet deposits keep their original grading and normals.
+    float cradle = smoothstep(1.0, 6.0, coastKm) * (1.0 - smoothstep(1.55, 2.18, length(fromSkull))) *
+      (1.0 - smoothstep(390.0, 550.0, uViewKm)) * exposure;
+    float tributary = smoothstep(0.022, 0.28, talus.b);
+    float ridgeHead = smoothstep(0.040, 0.23, length(massSlope)) * (1.0 - 0.62 * tributary);
+    float retained = crest * ridgeHead;
     float oldLight = dot(ground, vec3(0.3, 0.55, 0.15));
     float localLight = dot(faciesColour, vec3(0.3, 0.55, 0.15));
     // Remove directional contrast from the colour before relighting, without flooding valley chroma into the crests.
     float bleach = clamp((0.060 + oldLight) / (0.060 + localLight), 0.54, 1.85);
-    ground *= mix(1.0, 1.0 / bleach, 0.84 * flank * (1.0 - smoothstep(0.8, 8.0, -coastKm)));
-    slope = mix(slope, 2.15 * massSlope, 0.65 * flank);
+    float plate = clamp((0.034 + localLight) / (0.034 + plateLum), 0.52, 1.85);
+    ground *= mix(mix(1.0, 1.0 / bleach, 0.84 * flank * (1.0 - smoothstep(0.8, 8.0, -coastKm))),
+                  mix(1.0, plate, 0.84 - 0.48 * retained), cradle);
+    slope = mix(slope, 2.15 * massSlope, 0.65 * flank * (1.0 - cradle));
     // Water-worn sediment stays in the re-cut hollows, sparse on the faces, broad at the foot.
-    float channel = smoothstep(0.075, 0.43, talus.b) * flank;
+    float channel = smoothstep(0.075, 0.43, talus.b) * flank * (1.0 - cradle);
     ground *= mix(vec3(1.0), vec3(0.59, 0.65, 0.70), 0.66 * channel);
     float coal = smoothstep(534.0, 603.0, uViewKm) * smoothstep(1.0, 1.55, fromSkull.x) * (1.0 - 0.65 * pitDry);
-    weatheredRock(xz, pixelKm, height, broad, relief.rg * 2.0 - 1.0, massSlope, exposure, coal, slope, ground);
+    weatheredRock(xz, pixelKm, height, broad, relief.rg * 2.0 - 1.0, massSlope, exposure * (1.0 - 0.76 * cradle), coal, slope, ground);
+    if (cradle > 0.0) {
+      // Reuse the native relief above the comb's frequency band. Small gullies and rock steps stay sharp
+      // where the broader faces are slipping, without restoring their parallel baked shadows.
+      vec2 middleSlope = inClose < 1.0 ? readWide(uReliefWide, clamp(uvWide, 0.0, 1.0), 3.0).rg : vec2(0.5);
+      if (inClose > 0.0) middleSlope = mix(middleSlope, readClose(uReliefClose, clamp(uvClose, 0.0, 1.0), 3.0).rg, inClose);
+      vec2 rills = 2.0 * (relief.rg - middleSlope);
+      float rillLight = (1.0 - smoothstep(235.0, 440.0, uViewKm)) * (0.58 + 0.42 * tributary);
+      slope = mix(slope, massSlope * mix(0.62, 1.03, ridgeHead) + 0.23 * retained * slope +
+                  rills * mix(1.03, 2.42, rillLight) +
+                  photoSlope * (0.25 + 0.40 * tributary), cradle);
+      // Warmer dry headwaters leave fine mineral threads; the largest discharges are dark cuts.
+      float threads = smoothstep(0.068, 0.29, talus.b);
+      float wetCut = smoothstep(0.31, 0.56, talus.b) * mix(0.58, 1.0, ridgeHead);
+      float washed = smoothstep(0.32, 0.72, kind.g) * (1.0 - smoothstep(0.085, 0.28, length(massSlope)));
+      vec3 drySediment = mix(vec3(1.32, 1.23, 1.13), vec3(1.56, 1.41, 1.25), washed);
+      vec3 siltThread = mix(vec3(1.10, 1.045, 0.99), mix(drySediment, vec3(0.64, 0.72, 0.77), wetCut), threads);
+      ground *= mix(vec3(1.0), siltThread, cradle * (0.70 + 0.30 * tributary));
+    }
     ground *= 1.0 - 0.61 * pitDry * smoothstep(0.11, 0.36, (ground.r - ground.b) / max(lum, 0.02));
     ground += vec3(0.011, 0.004, 0.002) * pitRim * land;
   }

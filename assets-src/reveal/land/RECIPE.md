@@ -8,6 +8,7 @@ Made by: `assets-src/reveal/land/make_talus.py` on Python 3 with NumPy, SciPy, P
 From: the four `public/assets/reveal/maps/map-*-h.png` and their widths from `maps.json`.
 Command: `python3 assets-src/reveal/land/make_talus.py`.
 Why: split-flow downslope accumulation into eight neighbours and erodibility-dependent cutting give the lower slopes their own structure separately from the painted ridge lines. The shader blends these slopes with the existing relief; the original maps still own crests, height, shore, and the night and orbital body. Red and green encode the two normal gradients, and blue, runoff. No colour is baked in. JPEG uses no chroma subsampling.
+Cradle refinement: `LEVELS=cd python3 assets-src/reveal/land/make_talus.py` runs only the two close maps (2560 × 1440 for c, 3584 × 2016 for d). The bake keeps broad divides and resistant crests, varies intermediate relief with the bed material, then derives headwaters, gullies and ravines from the same split-flow field. A small depositional fan enters gradually where the grade falls. The blue channel retains a broad runoff signal but gives its narrow connected threads extra range. These maps supply shading and runoff only, not elevation or shoreline placement.
 Date: 2026-11-30.
 
 ## `public/assets/reveal/land/provinces.png`
