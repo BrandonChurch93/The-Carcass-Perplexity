@@ -137,7 +137,8 @@ function standIns(ctx: HeartContext): { steam: SteamSource[]; heat: HeatSource[]
 
 export function create(ctx: HeartContext): HeartPiece {
   const noise = bakeNoise(ctx.rng('air/noise'));
-  const sky = createSky(ctx, noise);
+  const duskShare = { value: 0 };
+  const sky = createSky(ctx, noise, duskShare);
   ctx.scene.add(ctx.parts.built('sky', sky.dome));
   ctx.parts.effect('air', 'built');
   ctx.parts.effect('fume', 'built');
@@ -228,6 +229,7 @@ export function create(ctx: HeartContext): HeartPiece {
   const volume = pass(VOLUME_FRAGMENT, {
     uHang: { value: hang },
     uFumeShare: fumeShare,
+    uDuskShare: duskShare,
     uShowFume: show.fume,
     uSkyMean: { value: skyMean },
     ...smoke.layers,
@@ -270,6 +272,7 @@ export function create(ctx: HeartContext): HeartPiece {
       }
       hang.w = shot === 'heart-02' ? 0.003 : 0;
       fumeShare.value = shot === 'heart-05' ? 0.15 : shot === 'heart-02' ? 0.83 : 1;
+      duskShare.value = shot === 'heart-01' ? 1 : shot === 'heart-03' ? 0.72 : shot === 'heart-04' ? 0.86 : 0;
       // Where the near sheet of smoke ends and the far one begins, shot by shot: the banks go with the vapours at hand wherever rock stands between them and the far plume.
       (su.uSplit as THREE.IUniform<number>).value = shot === 'heart-05' ? 450 : shot === 'heart-02' ? 110 : 60;
       // The four offsets of the march are tied to the pixel alone. Moved on with each sample they made a thin vapour flicker from frame to frame.

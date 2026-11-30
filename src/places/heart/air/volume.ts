@@ -66,6 +66,7 @@ uniform sampler2D tSmokeFarAt;
 uniform vec2 uSmokeFit;
 uniform vec4 uHang;
 uniform float uFumeShare;
+uniform float uDuskShare;
 
 // The air of a caldera at dusk carries smoke: it is a little rose, never neutral.
 const vec3 AIR_ALBEDO = vec3(0.95, 0.89, 0.87);
@@ -148,8 +149,29 @@ float leeFume(vec3 p, vec4 n) {
   return uShowAir * uHang.w * end * ((0.12 + 0.97 * gust) * low + (0.70 - 0.62 * gust) * shed);
 }
 
+// A bank of elevated soot drifts off the east shoulder of the wall. It stands well behind the nearest crust
+// and leaves an open way to the arch at its west edge. The eroded underside takes the live lake light.
+void duskOverhang(vec3 p, vec3 rd, float y, vec4 n, vec3 glow, inout float sigma, inout vec3 emit) {
+  vec2 drift = vec2(0.74, 0.67261) * ((3.5 + 0.011 * y) * uTime);
+  vec2 off = (p.xz - vec2(185.0, -190.0) - drift) / vec2(380.0, 520.0);
+  float extent = (1.0 - smoothstep(0.20, 1.0, dot(off, off))) * smoothstep(-70.0, 130.0, p.x);
+  float base = 42.0 + 32.0 * (n.a - 0.5);
+  float profile = smoothstep(base, base + 57.0, y) * (1.0 - smoothstep(164.0, 340.0, y));
+  float erode = smoothstep(0.36, 0.63, dot(n.rga, vec3(0.15, 0.55, 0.30)));
+  float density = 0.00185 * uDuskShare * extent * profile * (0.19 + 0.81 * erode);
+  if (density <= 0.0) return;
+  float forward = max(dot(rd, normalize(vec3(960.0, 0.0, 0.0) - p)), 0.0);
+  vec3 fire = fireOnSmoke(glow);
+  fire /= 1.0 + 6.0 * fire.r;
+  float underside = (1.0 - smoothstep(0.0, 125.0, y - base)) * exp(-y / 145.0);
+  vec3 light = uSkyMean * vec3(0.125, 0.085, 0.058) * (0.95 - 0.30 * erode)
+    + fire * (0.17 + 0.38 * forward * forward) * underside;
+  sigma += density;
+  emit += density * light;
+}
+
 // p is where the air is asked for, part is where that is between the two points the wide glow was read at (0 to 1), ya and yb the heights of the two ends of the stretch it stands for.
-void airAt(vec3 p, float part, float ya, float yb, vec3 glow, out float sigma, out vec3 emit) {
+void airAt(vec3 p, vec3 rd, float part, float ya, float yb, vec3 glow, out float sigma, out vec3 emit) {
   vec4 land = texture2D(tLand, (p.xz - uLandRect.xy) * uLandRect.zw);
   float y = max(p.y, 0.0);
   float overLake = smoothstep(40.0, -90.0, land.b);
@@ -198,6 +220,9 @@ void airAt(vec3 p, float part, float ya, float yb, vec3 glow, out float sigma, o
        + heavy * HEAVY_ALBEDO * ((0.9 * sky * exp(-2.8 * exp(-y / LAYER)) + airWarm * low) * open + 0.6 * under * low)
        + hang * HANG_ALBEDO * (sky * open + 1.3 * under)
        + fume * FUME_ALBEDO * (uSkyMean * FUME_SKY * (0.6 + 0.4 * smoothstep(0.0, 220.0, y)) * (0.35 + 0.65 * open) + FUME_FIRE * fire + 0.3 * lights + 0.1 * under);
+  if (uShowAir > 0.5 && uDuskShare > 0.0 && y > 26.0 && y < 340.0 && p.x > -70.0) {
+    duskOverhang(p, rd, y, n, glow, sigma, emit);
+  }
 }
 
 // One layer of smoke as it stands before this pixel's scene: its light and what it lets through, its distance, and how much of it is in front of the scene.
@@ -274,7 +299,7 @@ void main() {
     vec3 glow = way < 0.335 ? mix(fires[0], fires[1], clamp((way - 0.1) / 0.235, 0.0, 1.0))
       : way < 0.615 ? mix(fires[1], fires[2], (way - 0.335) / 0.28)
       : mix(fires[2], fires[3], clamp((way - 0.615) / 0.265, 0.0, 1.0));
-    airAt(p, clamp((at - wideA) / (wideB - wideA), 0.0, 1.0), ro.y + rd.y * prev, ro.y + rd.y * edge, glow, sigma, emit);
+    airAt(p, rd, clamp((at - wideA) / (wideB - wideA), 0.0, 1.0), ro.y + rd.y * prev, ro.y + rd.y * edge, glow, sigma, emit);
     vec3 glowing = sigma > 0.0 ? emit / sigma : vec3(0.0);
     // A sheet of smoke that stands inside this stretch of air is laid at its own distance: the air before it, the smoke, then the rest of the air.
     float from = prev;
