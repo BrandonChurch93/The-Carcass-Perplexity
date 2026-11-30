@@ -684,6 +684,19 @@ void main() {
   float first = step(uShotTime, WIDE_END);
   float farCool = first * smoothstep(120.0, 500.0, far);
   vec3 farLight = mix(airLight, LOW_LIGHT * 1.18, 0.55 * (1.0 - 0.6 * first) * exp(-abs(elev) / 0.03)) * airLit;
+  // The seep's distant shelf sits behind two staggered folds. Their chord ends at the first opaque surface, so the pool, wader and
+  // nearer trunks neither receive this mist nor need a screen mask at the shelf's crest.
+  if (show > 0.5 && uShotTime >= ${cutAt(CLEAR_FROM.colony[1])} && uShotTime < ${cutAt(CLEAR_FROM.wallow)} && far > 38.0) {
+    vec3 drift = vec3(-0.24, 0.0, -0.10) * (uTime - 8.0);
+    vec2 skirt = farFold(ro, rd, far, vec3(34.0, 1.65, -48.0) + drift, vec3(16.0, 2.6, 20.0), 0.018);
+    vec2 crown = farFold(ro, rd, far, vec3(49.0, 2.8, -62.0) + drift, vec3(16.0, 3.2, 23.0), 0.018);
+    float skirtCover = 1.0 - exp(-skirt.x);
+    float crownCover = 1.0 - exp(-crown.x);
+    sum += trans * skirtCover * airLight * mix(0.72, 0.98, skirt.y);
+    trans *= 1.0 - skirtCover;
+    sum += trans * crownCover * airLight * mix(0.79, 1.04, crown.y);
+    trans *= 1.0 - crownCover;
+  }
   // The same overcast lights the upper side of a shallow fold and shades the salt out beneath it. That overlapping light,
   // from two widely spaced places, interrupts the straight salt-to-sky boundary without drawing another layer over the hills.
   float foldShade = 0.0;
