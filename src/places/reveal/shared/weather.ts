@@ -37,6 +37,14 @@ uniform sampler2D uMatVeilNh;
 uniform sampler2D uTradeDeck;
 uniform vec4 uCoverRect;
 
+// Only the near weather program carries the small west belt. The crossover
+// already reads both large-scale fields and must keep the original low path.
+#if defined(WEATHER_LEGACY) || defined(NEAR) || (defined(ORBIT) && !defined(BODY) && !defined(NIGHT))
+  #define TRADE_LEGACY
+#elif defined(WEATHER_TRADE) || defined(BODYONLY)
+  #define TRADE_ONLY
+#endif
+
 const vec2 LOW_DRIFT = vec2(${f(LOW_DRIFT[0])}, ${f(LOW_DRIFT[1])});
 
 vec3 coverAt(vec2 xz) {
@@ -145,7 +153,11 @@ const mat2 LOW_E = mat2(0.71, -0.7, 0.7, 0.71);
 // cloud lies at all, and inside them a field of cumulus clusters (340 km), the puffs of a cluster (150 km), the lumps of a puff
 // (64 km) and its grain (22 km) each thin it or thicken it. The photographs are multiplied, never cut at a level: a streak thins
 // out to nothing through its own veil, and a cluster keeps the thin body the photograph shows round it.
-float legacyLowDepth(vec2 at, float replacement) {
+float legacyLowDepth(vec2 at
+#if defined(TRADE_LEGACY)
+  , float replacement
+#endif
+) {
   vec2 w = lowGround(at);
   // The sky stands clear over the lake of the Eye, where the rise begins.
   float amount = max(coverAt(at).g, 0.6 * westSea(at)) * smoothstep(100.0, 230.0, length(at - vec2(${f(X(AT.lake.x))}, ${f(Z(AT.lake.y))})));
@@ -217,7 +229,10 @@ float legacyLowDepth(vec2 at, float replacement) {
   // (Where the sky stands clear nothing more is read: most of the cost of the field is its photographs.)
   lowWeigh = vec3(0.0);
   lowNear = vec2(0.0);
-  if (amount <= 0.0 || replacement >= 1.0) return 0.0;
+#if defined(TRADE_LEGACY)
+  if (replacement >= 1.0) return 0.0;
+#endif
+  if (amount <= 0.0) return 0.0;
   // (Where it is thick and where torn is carried by winds of its own, a little off the wind of the field: the banks change as they go.)
   float torn = pic(uCloudTile, uvTorn, gTorn, 3.5).b;
   float slow = 0.6 * pic(uCloudTile, uvSlow, gSlow, 4.0).b + 0.4 * torn;
@@ -275,8 +290,16 @@ float legacyLowDepth(vec2 at, float replacement) {
 
 // The low cloud: x how thick it is to the eye (0 to 1), y how high its tops stand there (0 to 1). The thin of it lets the sea
 // through as water lets light through (the law of Beer), so nothing has a cut edge.
-vec2 legacyLowField(vec2 at, float replacement) {
+vec2 legacyLowField(vec2 at
+#if defined(TRADE_LEGACY)
+  , float replacement
+#endif
+) {
+#if defined(TRADE_LEGACY)
   float depth = legacyLowDepth(at, replacement);
+#else
+  float depth = legacyLowDepth(at);
+#endif
   lowSlope = vec2(0.0);
   // (The fall of the tops is read only where there is cloud to light.)
   if (depth <= 0.0) return vec2(0.0);
@@ -293,15 +316,18 @@ vec2 legacyLowField(vec2 at, float replacement) {
   return vec2(thick, clamp(depth / 3.5, 0.0, 1.0));
 }
 
+#if defined(TRADE_LEGACY)
 // A loose belt of marine cumulus north-west of the skull, not the painted cover's overgrown coastal clusters.
 // The weather region is fixed; the lanes and the small crowns travel at different speeds inside it.
 const vec2 WEST_CENTRE = vec2(${f(X(800))}, ${f(Z(1406))});
 float westBelt(vec2 at) {
-  if (uViewKm <= 114.0) return 0.0;
+  if (uViewKm <= 114.0 || uViewKm >= 698.0) return 0.0;
   vec2 p = (at - WEST_CENTRE) / vec2(310.0, 224.0);
   float ocean = 1.0 - smoothstep(${f(X(965))}, ${f(X(1112))}, at.x);
   float south = 1.0 - smoothstep(${f(Z(1518))}, ${f(Z(1610))}, at.y);
-  return smoothstep(114.0, 200.0, uViewKm) * ocean * south * (1.0 - smoothstep(0.72, 1.48, dot(p, p)));
+  // The stock field is already back before the common 700 km material boundary.
+  float duringClimb = smoothstep(114.0, 200.0, uViewKm) * (1.0 - smoothstep(610.0, 698.0, uViewKm));
+  return duringClimb * ocean * south * (1.0 - smoothstep(0.72, 1.48, dot(p, p)));
 }
 // Optical density shared by the visible tops and their ground shadows. The Jacobian carries the unconditional
 // world footprint through the curved wind, so edge quads do not need another derivative inside the belt.
@@ -354,11 +380,6 @@ float coastalLowShadow(vec2 at) {
   return mix(old, westStreamers(at, footprint, 0.70, false).b, share);
 }
 
-// NEAR and the pre-BODY orbit program on land never see the orbital deck. BODYONLY always does.
-#if defined(WEATHER_LEGACY) || defined(NEAR) || (defined(ORBIT) && !defined(BODY) && !defined(NIGHT))
-  #define TRADE_LEGACY
-#elif defined(WEATHER_TRADE) || defined(BODYONLY)
-  #define TRADE_ONLY
 #endif
 
 float tradeBlend() {
@@ -441,7 +462,7 @@ vec2 lowField(vec2 at) {
     return field;
   #else
     float now = tradeBlend();
-    vec2 old = coastalLowField(at);
+    vec2 old = legacyLowField(at);
     lowSlope = mix(lowSlope, deck.rg, now);
     return mix(old, field, now);
   #endif
@@ -456,7 +477,7 @@ float lowShadow(vec2 at, vec2 sun, float lift) {
 #else
   float now = tradeBlend();
   if (now >= 1.0) return tradeDeck(at + sun * 8.6, 1.4).b;
-  float old = coastalLowShadow(at + sun * ${LOW_KM.toFixed(1)} * min(lift, 1.7));
+  float old = 1.0 - exp(-1.3 * max(legacyLowDepth(at + sun * ${LOW_KM.toFixed(1)} * min(lift, 1.7)), 0.0));
   if (now > 0.0) return mix(old, tradeDeck(at + sun * 8.6, 1.4).b, now);
   return old;
 #endif
