@@ -98,6 +98,10 @@ const KNOB_FRAGMENT = /* glsl */ `
 varying vec3 vWorld;
 varying vec3 vDir;
 varying vec3 vLocal;
+#ifdef LEFT_KNOB_SKIN
+uniform sampler2D tKnobR;
+uniform vec3 uKnobSize;
+#endif
 uniform sampler2D tKnobN;
 uniform sampler2D tKnobM;
 uniform sampler2D tFace;
@@ -115,16 +119,50 @@ ${WARM_GLSL}
 ${ATLAS_GLSL}
 void main() {
   // The lie of the crag across the screen is taken before any branch, and every sheet is read at the level it gives: see lod.ts.
+#ifdef LEFT_KNOB_SKIN
+  // The interpolated ball direction is not the direction of the raised surface at a change of radius.
+  vec3 samplePoint = vLocal / uKnobSize;
+  vec3 d = normalize(samplePoint);
+  vec3 localDx = dFdx(vLocal);
+  vec3 localDy = dFdy(vLocal);
+  float footprint = max(length(localDx), length(localDy));
+  vec3 shellNormal = cross(localDx, localDy);
+  shellNormal *= inversesqrt(max(dot(shellNormal, shellNormal), 1e-20));
+#else
   vec3 d = normalize(vDir);
+#endif
   float spread = length(fwidth(d));
   takeLod(dFdx(vWorld), dFdy(vWorld));
   if (beyondNear(vWorld)) discard;
   float lod = clamp(log2(max(spread * 0.41 * float(textureSize(tKnobN, 0).y), 1.0)), 0.0, 5.0);
+#ifdef LEFT_KNOB_SKIN
+  // First-hit directions can miss a shell triangle spanning the edge of a bed. Do not let that other face's
+  // fine normals and baked crease shadows stretch across the joining surface.
+  vec2 rg = textureLod(tKnobR, knobUv(d, uKnob.x, 0.002), 0.0).rg;
+  float shellR = (rg.r * 65280.0 + rg.g * 255.0) / 65535.0 * 2.0;
+  float offShell = abs(shellR - length(samplePoint)) * length(d * uKnobSize);
+  float steep = 1.0 - smoothstep(0.10, 0.39, abs(dot(shellNormal, normalize(vLocal))));
+  float bridge = smoothstep(0.040, 0.21, offShell) * mix(0.60, 1.0, steep);
+  lod = min(5.0, lod + 1.3 + 0.55 * bridge);
+#endif
   vec2 uv = knobUv(d, uKnob.x, 0.002 * exp2(lod));
   vec3 no = normalize(textureLod(tKnobN, uv, lod).rgb * 2.0 - 1.0);
   vec3 form = textureLod(tKnobM, uv, lod).rgb;
   float ao = form.r;
   float edge = form.g * 2.0 - 1.0;
+#ifdef LEFT_KNOB_SKIN
+  float bedLod = min(5.0, lod + 2.0);
+  vec2 bedUv = knobUv(d, uKnob.x, 0.002 * exp2(bedLod));
+  vec2 bed = textureLod(tKnobM, bedUv, bedLod).rg;
+  // A bridging facet identifies suspect fine shading, not another sharp face to light.
+  vec3 bedNormal = textureLod(tKnobN, bedUv, bedLod).rgb * 2.0 - 1.0;
+  vec3 supported = mix(no, bedNormal, 0.90 * bridge);
+  no = dot(supported, supported) > 1e-6 ? normalize(supported) : no;
+  ao = mix(ao, bed.r, 0.68 + 0.24 * bridge);
+  edge = mix(edge, bed.g * 2.0 - 1.0, 0.78) * (0.63 - 0.22 * bridge);
+  ao = mix(ao, 0.78, 0.82 * bridge);
+  form.b = mix(form.b, 0.5, 0.94 * bridge);
+#endif
 
   // The skin: the rock sheet at a metre and a half a repeat on the faces of the crag's own frame that the point looks out of most,
   // and again at five metres, so that a face is broken at two sizes.
@@ -164,13 +202,34 @@ void main() {
     high += h.b * w.z;
     broad += g.b * w.z;
   }
+#ifdef LEFT_KNOB_SKIN
+  // The marks left in the solid are metre-based and end within the bed. They are not edges of the radius map.
+  vec3 bedAxis = normalize(vec3(0.13, 1.0, -0.085));
+  float pull = vnoise(vLocal.xz * 0.61 + vec2(0.24, 0.19) * vLocal.y);
+  float layers = dot(vLocal, bedAxis) * 1.13 + 0.33 * (pull - 0.5) + 0.74;
+  float layer = floor(layers);
+  float ledge = fract(layers) - (0.22 + 0.56 * vnoise(vec2(layer * 1.7, 5.6)));
+  float sweep = vnoise(vLocal.xz * 0.78 + vec2(6.1, 9.7) * layer);
+  float lodFade = 1.0 - smoothstep(0.046, 0.145, footprint);
+  float hold = smoothstep(0.36, 0.65, sweep) * (1.0 - 0.81 * bridge) * lodFade;
+  float gap = abs(ledge);
+  float seam = (1.0 - smoothstep(0.012, 0.061 + footprint, gap)) * hold;
+  float shoulder = smoothstep(0.012, 0.045, gap) * (1.0 - smoothstep(0.045, 0.12, gap)) * hold;
+  vec3 acrossBed = bedAxis - no * dot(no, bedAxis);
+  no = normalize(no + lean * 1.23 - 0.37 * sign(ledge) * shoulder * acrossBed);
+#else
   no = normalize(no + lean * 0.9);
+#endif
   vec3 n = normalize(uKnobTurn * no);
   vec3 v = normalize(cameraPosition - vWorld);
 
   // Pale limestone, bed by bed of its own tone, the sheet giving it its mottle about its own mean.
   vec3 tone = mix(vec3(0.6, 0.48, 0.36), vec3(0.86, 0.7, 0.52), form.b);
   vec3 albedo = tone * mix(vec3(1.0), skin / vec3(0.34, 0.33, 0.31), 0.75) * (0.72 + 0.56 * broad);
+#ifdef LEFT_KNOB_SKIN
+  albedo *= 0.90 + 0.20 * pull;
+  albedo *= 1.0 - (0.23 + 0.22 * sweep) * seam;
+#endif
   // Broad stains in the crag's own frame, so that a large face is not one tone, and the dark that rain leaves down a standing face.
   float stain = vnoise(q.xy * 0.5 + q.z * 0.4) * 0.6 + vnoise(q.zy * 1.7 + 5.0) * 0.4;
   float lichen = vnoise(q.xz * 2.1 + q.y * 1.3 + 3.0);
@@ -239,6 +298,7 @@ export function createKnobs(ctx: Context, depthFragment: string, sheets: Record<
     const n = k.size[1] / k.size[2];
     const turn = new THREE.Matrix3().setFromMatrix4(mesh.matrixWorld).multiply(new THREE.Matrix3().set(m, 0, 0, 0, 1, 0, 0, 0, n));
     const material = new THREE.ShaderMaterial({
+      defines: i === 0 ? { LEFT_KNOB_SKIN: 1 } : {},
       uniforms: {
         ...ctx.rig.uniforms,
         ...maps,
