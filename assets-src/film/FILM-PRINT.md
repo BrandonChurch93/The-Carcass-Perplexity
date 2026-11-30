@@ -127,3 +127,9 @@ These are the exact scene heads drawn for the notes, not a claim that the final 
 | Spine | `f5cfd138a7bb59baa8da0a2871c0b409c7f2065e` | Stock | Shoulder cannot place the f7234 bolt behind the cloud. Keep the violet branches and the cool f8172 exit; at f7234–36 distinguish lightning changes from loss of snow-ridge detail. |
 | Eye | `b07e663176f928970994b0a99b89735386d2bbcb` | Stock | Split changes at most one RGB code at f8412 and f8780, with no clipping or approved-match gain; the shelf streak is not a grade issue. The fixed wall has no isolated softness pulse at f9003–05. |
 | Reveal | `65f04778e1c866e3bbb05ab121589cafae713a43` | Stock | Local split-only trial `58d96d1317fbd95c0bc857b0337af8a650d448e6` moves the f10027 coast by at most two codes with no visible gain. The earlier stock strip guards f10027–29; f11743 final/preview retains the blue limb, dark body and discrete ember. |
+
+### Heart after the lake-bank restore
+
+On exact `e20e4e1534ae18dfec5b46ef58265ea1714c301c`, the same shoulder and tight bloom are live; the toe and remaining five optional fields are off. Forced final/UHD draws at f2722, f3477 and f4006 each contain zero code-255 pixels in each of the three RGB channels. The peak channel codes are respectively `[251,236,182]`, `[251,238,190]`, `[251,240,195]`. In the native boxes, the warm seam edge stays defined at f2722, the lit channel and dark restored bank remain distinct at f3477, and the warm curtain, darker breaks and closed east crown hold at f4006. Keep both values. This is a three-key check on the requested lake-restore pin, not a new render of those keys on later scene heads.
+
+The two cut frames f2507 and f4220, forced separately at final/preview on that same restore pin, match their minute-140 Heart counterparts byte for byte. The restore does not invalidate the earlier cut isolation on those two stills.
