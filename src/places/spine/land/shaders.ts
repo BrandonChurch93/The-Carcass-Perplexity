@@ -1045,11 +1045,13 @@ ${openMain(SCORCH_BLOCK)}
 export const ICE_VERTEX = /* glsl */ `
 attribute float aHalf;
 attribute vec2 aBed;
+attribute float aFrost;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vAcross;
 varying float vHalf;
 varying vec2 vBed;
+varying float vFrost;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vWorld = w.xyz;
@@ -1057,6 +1059,7 @@ void main() {
   vAcross = uv;
   vHalf = aHalf;
   vBed = aBed;
+  vFrost = aFrost;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
@@ -1067,6 +1070,7 @@ varying vec3 vNormal;
 varying vec2 vAcross;
 varying float vHalf;
 varying vec2 vBed;
+varying float vFrost;
 uniform sampler2D tIce;
 uniform sampler2D tIceH;
 uniform sampler2D tPackNh;
@@ -1264,6 +1268,20 @@ void main() {
       albedo *= mix(1.0, 0.71 + 0.43 * dust + 0.18 * (salt.b - 0.5) * seen, snowOnly);
       occ *= 1.0 - snowOnly * (0.14 * (1.0 - dust) + 0.23 * vBed.y);
     }
+  }
+  if (vFrost > 0.005 && uUnder > 1.5) {
+    // Broken crystals at the dry lip; the runner draws its own contact shade.
+    vec2 grains = vWorld.xz * 7.1;
+    float lod = bedLod(tPackNh, dwX.xz * 7.1, dwY.xz * 7.1);
+    vec3 pack = textureLod(tPackNh, grains, lod).rgb;
+    float crumb = smoothstep(0.26, 0.72, pack.b);
+    float crust = vFrost * (0.46 + 0.54 * crumb);
+    albedo = mix(albedo, vec3(0.48, 0.51, 0.54) * (0.79 + 0.35 * crumb), 0.67 * crust);
+    n = normalize(mix(n, normalize(vNormal), 0.68 * vFrost)
+      - vec3(pack.r - 0.5, 0.0, 0.5 - pack.g) * 0.36 * crust);
+    snow = max(snow, 0.58 * crust);
+    wet *= 1.0 - 0.54 * crust;
+    flatWet *= 1.0 - 0.86 * crust;
   }
   vec3 mouthLight = windowLight(vWorld, normalize(n + 0.6 * normalize(EXIT_AT - vWorld)));
   vec3 c = rigShade(vWorld, n, v, albedo, 1.0, occ) + albedo * mouthLight * occ * 5.0 / 3.14159;
