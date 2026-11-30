@@ -7,6 +7,7 @@ varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLocal;
 varying vec4 vLife;
+varying float vOpeningPhase;
 varying float vIntact;
 uniform sampler2D tGrain;
 uniform sampler2D tFilmBackdrop;
@@ -173,8 +174,9 @@ void main() {
   vec4 flecks = filmGrain(nearAt.xz * 11.5 + vLife.y * 13.0, 11.5);
   vec2 kN = skinThickness(nearAt, vLife);
   vec2 kF = skinThickness(farAt, vLife);
-  vec3 front = tornSkin(nearAt, vLife, dN, footprint);
-  vec3 back = tornSkin(farAt, vLife, dF, footprint);
+  vec4 opening = vec4(vLife.xyz, vOpeningPhase);
+  vec3 front = tornSkin(nearAt, opening, dN, footprint);
+  vec3 back = tornSkin(farAt, opening, dF, footprint);
   // The exit interface is part of the unbroken light path through the skin, never an independently visible rear panel.
   // Once the front is gone the existing framebuffer shows the live pool and far bank at their proper screen positions.
   back.x *= front.x * abovePool;
