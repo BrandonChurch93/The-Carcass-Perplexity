@@ -32,3 +32,22 @@ The two trials were local and are not part of `agent/p15-look-polish`. No unit v
 ### Byte parity control
 
 On `a4f332b4cab6f65bfd8e698362af92ff286547c3`, two independent sets of forced PNGs drawn in the same session with the pinned Chromium software renderer passed `cmp` at all eight required points: draft/preview f0, f1241, f2722, f4409, f7234, f10027, f11743, and final/preview f7234. This is a same-build repeatability control, not proof for a later mend.
+
+The Builder's approved MEND 1 changes only final HD and UHD pixel-to-lens sampling. Look merged it as `1a70f8b44fc2264fe51749282cc5c8e0d567b513` and rebased the control ref to `3bd3e80f9d821cf42003b46a0a3223b7e02231eb`. Fresh draws on that exact start match the previous controls at all eight listed points, and fresh draws from the merge match the exact new start at all eight. Strict TypeScript, production build, G8, 34 look tests and 3 sampling tests passed. No look-owned runtime file has changed from the new start.
+
+Native comparisons were refreshed rather than reused. Ribs `f9159184128bc85a9c671c22af987b3015ba34e5` versus local trial `93572be78070dc62ae3864fac28a256bf10c963a`: f2081 chest-box mean blue moved by -0.27 code, max six, with no visible approved-match gain. Reveal `4995f8665d1585dec8ba905f1c7c81acf09c3dc7` versus local trial `e61dc140c5d423e5d45553f2cf71f2742fa063bd`: f10027 coast-box max two, no visible gain. In the corresponding stock three-frame crops (f2081–83 and f10027–29), neither tested box shows an isolated drop in sharpness. These are local witnesses, not a claim about every frame.
+
+### Baseline cut pairs
+
+Each side was independently forced at final/preview on its own unit pin from the starting table. The eight optional fields are off in every pair. Keep these as visual controls for later head pairs, not as a motion or native grain proof.
+
+| Frames | Cut | Visible control |
+| --- | --- | --- |
+| 2506 / 2507 | Ribs / Heart | Bright surf and blue-gray water give way to dark rock, warm lava and localized smoke. Black weight changes with the scene. |
+| 4220 / 4221 | Heart / Breath | Lava against a dim wall cuts to bright reflected sun at upper left and stratified mist. The bright region is directional rather than radial. |
+| 5617 / 5618 | Breath / Marsh | Backlit, warm shelf cuts to a pale horizon and red-gray brine; reduced contrast belongs to the overcast scene. |
+| 7014 / 7015 | Marsh / Spine | Overcast brine cuts to white snow, blue storm cloud and a localized bolt. The top of the image darkens with the sky. |
+| 8304 / 8305 | Spine / Eye | Shaded ice arch cuts to an open basin with a warm horizon and orange-blue water. The left wall that darkens the outgoing corner does not exist in the incoming view. |
+| 9540 / 9541 | Eye / Reveal | The blue-black lake opening and surrounding clouds match in weight. Clouds shift along their edges. Full-frame mean luma 107.64 to 107.68 codes; mean absolute RGB difference 6.12 codes. |
+
+No optional-print jump is present in these baseline stills. The Eye-to-Reveal cut is the strongest guard against a visible grade step because both frames present nearly the same subject and lighting.
