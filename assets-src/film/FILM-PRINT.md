@@ -93,3 +93,23 @@ All six final/preview pairs were drawn from the respective heads above. No visib
 - **Heart approved-key guard:** Exact merged f2722 native red clipping falls from 9,179 top-code pixels to 0; the warm edge holds and the hot centre gains gradation. The basalt relief holds f2722–24 under moving steam. In final previews of f3156 and f4006, feeding tips and vessel strands stay legible, with red top-code counts 2,012 to 0 and 2,742 to 0. These guard previews are not a native three-frame proof of those two keys.
 - **Ribs and Reveal native motion:** Stock Ribs `680d374` at f2081–83 (1250,210,490,520) and stock Reveal `792d1fc` at f10027–29 (865,1190,480,440) show no isolated change in detail or grain in the inspected boxes. The chest remains more opaque than the approved hide, and the coast needs material and cloud work rather than split tone.
 - **Eye / Reveal native seam:** Final/UHD f9540 (`7496c82`), f9541–42 (`792d1fc`) hold black weight and grain in the inspected lake/cloud and lower-left boxes. Whole-frame mean display luma f9540/f9541 is 107.22/107.17 codes; corner movements follow cloud structure, not a radial change. This is the seam at those exact heads, not a claim about later assemblies.
+
+## Minute 140: GitHub polish heads
+
+Fetched at 14:50:01 UTC. The Heart alone is using optional look fields. Stock grain and the existing vignette values are unchanged.
+
+| Field | Ribs | Heart | Breath | Marsh | Spine | Eye | Reveal |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Pin | `65249ec656c4` | `3ef2c9b655af` | `7ad8de47af24` | `c6b9f708f0ec` | `5eb2a9015f5f` | `7496c82cd970` | `792d1fcb28f4` |
+| `lensBloom` | off | `[0.075, 0.7, 0.19]` | off | off | off | off | off |
+| `focusDiscs` | off | off | off | off | off | off | off |
+| `printShoulder` | off | `[1.95, 9]` | off | off | off | off | off |
+| `printToe` | off | off | off | off | off | off | off |
+| `printSplitTone` | off | off | off | off | off | off | off |
+| `printVignette` | off | off | off | off | off | off | off |
+| `printGrain` | off | off | off | off | off | off | off |
+| `halation` | off | off | off | off | off | off | off |
+| Stock `vignette` | `0.16` | `0.06` | `0.1` | `0.1` | `0.14` | `0.14` | `0.1` |
+| Stock `grain` | `0.006` | `0.006` | `0.006` | `0.006` | `0.006` | `0.006` | `0.006` |
+
+All six cuts were checked at final/preview on these respective heads. f2506, f2507, f4220 and f4221 each match the earlier judged Heart isolation cut versions byte for byte, so the same judgement applies. In the other pairs, the dark ice wall and bright Eye horizon belong to different compositions, and the Marsh / Spine change belongs to the storm and snow. No visible grain, corner or black-weight jump is attributable to the print. The Eye / Reveal mean luma is 107.64 / 107.68 codes at this format; the independently drawn native seam above is on these very same two pins.
