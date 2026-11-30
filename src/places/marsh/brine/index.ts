@@ -8,6 +8,7 @@ import type { Context, Piece } from '../shared/context';
 import { stagedSeconds } from '../shared/stage';
 import { landShared } from '../land';
 import { DOME_FRAGMENT } from './dome-film';
+import { createSmallSplash } from './small-splash';
 import { BRINE_DEPTH, BRINE_FRAGMENT, BRINE_VERTEX, CROWN_FRAGMENT, CROWN_LIFE, CROWN_VERTEX, DOME_VERTEX, DROP_FRAGMENT, MAX_RINGS, MAX_SEEPS, MAX_STIR, TEAR } from './shaders';
 
 export const PARTS = ['brine', 'domes', 'burst'] as const;
@@ -55,6 +56,8 @@ export function create(ctx: Context): Piece {
   }
 
   const uniforms = { ...ctx.rig.uniforms, tGrain: { value: grain }, tPlates: { value: plates } };
+  const smallSplash = createSmallSplash(uniforms, SMALL_DOME[0], SMALL_DOME[1]);
+  const smallSplashFlow = new THREE.Vector3(SMALL_DOME[0], SMALL_DOME[1], -1);
   const rings = Array.from({ length: MAX_RINGS }, () => new THREE.Vector4());
   const ringCount = { value: 0 };
   // Where gas comes up all the time: the main seep under the steam, and lesser ones over the pool's floor.
@@ -98,6 +101,7 @@ export function create(ctx: Context): Piece {
     toneMapped: false,
   });
   surface.userData.depthFragment = BRINE_DEPTH;
+  surface.uniforms.uSmallSplash = { value: smallSplashFlow };
   // The surface is laid only where there is brine: squares of two metres, kept where any of their ground is within a stride of a shore.
   const cell = 2;
   const half = 250;
@@ -207,7 +211,7 @@ export function create(ctx: Context): Piece {
   const crownMesh = new THREE.InstancedMesh(tube, crownMaterial, domes.length);
   crownMesh.frustumCulled = false;
   const burst = new THREE.Group();
-  burst.add(crownMesh, dropMesh);
+  burst.add(crownMesh, dropMesh, smallSplash.group);
   ctx.scene.add(ctx.parts.built('burst', burst));
 
   const m = new THREE.Matrix4();
@@ -218,6 +222,13 @@ export function create(ctx: Context): Piece {
   const scale = new THREE.Vector3();
 
   const setTime = (t: number): void => {
+    // The photographed left burst has finished well before the great dome opens. All other bursts use the original path.
+    const leftAge = t - (SMALL_BURST - 0.2);
+    const stage = stagedSeconds();
+    const leftShot = stage >= MACRO_START && stage < MACRO_END && leftAge >= 0 && leftAge < 1.10;
+    const leftNow = leftShot ? leftAge : -1;
+    smallSplash.setAge(leftNow);
+    smallSplashFlow.z = leftNow;
     let ring = 0;
     let drop = 0;
     domes.forEach((d, i) => {
@@ -225,6 +236,7 @@ export function create(ctx: Context): Piece {
       const cycle = fract((t - d.burst) / d.period + SWELL);
       const swell = cycle < SWELL ? cycle / SWELL : 0;
       const age = cycle >= SWELL ? (cycle - SWELL) * d.period : -1;
+      const folds = i === 1 && leftShot;
       // It rises slowly, then quickly at the last: gas gathers under a skin that gives.
       const grow = swell <= 0 ? 0 : 0.25 * swell + 0.75 * Math.pow(swell, 2.6);
       // The skin does not vanish: a hole opens at one point on its side and its edge runs back over the dome, rolling the film up as it goes.
@@ -238,7 +250,7 @@ export function create(ctx: Context): Piece {
 
       // As the edge comes down on the pool the brine it gathered is thrown up in a wall of fingers.
       const back = age - TEAR * 0.2;
-      const risen = back > 0 && back < CROWN_LIFE * Math.sqrt(d.size / 0.4);
+      const risen = !folds && back > 0 && back < CROWN_LIFE * Math.sqrt(d.size / 0.4);
       m.makeScale(risen ? 1 : 0, risen ? 1 : 0, risen ? 1 : 0).setPosition(d.x, 0, d.z);
       crownMesh.setMatrixAt(i, m);
       crownLife.setXYZW(i, risen ? back : 0, d.seed, d.size, 0);
@@ -257,6 +269,12 @@ export function create(ctx: Context): Piece {
       const big = Math.sqrt(d.size / 0.4);
       const ligs = Math.floor((d.drops * 0.5) / LIG_BEADS);
       for (let g = 0; g < ligs; g++) {
+        if (folds) {
+          // Keep the original seeded slots for the other events. Their silhouettes and landing rings do not move.
+          m.makeScale(0, 0, 0);
+          for (let j = 0; j < LIG_BEADS; j++, drop++) dropMesh.setMatrixAt(drop, m);
+          continue;
+        }
         const base = drop;
         const r1 = thrown[base * 5 + 1] as number;
         const r2 = thrown[base * 5 + 2] as number;
@@ -401,7 +419,7 @@ export function create(ctx: Context): Piece {
           if (fl > lands) landed.push(x0 + vx * lands, z0 + vz * lands, fl - lands);
         }
         const y = fl < 0 ? -1 : y0 + vy * fl - 4.905 * fl * fl;
-        if (fl < 0 || fl > DROP_LIFE || y < -size) {
+        if (folds || fl < 0 || fl > DROP_LIFE || y < -size) {
           m.makeScale(0, 0, 0);
           dropMesh.setMatrixAt(drop, m);
           continue;
@@ -499,6 +517,7 @@ export function create(ctx: Context): Piece {
       skin.dispose();
       dropSkin.dispose();
       crownMaterial.dispose();
+      smallSplash.dispose();
     },
   };
 }

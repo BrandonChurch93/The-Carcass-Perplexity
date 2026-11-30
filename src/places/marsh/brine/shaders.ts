@@ -106,6 +106,8 @@ uniform vec4 uSeeps[${MAX_SEEPS}];
 // The animals that stand or lie in the brine: x, z, the reach of the body in metres, a number of its own.
 uniform vec4 uStir[${MAX_STIR}];
 uniform int uStirCount;
+// Centre in world metres and age of the isolated left splash; negative age means no change to this receiver.
+uniform vec3 uSmallSplash;
 ${RIG_GLSL}
 ${FIELD_GLSL}
 ${BRINE_GLSL}
@@ -302,6 +304,28 @@ ${stirWaves}
       surf = max(surf, env * smoothstep(0.6, 1.4, ring.z));
     }
   }
+  float brokenFroth = 0.0;
+  if (uSmallSplash.z > 0.0 && uSmallSplash.z < 0.88) {
+    vec2 hit = p.xz - uSmallSplash.xy;
+    float r2 = dot(hit, hit);
+    if (r2 < 1.44) {
+      float r = sqrt(r2);
+      vec2 out2 = hit / max(r, 0.015);
+      vec2 across = vec2(-out2.y, out2.x);
+      float t = uSmallSplash.z;
+      float made = smoothstep(0.07, 0.22, t) * (1.0 - smoothstep(0.53, 0.88, t));
+      float foot = 0.29 + 0.61 * t + 0.074 * sin(9.0 * out2.x + 7.0 * out2.y + 3.0 * t);
+      float at = r - foot;
+      float uneven = 0.38 + 0.62 * smoothstep(0.24, 0.71, 0.53 * bend.r + 0.47 * carriedFine.g);
+      float bulged = made * uneven * exp(-at * at / 0.041);
+      // The curled webs fling back overlapping, uneven waves and small pockets of air, not a white ring around a still disc.
+      slope += bulged * (out2 * (0.49 * sin(r * 39.0 - t * 22.0 + fine.b * 4.2))
+        + across * (0.27 * sin(r * 29.0 + t * 13.0 + bend.g * 8.0)));
+      float print = r - (0.52 + 0.44 * t);
+      footFoam *= 1.0 - 0.63 * made * exp(-print * print / 0.021);
+      brokenFroth = 1.38 * bulged * smoothstep(0.24, 0.68, 0.43 * fine.r + 0.57 * carriedFine.b + 0.13 * sin(r * 35.0 - t * 20.0));
+    }
+  }
   // Whatever stands in the brine (the contact map has it) is met by it: the brine climbs the thing in a tight lip, the wavelets that reach it
   // are turned and stand steeper, and it sends its own small rings out as it sways.
   float ringed = smoothstep(0.0, 0.12, stood) * smoothstep(0.85, 0.35, stood);
@@ -339,6 +363,7 @@ ${stirWaves}
   // A ring breaks on the bank: in the last hand before the lip its front stands up, and leaves a broken line of froth where it fell.
   float breaks = min(surf * 1.6, 0.75) * smoothstep(-0.34, -0.03, s) * smoothstep(0.25, 0.6, fleck.r * 0.6 + raft.a * 0.4);
   want = max(max(max(want, breaks), strings), max(max(min(boil * 0.8, 0.45), footFoam * 0.7), collar * smoothstep(0.35, 0.6, fleck.g) * 0.8)) * seen;
+  want = max(want, brokenFroth * seen);
   // (Bubbles a finger to a hand across: the froth's picture is laid small, and a second time larger where a clump stands, so no tile shows.)
   float foam = 0.0;
   vec4 froth = vec4(0.0);
