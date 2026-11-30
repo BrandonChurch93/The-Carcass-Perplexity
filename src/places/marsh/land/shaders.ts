@@ -6,7 +6,7 @@ import { DEAD, F, K1_AT, K1_DIR, STUCK, rel, relYaw } from '../shared/anchors';
 import { HEAVE_GLSL } from '../dead/mud';
 import { BRINE_GLSL } from '../shared/brine-glsl';
 import { RIG_GLSL } from '../shared/glsl';
-import { FAR, NEAR, ROCK } from './field';
+import { FAR, NEAR, ROCK, WIDE_MOUND } from './field';
 
 /** True: the fine patches are raised by the pictures' heights (their vertices read the height maps). False: they are level and only shaded. */
 export const RELIEF: boolean = true;
@@ -124,6 +124,10 @@ float panLift(vec2 r, vec2 c) { return clamp(dot(panTilt(r), c) * 1.5, -0.03, 0.
 float panRag(sampler2D grain, vec2 xz) {
   return (textureLod(grain, xz / 2.5 + 0.23, 3.0).r - 0.5) * 0.3 + (textureLod(grain, xz / 1.4 + 0.61, 3.0).r - 0.5) * 0.13;
 }
+// A local drape of sediment can bury part of a fracture, but not the wallow's mud lip.
+float panDrape(vec2 xz, float silt) {
+  return smoothstep(0.39, 0.66, silt) * smoothstep(3.0, 5.6, distance(xz, HOLE));
+}
 `;
 
 // The heights the fine patches are raised by, read at a vertex. y0 is the ground's own height there.
@@ -156,13 +160,16 @@ vec3 reliefAt(vec2 xz, float y0) {
     // A broken edge is a clean line, and a mesh of squares cannot follow one (moved onto it, vertex by vertex, it hung in teeth). So
     // the mesh carries no edge at all: a plate's top runs out level to its edge and the mud comes up to it in a short ramp, down to
     // the mud's own level on the line between two plates. The edge itself, its lip and the dark under it, are the fragment's.
+    float drape = panDrape(xz, textureLod(tGrain, xz / 2.3 + 0.5, 2.0).r);
+    ep += 0.058 * drape * k;
     float loose = step(0.5, k);
     float reach = uCell * 1.8;
     float top = mix(smoothstep(-0.05, 0.02, ep), clamp(1.0 + ep / (reach * 1.2), 0.0, 1.0) * smoothstep(0.0, reach, e), loose);
     // (Its edges have curled up as it dried, each plate by its own measure; its low edge goes down under the mud.)
     // (Never by one measure all the way round an edge: here it stands a finger up, there it lies flat on the mud.)
-    float curl = 0.02 * r.y * smoothstep(0.35, 0.7, textureLod(tGrain, xz / 1.3 + 0.71, 2.0).g) * exp(-max(ep, 0.0) / 0.06);
-    up = mix(up, mix(SUNK, max(SUNK, (sh - 0.45) * 0.008 + 0.004 * rim + curl + panLift(r, c)), top), k);
+    float curl = 0.02 * r.y * smoothstep(0.35, 0.7, textureLod(tGrain, xz / 1.3 + 0.71, 2.0).g) * exp(-max(ep, 0.0) / 0.06) * (1.0 - 0.75 * drape);
+    float skirt = drape * smoothstep(-0.13, -0.01, ep) * (1.0 - top);
+    up = mix(up, mix(SUNK + skirt * 0.019, max(SUNK, (sh - 0.45) * 0.008 + 0.004 * rim + curl + panLift(r, c)), top), k);
   }
   float bank = bankAt(tGrain, xz);
   if (bank > 0.0) {
@@ -354,6 +361,8 @@ void main() {
   float plateR = 0.0;
   float wallDown = 0.0;
   vec2 wallOut = vec2(0.0);
+  float drape = 0.0;
+  float flake = 1.0;
   if (big < 1.0 && !onBank) {
     float e;
     vec2 pc;
@@ -393,7 +402,11 @@ void main() {
     float rv = textureLod(tGrain, p.xz / 0.9 + 0.13, levelOf(tGrain, px / 0.9, py / 0.9)).r;
     float rv2 = textureLod(tGrain, p.xz / 2.3 + 0.5, 2.0).r;
     // (And chipped: here and there the top has flaked off the edge, and what shows is what the plate lies on.)
-    if (k > 0.0) ep += (panRag(tGrain, p.xz) - 0.05 * smoothstep(0.5, 0.68, rv)) * k;
+    if (k > 0.0) {
+      drape = panDrape(p.xz, rv2);
+      flake = smoothstep(0.35, 0.69, 0.7 * rv + 0.3 * rv2 + 0.12 * dot(pdir, vec2(-0.86, 0.5)));
+      ep += (panRag(tGrain, p.xz) + 0.058 * drape - 0.05 * smoothstep(0.5, 0.68, rv)) * k;
+    }
     ea = max(abs(dot(pdir, px)) + abs(dot(pdir, py)), 0.002);
     // (No rim is one width all the way round: it swells, thins and gives out.)
     float rimW = (0.03 + 0.04 * pr.x) * (1.0 - 0.6 * k) * mix(0.45 + 1.1 * rv2, 0.1 + 1.1 * smoothstep(0.35, 0.75, rv2), k);
@@ -414,7 +427,7 @@ void main() {
       // The plates are relief: each stands a thumb or two over the mud, more at its lifted edge. Seen low, a plate's far edge reaches
       // out over the gap behind it and its near edge shows its broken face, as high on the picture as the plate is thick. Both are
       // had from the edge distance: it is shifted along the view by the plate's thickness over the view's fall.
-      float thick = clamp((lift - SUNK) * 1.3 + 0.014, 0.0, 0.038) * k * (1.0 - big);
+      float thick = clamp((lift - SUNK) * 1.3 + 0.014, 0.0, 0.038) * k * (1.0 - big) * mix(0.46, 1.15, flake) * (1.0 - 0.67 * drape);
       float par = dot(pdir, -v.xz) * thick / max(v.y, 0.25) * (1.0 - smoothstep(0.16, 0.3, ep));
       ep += par;
       if (par < 0.0) {
@@ -431,6 +444,7 @@ void main() {
     tone = 0.88 + 0.24 * pr.y;
     tilt = panTilt(pr) + heaveTip * 0.5;
     rim *= mix(0.55 + 0.45 * smoothstep(0.35, 0.6, rv), smoothstep(0.42, 0.6, rv * 0.5 + rv2 * 0.5), k);
+    rim *= 1.0 - k * 0.78 * drape;
     // (The low edge of a tipped plate is under the mud.)
     float drowned = smoothstep(SUNK + 0.008, SUNK - 0.002, lift + (sh - 0.5) * 0.014 + 0.014 * pr.y * exp(-max(ep, 0.0) / 0.08)) * k;
     slab *= 1.0 - drowned;
@@ -511,30 +525,32 @@ void main() {
       mudH = mix(mudH, 0.5 * nS.b + 0.5 * nM.b, close);
     }
     mudCol *= mix(vec3(1.0), vec3(0.72, 0.46, 0.4), seep);
-    // (The dark a plate's edge throws on the mud under it: deepest under a lifted edge, and never thinner than the lens can hold, so
-    // that from above every plate stands in its own dark line.)
+    // Only the exposed part of a fracture overhangs the wet silt.
     float up = smoothstep(-0.004, 0.012, lift);
-    float shade = smoothstep(-max(0.045 + max(lift, 0.0) * 2.5, 3.0 * ea), 0.0, ep) * (1.0 - big);
-    mudCol *= 1.0 - (0.7 + 0.25 * up) * shade;
-    // (And its lip: dry pale salt curled up along the lifted edge, damp and dark along the edge that is down in the mud.)
-    float lipW = max(0.03 + 0.03 * plateR, 2.2 * ea);
-    float lip = smoothstep(lipW, lipW * 0.35, ep) * (1.0 - tipped) * (1.0 - big);
+    float shade = smoothstep(-max(0.025 + max(lift, 0.0) * 2.0, 1.6 * ea), 0.0, ep) * (1.0 - big) * (1.0 - 0.72 * drape);
+    mudCol *= 1.0 - (0.28 + 0.4 * up * flake) * shade;
+    float lipW = max(0.018 + 0.033 * plateR, 1.1 * ea);
+    float lip = smoothstep(lipW, lipW * 0.25, ep) * (1.0 - tipped) * (1.0 - big) * (0.26 + 0.74 * flake) * (1.0 - 0.84 * drape);
     // (A plate's broken face: a few millimetres of pale salt at its top, broken; under it the dark it overhangs; red and wet where it
     // stands in the mud.)
     wall *= 1.0 - sunk;
     vec3 face = mix(vec3(0.1, 0.068, 0.058), vec3(0.028, 0.015, 0.013), smoothstep(0.15, 0.75, wallDown)) * (0.7 + 0.6 * fine.a);
-    face = mix(face, vec3(0.43, 0.4, 0.375) * (0.75 + 0.5 * sh), (1.0 - smoothstep(0.1, 0.22, wallDown)) * (0.5 + 0.5 * smoothstep(0.35, 0.6, fine.b)));
+    face = mix(face, vec3(0.35, 0.31, 0.279) * (0.72 + 0.5 * sh), (1.0 - smoothstep(0.08, 0.3, wallDown)) * (0.34 + 0.66 * smoothstep(0.38, 0.65, fine.b)));
     face = mix(face, vec3(0.075, 0.016, 0.012), 0.8 * smoothstep(0.8, 1.0, wallDown));
     face *= 1.0 + 0.3 * dot(wallOut, vec2(-0.86, 0.5));
     mudCol = mix(mudCol, face, wall);
     // (A plate sags in its middle, one plate much and the next not at all: a hair of grey water lies in the sag and gives back the
     // sky, the plate is damp and dark round it, and only its lifted lip stands dry.)
     float sag = smoothstep(0.42, 0.8, 0.4 * mid.b + 0.6 * textureLod(tGrain, p.xz / 3.7 + 0.43, 3.0).g + (0.5 - plateR) * 0.3) * smoothstep(0.03, 0.2, ep) * (1.0 - tipped);
-    colour = mix(colour, mix(mudCol, mix(greyed(colour, 0.6) * vec3(0.58, 0.52, 0.48) * (0.7 + 0.5 * plateR) * (1.0 - 0.3 * sag) * mix(0.9, mix(0.55, 1.5, up), lip) * (1.0 - 0.35 * up * smoothstep(lipW, lipW * 1.4, ep) * smoothstep(lipW * 2.4, lipW * 1.4, ep) * (1.0 - tipped)), colour, rim * 0.45) * mix(vec3(1.0), vec3(0.6, 0.36, 0.31), 0.9 * seep * smoothstep(0.7, 0.35, sh + (nS.b - 0.5) * 0.5)), slab), k);
+    vec3 panC = greyed(colour, 0.6) * vec3(0.64, 0.57, 0.5) * (0.81 + 0.36 * plateR) * (1.0 - 0.3 * sag);
+    panC *= mix(1.0, mix(0.79, 1.34, up), lip);
+    panC = mix(panC, mudCol * 1.5, drape * smoothstep(0.16, -0.03, ep) * 0.69);
+    panC = mix(panC, colour, rim * 0.32) * mix(vec3(1.0), vec3(0.6, 0.36, 0.31), 0.9 * seep * smoothstep(0.7, 0.35, sh + (nS.b - 0.5) * 0.5));
+    colour = mix(colour, mix(mudCol, panC, slab), k);
     // (The wallow itself is liquid: all of it stands under the level, and the mud the stuck one has thrown up lies on it in clods.)
     hgt = mix(hgt, mix(mix(0.08 + 0.3 * mudH - 0.3 * sunk, 0.6, wall), max(hgt, 0.5) - 0.34 * sag, slab), k);
     bend = mix(bend, mix(grain, bend - tilt * 4.0, slab), k);
-    occ = mix(occ, mix(0.72 - 0.3 * shade, occ, slab), k);
+    occ = mix(occ, mix(0.78 - 0.24 * shade, occ, slab), k);
   }
 
   // Rock: weathered bedded stone. Its grain is two tiled sheets: what lies level carries the sheet of the stone's top (mat/rocktop), laid
@@ -603,20 +619,25 @@ void main() {
     vec4 bed = textureLod(tGrain, vec2((p.y + 0.12 * (mid.r - 0.5) + 0.03 * (fine.g - 0.5)) * 0.15, 0.43 + 0.02 * mid.a), 0.0);
     vec3 stone = mix(mix(vec3(0.235, 0.185, 0.168), vec3(0.3, 0.2, 0.158), smoothstep(0.3, 0.65, bed.r)), vec3(0.35, 0.2, 0.11), 0.5 * smoothstep(0.45, 0.75, bed.g * 0.6 + mid.b * 0.4));
     float grainL = mix(dot(patS, vec3(0.3333)) / 0.31, dot(pat, vec3(0.3333)) / 0.327, up);
-    stone *= grainL * (0.92 + 0.4 * mid.g) * mix(0.62, 1.0, smoothstep(0.15, 0.7, rm.r));
-    float cleft = clamp(1.0 - rm.r + 0.35 * smoothstep(0.5, 0.2, pit) * seen, 0.0, 1.0);
+    stone *= (0.26 + 0.74 * grainL) * (0.92 + 0.4 * mid.g) * mix(0.66, 1.0, smoothstep(0.22, 0.82, rm.r));
+    float cleft = clamp(1.0 - rm.r + 0.15 * smoothstep(0.5, 0.2, pit) * seen, 0.0, 1.0);
     // The red has dried where water gathers, in every cleft and at the foot of every ledge: rust where it is thin, dark where it is deep.
-    float run = clamp(smoothstep(0.08, 0.6, rm.g) + 0.25 * smoothstep(0.5, 0.2, pit) * seen * (mid.b - 0.3), 0.0, 1.0);
-    stone = mix(stone, vec3(0.36, 0.12, 0.05) * (0.55 + 0.6 * grainL), run * 0.8);
-    stone *= 1.0 - 0.45 * smoothstep(0.6, 1.0, run);
+    float run = smoothstep(0.09, 0.73, rm.g);
+    stone = mix(stone, vec3(0.28, 0.119, 0.075) * (0.65 + 0.47 * grainL), run * 0.83);
+    stone *= 1.0 - 0.26 * smoothstep(0.55, 1.0, run);
     // Salt has dried pale on what is proud and level, in drifts and streaks, never a coat.
-    float salt = max(smoothstep(0.08, 0.5, rm.b), up * smoothstep(0.3, 0.0, cleft) * smoothstep(0.55, 0.75, 0.55 * pitT + 0.45 * fine.b) * smoothstep(0.5, 0.7, mid.r) * 0.6);
-    stone = mix(stone, vec3(0.5, 0.465, 0.44) * (0.8 + 0.3 * pitT), salt * 0.75);
+    float salt = max(smoothstep(0.07, 0.53, rm.b), up * smoothstep(0.28, 0.0, cleft) * smoothstep(0.56, 0.77, 0.58 * pitT + 0.42 * fine.b) * smoothstep(0.49, 0.68, mid.r) * 0.58);
+    stone = mix(stone, vec3(0.48, 0.436, 0.397) * (0.73 + 0.43 * pitT), salt * 0.78);
     // The foot of the rise is wet and red where the brine has wicked up it.
     float wick = smoothstep(0.62, 0.3, vBase + (mid.r - 0.5) * 0.3);
     stone = mix(stone, stone * vec3(0.5, 0.3, 0.26), wick * 0.7);
+    vec2 tm = p.xz - vec2(${rel(...WIDE_MOUND.at).map((q) => q.toFixed(3)).join(', ')});
+    float onMound = smoothstep(1.09, 0.81, length(vec2(dot(tm, RISE_F) / 20.0, dot(tm, RISE_S) / 15.0)));
+    float skirt = onMound * smoothstep(1.66, 0.46, vBase + (mid.b - 0.5) * 1.1) * smoothstep(0.18, 0.7, fine.r * 0.76 + mid.g * 0.24);
+    stone = mix(stone, vec3(0.282, 0.106, 0.066) * (0.6 + 0.48 * grainL), skirt * 0.9);
     colour = mix(colour, stone, rock);
-    occ = mix(occ, mix(0.12, 1.0, rm.r) * (1.0 - 0.45 * smoothstep(0.5, 0.15, pit) * seen), rock);
+    occ = mix(occ, mix(0.31, 1.0, rm.r) * (1.0 - 0.24 * smoothstep(0.48, 0.17, pit) * seen), rock);
+    rough = mix(rough, 0.97 - 0.28 * max(run, wick * 0.72), rock);
     bend *= 1.0 - rock;
     hgt = mix(hgt, 1.0, rock);
   }
