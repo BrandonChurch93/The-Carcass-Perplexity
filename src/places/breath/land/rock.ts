@@ -247,7 +247,8 @@ void main() {
   float hang = smoothstep(0.35, 0.1, gn.y) * smoothstep(rimHere + 0.5, rimHere + 0.1, length(p.xz));
   vec3 n = normalize(mix(mix(gn, normalize(vec3(-slope.x, 1.0, -slope.y)), inNear), normalize(vec3(-p.x, 0.25 * length(p.xz), -p.z)), hang));
   float over = field.r - (${SEA.toFixed(3)});
-  float porous = slopeData.a * (1.0 - hang) * (1.0 - slope.b) * smoothstep(0.14, 0.38, over) * smoothstep(28.0, 14.0, dist);
+  float mineral = max(0.0, -slopeData.a) * (1.0 - hang) * (1.0 - 0.85 * field.a);
+  float porous = max(0.0, slopeData.a) * (1.0 - hang) * (1.0 - slope.b) * smoothstep(0.14, 0.38, over) * smoothstep(28.0, 14.0, dist);
   if (porous > 0.0) n = normalize(mix(n, gn, 0.33 * porous));
 
   // The plate, and near the lens the grain of wet rock too fine for the plate to hold (mat/wetrock, 1.5 m).
@@ -575,10 +576,30 @@ void main() {
   // From the water's edge: an ankle's depth of bed with the rock's own sheen on it was a beach of wet sand along both banks.
   float under = smoothstep(0.01, -0.05, over);
   albedo = mix(albedo, vec3(0.21, 0.32, 0.3) * clamp(tone * mark, 0.5, 1.4), 0.85 * under);
+  float salt = 0.0;
+  if (mineral > 0.0) {
+    // Mineral blooms form on high pores facing up, not along an equal-height stripe.
+    vec2 cq = benchCrust(p.xz * vec2(0.89, 1.08) + vec2(5.1, -2.3));
+    vec3 grains = texture2D(tCrust, cq).rgb;
+    vec4 cut = texture2D(tCrustN, cq);
+    vec2 bq = vec2(0.85 * p.x + 0.23 * p.z, p.z - 0.36 * p.x);
+    vec4 pores = texture2D(tGravelN, bq / 0.93);
+    float grit = clamp(dot(grains / uCrustMean, vec3(0.3333)) + 0.34 * (pores.b - 0.5), 0.34, 1.81);
+    float dryTop = smoothstep(0.03, 0.32, over + 0.14 * (cut.b - 0.45)) * smoothstep(0.48, 0.91, n.y);
+    salt = dryTop * smoothstep(0.18, 0.68, cut.b + 0.31 * (grit - 1.0) + 0.20 * (field.b - 0.3));
+    vec3 wetMineral = vec3(0.145, 0.164, 0.151) * (0.76 + 0.24 * grit);
+    vec3 chalk = vec3(0.43, 0.442, 0.404) * (0.37 + 0.63 * grit);
+    vec3 tread = mix(wetMineral, chalk, clamp(0.57 * dryTop + 0.55 * salt, 0.0, 1.0));
+    tread *= mix(0.43, 1.0, smoothstep(0.18, 0.55, field.b));
+    albedo = mix(albedo, tread, mineral * (1.0 - 0.64 * under));
+    vec2 cleave = 0.51 * (cut.rg - 0.5) + 0.36 * (pores.rg - 0.5);
+    n = normalize(mix(n, normalize(n + vec3(-cleave.x, 0.0, -cleave.y)), mineral * (1.0 - under)));
+  }
   // The pool is a hand deep over slime: dark, green, and a mirror.
   albedo = mix(albedo, vec3(0.035, 0.045, 0.03), 0.85 * film);
   float rough = mix(mix(mix(0.9, 0.36, damp), 0.04, film), 0.95, under);
   rough = mix(rough, mix(0.81, 0.98, max(benchDustMask, 1.0 - damp)), porous);
+  rough = mix(rough, 0.75 + 0.21 * salt, mineral);
   // The shade of a hollow, of the gap between two plates, of the gap between two stones.
   float occ = mix(mix(0.4, 0.65, porous), 1.0, smoothstep(0.2, 0.52, field.b)) * vOcc * mix(1.0, 0.55 + 0.45 * smoothstep(0.1, 0.55, padHigh), inPad) * mix(1.0, 0.62 + 0.55 * crustHigh, hand) * (1.0 - 0.45 * slabCrack);
   // The sun: every edge and every stone throws its own shadow down the shelf, baked in the map at its own fineness.
@@ -602,6 +623,7 @@ void main() {
   float sheen = (1.0 - under) * (1.0 - inPad * smoothstep(0.25, 0.5, padHigh) * (1.0 - padLow)) * (1.0 - shingle) * max(mix(0.42 * damp, 1.0, film), (1.0 - 0.8 * dry) * (0.1 + 0.4 * smoothstep(0.35, 0.75, a.r + 0.6 * (dot(m0 / uMean, vec3(0.3333)) - 1.0) * near)) * (1.0 - steep) * (1.0 - 0.6 * stone) * (1.0 - 0.7 * pit * close)) * (1.0 - 0.8 * steep);
   sheen *= 1.0 - 0.8 * stain;
   sheen *= 1.0 - porous * (0.84 + 0.13 * benchDustMask);
+  sheen *= 1.0 - mineral * (0.65 + 0.25 * salt);
   // Rock is rough even wet: it never mirrors the sky whole as the pool does, or wet rock near the lens would stand pale as sand.
   // Near the lens the sheen is not a sheet: it lies in the lows of the grain and breaks on its highs, so wet rock is dark with bright points.
   float gloss = mix(1.0, smoothstep(0.62, 0.3, mn.b) * (1.0 - 0.8 * pit * close), mix(near, 0.0, film));
