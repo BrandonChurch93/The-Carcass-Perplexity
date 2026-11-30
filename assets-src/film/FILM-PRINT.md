@@ -59,7 +59,13 @@ A local trial at f9541 changed only the Reveal's inherited vignette from `0.10` 
 | Unit and field | Native witness and disposition |
 | --- | --- |
 | Heart `printToe` | Reported and independently reproduced on `7c00c064cfa19c44cf6d489241dd06951aa34da9`, final/UHD f2722. Adding `-0.065` to shoulder `[1.95,9]` moved the detail ratio from `0.7530063` to `0.7429326` against a `0.75` floor. All changed pixels brighten by at most one RGB code. The curve lowers local contrast in this range as designed; no visible approved-match gain. Closed: leave off, no runtime mend. |
-| Marsh `focusDiscs` | Marsh sky's final/UHD f5943 on/off crop shows new hard red frond steps against the sky, near x600 y2. Off at `ed551ba51893ab975eb31decb24f5fbcc9a35124`. Lens reproduced on exact post-sampling-fix start `65ddb98620a2d4ea07431a1c3668fb1f238c379b`. The second local trial returns near-frond edges to the stock appearance across f5943–45 while preserving the f6158 far-frond witness box byte for byte against the old enabled version. Candidate `0d6e4aab928173fdac1c13d3967ecef00f9a55b6` is awaiting the lead's merged-tree gates and fresh off proof; keep off. |
+| Marsh `focusDiscs` | Marsh sky's final/UHD f5943 on/off crop shows new hard red frond steps against the sky near x600 y2. Lens reproduced on exact post-sampling-fix start `65ddb98620a2d4ea07431a1c3668fb1f238c379b`. The mend returns near-frond edges close to the stock appearance across f5943–45 and preserves the f6158 far-frond witness box byte for byte against the old enabled version. Offered at `f6381ff93d59f8240b72b683b2b84c564a12a0d3` after the proof below. Marsh keeps it off: the live stock forest still stands up and there is no demonstrated approved-match gain from re-enabling. |
+
+### Focus-disc mend proof
+
+The whole lens branch at `0d6e4aab928173fdac1c13d3967ecef00f9a55b6` was merged as `f6381ff93d59f8240b72b683b2b84c564a12a0d3`. The only runtime change is `src/core/blur.ts`: the optional fine gather restores existing filtered coverage at mixed near-depth footprints, leaving the look setting, centre seed, far profile, off shader, passes and fetch count as they were. The native f5943–45 witness at x600 y2 w255 h179 showed vertical luma second-difference RMS of 13.037 / 16.206 / 19.478 before and 7.423 / 8.470 / 9.277 after, close to the stock 6.806 / 8.107 / 9.306. The three frames were inspected at native size, not judged by the numbers alone.
+
+Both exact start `3bd3e80f9d821cf42003b46a0a3223b7e02231eb` and the merge were freshly forced in the same verification session with the pinned browser. All eight comparisons passed with the fields off: draft/preview f0, f1241, f2722, f4409, f7234, f10027 and f11743, and final/preview f7234. Strict TypeScript, production build, G8 and 37 focused look/sampling tests passed. No unit used `focusDiscs` in the GitHub read at 14:18 UTC.
 
 ## Minute 80: GitHub polish heads
 
