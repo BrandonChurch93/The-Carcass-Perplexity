@@ -11,6 +11,7 @@ import { FLIGHT, KEYS } from '../cameras';
 import { flight } from '../flight';
 import handoff from '../handoff.json';
 import { during } from '../shared/anchors';
+import { COAST_MIST_GLSL } from './coastWeather';
 import { MIST_SUN_GLSL, mistSunTexture } from './light';
 import { mistNoise } from './noise';
 import { PLATES, plateFor } from './plates';
@@ -90,6 +91,14 @@ void main() {
 #endif
   vec2 plateGx = dFdx(plateSpot.xy);
   vec2 plateGy = dFdy(plateSpot.xy);
+#if EYE_EDGE_AIR
+  // Only the lower, shaded cliff faces take the extra optical spread. Keep the ridge and the reflected picture sharp as before.
+  float edgeHeight = (plateSpot.y - uPlateLens.w) * (2.0 * uPlateLens.z * uPlateAt.w * cos(plateSpot.z));
+  float edgeDepth = smoothstep(0.0, 11.0, edgeHeight) * (1.0 - smoothstep(37.0, 66.0, edgeHeight));
+  float edgeSoft = edgeDepth * smoothstep(0.28, 0.72, plateSpot.x);
+  plateGx *= 1.0 + 1.75 * edgeSoft;
+  plateGy *= 1.0 + 1.75 * edgeSoft;
+#endif
 #ifdef WALL_LAYERS
   {
     vec2 foot = layerUv(cameraPosition, d, 2.0 * uPlateKey.w);
@@ -102,6 +111,11 @@ void main() {
 #endif
   if (uPlateTone.w > 0.5) {
     vec3 c = farRadianceAt(cameraPosition, d, 0.0, plateSpot, plateGx, plateGy);
+#if EYE_EDGE_AIR
+    float shadow = 1.0 - smoothstep(0.03, 0.28, (c.r - c.b) / max(c.r + c.b, 1e-3));
+    vec3 distanceLight = vec3(0.86, 0.98, 1.12) * 0.41 * skyRadiance(normalize(vec3(d.x, 0.05, d.z)));
+    c = mix(c, distanceLight, 0.075 * edgeSoft * (0.25 + 0.75 * shadow));
+#endif
 #if EYE_WIDE_WEATHER
     c = wideCirrus(cameraPosition, d, c);
 #endif
@@ -261,6 +275,7 @@ float mistAt(vec3 q, out float h) {
 }
 ${MIST_SUN_GLSL}
 ${WIDE_MIST_GLSL}
+${COAST_MIST_GLSL}
 
 void main() {
   ivec2 pixel = 2 * ivec2(gl_FragCoord.xy);
@@ -308,8 +323,20 @@ void main() {
   light = light * mist.a + mist.rgb;
   through *= mist.a;
 #else
+#if EYE_COAST_WEATHER
+  // Spend the new bank only on rays into the far shore. The close drop and pool keep their old air.
+  float coastNear = max(wall - COAST_REACH, 0.0);
+  float coastWeight = uMist > 0.0 ? smoothstep(coastNear, wall - 0.34 * COAST_REACH, far)
+    * smoothstep(-10.0, 1.0, ro.y + rd.y * wall) : 0.0;
+  vec3 clearLight = light;
+  float clearThrough = through;
+#endif
   float mistOn = uMist;
-  if (mistOn * max(uThin, uMistRound) > 0.0 && uMistA.x > 0.0) {
+  if (mistOn * max(uThin, uMistRound) > 0.0 && uMistA.x > 0.0
+#if EYE_COAST_WEATHER
+      && coastWeight < 1.0
+#endif
+  ) {
     // Two rings: the sheet lies low over the whole reach, the bank stands only before the wall. A ray is marched from where it first
     // comes under the one or the other, so that the steps are spent where there is mist.
     float inner = max(shore.z - (uMistRound > 0.0 ? ROUND : uMistA.x), 0.0);
@@ -398,6 +425,13 @@ void main() {
       through *= tr;
     }
   }
+#if EYE_COAST_WEATHER
+  if (coastWeight > 0.0) {
+    vec4 bank = coastMist(ro, rd, coastNear, far, shore, jitter, low, toSun);
+    light = mix(light, clearLight * bank.a + bank.rgb, coastWeight);
+    through = mix(through, clearThrough * bank.a, coastWeight);
+  }
+#endif
 #endif
   // The lid of cloud over the socket, once the lens has climbed into it: it is nearer than everything else in the air.
   // Until then (EYE_LID 0, the same test of uLid.x made of the frame) it is left out of the program.
@@ -518,7 +552,8 @@ export function create(ctx: Context): Piece {
       const on = (value: number): number => (Math.fround(value) > 0 ? 1 : 0);
       const far = farNames(rig);
       const wideWeather = during('eye-01');
-      const skyNames: Record<string, number> = { EYE_PLATE: tone.w > 0.5 ? 1 : 0, EYE_TALL: tone.w > 1.5 ? 1 : 0, ...far, EYE_WIDE_WEATHER: wideWeather ? 1 : 0 };
+      const edgeWeather = during('eye-03');
+      const skyNames: Record<string, number> = { EYE_PLATE: tone.w > 0.5 ? 1 : 0, EYE_TALL: tone.w > 1.5 ? 1 : 0, ...far, EYE_WIDE_WEATHER: wideWeather ? 1 : 0, EYE_EDGE_AIR: edgeWeather ? 1 : 0 };
       if (wideWeather) skyNames.EYE_CIRRUS = 0;
       if (sky.material === skyLayered) skyNames.WALL_LAYERS = 1;
       const drawnSky = sky.material as THREE.ShaderMaterial;
@@ -530,6 +565,7 @@ export function create(ctx: Context): Piece {
         EYE_MIST_ROUND: on(show.uMistRound.value),
         EYE_MIST_TONGUES: on((rig.uMistD as THREE.IUniform<THREE.Vector4>).value.x),
         EYE_WIDE_WEATHER: wideWeather ? 1 : 0,
+        EYE_COAST_WEATHER: edgeWeather ? 1 : 0,
         EYE_LID: on(lidState.x),
         EYE_TALL: tone.w > 1.5 ? 1 : 0,
         ...far,
