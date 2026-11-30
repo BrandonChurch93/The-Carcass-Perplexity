@@ -1,9 +1,9 @@
-// The wall of the main shaft: dark bedded stone, broken along its courses and its upright joints, eaten back into a deep recess under every
-// arch. The arches themselves are land/arches.ts, each a closed skin of its own: built from a picture's relief (as this file did) they were
-// thin fluted ledges on striped strata, three rounds running. The wall is the part `shaft`, the arches are the part `hoops`.
+// The shaft is one wall of bedded stone. Separate mineral spans are buried into it where seams meet (land/keyed-hoops.ts).
+// A local overhang shades its foot; there is no continuous recess behind a tier.
 import * as THREE from 'three';
 import { DEPTH, RAD, rimRadius, sat, smooth } from '../land';
-import { ARCHES, arch, archTop, archesOver, bandAt, brim, cap } from './arches';
+import { ARCHES, brim, cap } from './arches';
+import { buildKeyedHoop, keyedAt } from './keyed-hoops';
 import { noise3 } from './ribs';
 
 /** The join, degrees: where the mesh of the wall begins and ends, under the south rim. */
@@ -81,15 +81,13 @@ export interface WallPoint {
   /** Metres round the shaft and metres down from the top of the wall: the stains are laid by the first, the top beds by the second. */
   u: number;
   v: number;
-  /** How near an arch the place is, 0 to 1, and how much of the sky overhead the place sees. */
-  relief: number;
+  /** How much of the sky overhead the place sees. */
   open: number;
-  /** Exposed wall, recess, and fresh mineral edge; the hoop and top joints carry zero. */
-  fracture: [number, number, number];
+  /** Exposed wall, recess, fresh fracture edge, and mineral bond at the hoop contacts. */
+  fracture: [number, number, number, number];
 }
 
-/** The point of the wall at a bearing (radians) and a depth under the brim (metres). The arches are not of this mesh (land/arches.ts):
- *  the wall is the dark bedded stone they stand out of, eaten back into a recess under each one. */
+/** A point on the wall at a bearing (radians) and depth under the brim (metres). */
 export function wallPoint(b: number, depth: number): WallPoint {
   // The bearing as degrees from the join round to the join.
   let deg = b / RAD;
@@ -99,7 +97,7 @@ export function wallPoint(b: number, depth: number): WallPoint {
   // the rim from a lens that stands low beside it.
   const top = brim(deg) - 0.12;
   const y = top - depth;
-  const over = archesOver(deg, y);
+  const { bond, shade } = keyedAt(deg, y);
   const down = sat(depth / (top + DEPTH));
   const inset = smooth(depth / 0.9);
   const shaped = (deg: number): [number, number, number] => {
@@ -115,30 +113,22 @@ export function wallPoint(b: number, depth: number): WallPoint {
     return [back * (1 - 0.3 * fold * fold), broad, drape];
   };
   const [back, broad, drape] = shaped(deg);
-  // The tiers carried on round the side that fell: each a band that stands a stride out of the wall.
-  const band = bandAt(deg, y);
-  // Give the existing lit brim, synthetic bands and arch attachments their own unchanged skin.
-  const protection = (1 - smooth(over.on / 0.36)) * (1 - smooth(band / 0.31));
+  // Keep the face of the buttress at each physical attachment, even where a slide runs behind it.
+  const protection = 1 - 0.8 * smooth(bond / 0.66);
   const scar = scars(deg, depth, protection);
   const course = back * (1 - 0.38 * scar.gate);
-  const r = r0 + 0.03 - inset * 0.6 - 12 * down + course * (1 - 0.5 * over.back) * (1 - band) + 2.3 * over.back + broad - drape * (1 - band) - 0.95 * band + scar.cut;
+  const r = r0 + 0.03 - inset * 0.6 - 12 * down + course * (1 - 0.45 * bond) + broad - drape - 0.55 * bond + 0.34 * shade + scar.cut;
   return {
     at: [Math.sin(b) * r, y, -Math.cos(b) * r],
     u: deg * RAD * 30,
     v: depth,
-    relief: over.on,
-    open: (1 - 0.88 * over.shut) * (1 - 0.3 * sat(back / 0.9)) * (1 - 0.33 * scar.recess),
-    fracture: [scar.gate, scar.recess, scar.lip],
+    open: (1 - 0.51 * shade) * (1 - 0.3 * sat(back / 0.9)) * (1 - 0.33 * scar.recess),
+    fracture: [scar.gate, scar.recess, scar.lip, bond],
   };
 }
 
-/** The top of the arch of the nth tier down from the brim at a bearing (degrees): where a fallen block can lie. */
-export function ledge(bearing: number, nth: number): [number, number, number] {
-  return archTop(bearing, nth) ?? wallPoint(bearing * RAD, 6 + nth * 7).at;
-}
-
-/** The wall, and the arches that stand out of it. */
-export function buildWall(): { ribs: THREE.BufferGeometry[]; wall: THREE.BufferGeometry } {
+/** The wall, mineral spans and independent crust that caps the rim. */
+export function buildWall(): { spans: THREE.BufferGeometry[]; rim: THREE.BufferGeometry; wall: THREE.BufferGeometry } {
   const columns = 1056;
   // 17.5 cm rows for the 42 m a lens can see into; coarser below, in the mist.
   const fineRows = 240;
@@ -147,7 +137,7 @@ export function buildWall(): { ribs: THREE.BufferGeometry[]; wall: THREE.BufferG
   const position = new Float32Array(count * 3);
   const uv = new Float32Array(count * 2);
   const occ = new Float32Array(count);
-  const fracture = new Uint8Array(count * 3);
+  const fracture = new Uint8Array(count * 4);
   // Rows even in depth, as the wall had them. Laid along the wall's own outline instead (tried: evenly, and thick where it turns) they
   // took the lines off the tops of the ribs, but they made the ribs' tops and edges, most of what the far lens sees of the shaft, a mesh
   // of triangles a few pixels across, and that cost 3 to 6 s a sample at 4221.
@@ -161,9 +151,7 @@ export function buildWall(): { ribs: THREE.BufferGeometry[]; wall: THREE.BufferG
       uv[k * 2] = q.u;
       uv[k * 2 + 1] = q.v;
       occ[k] = q.open;
-      fracture[k * 3] = Math.round(255 * q.fracture[0]);
-      fracture[k * 3 + 1] = Math.round(255 * q.fracture[1]);
-      fracture[k * 3 + 2] = Math.round(255 * q.fracture[2]);
+      for (let c = 0; c < 4; c++) fracture[k * 4 + c] = Math.round(255 * q.fracture[c]!);
     }
   }
   // What the rock over a point leaves it of the sky. The wall here stands in its own shade, so a ledge shows by this and not by the sun:
@@ -198,12 +186,9 @@ export function buildWall(): { ribs: THREE.BufferGeometry[]; wall: THREE.BufferG
   wall.setAttribute('position', new THREE.BufferAttribute(position, 3));
   wall.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   wall.setAttribute('occ', new THREE.BufferAttribute(occ, 1));
-  wall.setAttribute('fracture', new THREE.BufferAttribute(fracture, 3, true));
+  wall.setAttribute('fracture', new THREE.BufferAttribute(fracture, 4, true));
   wall.setIndex(new THREE.BufferAttribute(new Uint32Array(all), 1));
   wall.computeVertexNormals();
   wall.computeBoundingSphere();
-  // The arches: fine where a lens comes near, coarser down in the mist.
-  const ribs = ARCHES.map((a) => arch(a, a.tier < 3 ? 0.15 : a.tier < 4 ? 0.22 : 0.34));
-  ribs.push(cap(0.2));
-  return { ribs, wall };
+  return { spans: ARCHES.map((a) => buildKeyedHoop(a.tier)), rim: cap(0.2), wall };
 }

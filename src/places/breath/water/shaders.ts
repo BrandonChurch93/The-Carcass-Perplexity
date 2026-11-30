@@ -3,6 +3,7 @@ import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
 import { FASTEST } from './flow';
 import { COLLAR_GLSL } from './collar';
 import { PACKETS_GLSL } from './packets';
+import { REFLECTION_GLSL } from './reflection';
 
 export const VERTEX = /* glsl */ `
 varying vec3 vWorld;
@@ -24,6 +25,7 @@ uniform float uHigh;
 uniform float uContactClose;
 uniform vec2 uWind;
 uniform sampler2D tMirror;
+uniform mat4 projectionMatrix;
 uniform sampler2D tRings;
 uniform vec2 uFrame;
 uniform sampler2D tLines;
@@ -32,6 +34,7 @@ uniform vec4 uFlowRect;
 ${NOISE_GLSL}
 ${RIG_GLSL}
 ${PACKETS_GLSL}
+${REFLECTION_GLSL}
 // Drawn twice: as the level sheet, and with COLLAR as the lifted discs round what stands in the water (collar.ts).
 #ifdef COLLAR
 varying vec2 vAway;
@@ -348,37 +351,20 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot, vec2 dx, ve
   float vh = clamp(dot(v, h), 0.0, 1.0);
   float glint = (0.02 + 0.98 * pow(1.0 - vh, 5.0)) * faces / (4.0 * max(v.y, 0.04) * hy2 * hy2);
   float glintCap = uHigh > 0.5 ? 10.3 : mix(5.0, 24.0, vnoise(xz * 7.0 + 1.3 * gone));
-  mirror += uSunColour * vec3(1.0, 0.66, 0.3) * (min(glint, glintCap) * sunHere * (1.0 - hit));
-
-  // What stands in the water is mirrored in it, broken by the waves: the image is read a little aside, more along the line of sight than across it.
+  vec3 sunGlitter = uSunColour * vec3(1.0, 0.66, 0.3) * (min(glint, glintCap) * sunHere * (1.0 - hit));
   float low = 1.0 - smoothstep(3.0, 7.0, cameraPosition.y - uSea);
-  float reachMirror = smoothstep(0.0, 6.0, far) * min(1.0, 14.0 / far);
-  vec2 mirrorOffset = vec2(slope.x * 0.05, slope.y * 0.12) * reachMirror;
-  float fixedRoot = smoothstep(0.018, 0.83, wetRoot);
-  if (contacts > 0.0) {
-    // Pin the mirror only inside the unwarped footprint. Beyond it the open surface gets its full wave tilt back.
-    float rootOnly = smoothstep(0.001, 0.20, wetRoot);
-    vec2 shifted = vec2(slope.x * 0.028, slope.y * 0.063) * reachMirror;
-    shifted /= 1.0 + abs(shifted) / vec2(0.0075, 0.015);
-    mirrorOffset = mix(mirrorOffset, shifted * (1.0 - 0.94 * fixedRoot), contacts * rootOnly);
+  vec4 otherShotImage = vec4(0.0);
+  if (uContactClose > 0.5) {
+    // Wet rock, sky and the animals occupy the same reflected lobe, not another coat of opaque water.
+    vec4 image = reflectedWader(screen, v, slope, far, depth, rough, rings.b, wetRoot, hit);
+    mirror = mirror * (1.0 - image.a) + mix(0.4, 0.26, low) * image.rgb + sunGlitter;
+  } else {
+    // The other shots retain their original reflection representation.
+    float reachMirror = smoothstep(0.0, 6.0, far) * min(1.0, 14.0 / far);
+    vec2 at = screen + vec2(slope.x * 0.05, slope.y * 0.12) * reachMirror;
+    otherShotImage = texture2D(tMirror, at);
+    mirror = (mirror + sunGlitter) * (1.0 - mix(0.85, 0.96, low) * otherShotImage.a) + mix(0.4, 0.26, low) * otherShotImage.rgb;
   }
-  vec2 at = screen + mirrorOffset;
-  vec4 image = texture2D(tMirror, at);
-  if (contacts > 0.0 && fixedRoot < 0.98) {
-    // Small facets spread the reflection on both sides of its boundary. Filtering only inside its alpha made a hard dark edge.
-    float spreadImage = (1.0 - fixedRoot) * (0.70 + 0.30 * smoothstep(0.02, 0.24, rings.b + rough));
-    vec2 along = vec2(4.6, 7.6) / uFrame * spreadImage;
-    vec2 across = vec2(-4.5, 3.5) / uFrame * spreadImage;
-    vec4 halo0 = texture2D(tMirror, at + along);
-    vec4 halo1 = texture2D(tMirror, at - along);
-    // Read the cross facets too where a reflected edge might cross them, not in the open water beyond them.
-    if (max(image.a, max(halo0.a, halo1.a)) > 0.001) {
-      vec4 blurred = 0.26 * image + 0.19 * (halo0 + halo1) + 0.18 * (texture2D(tMirror, at + across) + texture2D(tMirror, at - across));
-      image = mix(image, blurred * (1.0 - 0.14 * spreadImage), 0.84 * contacts * spreadImage);
-    }
-  }
-  // The image is of things in the shade of their own bodies, seen from below: darker than what stands over it.
-  mirror = mirror * (1.0 - mix(0.85, 0.96, low) * image.a) + mix(0.4, 0.26, low) * image.rgb;
 
   // What is in the water. It is clear: a hand deep the bed shows whole, knee deep the water's own colour has taken its place, and that
   // colour is teal, a little milky with silt, darker where the channel has depth.
@@ -418,10 +404,10 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot, vec2 dx, ve
   float touch = mix(smoothstep(0.1, 0.55, held), smoothstep(0.25, 0.93, held), contacts);
   alpha = max(alpha, mix(0.9, 0.60, contacts) * touch);
   colour *= 1.0 - mix(0.85, 0.47, contacts) * touch;
-  // Looked down on, the water mirrors little, and still the image of what stands in it is seen: the animal is between the sky and
-  // the water under it, so the silt there is in its shade and the bed is hidden by it.
-  colour = mix(colour * (1.0 - 0.35 * image.a), mix(0.4, 0.26, low) * image.rgb, mix(0.5, 0.75, low) * image.a);
-  alpha = mix(alpha, 1.0, 0.6 * image.a);
+  if (uContactClose < 0.5) {
+    colour = mix(colour * (1.0 - 0.35 * otherShotImage.a), mix(0.4, 0.26, low) * otherShotImage.rgb, mix(0.5, 0.75, low) * otherShotImage.a);
+    alpha = mix(alpha, 1.0, 0.6 * otherShotImage.a);
+  }
   // What the stream carries is drawn on the water: pale, matt, lit by the sky and the low sun.
   if (flecks > 0.0) {
     vec3 pale = vec3(0.6, 0.58, 0.52) * (skyUp * open + uSunColour * (0.22 * sunHere));

@@ -3,7 +3,7 @@
 // bear it, the legs from hip to foot, the neck from the shoulders to the water or up, and the tendrils that hang from its end.
 import { BONES, FETLOCK, HIP_DROP, NECK_BONES, buildBody, type Body, type TrunkContour } from './body';
 import { feedingAct, type FeedingRole } from './feeding';
-import { liftedLock, lockArc, lockGuide } from './locks';
+import { drape, lockGuide, raisedLock } from './locks';
 import type { Skin, Tube } from './skin';
 
 export type V3 = [number, number, number];
@@ -367,6 +367,8 @@ const ROOTS = 24;
 /** Of them, the thick ones at the heart of the mop. */
 const CORE = 5;
 const FINE_RINGS = 8;
+export const raisedTuft = (down: number, y: number, sea: number, size: number): number =>
+  (1 - smooth(0.035, 0.32, down)) * smooth(sea + 1.05 * size, sea + 1.62 * size, y);
 /** How a strand thins from where it starts (0) to its tip (1), as a part of its thickness: a root is a carrot drawn out to a thread, a fine end a thread, weed a ribbon. */
 const taper = (type: number, u: number): number => (type === 0 ? 0.3 + 0.7 * (1 - u) : type === 1 ? 1 - 0.6 * u : 0.7 + 0.5 * Math.sin(u * 9)) * (1 - smooth(0.9, 1, u) * 0.85);
 
@@ -381,7 +383,7 @@ export class Wader {
   private readonly neckRings: number;
   private readonly legs: Tube[] = [];
   private readonly tendrils: Tube[] = [];
-  private readonly liftedTubes: (Tube | undefined)[] = [];
+  private readonly raisedLocks: ReturnType<typeof raisedLock>[] = [];
   private bodyLocal = new Float32Array(0);
   private neckLocal = new Float32Array(0);
   private legLocal = new Float32Array(0);
@@ -392,9 +394,10 @@ export class Wader {
   private readonly strands: { parent: number; branchAt: number; type: number; angle: number; out: number; len: number; stiff: number; phase: number; lock: number; root: number; thick: number; flare: number }[] = [];
   /** Where each ring of each root is, and which way it runs there: the fine ends leave it from these. */
   private rootPath = new Float32Array(0);
-  /** Visible bend at each root ring, separate from the underlying strand paths that feed the wet-contact and drop emitters. */
-  private liftedRoots = new Float32Array(0);
-  private liftedPath = new Float32Array(0);
+  /** Raised draw positions, never consulted by the feeding and contact solve. */
+  private raisedRoots = new Float64Array(0);
+  private raisedPath = new Float64Array(0);
+  private raisedTangent = new Float64Array(0);
   readonly tips: Float32Array;
   private readonly walk: Walk | null;
 
@@ -546,9 +549,10 @@ export class Wader {
     const roots = far ? b.tendrils : ROOTS;
     const locks = !far && plan.feeding !== undefined;
     this.rootPath = new Float32Array(roots * tRings * 6);
-    if (plan.feeding === 'survey') {
-      this.liftedRoots = new Float32Array(roots * tRings * 3);
-      this.liftedPath = new Float32Array(tRings * 6);
+    if (plan.feeding === 'survey' && !far) {
+      this.raisedRoots = new Float64Array(roots * tRings * 3);
+      this.raisedPath = new Float64Array(tRings * 3);
+      this.raisedTangent = new Float64Array(tRings * 3);
     }
     for (let n = 0; n < b.tendrils; n++) {
       const root = n < roots;
@@ -588,15 +592,7 @@ export class Wader {
         const all = branchAt + (1 - branchAt) * u;
         for (let s = 0; s <= tSides; s++) skin.describe(tube, i, s, u * strand.len, (s / tSides) * 0.1, strand.type + hash(seed + n * 6.1) * 0.99, 0.9, strand.thick * taper(strand.type, u), seed + n, 2, all);
       }
-      if (plan.feeding === 'survey' && root && liftedLock(seed, strand.lock, strand.phase, true).loose) {
-        const curved = skin.tube(2 * rings - 1, tSides);
-        this.liftedTubes[n] = curved;
-        for (let i = 0; i < curved.rings; i++) {
-          const u = i / (curved.rings - 1);
-          for (let s = 0; s <= tSides; s++) skin.describe(curved, i, s, u * strand.len, (s / tSides) * 0.1,
-            hash(seed + n * 6.1) * 0.99, 0.9, strand.thick * taper(0, u), seed + n, 2, u);
-        }
-      }
+      if (this.raisedPath.length > 0) this.raisedLocks.push(raisedLock(seed, n, root));
     }
     this.tips = new Float32Array(b.tendrils * 3);
   }
@@ -1235,8 +1231,8 @@ export class Wader {
     // A slow air moves over the flats: it only stirs what hangs clear.
     const air = 0.05 * wander(seconds * 0.33 + ex * 0.07, b.seed + 9.3) + 0.025 * wander(seconds * 0.9 + ez * 0.11, b.seed + 5.7);
     const lifted = inChannel && plan.feeding === 'survey'
-      ? (1 - smooth(0.035, 0.32, down)) * smooth(env.sea + 1.05 * b.k, env.sea + 1.62 * b.k, ey) : 0;
-    const bends = this.liftedRoots;
+      ? raisedTuft(down, ey, env.sea, b.k) : 0;
+    const drawn = this.raisedPath;
     for (let n = 0; n < this.tendrils.length; n++) {
       const tube = this.tendrils[n] as Tube;
       const st = this.strands[n] as (typeof this.strands)[number];
@@ -1246,10 +1242,7 @@ export class Wader {
       const oy = uy * ca + vy * sa;
       const oz = uz * ca + vz * sa;
       const isRoot = st.parent < 0;
-      const bend = lifted > 0 ? liftedLock(b.seed, st.lock, st.phase, isRoot) : undefined;
-      const curved = this.liftedTubes[n];
-      const drawArc = curved && bend ? this.liftedPath : undefined;
-      let parentX = 0, parentY = 0, parentZ = 0;
+      const shape = lifted > 0 ? this.raisedLocks[n] : undefined;
       let x: number;
       let y: number;
       let z: number;
@@ -1275,12 +1268,6 @@ export class Wader {
         const i0 = Math.min(rootRings - 2, Math.floor(at));
         const f = at - i0;
         const o = (st.parent * rootRings + i0) * 6;
-        if (bend) {
-          const d = o / 2;
-          parentX = (bends[d] as number) * (1 - f) + (bends[d + 3] as number) * f;
-          parentY = (bends[d + 1] as number) * (1 - f) + (bends[d + 4] as number) * f;
-          parentZ = (bends[d + 2] as number) * (1 - f) + (bends[d + 5] as number) * f;
-        }
         x = (path[o] as number) * (1 - f) + (path[o + 6] as number) * f;
         y = (path[o + 1] as number) * (1 - f) + (path[o + 7] as number) * f;
         z = (path[o + 2] as number) * (1 - f) + (path[o + 8] as number) * f;
@@ -1323,7 +1310,6 @@ export class Wader {
       let px = x;
       let py = y;
       let pz = z;
-      let priorX = x, priorY = y, priorZ = z;
       const rx0 = Math.cos(st.lock * 3);
       const rz0 = Math.sin(st.lock * 3);
       let qx = rx0;
@@ -1387,6 +1373,19 @@ export class Wader {
           path[o + 4] = dy;
           path[o + 5] = dz;
         }
+        px = x;
+        py = y;
+        pz = z;
+        if (shape) {
+          const o = i * 3;
+          drawn[o] = x;
+          drawn[o + 1] = y;
+          drawn[o + 2] = z;
+          this.raisedTangent[o] = dx;
+          this.raisedTangent[o + 1] = dy;
+          this.raisedTangent[o + 2] = dz;
+          continue;
+        }
         // The axis across it is carried down the strand from ring to ring, so the cord is never twisted on itself.
         const dn = qx * dx + qy * dy + qz * dz;
         let nx = qx - dn * dx;
@@ -1408,106 +1407,100 @@ export class Wader {
         qx = nx;
         qy = ny;
         qz = nz;
-        let drawX = x, drawY = y, drawZ = z;
-        if (bend && u < 1) {
-          const fade = 1 - smooth(0.24, 1, u);
-          const arch = lifted * b.k * bend.arc * smooth(0, 0.24, u) * fade;
-          const loop = (u - bend.apex) * (bend.loose ? 6.2 : 3.8);
-          const drift = 0.12 * Math.sin(seconds * 2.1 + bend.phase - u * 2.0);
-          const slack = smooth(0.30, 0.57, u) * fade * lifted * b.k * bend.arc;
-          const fore = arch * (0.17 * bend.turn * Math.cos(loop + drift) + 0.04 * Math.sin(loop))
-            + 0.055 * slack * Math.sin(st.phase + 4.8 * u + drift);
-          const side = arch * (0.13 * bend.turn * Math.sin(loop + 0.6) + 0.03 * Math.sin(st.lock))
-            + 0.055 * slack * Math.cos(st.phase + 4.8 * u + drift);
-          const rise = arch * (bend.loose ? 0.14 * Math.cos(loop * 0.71) + 0.02 : 0.07 * Math.sin(loop));
-          const dx_ = parentX * fade + fore * fhx + side * cyw;
-          const dy_ = parentY * fade + rise;
-          const dz_ = parentZ * fade + fore * fhz + side * sy;
-          drawX += dx_;
-          drawY += dy_;
-          drawZ += dz_;
-          if (isRoot) {
-            const o = (n * rootRings + i) * 3;
-            bends[o] = dx_;
-            bends[o + 1] = dy_;
-            bends[o + 2] = dz_;
-          }
-        } else if (bend && isRoot) {
-          const o = (n * rootRings + i) * 3;
-          bends[o] = 0;
-          bends[o + 1] = 0;
-          bends[o + 2] = 0;
-        }
-        const ribbon = locks && st.type !== 2 ? 1 - (0.32 - 0.19 * lifted) * smooth(0.12, 0.72, u) : 1;
+        const ribbon = locks && st.type !== 2 ? 1 - 0.32 * smooth(0.12, 0.72, u) : 1;
         const narrowed = locks && inChannel && st.type !== 2 ? 1 - (0.15 + 0.12 * st.flare) * smooth(0.47, 0.93, u) : 1;
-        const debris = st.type === 2 ? 1 + 0.4 * lifted * smooth(0.05, 0.45, u) * (1 - smooth(0.78, 1, u)) : 1;
-        let acrossX = bx, acrossY = by, acrossZ = bz;
-        if (bend && i > 0) {
-          // A drawing bend can turn a short branch more than its original tangent does. Keep its ring across the curve.
-          const tx_ = drawX - priorX + dx * each * 0.38;
-          const ty_ = drawY - priorY + dy * each * 0.38;
-          const tz_ = drawZ - priorZ + dz * each * 0.38;
-          const tl = Math.hypot(tx_, ty_, tz_) || 1;
-          const ax = tx_ / tl, ay = ty_ / tl, az = tz_ / tl;
-          const nd = nx * ax + ny * ay + nz * az;
-          const nX = nx - nd * ax, nY = ny - nd * ay, nZ = nz - nd * az;
-          const rl = Math.hypot(nX, nY, nZ);
-          if (rl > 0.1) {
-            nx = nX / rl;
-            ny = nY / rl;
-            nz = nZ / rl;
-            acrossX = ay * nz - az * ny;
-            acrossY = az * nx - ax * nz;
-            acrossZ = ax * ny - ay * nx;
-          }
-        }
-        if (drawArc) {
-          drawArc[i * 6] = drawX;
-          drawArc[i * 6 + 1] = drawY;
-          drawArc[i * 6 + 2] = drawZ;
-          drawArc[i * 6 + 3] = nx;
-          drawArc[i * 6 + 4] = ny;
-          drawArc[i * 6 + 5] = nz;
+        skin.ring(tube, i, x, y, z, nx * ribbon, ny * ribbon, nz * ribbon, bx, by, bz, this.tendrilLocal, 0, st.thick * taper(st.type, u) * narrowed);
+        // How wet: what has been in the water is dark and shines.
+        skin.setHeat(tube, i, locks ? Math.max(draining * (0.58 + 0.42 * u), wet ? smooth(env.sea + 0.32, env.sea - 0.04, y) : 0)
+          : wet ? 0.5 + 0.5 * smooth(env.sea + 0.35, env.sea, y) : 0);
+      }
+      if (shape) {
+        // The crown follows the actual upper neck; a fine strand leaves its own parent's visible curve.
+        let root: V3, leave: V3, out: V3;
+        if (isRoot) {
+          const at = shape.crown * (neck.rings - 1);
+          const i = Math.min(neck.rings - 2, Math.floor(at)) * 3;
+          const f = at % 1;
+          const dx = (pts[i + 3] as number) - (pts[i] as number);
+          const dy = (pts[i + 4] as number) - (pts[i + 1] as number);
+          const dz = (pts[i + 5] as number) - (pts[i + 2] as number);
+          const l = Math.hypot(dx, dy, dz) || 1;
+          leave = [dx / l, dy / l, dz / l];
+          const across = Rh[0] * leave[0] + Rh[2] * leave[2];
+          const ax = Rh[0] - leave[0] * across, ay = -leave[1] * across, az = Rh[2] - leave[2] * across;
+          const al = Math.hypot(ax, ay, az) || 1;
+          const s = Math.sin(shape.angle) / al, c = Math.cos(shape.angle) / al;
+          out = [ax * s - (leave[1] * az - leave[2] * ay) * c,
+            ay * s - (leave[2] * ax - leave[0] * az) * c,
+            az * s - (leave[0] * ay - leave[1] * ax) * c];
+          const bury = b.neckR * (0.48 + 0.10 * st.out);
+          root = [(pts[i] as number) + dx * f + out[0] * bury,
+            (pts[i + 1] as number) + dy * f + out[1] * bury,
+            (pts[i + 2] as number) + dz * f + out[2] * bury];
         } else {
-          skin.ring(tube, i, drawX, drawY, drawZ, nx * ribbon, ny * ribbon, nz * ribbon, acrossX, acrossY, acrossZ, this.tendrilLocal, 0, st.thick * taper(st.type, u) * narrowed * debris);
-          // How wet: what has been in the water is dark and shines.
-          skin.setHeat(tube, i, locks ? Math.max(draining * (0.58 + 0.42 * u), wet ? smooth(env.sea + 0.32, env.sea - 0.04, y) : 0)
-            : wet ? 0.5 + 0.5 * smooth(env.sea + 0.35, env.sea, y) : 0);
+          const at = st.branchAt * (rootRings - 1);
+          const f = at % 1;
+          const i = (st.parent * rootRings + Math.floor(at)) * 3;
+          const parents = this.raisedRoots;
+          const dx = (parents[i + 3] as number) - (parents[i] as number);
+          const dy = (parents[i + 4] as number) - (parents[i + 1] as number);
+          const dz = (parents[i + 5] as number) - (parents[i + 2] as number);
+          const l = Math.hypot(dx, dy, dz) || 1;
+          leave = [dx / l, dy / l, dz / l];
+          out = [ox, oy, oz];
+          const gather = 1 / Math.max(0.000001, lifted);
+          const x0 = drawn[0] as number, y0 = drawn[1] as number, z0 = drawn[2] as number;
+          root = [x0 + ((parents[i] as number) + f * dx - x0) * gather,
+            y0 + ((parents[i + 1] as number) + f * dy - y0) * gather,
+            z0 + ((parents[i + 2] as number) + f * dz - z0) * gather];
         }
-        priorX = drawX;
-        priorY = drawY;
-        priorZ = drawZ;
-        px = x;
-        py = y;
-        pz = z;
-      }
-      if (drawArc && curved) {
-        skin.hideStrand(tube);
-        for (let i = 0; i < curved.rings; i++) {
-          const at = i * 0.5, u = i / (curved.rings - 1);
-          const a = Math.max(0, at - 0.25), b_ = Math.min(tube.rings - 1, at + 0.25);
-          const x_ = lockArc(drawArc, tube.rings, at, 0), y_ = lockArc(drawArc, tube.rings, at, 1), z_ = lockArc(drawArc, tube.rings, at, 2);
-          const dx = lockArc(drawArc, tube.rings, b_, 0) - lockArc(drawArc, tube.rings, a, 0);
-          const dy = lockArc(drawArc, tube.rings, b_, 1) - lockArc(drawArc, tube.rings, a, 1);
-          const dz = lockArc(drawArc, tube.rings, b_, 2) - lockArc(drawArc, tube.rings, a, 2);
+        const reach = st.len * shape.reach;
+        const loft = st.len * shape.loft;
+        const hook = st.len * shape.hook;
+        const fall = st.len * shape.fall;
+        drape(drawn, tube.rings, root, [
+          root[0] + leave[0] * reach + out[0] * loft,
+          root[1] + leave[1] * reach + out[1] * loft,
+          root[2] + leave[2] * reach + out[2] * loft,
+        ], [x + out[0] * hook, y + fall, z + out[2] * hook], lifted);
+        if (isRoot) this.raisedRoots.set(drawn, n * rootRings * 3);
+        for (let i = 0; i < tube.rings; i++) {
+          const at = i * 3, u = i / (tube.rings - 1);
+          const a = Math.max(0, at - 3), c = Math.min((tube.rings - 1) * 3, at + 3);
+          const dx = (drawn[c] as number) - (drawn[a] as number);
+          const dy = (drawn[c + 1] as number) - (drawn[a + 1] as number);
+          const dz = (drawn[c + 2] as number) - (drawn[a + 2] as number);
           const dl = Math.hypot(dx, dy, dz) || 1;
-          const ax = dx / dl, ay = dy / dl, az = dz / dl;
-          const nx = lockArc(drawArc, tube.rings, at, 3), ny = lockArc(drawArc, tube.rings, at, 4), nz = lockArc(drawArc, tube.rings, at, 5);
-          const nd = nx * ax + ny * ay + nz * az;
-          const rx = nx - nd * ax, ry = ny - nd * ay, rz = nz - nd * az;
+          const base = 1 - lifted, tang = this.raisedTangent;
+          let ax = dx / dl * lifted + (tang[at] as number) * base;
+          let ay = dy / dl * lifted + (tang[at + 1] as number) * base;
+          let az = dz / dl * lifted + (tang[at + 2] as number) * base;
+          const al = Math.hypot(ax, ay, az) || 1;
+          ax /= al;
+          ay /= al;
+          az /= al;
+          const nd = qx * ax + qy * ay + qz * az;
+          let rx = qx - nd * ax, ry = qy - nd * ay, rz = qz - nd * az;
+          if (Math.hypot(rx, ry, rz) < 0.05) {
+            rx = ay * rz0;
+            ry = az * rx0 - ax * rz0;
+            rz = -ay * rx0;
+          }
           const rl = Math.hypot(rx, ry, rz) || 1;
-          const bx = (ay * rz - az * ry) / rl, by = (az * rx - ax * rz) / rl, bz = (ax * ry - ay * rx) / rl;
-          const ribbon = (1 - (0.32 - 0.19 * lifted) * smooth(0.12, 0.72, u)) / rl;
-          const narrowed = 1 - (0.15 + 0.12 * st.flare) * smooth(0.47, 0.93, u);
-          const sparse = 1 - lifted * 0.28 * smooth(0.04, 0.32, u);
-          skin.ring(curved, i, x_, y_, z_, rx * ribbon, ry * ribbon, rz * ribbon, bx, by, bz, this.tendrilLocal, 0, st.thick * taper(0, u) * narrowed * sparse);
-          skin.setHeat(curved, i, Math.max(draining * (0.58 + 0.42 * u), wet ? smooth(env.sea + 0.32, env.sea - 0.04, y_) : 0));
+          qx = rx / rl;
+          qy = ry / rl;
+          qz = rz / rl;
+          const bx = ay * qz - az * qy, by = az * qx - ax * qz, bz = ax * qy - ay * qx;
+          const ribbon = st.type === 2 ? 1 : 1 - 0.32 * base * smooth(0.12, 0.72, u);
+          const narrowed = st.type === 2 ? 1 : 1 - (0.15 + 0.12 * st.flare) * smooth(0.47, 0.93, u);
+          const mix = st.type === 2 ? 1 + 1.25 * smooth(0.05, 0.44, u) * (1 - smooth(0.7, 1, u)) : shape.fine;
+          const y_ = drawn[at + 1] as number;
+          skin.ring(tube, i, drawn[at] as number, y_, drawn[at + 2] as number, qx * ribbon, qy * ribbon, qz * ribbon,
+            bx, by, bz, this.tendrilLocal, 0, st.thick * taper(st.type, u) * narrowed * (base + lifted * mix));
+          skin.setHeat(tube, i, Math.max(draining * (0.58 + 0.42 * u), wet ? smooth(env.sea + 0.32, env.sea - 0.04, y_) : 0));
         }
-        skin.normals(curved);
-      } else {
-        if (curved) skin.hideStrand(curved);
-        skin.normals(tube);
       }
+      skin.normals(tube);
       this.tips[n * 3] = x;
       this.tips[n * 3 + 1] = y;
       this.tips[n * 3 + 2] = z;

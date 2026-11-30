@@ -8,7 +8,6 @@
 import { HASH_GLSL } from '../../../core/post';
 import { RIG_GLSL } from '../shared/glsl';
 import { SEA } from '../land';
-import { NOISE_SIZE } from './noise';
 
 export const MAX_BODIES = 32;
 
@@ -32,7 +31,7 @@ uniform float uSpent;
 uniform float uPacketMix;
 // Wind-aligned centre, strength and inverse spread of each vent's moving packet.
 uniform vec4 uPackets[3];
-// The air in three layers that thin with height. x thickness for a metre at sea level of the low steam of the flats, y its scale height,
+// The air in three layers that thin with height. x clear-air extinction for a metre at sea level, y its scale height,
 // z and w the same for the damp air over it. The third, the high haze, is HIGH_HAZE below.
 uniform vec4 uHaze;
 uniform int uBodyCount;
@@ -89,63 +88,32 @@ vec3 hazeColour(vec3 d) {
   return mix(skyShade, skyLit, smoothstep(0.48, 0.93, sunward)) * (0.7 + 0.6 * smoothstep(0.2, 1.0, sunward));
 }
 
-// The low steam of the flats is not even: it lies in banks a hundred metres and more across that drift down the wind and change as
-// they go. 0.15 where the air is nearly clear between two banks, near 3 in the heart of one.
-float bankAt(vec2 xz) {
-  vec2 w = xz - WINDV * (1.7 * uTime);
-  float broad = textureLod(tNoise, vec3(w / 310.0, 0.27 + 0.006 * uTime), 0.0).g;
-  float torn = textureLod(tNoise, vec3(w / 97.0 + 0.3, 0.64 + 0.012 * uTime), 0.0).a;
-  return 0.15 + 2.6 * smoothstep(0.4, 0.68, 0.62 * broad + 0.38 * torn);
-}
 const vec2 HIGH_HAZE = vec2(9.0e-5, 420.0);
 // One layer between two heights: its mean thickness against its thickness at sea level.
 float layerOver(float y0, float y1, float scale) {
-  return scale * abs(exp(-y0 / scale) - exp(-y1 / scale)) / max(abs(y1 - y0), 1e-3);
+  float rise = abs(y1 - y0) / scale;
+  float mean = rise < 0.015 ? 1.0 - rise * (0.5 - rise / 6.0) : (1.0 - exp(-rise)) / rise;
+  return exp(-min(y0, y1) / scale) * mean;
 }
 // The part of a ray to t that the air is counted on, and the heights of its ends. Only a shaft lies under the tide, and the air in a
 // shaft is in the shadow of its rim: it carries none of the dawn's glow, so the part of a ray that runs down in one is not counted and
 // the drop stands dark.
 float airSpan(vec3 ro, vec3 rd, float t, out float y0, out float y1) {
-  float dy = abs(rd.y) < 1e-4 ? 1e-4 : rd.y;
-  float low = ro.y + dy * t;
+  float low = ro.y + rd.y * t;
   if (low < -0.5 && ro.y > -0.5) t *= (ro.y + 0.5) / (ro.y - low);
   y0 = max(ro.y, -0.5);
   y1 = max(low, -0.5);
   return t;
 }
-// How thick the banks are along a ray to t, against even steam: the mean of bankAt at three places, each a third of the low layer's
-// own thickness on from the last (the layer thins with height, so they stand where the ray is low). Smooth from pixel to pixel: the
-// places move with the ray and are never shaken.
-float banksAlong(vec3 ro, vec3 rd, float t) {
-  float y0;
-  float y1;
-  float span = airSpan(ro, rd, t, y0, y1);
-  float e0 = exp(-y0 / uHaze.y);
-  float e1 = exp(-y1 / uHaze.y);
-  float level = smoothstep(0.02, 0.2, abs(y1 - y0));
-  // A ray that climbs steeply is out of the low steam in a few metres: the banks are not asked for it.
-  float low = smoothstep(0.5, 0.3, rd.y);
-  if (low <= 0.0) return 1.0;
-  float sum = 0.0;
-  for (int i = 0; i < 3; i++) {
-    float q = (float(i) + 0.5) / 3.0;
-    float yq = -uHaze.y * log(max(mix(e0, e1, q), 1e-12));
-    float tq = mix(q, clamp((yq - y0) / (y1 - y0 + (y1 >= y0 ? 1e-4 : -1e-4)), 0.0, 1.0), level) * span;
-    sum += bankAt(ro.xz + rd.xz * tq);
-  }
-  return mix(1.0, sum / 3.0, low);
-}
-// Thickness of the air from the camera to t along the ray: three layers that thin with height, the lowest in banks.
-// The low steam is not counted over the first forty metres or so: what stands near the lens (the ground, the glints, an animal) stays
-// crisp, and the distance takes the haze.
-float hazeDepth(vec3 ro, vec3 rd, float t, float banks, float ridge) {
+// The background extinction never stands in for steam. The visible wakes each have a clipped interval of their own.
+float hazeDepth(vec3 ro, vec3 rd, float t, float ridge) {
   float y0;
   float y1;
   float span = airSpan(ro, rd, t, y0, y1);
   float low = span - 40.0 * (1.0 - exp(-span / 40.0));
   // The east side opens out past the shelf. This pocket lets the shadowed cliff read behind the near banks.
   float offshore = smoothstep(0.01, 0.63, rd.x) * (1.0 - 160.0 / max(span, 160.0));
-  float groundAir = low * uHaze.x * banks * layerOver(y0, y1, uHaze.y);
+  float groundAir = low * uHaze.x * layerOver(y0, y1, uHaze.y);
   float middleAir = span * uHaze.z * layerOver(y0, y1, uHaze.w);
   float highAir = span * HIGH_HAZE.x * layerOver(y0, y1, HIGH_HAZE.y);
   // Thin only the distant portions of the two upper layers. Their near air and the full low steam stay in front of the rock.
@@ -339,7 +307,6 @@ vec4 shelfFog(int i, vec3 ro, vec3 rd, vec3 qa, vec3 qb, float at, float span, v
   vec4 D = uBodyD[i];
   vec4 C = uBodyC[i];
   bool cavity = D.x < 0.5;
-  bool wake = D.x > 1.3;
   vec2 crosswind = vec2(-WINDV.y, WINDV.x);
   vec3 scale = vec3(0.56 / C.z, 1.0 / C.z, 0.1);
   vec3 sunQ = scale * vec3(dot(uSunDir.xz, WINDV), dot(uSunDir.xz, crosswind), uSunDir.y) * (1.4 + 0.045 * C.z);
@@ -370,10 +337,45 @@ vec4 shelfFog(int i, vec3 ro, vec3 rd, vec3 qa, vec3 qb, float at, float span, v
     float cap = smoothstep(0.15, 0.87, up + 0.4 * (curl.a - 0.5));
     // The wakes see open sky, with a little warm light on their ragged crowns. The fold below the shaft lip has no warm fill.
     vec3 shade = cavity ? skyGrey * vec3(0.72, 0.86, 1.05) * (0.48 + 0.62 * cap)
-      : skyGrey * (wake ? vec3(1.07, 1.32, 1.56) : vec3(1.15, 1.26, 1.46)) * (0.77 + 1.13 * cap) + skyGlow * (wake ? 0.08 : 0.23);
+      : skyGrey * vec3(1.15, 1.26, 1.46) * (0.77 + 1.13 * cap) + skyGlow * 0.23;
     vec3 lit = sunLight * (direct * sunSeen(land, p.y) * rim * (0.06 + 0.16 * cap));
     light += through * (1.0 - transmit) * (shade + lit);
     through *= transmit;
+  }
+  return vec4(VAPOUR_ALBEDO * light, through);
+}
+
+// The wake's two chord nodes integrate a smooth envelope without a height slab or a fixed cutoff on screen.
+vec4 windStreak(int i, vec3 mid, vec3 rd, vec3 qa, vec3 qb, float span, vec3 skyGrey, vec3 sunLight, float phase) {
+  vec4 C = uBodyC[i];
+  vec4 D = uBodyD[i];
+  vec2 across = vec2(-WINDV.y, WINDV.x);
+  vec3 metres = vec3(1.0 / (1.5 * C.z), 1.0 / (0.56 * C.z), 1.0 / (1.3 + 0.13 * C.z));
+  vec3 toLight = metres * vec3(dot(uSunDir.xz, WINDV), dot(uSunDir.xz, across), uSunDir.y) * (0.12 * C.z);
+  float direct = sunCloud(mid.xz) * min(phase, 2.1) * D.z;
+  float through = 1.0;
+  vec3 light = vec3(0.0);
+  for (int k = 0; k < 2; k++) {
+    float f = 0.2113248654 + 0.5773502692 * float(k);
+    vec3 qn = mix(qa, qb, f);
+    vec3 p = mid + rd * (span * (f - 0.5));
+    float up = clamp(0.5 + 0.5 * qn.y, 0.0, 1.0);
+    vec3 q = metres * vec3(dot(p.xz, WINDV) - uTime * (1.45 + (1.3 + 2.0 * D.w) * up), dot(p.xz, across), p.y - 0.12 * uTime * D.w) + D.y;
+    vec4 curl = textureLod(tNoise, q, 0.0);
+    float skin = max(1.0 - dot(qn, qn), 0.0);
+    qn.y += 1.05 * (curl.g - 0.5);
+    qn.z += 0.47 * (curl.a - 0.5);
+    float shape = smoothstep(0.0, 0.64, 1.0 - dot(qn, qn)) * smoothstep(0.0, 0.26, skin);
+    float lanes = smoothstep(0.30 + 0.10 * C.w, 0.65 + 0.06 * C.w, 0.52 * curl.r + 0.34 * curl.a + 0.14 * curl.g);
+    float rho = uBodyB[i].w * shape * lanes * smoothstep(-0.38, 0.42, p.y) * mix(1.12, 0.68, up);
+    if (rho < 1e-5) continue;
+    float rim = smoothstep(-0.12, 0.11, curl.g - textureLod(tNoise, q + toLight, 0.0).g);
+    float cap = smoothstep(0.25, 0.85, up + 0.24 * (curl.a - 0.5));
+    vec3 shade = skyGrey * vec3(1.04, 1.31, 1.56) * (0.62 + 1.12 * cap);
+    vec3 lit = sunLight * (direct * (0.017 + 0.058 * rim) * (0.59 + 0.41 * cap));
+    float next = exp(-rho * span * 0.5);
+    light += through * (1.0 - next) * (shade + lit);
+    through *= next;
   }
   return vec4(VAPOUR_ALBEDO * light, through);
 }
@@ -611,7 +613,6 @@ void main() {
   // The haze and the far bodies, nearest first: each body stands in the haze at its own distance.
   vec3 haze = hazeColour(rd);
   float air = uShow.x;
-  float banks = banksAlong(ro, rd, veil);
   float done = 0.0;
   for (int i = 0; i < ${MAX_BODIES}; i++) {
     if (i >= uBodyCount || through < 0.01) break;
@@ -627,9 +628,10 @@ void main() {
     float span;
     if (!bodyAt(i, ro, rd, far, thick, at, sunward, mid, qa, qb, span)) continue;
     if ((D.x > 1.1 && D.x < 1.5) || D.x == 0.25) {
-      vec4 deck = shelfFog(i, ro, rd, qa, qb, at, span, skyGrey, skyGlow, sunLight, phase);
+      vec4 deck = D.x > 1.3 ? windStreak(i, mid, rd, qa, qb, span, skyGrey, sunLight, phase)
+        : shelfFog(i, ro, rd, qa, qb, at, span, skyGrey, skyGlow, sunLight, phase);
       if (deck.a < 0.9998) {
-        float here = air * hazeDepth(ro, rd, at, banks, ridge);
+        float here = air * hazeDepth(ro, rd, at, ridge);
         float seg = exp(-max(here - done, 0.0));
         colour += through * (1.0 - seg) * haze;
         through *= seg;
@@ -649,7 +651,7 @@ void main() {
       float tauAll = 0.0;
       vec3 lit = vec3(0.0);
       float thru = 1.0;
-      float here = air * hazeDepth(ro, rd, at, banks, ridge);
+      float here = air * hazeDepth(ro, rd, at, ridge);
       float seg = exp(-max(here - done, 0.0));
       colour += through * (1.0 - seg) * haze;
       through *= seg;
@@ -706,7 +708,7 @@ void main() {
     // Billows: the body is whole in its middle and eaten by its own lumps toward its edge. sunward carries how deep the ray runs in it.
     float tau = thick * sunward * sunward * smoothstep(0.0, 0.7, sunward - (0.55 + 1.1 * C.w) * (1.0 - 1.35 * lumps));
     if (tau <= 0.002) continue;
-    float here = air * hazeDepth(ro, rd, at, banks, ridge);
+    float here = air * hazeDepth(ro, rd, at, ridge);
     float seg = exp(-max(here - done, 0.0));
     colour += through * (1.0 - seg) * haze;
     through *= seg;
@@ -722,7 +724,7 @@ void main() {
     colour += through * (1.0 - gone) * VAPOUR_ALBEDO * light;
     through *= gone;
   }
-  float all = air * hazeDepth(ro, rd, veil, banks, ridge);
+  float all = air * hazeDepth(ro, rd, veil, ridge);
   float seg = exp(-max(all - done, 0.0));
   colour += through * (1.0 - seg) * haze;
   through *= seg;
