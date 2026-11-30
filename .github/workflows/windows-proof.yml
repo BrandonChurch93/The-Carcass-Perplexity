@@ -1,0 +1,39 @@
+name: Windows proof
+on:
+  push:
+    branches: [agent/windows-proof]
+permissions:
+  contents: read
+defaults:
+  run:
+    shell: bash
+jobs:
+  proof:
+    name: Proof on ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [windows-latest, windows-2025]
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 54
+    steps:
+      - name: Checkout proof scripts without credentials
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            /tools/windows-proof/
+            /tools/desktop-pc.sh
+            /handoff/LOCAL-RENDER.md
+          sparse-checkout-cone-mode: false
+      - name: Extract and prove the helper and order
+        run: bash tools/windows-proof/run.sh
+      - name: Keep logs, receipts, journals, and any gate pictures
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: windows-proof-${{ matrix.image }}
+          path: proof-evidence/
+          if-no-files-found: error
+          retention-days: 14
