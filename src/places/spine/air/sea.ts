@@ -266,8 +266,9 @@ vec4 seaCrowns(vec3 ro, vec3 rd, float until) {
 float teleCondensation(vec3 q, float h, vec4 body, float age, out float lint) {
   vec3 curl = vec3(body.g, body.b, body.a) - 0.5;
   lint = noise(q * vec3(1.6, 1.39, 1.73) + 0.12 * curl + vec3(0.17, -0.039 * age, 0.43 - 0.024 * age)).r;
-  float roundBody = (h - 0.41) * 0.96;
-  return 0.82 * body.r + 0.18 * body.a - 0.43 - roundBody * roundBody + 0.69 * (lint - 0.48);
+  float lift = 0.32 * (body.r - 0.44) + 0.17 * (body.b - 0.49);
+  float roundBody = (h - 0.38 - lift) * 1.07;
+  return 0.82 * body.r + 0.18 * body.a - 0.43 - roundBody * roundBody + 0.56 * (lint - 0.48);
 }
 // The long lens crosses lower banks at several distances. Light faces the dusk; farther banks scatter through the same slate air.
 vec4 teleSeaBanks(vec3 ro, vec3 rd, float end_) {
@@ -277,7 +278,7 @@ vec4 teleSeaBanks(vec3 ro, vec3 rd, float end_) {
   vec2 galeAxis = vec2(0.2, 0.98);
   vec2 crossAxis = vec2(0.98, -0.2);
   vec2 toLight = vec2(cos(DUSK_AZ), sin(DUSK_AZ));
-  vec3 towards = normalize(vec3(dot(toLight, crossAxis) * 0.56 - 0.31, 0.69, dot(toLight, galeAxis) * 0.56 - 0.33));
+  vec3 towards = normalize(vec3(dot(toLight, crossAxis) * 0.87 - 0.25, 0.41, dot(toLight, galeAxis) * 0.87 - 0.25));
   float age = uTime - ${TELE_ROLL_FROM};
   for (int i = 0; i < 36; i++) {
     float span = min(63.0 + 0.046 * begin, end_ - begin);
@@ -314,18 +315,18 @@ vec4 teleSeaBanks(vec3 ro, vec3 rd, float end_) {
     if (density < 1e-5) continue;
 
     float cover = 1.0 - exp(-0.0066 * span * density);
-    float lightRun = 20.0 + 0.007 * t;
+    float lightRun = 38.0 + 0.014 * t;
     vec3 qLight = q + towards * (lightRun / scale);
     float lightLint;
     float blocked = teleCondensation(qLight, h + lightRun * towards.y / tall, noise(qLight), age, lightLint);
-    float nFacing = clamp(0.36 + (core - blocked) * 3.8 + dot(grain.rg - 0.5, vec2(1.0, 1.3)), 0.0, 1.0);
-    float crown = smoothstep(0.16, 0.92, h);
-    float open = exp(-4.5 * max(blocked, 0.0));
-    float key = (0.09 + 0.58 * crown) * nFacing * nFacing * open + (0.02 + 0.18 * crown) * smoothstep(0.25, 0.76, lint);
-    // A small scattering fill holds dense crowns together without giving the troughs the crowns' full light.
-    float filling = smoothstep(-0.01, 0.21, core) * (0.035 + 0.225 * crown);
-    vec3 shade = mix(vec3(0.00095, 0.0018, 0.0049), vec3(0.063, 0.066, 0.090), key + filling);
-    shade = mix(shade, vec3(0.0034, 0.0048, 0.010), 0.43 * smoothstep(4350.0, 15100.0, t));
+    float facing = smoothstep(0.24, 0.81, 0.36 + (core - blocked) * 4.1 + dot(grain.rg - 0.5, vec2(1.0, 1.3)));
+    float crown = smoothstep(0.21, 0.99, h);
+    float open = exp(-8.0 * max(blocked, 0.0));
+    float key = (0.020 + 1.02 * crown * crown * crown) * facing * facing * open;
+    // Scattering fills torn crown edges. It does not turn the whole upper half of the cloud into one light floor.
+    float filling = 0.004 + crown * crown * (0.015 + 0.105 * smoothstep(0.45, 0.77, lint));
+    vec3 shade = mix(vec3(0.00046, 0.00105, 0.00395), vec3(0.046, 0.061, 0.102), key + filling);
+    shade = mix(shade, vec3(0.0012, 0.0021, 0.0058), 0.38 * smoothstep(4350.0, 15100.0, t));
     if (uStrikeAt.w > 0.0) {
       vec3 atBolt = uStrikeAt.xyz - p;
       float flash = uStrikeAt.w * SEA_KEY / (1.0 + dot(atBolt, atBolt) / (SEA_KEY_REACH * SEA_KEY_REACH));
@@ -351,6 +352,8 @@ export const SEA_MARCH_GLSL = /* glsl */ `
     // The plate's vertical atlas edge is not an edge of the vapour.
     teleSea = uPlate.w * (1.0 - smoothstep(0.44, 0.5, abs(uvTele.x - 0.5))) * (1.0 - smoothstep(0.237, 0.272, uvTele.y));
     teleSea *= smoothstep(${TELE_ROLL_FROM}, ${TELE_ROLL_FULL}, uTime) * (1.0 - smoothstep(${TELE_ROLL_FADE}, ${TELE_ROLL_OUT}, uTime));
+    // The near rock keeps its own haze. Only the outer, sparse part of the banks can cross farther silhouettes.
+    if (far <= 50000.0) teleSea *= 0.38 * smoothstep(5500.0, 8300.0, far);
     // The new banks and their distant air are opaque as a whole, so an open ray below the slit need not trace both decks.
     walkSea = far <= 50000.0 || teleSea < 1.0;
   }
@@ -487,13 +490,13 @@ export const SEA_MARCH_GLSL = /* glsl */ `
 export const SEA_SHADE_GLSL = /* glsl */ `
 #if PLATE == 1
   if (teleSea > 0.0) {
-    vec4 banks = teleSeaBanks(ro, rd, min(15100.0, far));
+    vec4 banks = teleSeaBanks(ro, rd, min(15100.0, far - 120.0));
     // The last open rays have the same atmospheric return whether the old horizon march hit or missed its far limit.
     if (far > 50000.0) {
       vec3 beyond = (ro + rd * 17700.0 - vec3(5.0, 13.0, 26.0) * (uTime - ${TELE_ROLL_FROM})) / vec3(2560.0, 610.0, 1830.0);
       vec4 last = noise(beyond + vec3(0.28, 0.65, 0.34));
       float hazeKey = smoothstep(0.27, 0.72, 0.8 * last.r + 0.2 * last.a);
-      vec3 air = mix(vec3(0.0009, 0.0017, 0.0048), vec3(0.0032, 0.0046, 0.0092), hazeKey);
+      vec3 air = mix(vec3(0.00053, 0.00112, 0.0036), vec3(0.0016, 0.0028, 0.0068), hazeKey);
       air += STRIKE_COLOUR * min(0.004 * uStrikeTop.w, 0.022);
       banks.rgb += (1.0 - banks.a) * air;
       banks.a = 1.0;
