@@ -377,7 +377,10 @@ export function create(ctx: Context): Piece {
   // The colony's own sheets (assets-src/ribs/land/make-materials.mjs): thin level beds broken by upright joints, with their slopes.
   const strataC = tex('land/strata.jpg', { anisotropy: 2 });
   const strataN = tex('land/strata-nh.jpg', { kind: 'data', anisotropy: 2 });
-  const roostRock = material(ROCK_VERTEX, COLONY_FRAGMENT, { tStrata: { value: strataC }, tStrataN: { value: strataN }, tLichen: { value: lichenC }, uStrataMean: { value: STRATA_MEAN }, tWideN: { value: ledgeN }, uFin: { value: 0 }, uLift: { value: 0 }, tWeed: { value: weedC }, uTide: { value: LEVELS.tide }, uKelp: { value: 46.3 } });
+  const roostUniforms = { tStrata: { value: strataC }, tStrataN: { value: strataN }, tLichen: { value: lichenC }, uStrataMean: { value: STRATA_MEAN }, tWideN: { value: ledgeN }, uFin: { value: 0 }, uLift: { value: 0 }, tWeed: { value: weedC }, uTide: { value: LEVELS.tide }, uKelp: { value: 46.3 } };
+  const roostRock = material(ROCK_VERTEX, COLONY_FRAGMENT, roostUniforms);
+  const roostRockClose = material(ROCK_VERTEX, COLONY_FRAGMENT, roostUniforms);
+  roostRockClose.defines = { COLONY_CLOSE_DETAIL: 1 };
   // The rivulet on the first left blade's weed: a line down the wall a few strides along it from where the drowned one hangs.
   const hungAt = DROWNED.at(0);
   const hungOut = DROWNED.at(1);
@@ -499,6 +502,7 @@ export function create(ctx: Context): Piece {
   ctx.scene.add(ctx.parts.built('ribs', blades));
 
   // The colony's rock: ledges above the tide line, weed below.
+  const roostShot = shotSpan('ribs-03');
   const ledges = new THREE.Mesh(roundSpace(colonyRock(), COLONY.x, COLONY.z, 60, Math.atan2(COLONY.side[1], COLONY.side[0]) + Math.PI), roostRock);
   ctx.scene.add(ctx.parts.built('ledges', ledges));
   // The crag draws its own weed line; the skirt hangs under it, out of the colony's frame.
@@ -976,6 +980,7 @@ export function create(ctx: Context): Piece {
       // Keep the approved approach and card programs intact. After the film cut only the rock's finish changes, not its faces or rim.
       const weathered = loopPhase() === null && staged >= wideShot.from && staged <= gateShot.to;
       for (const { mesh, plain, worn } of finDraws) mesh.material = weathered ? worn : plain;
+      ledges.material = loopPhase() === null && staged >= roostShot.from && staged <= roostShot.to ? roostRockClose : roostRock;
       const atGate = staged >= gateShot.from && staged <= gateShot.to;
       for (const m of gateStacks) m.visible = atGate;
       shallows.visible = staged >= feedShot.from && staged <= feedShot.to;
