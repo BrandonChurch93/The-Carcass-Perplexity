@@ -6,6 +6,7 @@
 // in both places, so each layer slides against the water as it does on the other side of the cut.
 import * as THREE from 'three';
 import { CLOUD_BYTES, CLOUD_SIZE } from './cloud.data';
+import { EYE_FILAMENTS_GLSL } from './eye-filaments';
 
 export interface LidNumbers {
   sun: number[];
@@ -240,6 +241,7 @@ float lidBody(float h, float up) {
 }
 
 #if defined(EYE_LID) && EYE_LID
+${EYE_FILAMENTS_GLSL}
 // Integral of the veil's density above its foot: eased up, nearly even inside, and eased back into open air at its top.
 float veilMass(float h) {
   float rise = clamp(h / 0.083, 0.0, 1.0);
@@ -265,6 +267,11 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
   vec2 sunSide = normalize(uLidSun.xz);
   vec3 sum = vec3(0.0);
   float tr = 1.0;
+#if defined(EYE_LID) && EYE_LID
+  // The intersected ribbons own the climb until well above their feet. Restore the unresolved
+  // receiver mist as coverage before the matched frame. No rise-side receiver sees this path.
+  float filaments = camA >= 0.795 ? 1.0 - smoothstep(0.908, 0.986, camA) : 0.0;
+#endif
   for (int i = 0; i < LID_DECKS; i++) {
     vec4 deck = LID_DECK[i];
     float sunk = lidSunk(i);
@@ -312,6 +319,16 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
       float lod = log2(max(reach * (camA - a) * deck.z * LID_TILE, 1.0));
       float h = lidBank(q, i, open, lod, false);
       float body = lidBody(h, (a - deck.x) / tall);
+#if defined(EYE_LID) && EYE_LID
+      if (i == 1 && filaments > 0.0) {
+        // The underside is scalloped in the deck's own coordinates. Adjacent rays enter its
+        // toes at unlike heights, not all at the flat bound used for the integration.
+        float toe = 0.004 + 0.013 * textureLod(uLidMap, lidTile(q, i) * 1.72 + 0.13, 4.4).g;
+        float rooted = smoothstep(toe, toe + 0.019, a - deck.x);
+        cell *= mix(1.0, rooted, filaments);
+        if (cell <= 0.0) body = -1.0;
+      }
+#endif
       if (body > 0.0) {
         if (met < 0.0) {
           float back = k == 0 ? 0.0 : clamp(body / (body - was), 0.0, 1.0);
@@ -360,6 +377,18 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
     tr *= 1.0 - alpha;
     if (tr < 0.04) break;
   }
+#if defined(EYE_LID) && EYE_LID
+  // Front to back: the local banks stand under the stock decks and ahead of the ground veil.
+  if (filaments > 0.0) {
+    for (int i = 1; i <= 3; i++) {
+      if (tr < 0.04) break;
+      vec4 fibre = eyeFilamentAt(i, from, lean, camA, floorA, reach, down);
+      float seen = 1.0 - exp(-filaments * fibre.a);
+      sum += tr * seen * fibre.rgb;
+      tr *= 1.0 - seen;
+    }
+  }
+#endif
   // How much of the one water under the banks is drawn: all of it on the frames about the cut.
   float about = smoothstep(0.8, 0.99, camA) * (1.0 - smoothstep(0.03, 0.7, uLid.z));
   // The shade of the banks lies on the water and the shore under them, thrown away from the sun and farther the higher the bank.
@@ -424,6 +453,7 @@ vec4 lidOver(vec3 ro, vec3 rd, float far) {
       fog = (stock * fog + veil * source) / max(depth, 0.0001);
       mist = 1.0 - exp(-depth);
     }
+    if (filaments > 0.0) mist *= 1.0 - 0.88 * filaments;
 #endif
     sum += clear * mist * fog * mix(1.0, lightLeft, 0.4);
     tr *= 1.0 - mist;
