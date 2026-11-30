@@ -190,11 +190,11 @@ export function create(ctx: Context): Piece {
         }
         ctx.rig.setDisc(discs, i * DISCS + 4, stood.x, stood.z, 1.5 * k, on ? (ctx.rig.land.shore(stood.x, stood.z) > 0.05 ? 0.6 : 0.3) : 0, 1.9, stood.yaw);
         // The two that stand in the wallow drip onto its sheet, and the mud leaves their bellies in strings.
-        wet.set(i, stood, k, seconds, on ? 1 : 0, i !== 2, i < 2 ? mireLevel : -1e9, i < 2);
+        wet.set(i, stood, k, seconds, on ? 1 : 0, i !== 2, i < 2 ? mireLevel : -1e9, i < 2, acted && i < 2 ? mire : undefined);
         if (i < 2) {
           for (let j = 0; j < 4; j++) {
             const foot = stood.feet[j] as (typeof stood.feet)[number];
-            mire.leg(i * 4 + j, foot.x, foot.z, on ? foot.lift / (0.12 * k) : 0, 0.15 * k);
+            mire.leg(i * 4 + j, foot.x, foot.z, on ? foot.lift / (0.12 * k) : 0, 0.15 * k, on && driven.support ? h.beast.padLoads.getComponent(j) : 0);
           }
           mire.snout(i, stood.muzzle.x, stood.muzzle.z, on ? (mireLevel + 0.1 * k - stood.muzzle.y) / (0.12 * k) : 0, 0.2 * k);
           if (acted) tread.set(i, h.plan, h.beast.b, (trod[i] as (typeof trod)[number]).s, (trod[i] as (typeof trod)[number]).pace, on ? 1 : 0);

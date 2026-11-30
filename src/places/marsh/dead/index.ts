@@ -27,7 +27,7 @@ uniform vec4 uLumps;
 uniform vec2 uTurn;
 // Half its length, half its width, its height, and 1 where there is a body at all.
 uniform vec4 uBody;
-// How far it has fallen in (0 to 1), (unused), how far the salt has grown over it (0 to 1), and which flank is up (1 or -1).
+// Collapse, packed old mineral crust, coverage of the hide with salt, and which flank is up.
 uniform vec4 uVar;
 // The sculpted body (dead/carcass-nh, dead/carcass-m: assets-src/marsh/dead/make-carcass.py), laid along the mound and half sunk in it.
 // q: metres along the body (the head at +x) and across it. t: where that is on the sheet, and z, how much of it is on the sheet at all.
@@ -70,6 +70,15 @@ float domeAt(vec2 xz, float level, float bl, out vec4 m) {
   float kn = textureLod(tKnobN, xz / 1.1 + uLumps.x, level + 3.6).b;
   float skirt = smoothstep(1.45, 0.7, r);
   float h = uDome.w * body * (0.8 + 0.4 * knobs) + skirt * ((knobs - 0.42) * 0.1 + (fine - 0.4) * 0.03 + (kn - 0.4) * 0.07);
+  if (uVar.y > 0.5) {
+    // The old deposit has a dense foot and short ledges where its crust has spalled.
+    float shoulder = smoothstep(0.14, 0.48, body);
+    float ledge = smoothstep(0.31, 0.73, 0.66 * knobs + 0.34 * kn);
+    float cut = smoothstep(0.10, 0.41, fine - 0.63 * knobs);
+    h = uDome.w * body * (0.90 + 0.22 * knobs) + shoulder * (0.045 * ledge - 0.035 * cut)
+      + skirt * ((knobs - 0.39) * 0.063 + (kn - 0.40) * 0.035)
+      + 0.032 * skirt * (1.0 - shoulder) * smoothstep(0.23, 0.63, knobs);
+  }
   m = vec4(0.0, 0.0, 1.0, 0.0);
   if (uBody.w > 0.5) {
     float cover;
@@ -114,14 +123,26 @@ ${RIG_GLSL}
 ${DOME_GLSL}
 const vec3 RIME_MEAN = vec3(0.389, 0.306, 0.282);
 const vec3 THIRD = vec3(0.3333);
+float saltMip(vec2 gx, vec2 gy) {
+  float a = dot(gx, gx);
+  float b = dot(gy, gy);
+  return max(0.0, 0.5 * log2(max(min(max(a, b), min(a, b) * 6.25), 1e-12)) + 10.0);
+}
+vec4 saltLay(vec2 uv, vec2 gx, vec2 gy) {
+  float lod = saltMip(gx, gy);
+  vec3 nh = textureLod(tKnobN, uv, lod).rgb;
+  return vec4(nh.rg - 0.5, nh.b, dot(textureLod(tKnob, uv, lod).rgb, THIRD) / 0.235);
+}
 void main() {
   vec2 xz = vWorld.xz;
   float e = 0.015;
   vec4 m;
   vec4 m2;
   // (The sculpt's sheet: its level from the pixel's short side, the long side counted at most three times it.)
-  vec2 fx = dFdx(xz);
-  vec2 fy = dFdy(xz);
+  vec3 dx = dFdx(vWorld);
+  vec3 dy = dFdy(vWorld);
+  vec2 fx = dx.xz;
+  vec2 fy = dy.xz;
   float fa = dot(fx, fx);
   float fb = dot(fy, fy);
   float bl = max(0.0, 0.5 * log2(max(min(max(fa, fb), min(fa, fb) * 9.0), 1e-12)) - log2(2.56 * uBody.x / 1.14 / 1024.0));
@@ -136,34 +157,58 @@ void main() {
   bn.y *= uVar.w;
   vec2 bw = vec2(bn.x * uTurn.x - bn.y * uTurn.y, bn.x * uTurn.y + bn.y * uTurn.x) * 1.6;
   float salt = m.z;
-  // (On a steep side the salt's sheet is laid down the slope, not stretched over it.)
-  vec2 gs = vec2(-hx, -hz) / (2.0 * e);
-  vec2 roll = -gs / sqrt(1.0 + dot(gs, gs)) * (vWorld.y - uGround);
-  vec2 uk = (xz + roll) / 1.1 + uLumps.x;
-  vec4 kn = texture2D(tKnobN, uk);
-  vec3 kc = texture2D(tKnob, uk).rgb;
-  // Near the lens the crystals of the knobs show: the same sheet again, a sixth the size.
-  float nearBy = 1.0 - smoothstep(4.0, 12.0, length(cameraPosition - vWorld));
-  vec4 kn2 = texture2D(tKnobN, uk * 6.1 + 0.23);
-  float k2 = dot(texture2D(tKnob, uk * 6.1 + 0.23).rgb, THIRD) / 0.235;
-  // (Old salt is fine grained, like sugar: its lumps are soft and what the lens sees close is the grain, the sheet again at a
-  // twentieth the size.)
-  vec4 kn3 = texture2D(tKnobN, uk * 21.7 + 0.61);
-  float k3 = dot(texture2D(tKnob, uk * 21.7 + 0.61).rgb, THIRD) / 0.235;
-  float grainy = 1.0 - smoothstep(1.5, 5.0, length(cameraPosition - vWorld));
-  vec2 lean = ((kn.rg - 0.5) * 0.9 + (kn2.rg - 0.5) * 1.1 * nearBy + (kn3.rg - 0.5) * 1.3 * grainy) * salt;
+  float above = vWorld.y - uGround;
+  vec3 geom = normalize(vec3(-hx / (2.0 * e), 1.0, -hz / (2.0 * e)));
+  vec3 wt = geom * geom;
+  wt *= wt;
+  wt *= smoothstep(vec3(0.012), vec3(0.065), wt);
+  wt /= max(dot(wt, vec3(1.0)), 1e-5);
+  // Project the mineral grain on the faces that can actually hold it.
+  vec3 p = vec3(vWorld.x, above, vWorld.z) * 1.18;
+  dx *= 1.18;
+  dy *= 1.18;
+  vec2 uy = p.xz + uLumps.x;
+  vec2 ux = p.zy + uLumps.x + vec2(0.19, 0.63);
+  vec2 uz = p.xy + uLumps.x + vec2(0.67, 0.17);
+  vec4 ky = vec4(0.0);
+  vec4 kx = vec4(0.0);
+  vec4 kz = vec4(0.0);
+  if (wt.y > 0.0) ky = saltLay(uy, dx.xz, dy.xz);
+  if (wt.x > 0.0) kx = saltLay(ux, dx.zy, dy.zy);
+  if (wt.z > 0.0) kz = saltLay(uz, dx.xy, dy.xy);
+  vec2 saltMap = wt.x * kx.ba + wt.y * ky.ba + wt.z * kz.ba;
+  vec3 lean = wt.x * vec3(0.0, kx.y, kx.x) + wt.y * vec3(ky.x, 0.0, ky.y) + wt.z * vec3(kz.x, kz.y, 0.0);
+  float grit = 0.5;
+  float detail = (1.0 - smoothstep(6.0, 16.0, length(cameraPosition - vWorld))) * smoothstep(0.46, 0.84, max(wt.y, max(wt.x, wt.z)));
+  if (detail > 0.0) {
+    bool top = wt.y >= max(wt.x, wt.z);
+    bool side = wt.x > wt.z;
+    vec2 uv = top ? uy : (side ? ux : uz);
+    vec2 gx = top ? dx.xz : (side ? dx.zy : dx.xy);
+    vec2 gy = top ? dy.xz : (side ? dy.zy : dy.xy);
+    vec3 crystal = textureLod(tKnobN, uv * 6.8 + 0.31, saltMip(gx * 6.8, gy * 6.8)).rgb;
+    vec2 c = crystal.rg - 0.5;
+    lean += (top ? vec3(c.x, 0.0, c.y) : (side ? vec3(0.0, c.y, c.x) : vec3(c.x, c.y, 0.0))) * detail * 1.05;
+    grit = mix(grit, crystal.b, detail);
+  }
+  lean = (lean - geom * dot(geom, lean)) * salt * 1.18;
   // The hide where it shows: dried hard, creased along the body, the rime's grain in it.
   vec2 uh = vec2(xz.x * uTurn.x + xz.y * uTurn.y, -xz.x * uTurn.y + xz.y * uTurn.x) * vec2(0.7, 2.6) + uLumps.x;
   vec3 hideN = texture2D(tSaltNh, uh).rgb;
   float crease = dot(texture2D(tSalt, uh).rgb / RIME_MEAN, THIRD);
   vec2 hl = (hideN.rg - 0.5) * 1.1 * (1.0 - salt);
-  vec3 n = normalize(vec3(-hx / (2.0 * e) + lean.x + bw.x - (hl.x * uTurn.x - hl.y * uTurn.y), 1.0, -hz / (2.0 * e) + lean.y + bw.y - (hl.x * uTurn.y + hl.y * uTurn.x)));
+  vec3 hideBend = vec3(bw.x - (hl.x * uTurn.x - hl.y * uTurn.y), 0.0, bw.y - (hl.x * uTurn.y + hl.y * uTurn.x));
+  vec3 n = normalize(geom + lean + hideBend * geom.y);
   vec3 v = normalize(cameraPosition - vWorld);
   // Salt: grey white on the knobs, the red of the brine dried in its hollows.
   // (It is old salt, grown thick: dirty grey white all through, its hollows a shade darker and faintly pink, never the wet red of the bank.)
-  float kl = clamp(dot(kc, THIRD) / 0.235, 0.55, 1.35);
-  vec3 saltC = vec3(0.3, 0.268, 0.24) * (0.72 + 0.28 * kl) * mix(1.0, 0.7 + 0.3 * k2, nearBy) * mix(1.0, 0.72 + 0.28 * k3, grainy);
-  saltC *= mix(vec3(1.0), vec3(0.8, 0.62, 0.56), 0.6 * smoothstep(0.5, 0.26, kn.b));
+  float kl = clamp(saltMap.y, 0.57, 1.42);
+  vec3 saltC = vec3(0.30, 0.268, 0.24) * (0.64 + 0.36 * kl) * (0.91 + 0.18 * grit);
+  saltC *= mix(vec3(1.0), vec3(0.78, 0.64, 0.56), 0.58 * (1.0 - smoothstep(0.24, 0.52, saltMap.x)));
+  if (uVar.y > 0.5) {
+    float shelf = (1.0 - smoothstep(0.075, 0.26, above + 0.14 * (saltMap.x - 0.5))) * smoothstep(0.24, 0.60, saltMap.y);
+    saltC = mix(saltC, vec3(0.147, 0.079, 0.052) * (0.53 + 0.73 * kl), shelf * 0.63);
+  }
   vec3 hide = vec3(0.085, 0.06, 0.049) * (0.45 + 0.65 * crease) * (1.0 - 0.6 * m.y);
   // (Sunk between the ribs it is dark, damp and stained by what was under it.)
   hide = mix(hide, vec3(0.045, 0.016, 0.012) * (0.6 + 0.4 * crease), 0.7 * smoothstep(0.3, 0.8, m.y));
@@ -173,10 +218,9 @@ void main() {
   hide = mix(hide, vec3(0.05, 0.02, 0.015) * (0.6 + 0.6 * crease), m.w);
   vec3 albedo = mix(hide, saltC, salt);
   // The brine wicks up into the foot of it, and what ran out of the body it grew on still stains it.
-  float above = vWorld.y - uGround;
   float stain = (1.0 - smoothstep(0.0, 0.22, above + 0.14 * (vnoise(xz * 3.0 + uLumps.x) - 0.5))) * (0.45 + 0.55 * vnoise(xz * 1.3 + uLumps.x * 2.0));
   albedo = mix(albedo, albedo * vec3(0.7, 0.4, 0.36), 0.75 * stain);
-  float occ = mix((1.0 - 0.5 * m.y) * (1.0 - 0.6 * m.w), 0.8 + 0.2 * smoothstep(0.2, 0.6, kn.b), salt) * (0.7 + 0.3 * smoothstep(0.0, 0.15, above));
+  float occ = mix((1.0 - 0.5 * m.y) * (1.0 - 0.6 * m.w), 0.72 + 0.28 * smoothstep(0.16, 0.63, saltMap.x), salt) * (0.7 + 0.3 * smoothstep(0.0, 0.15, above));
   vec3 c = rigShade(vWorld, n, v, albedo, mix(mix(0.78, 0.4, m.w), mix(0.96, 0.6, 0.5 * stain), salt), occ);
   gl_FragColor = vec4(rigOut(c), 1.0);
 }`;
@@ -317,6 +361,8 @@ export function create(ctx: Context): Piece {
     const fallenIn = heap ? [0.95, 0.55, 0.8, 0.7][heaps % 4] ?? 0.8 : 0;
     const grown = heap ? [0.5, 0.72, 0.6, 0.66][heaps % 4] ?? 0.6 : 1;
     const seed = rng.range(1, 60);
+    const crossScale = heap ? 1.5 : rng.range(1.0, 1.7);
+    const oldSalt = (alone ? 0.8 : 0) + 0.16 * d.size * rng.range(0.9, 1.15);
     const material = new THREE.ShaderMaterial({
       uniforms: {
         ...ctx.rig.uniforms,
@@ -327,10 +373,10 @@ export function create(ctx: Context): Piece {
         tBodyNh: { value: tBodyNh },
         tBodyM: { value: tBodyM },
         uDome: { value: new THREE.Vector4(p[0], p[1], radius, high) },
-        uLumps: { value: new THREE.Vector4(seed, heap ? 1.5 : rng.range(1.0, 1.7), 0.5 * Math.cos(lean), 0.5 * Math.sin(lean)) },
+        uLumps: { value: new THREE.Vector4(seed, crossScale, 0.5 * Math.cos(lean), 0.5 * Math.sin(lean)) },
         uTurn: { value: new THREE.Vector2(Math.cos(yaw), Math.sin(yaw)) },
         uBody: { value: new THREE.Vector4(long, wide, tall, heap ? 1 : 0) },
-        uVar: { value: new THREE.Vector4(fallenIn, 0.16 * d.size * rng.range(0.9, 1.15), grown, heaps % 2 === 0 ? 1 : -1) },
+        uVar: { value: new THREE.Vector4(fallenIn, oldSalt, grown, heaps % 2 === 0 ? 1 : -1) },
         uGround: { value: ground },
       },
       vertexShader: DOME_VERTEX,
