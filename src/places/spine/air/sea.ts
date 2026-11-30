@@ -306,6 +306,47 @@ vec4 seaCrowns(vec3 ro, vec3 rd, float until) {
 }
 
 #if PLATE == 0
+// The mid-distance foot of each spire is in a different bank. The ray stops at the real rock or the first dense deck,
+// including inside a sampling segment, so the same torn volume is seen on both sides of a silhouette.
+vec4 recessMist(vec3 ro, vec3 rd, float end_) {
+  float begin = 1440.0;
+  float kept = 1.0;
+  vec3 sum = vec3(0.0);
+  vec3 drift = vec3(10.0, 8.0, 34.0) * uTime;
+  for (int i = 0; i < 15; ++i) {
+    float ds = min(102.0 + 0.052 * begin, end_ - begin);
+    if (ds < 1.0 || kept < 0.045) break;
+    float t = begin + 0.5 * ds;
+    vec3 p = ro + rd * t;
+    begin += ds;
+    float deep = smoothstep(2200.0, 5600.0, t);
+    float lee = p.z - ridgeAt(p.x).x;
+    if (lee <= 65.0) continue;
+    float floor_ = -173.0 + 42.0 * deep;
+    float tall = 180.0 + 40.0 * deep;
+    float h = (p.y - floor_) / tall;
+    if (h <= -0.18 || h >= 1.31) continue;
+    vec3 at = p - drift;
+    vec3 scale = vec3(890.0, 235.0, 1180.0) + vec3(900.0, 95.0, 690.0) * deep;
+    vec3 q = vec3(0.93 * at.x + 0.36 * at.z, at.y, -0.36 * at.x + 0.93 * at.z) / scale + vec3(0.31, 0.54, 0.23);
+    vec4 body = noise(q);
+    vec4 frill = noise(q * vec3(1.65, 2.2, 1.52) + 0.19 * (body.gba - 0.5) + vec3(0.32, 0.41 - 0.087 * uTime, 0.25));
+    float bulge = h - 0.48 - 0.51 * (body.a - 0.5) - 0.33 * (frill.g - 0.5);
+    float shape = 0.71 * body.r + 0.29 * frill.r + 0.22 * (frill.b - 0.5) - 0.342 - 0.76 * bulge * bulge;
+    float density = smoothstep(-0.046, 0.179, shape) * smoothstep(65.0, 280.0, lee)
+      * smoothstep(-0.18, 0.21, h) * (1.0 - smoothstep(0.96, 1.31, h));
+    if (density < 1e-4) continue;
+    float sunset = noise(q + vec3(0.06, 0.10, 0.054)).r;
+    float key = smoothstep(-0.095, 0.17, body.r - sunset + 0.21 * (frill.r - 0.48)) * smoothstep(0.10, 0.98, h);
+    vec3 tint = mix(vec3(0.041, 0.056, 0.086), vec3(0.119, 0.131, 0.167), key * (1.0 - 0.42 * deep));
+    tint += STRIKE_COLOUR * min(uStrikeTop.w * (0.005 + 0.014 * key), 0.020);
+    float alpha = 1.0 - exp(-0.0040 * ds * density);
+    sum += kept * alpha * tint;
+    kept *= 1.0 - alpha;
+  }
+  return vec4(sum, 1.0 - kept);
+}
+
 // A ragged shoulder hangs above the dense deck. It can hide a hollow incompletely, and stops at the terrain or the dense deck.
 vec4 wideBankAir(vec3 ro, vec3 rd, float end_) {
   float kept = 1.0;
@@ -366,25 +407,36 @@ vec4 wideBankVolume(vec3 ro, vec3 rd, float end_) {
     vec4 body = noise(q);
     vec3 turn = q * turnScale + 0.26 * (body.gba - 0.5) + vec3(0.32, 0.58 - 0.118 * uTime, 0.33 - 0.036 * uTime);
     vec4 billow = noise(turn);
+    vec3 lip = 1.68 * turn + vec3(0.29, 0.41, 0.25);
+    float fray = noise(lip).b;
     float raised = h - 0.65 - 0.92 * (body.a - 0.5) - 0.62 * (billow.g - 0.5);
-    float shape = 0.74 * body.r + 0.26 * billow.r + 0.30 * (billow.b - 0.5) - 0.359 - 0.82 * raised * raised;
+    float shape = 0.74 * body.r + 0.26 * billow.r + 0.30 * (billow.b - 0.5) + 0.19 * (fray - 0.49) - 0.359 - 0.82 * raised * raised;
     float rim = smoothstep(-0.12, 0.20, h) * (1.0 - smoothstep(1.07, 1.42, h));
-    float density = shoulder * rim * smoothstep(-0.052, 0.178, shape) * smoothstep(745.0, 855.0, t);
+    float density = shoulder * rim * smoothstep(-0.047, 0.151, shape) * smoothstep(745.0, 855.0, t);
     if (density < 1e-4) continue;
-    float atLight = 43.0 + 19.0 * smoothstep(0.3, 1.0, h);
+    float atLight = 32.0 + 25.0 * smoothstep(0.3, 1.0, h);
     vec3 towardLight = dusk * atLight / scale;
     vec4 toward = noise(q + towardLight);
     vec4 curl = noise(turn + towardLight * turnScale);
     float crown = smoothstep(0.28, 1.07, h);
-    float turnSun = raised + (dusk.y - 0.068 * dusk.x - 0.125 * dusk.z) * atLight / 202.0 + 0.92 * (body.a - toward.a) + 0.62 * (billow.g - curl.g);
-    float ahead = shape + 0.74 * (toward.r - body.r) + 0.26 * (curl.r - billow.r) + 0.30 * (curl.b - billow.b) + 0.82 * (raised * raised - turnSun * turnSun);
-    float edge = exp(-6.4 * max(ahead, 0.0)) * smoothstep(-0.018, 0.117, shape - ahead);
-    float hollow = smoothstep(0.35, 0.64, 0.78 * toward.g + 0.22 * curl.r);
-    float key = (0.39 + 0.86 * crown) * edge + (0.06 + 0.17 * crown) * (1.0 - 0.92 * hollow);
-    vec3 tone = mix(vec3(0.021, 0.033, 0.056), vec3(0.137, 0.150, 0.187), clamp(key, 0.0, 1.0))
-      + vec3(0.041, 0.018, 0.003) * edge * crown;
+    float fraySun = noise(lip + towardLight * turnScale * 1.68).b;
+    float upSun = (dusk.y - 0.068 * dusk.x - 0.125 * dusk.z) / 202.0;
+    float turnSun = raised + upSun * atLight + 0.92 * (body.a - toward.a) + 0.62 * (billow.g - curl.g);
+    float ahead = shape + 0.74 * (toward.r - body.r) + 0.26 * (curl.r - billow.r) + 0.30 * (curl.b - billow.b)
+      + 0.19 * (fraySun - fray) + 0.82 * (raised * raised - turnSun * turnSun);
+    // The sun path crosses the next roll as well as the curl at the ray sample. Only exposed lips take the warm edge.
+    const float beyond = 128.0;
+    vec4 over = noise(q + dusk * beyond / scale);
+    float overH = raised + upSun * beyond + 0.92 * (body.a - over.a);
+    float overcast = 0.78 * over.r + 0.22 * curl.r - 0.379 - 0.82 * overH * overH;
+    float sunPath = max(ahead, 0.0) + 0.67 * max(overcast, 0.0);
+    float edge = exp(-6.6 * sunPath) * smoothstep(-0.012, 0.116, shape - ahead);
+    float hollow = smoothstep(0.028, 0.25, sunPath);
+    float key = (0.39 + 1.44 * crown) * edge + (0.052 + 0.11 * crown) * (1.0 - 0.9 * hollow);
+    vec3 tone = mix(vec3(0.013, 0.024, 0.044), vec3(0.143, 0.158, 0.197), clamp(key, 0.0, 1.0))
+      + vec3(0.045, 0.020, 0.003) * edge * crown;
     tone += STRIKE_COLOUR * min(uStrikeTop.w * (0.008 + 0.024 * edge * crown), 0.026);
-    float alpha = 1.0 - exp(-0.021 * ds * density);
+    float alpha = 1.0 - exp(-0.027 * ds * density);
     sum += kept * alpha * tone;
     kept *= 1.0 - alpha;
   }
@@ -742,6 +794,33 @@ export const SEA_SHADE_GLSL = /* glsl */ `
     light += through * fog.rgb;
     through *= 1.0 - fog.a;
   }
+#if PLATE == 0
+  float wideHorizon = 0.0;
+  if (uShow.y > 0.0 && uTime > ${WIDE_BANK_GROW_FROM} && uTime < ${WIDE_UNTIL} && rd.y < -0.003 && rd.y > -0.072 && rd.z > 0.035 && through > 0.01) {
+    float stage = smoothstep(${WIDE_BANK_GROW_FROM}, ${WIDE_BANK_GROW_ON}, uTime);
+    float dip = -rd.y;
+    float lee = smoothstep(0.035, 0.17, rd.z) * (1.0 - stormSide(rd));
+    float weight = 0.73 * stage * lee * smoothstep(0.008, 0.019, dip) * (1.0 - smoothstep(0.048, 0.072, dip));
+    if (weight > 0.001) {
+      vec4 mist = recessMist(ro, rd, seaAt > 0.0 ? min(seaAt, far) : far);
+      light += through * weight * mist.rgb;
+      through *= 1.0 - weight * mist.a;
+    }
+    // At the very last heads an uncovered ray and a hit on the far deck cross the same dusk-side vapour.
+    // Keep that return below the slit; the two underlying horizon paths must not draw their seam through it.
+    if (far > 50000.0 && (seaAt <= 0.0 || seaAt > 6400.0) && dip > 0.004 && dip < 0.035) {
+      wideHorizon = 0.95 * stage * lee * smoothstep(0.004, 0.010, dip) * (1.0 - smoothstep(0.019, 0.035, dip));
+      if (seaAt > 0.0) wideHorizon *= smoothstep(6400.0, 9800.0, seaAt);
+      vec3 draft = vec3(8.0, 7.0, 35.0) * uTime;
+      vec4 back = noise((ro + rd * 14300.0 - draft) / vec3(1850.0, 390.0, 1520.0) + vec3(0.22, 0.47, 0.74));
+      vec4 last = noise((ro + rd * 22100.0 - 1.26 * draft) / vec3(2900.0, 550.0, 2250.0) + vec3(0.58, 0.21, 0.43));
+      float relief = smoothstep(0.24, 0.76, 0.61 * back.r + 0.39 * last.r + 0.22 * (back.b - 0.5));
+      vec3 haze = mix(vec3(0.047, 0.063, 0.099), vec3(0.093, 0.108, 0.144), relief);
+      light += through * wideHorizon * haze;
+      through *= 1.0 - wideHorizon;
+    }
+  }
+#endif
   // (Not behind the long lens of the strike: its few degrees hold one tower, which stood in the picture's dark sky as a pale ball.)
   if (uShow.y > 0.0 && rd.y > -0.075 && rd.y < 0.06 && through > 0.01 && stormSide(rd) < 0.98 && uInvProjection[1][1] > 0.29) {
     vec4 crowns = seaCrowns(ro, rd, seaAt > 0.0 ? min(seaAt, far) : far);
@@ -1009,6 +1088,9 @@ export const SEA_SHADE_GLSL = /* glsl */ `
     float hazedW = wallAt * smoothstep(0.2, 0.5, intoDusk) * (1.0 - plate);
     sea = mix(sea, dot(sea, vec3(0.3, 0.5, 0.2)) * vec3(0.92, 0.97, 1.13) + 0.03 * SEA_WARM, 0.85 * hazedW);
     float hitForAir = 1.0;
+#if PLATE == 0
+    hitForAir *= 1.0 - wideHorizon;
+#endif
 #if PLATE == 1
     if (teleEntrance > 0.0 && far > 50000.0 && t > 5900.0) {
       // A grazing ray has no near opaque cloud wall. At the last deck the plate and the hit see the same slate air.
@@ -1060,4 +1142,8 @@ export const SEA_SHADE_GLSL = /* glsl */ `
     light += through * mist * veil;
     through *= 1.0 - veil;
   }
+#if PLATE == 0
+  seaGone = max(seaGone, wideHorizon);
+  stormAir *= 1.0 - wideHorizon;
+#endif
 `;
