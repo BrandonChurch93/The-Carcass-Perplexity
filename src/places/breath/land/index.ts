@@ -9,7 +9,8 @@ import { createCliff } from '../air/sky';
 import { bakeNear } from './field';
 import { createRock, type Surface } from './rock';
 import { block } from './ribs';
-import { FACE, archTop } from './arches';
+import { FACE } from './arches';
+import { fitHoopFragment, keyedSeat } from './keyed-hoops';
 import { buildWall } from './wall';
 import { collar, heap, mergeGeometries, open, talusHeight, talusSurface } from './shapes';
 import { farSheet, midSheet } from './sheets';
@@ -47,11 +48,12 @@ export function create(ctx: Context): Piece {
   plate.wrapS = THREE.MirroredRepeatWrapping;
   plate.wrapT = THREE.MirroredRepeatWrapping;
   const nearMap = bakeNear(ctx.rng('land/near'));
+  const crust = tile('crust', [0.307, 0.255, 0.218], 2.3);
   const rock = createRock(ctx.rig.uniforms, ctx.rng('land/rock'), surface('wetrock', [0.153, 0.133, 0.107], 1.5, 1), plate, nearMap, {
     pad: ctx.assets.texture('mat/drypad.jpg', { kind: 'colour', anisotropy: 4 }),
     padHeight: ctx.assets.texture('mat/drypad-h.png', { kind: 'data' }),
     pebbles: surface('pebbles', [0.31, 0.272, 0.234], 1.5, 1, 4),
-    crust: tile('crust', [0.307, 0.255, 0.218], 2.3),
+    crust,
     gravel: tile('gravel', [0.316, 0.259, 0.215], 1.35),
   });
   const disposable: THREE.BufferGeometry[] = [];
@@ -87,7 +89,7 @@ export function create(ctx: Context): Piece {
   land.add(mesh(open(farSheet(WORLD, 160)), rock.shelf));
   ctx.scene.add(ctx.parts.built('land', land));
 
-  // The main shaft: the dark bedded wall, and the pale arches that stand out of it (land/wall.ts, land/arches.ts).
+  // The shaft: dark stone and mineral spans socketed into the wall.
   const mirrored = (name: string, kind: 'colour' | 'data', anisotropy = 2): THREE.Texture => {
     const t = ctx.assets.texture(name, { kind, repeat: true, anisotropy });
     t.wrapS = THREE.MirroredRepeatWrapping;
@@ -95,8 +97,8 @@ export function create(ctx: Context): Piece {
     return t;
   };
   const built = buildWall();
-  const wall = rock.pit(0, seep);
-  // The hoops: the sheet of a broken bedded face and the sheet of the outer skin (assets-src/breath/land/RECIPE.md), mirrored at each repeat.
+  const wall = rock.pit(seep);
+  // The independent cap retains the existing crust at the rim.
   const sheet = (name: string, mean: [number, number, number], metres: number, relief: number): Surface => ({
     colour: mirrored(`land/${name}.jpg`, 'colour', 1),
     data: mirrored(`land/${name}-h.png`, 'data', 1),
@@ -104,7 +106,7 @@ export function create(ctx: Context): Piece {
     metres,
     relief,
   });
-  const arches = rock.hoop(sheet('travface', [0.385, 0.259, 0.159], FACE.wide, 0.2), FACE.tall, sheet('travskin', [0.467, 0.29, 0.157], 3.2, 0.2));
+  const lip = rock.hoop(sheet('travface', [0.385, 0.259, 0.159], FACE.wide, 0.2), FACE.tall, sheet('travskin', [0.467, 0.29, 0.157], 3.2, 0.2));
   const shaft = new THREE.Group();
   shaft.add(mesh(built.wall, wall));
   const rubble = rock.bone(0.55, [0.45, 0.41, 0.35], [0.2, 0.18, 0.15], surface('scree', [0.287, 0.229, 0.184], 2.2, 1.2), THREE.DoubleSide);
@@ -112,9 +114,12 @@ export function create(ctx: Context): Piece {
   for (const [x, z, r] of SMALLER) shaft.add(mesh(collar(x, z, r), pale));
   ctx.scene.add(ctx.parts.built('shaft', shaft));
 
-  // The arches.
+  // The broken mineral and its older rim cap are still the hoops part.
   const hoops = new THREE.Group();
-  for (const g of built.ribs) hoops.add(mesh(g, arches));
+  const mineral = rock.mineral({ ...crust, metres: 3.8 });
+  const spans = built.spans.map((g) => mesh(g, mineral));
+  hoops.add(...spans);
+  hoops.add(mesh(built.rim, lip));
   ctx.scene.add(ctx.parts.built('hoops', hoops));
 
   // The slabs: what the east-south-east side became. They lie from the lip down a heap of rubble to the middle of the shaft.
@@ -173,18 +178,20 @@ export function create(ctx: Context): Piece {
     [12, 1, 5.5, 3.2, 0.6, -0.45],
   ] as const) {
     const b = bearing * RAD;
-    const seat = archTop(bearing, nth);
+    const seat = keyedSeat(bearing, nth);
     if (!seat) continue;
     // A slab of the tier above, twice a man's height long and as thick as his chest is high, tipped where it stopped, a corner of it down in
     // the grit. As deep as it was wide it was a brick set on the hoop.
     blocks.push(block(20 + bearing * 0.37, [w * 0.74, 1.5 + 0.08 * w, d * 0.86], [seat[0], seat[1] + 0.45, seat[2]], [lean * 0.7, -b + yaw, lean * 0.5], 26));
     for (let k = 0; k < 4; k++) {
       const side = (k % 2 === 0 ? 1 : -1) * (w * 0.3 + 0.6 + 1.1 * rs.next() + k * 0.5);
-      const at = archTop(bearing + (side / Math.hypot(seat[0], seat[2])) / RAD, nth);
+      const at = keyedSeat(bearing + (side / Math.hypot(seat[0], seat[2])) / RAD, nth);
       const size = rs.range(0.7, 1.9);
       if (!at) continue;
       const out = rs.range(-0.6, 0.9);
-      blocks.push(block(60 + k + bearing * 0.21, [size * rs.range(0.9, 1.5), size * 0.55, size], [at[0] - Math.sin(b) * out, at[1] + size * 0.2, at[2] + Math.cos(b) * out], [rs.range(-0.2, 0.2), rs.range(0, 6.28), rs.range(-0.2, 0.2)], 70));
+      const flake = block(60 + k + bearing * 0.21, [size * rs.range(0.9, 1.5), size * 0.55, size], [at[0] - Math.sin(b) * out, at[1] + size * 0.2, at[2] + Math.cos(b) * out], [rs.range(-0.2, 0.2), rs.range(0, 6.28), rs.range(-0.2, 0.2)], 70);
+      if (fitHoopFragment(flake, spans[nth]!)) blocks.push(flake);
+      else flake.dispose();
     }
   }
   // The fallen slabs are the tiers' own stone, broken: cream like the tiers they fell from, plain on their broken faces. Drawn with the
