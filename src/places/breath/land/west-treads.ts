@@ -19,6 +19,8 @@ const smooth = (t: number): number => {
 export function makeWestTreads(sea: number, center: (z: number) => number, stock: Field, noise: Field) {
   const data = new Float64Array((MAX_Z - MIN_Z) * SAMPLE + 5).fill(NaN);
   const trust = new Float32Array(data.length).fill(-1);
+  const normal = new Float32Array(data.length).fill(0);
+  const blend = new Float32Array(data.length).fill(-1);
   const minRow = MIN_Z * SAMPLE - 2;
   const datum = (row: number): number => {
     const i = row - minRow;
@@ -51,6 +53,7 @@ export function makeWestTreads(sea: number, center: (z: number) => number, stock
   };
   const confidence = (row: number): number => {
     const i = row - minRow;
+    if (i < 0 || i >= trust.length) return 0;
     const known = trust[i] as number;
     if (known >= 0) return known;
     const a = datum(row - 1);
@@ -62,6 +65,35 @@ export function makeWestTreads(sea: number, center: (z: number) => number, stock
     trust[i] = w;
     return w;
   };
+  const slopeScale = (row: number): number => {
+    const i = row - minRow;
+    const known = normal[i] ?? 0;
+    if (known) return known;
+    // A fresh normal at every 12.5 cm row amplified an oblique shoreline into thin, long slots on the dry plate.
+    // Measure a broader tangent and interpolate the correction between its samples, instead of stepping between rows.
+    const a = datum(row - 3);
+    const b = datum(row + 3);
+    const tangent = Number.isFinite(a + b) ? (b - a) * (SAMPLE / 6) : 0;
+    const d = Math.hypot(1, clamp(tangent, -1.5, 1.5));
+    normal[i] = d;
+    return d;
+  };
+  const softenedConfidence = (row: number): number => {
+    const i = row - minRow;
+    const known = blend[i] as number;
+    if (known >= 0) return known;
+    const w = (5 * confidence(row) + 4 * (confidence(row - 1) + confidence(row + 1))
+      + 3 * (confidence(row - 2) + confidence(row + 2)) + 2 * (confidence(row - 3) + confidence(row + 3))
+      + confidence(row - 4) + confidence(row + 4)) / 25;
+    blend[i] = smooth((w - 0.28) / 0.64);
+    return blend[i] as number;
+  };
+
+  const outset = (x: number, i: number, f: number): number => {
+    const a = datum(i);
+    const b = datum(i + 1);
+    return Number.isFinite(a + b) ? a + (b - a) * f - x : -Infinity;
+  };
 
   // Signed cross-shore metres; zero is the stock shoreline. Turn the section into the
   // local normal so the ramp does not become a wall where the lower channel bends.
@@ -69,16 +101,11 @@ export function makeWestTreads(sea: number, center: (z: number) => number, stock
     if (z <= MIN_Z || z >= MAX_Z || x <= MIN_X || x >= MAX_X || x > center(z) - 1) return -10;
     const t = z * SAMPLE;
     const i = Math.floor(t);
-    const a = datum(i);
-    const b = datum(i + 1);
-    if (!Number.isFinite(a) || !Number.isFinite(b)) return -10;
-    const cross = a + (b - a) * (t - i);
-    const dx = cross - x;
-    if (dx < -6 || dx > 21) return -10;
-    const lo = datum(i - 1);
-    const hi = datum(i + 2);
-    const bend = Number.isFinite(lo + hi) ? (hi - lo) * (SAMPLE / 3) : 0;
-    return dx / Math.hypot(1, clamp(bend, -2.8, 2.8));
+    const f = t - i;
+    const dx = outset(x, i, f);
+    if (dx < -6 || dx > 8.6) return -10;
+    const a = slopeScale(i);
+    return dx / (a + (slopeScale(i + 1) - a) * smooth(f));
   };
   const envelope = (q: number, x: number, z: number): number => {
     if (q <= -1.9 || q >= 6.8) return 0;
@@ -91,8 +118,12 @@ export function makeWestTreads(sea: number, center: (z: number) => number, stock
     if (w === 0) return 0;
     const t = z * SAMPLE;
     const i = Math.floor(t);
-    const a = confidence(i);
-    return w * (a + (confidence(i + 1) - a) * smooth(t - i));
+    const f = t - i;
+    const dx = outset(x, i, f);
+    const a = softenedConfidence(i);
+    // A normal is for the cross section, not its footprint. Blend to stock laterally at the back, even at an oblique bank.
+    const back = 1 - smooth((dx - 4.4) / 4.2);
+    return w * back * (a + (softenedConfidence(i + 1) - a) * smooth(f));
   };
   const coverage = (x: number, z: number): number => trusted(distance(x, z), x, z);
   const needsMesh = (x: number, z: number): boolean => {
