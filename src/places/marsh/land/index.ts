@@ -7,7 +7,7 @@ import { ROCK, WIDE_MOUND, createField, fbm, vnoise, type Field } from './field'
 import { heavePhase } from '../dead/mud';
 import { patchGeometry, ringsGeometry } from './mesh';
 import { LAND_FRAGMENT, LAND_VERTEX, RELIEF } from './shaders';
-import { bakeGrain, bakePlates } from './tiles';
+import { bakeFracture, bakeGrain, bakePlates } from './tiles';
 
 export const PARTS = ['land', 'crust'] as const;
 
@@ -67,6 +67,8 @@ export function create(ctx: Context): Piece {
   const field = createField();
   const grain = bakeGrain(ctx.rng('land/grain'));
   const plates = bakePlates(ctx.rng('land/plates'));
+  const fractures = bakeFracture(ctx.rng('land/section/splays'), 512, 8, false);
+  const pits = bakeFracture(ctx.rng('land/section/sockets'), 256, 11, true);
   shared = { field, grain, plates };
 
   const centre = rel(PATCH.at[0], PATCH.at[1]);
@@ -152,6 +154,8 @@ export function create(ctx: Context): Piece {
       tRockN: { value: ctx.assets.texture('mat/rocktop-nh.jpg', { kind: 'data', repeat: true, anisotropy: DATA_SHARP }) },
       tRockS: { value: ctx.assets.texture('mat/rockside.jpg', { kind: 'colour', repeat: true, anisotropy: 4 }) },
       tRockSN: { value: ctx.assets.texture('mat/rockside-nh.jpg', { kind: 'data', repeat: true, anisotropy: DATA_SHARP }) },
+      tFractures: { value: fractures },
+      tPits: { value: pits },
       tRiseN: { value: ctx.assets.texture('mat/rise-nh.jpg', { kind: 'data', anisotropy: 1 }) },
       tRiseM: { value: ctx.assets.texture('mat/rise-m.jpg', { kind: 'data', anisotropy: 1 }) },
     },
@@ -210,6 +214,8 @@ export function create(ctx: Context): Piece {
       field.dispose();
       grain.dispose();
       plates.dispose();
+      fractures.dispose();
+      pits.dispose();
       shared = null;
     },
   };

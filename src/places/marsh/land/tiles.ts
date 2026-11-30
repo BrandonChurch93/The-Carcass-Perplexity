@@ -133,6 +133,72 @@ export function bakeGrain(rng: Rng, n = 256): THREE.DataTexture {
   return pack(n, h, second, 5);
 }
 
+/** A wall in section: planar chips, intermittent bevels and angular pits. The green channel is the recess, not a cell ID. */
+export function bakeFracture(rng: Rng, n: number, cells: number, pitted: boolean): THREE.DataTexture {
+  const seeds = Array.from({ length: cells * cells }, () => {
+    const angle = rng.range(0, 2 * Math.PI);
+    return {
+      x: rng.range(0.14, 0.86), y: rng.range(0.14, 0.86), weight: rng.range(-0.07, 0.07),
+      z: rng.range(0.41, 0.72), dx: rng.range(-0.2, 0.2), dy: rng.range(-0.2, 0.2),
+      reach: rng.range(-0.3, 0.3), c: Math.cos(angle), s: Math.sin(angle),
+      pit: rng.range(0.07, 0.3), long: rng.range(0.85, 1.8),
+    };
+  });
+  const get = (x: number, y: number) => seeds[((y + cells) % cells) * cells + ((x + cells) % cells)]!;
+  const ramp = (a: number, b: number, x: number): number => {
+    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const tau = 2 * Math.PI;
+  const h = new Float32Array(n * n);
+  const pockets = new Float32Array(n * n);
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      const u = i / n;
+      const v = j / n;
+      const x = u * cells + 0.12 * Math.sin(tau * (2 * u + 3 * v)) + 0.037 * Math.sin(tau * (11 * u - 7 * v));
+      const y = v * cells + 0.13 * Math.sin(tau * (4 * u - 2 * v)) + 0.053 * Math.sin(tau * (5 * u + 9 * v));
+      const ix = Math.floor(x);
+      const iy = Math.floor(y);
+      let a = get(ix, iy);
+      let b = a;
+      let ax = 0, ay = 0, bx = 0, by = 0, best = Infinity, next = Infinity;
+      for (let dv = -1; dv <= 1; dv++) {
+        for (let du = -1; du <= 1; du++) {
+          const c = get(ix + du, iy + dv);
+          const rx = x - (ix + du + c.x);
+          const ry = y - (iy + dv + c.y);
+          const d = rx * rx + ry * ry - c.weight;
+          if (d < best) {
+            next = best; bx = ax; by = ay; b = a;
+            best = d; ax = rx; ay = ry; a = c;
+          } else if (d < next) {
+            next = d; bx = rx; by = ry; b = c;
+          }
+        }
+      }
+      const edge = (next - best) / (2 * Math.max(0.001, Math.hypot(ax - bx, ay - by)));
+      const opening = ramp(-0.31, 0.65, 0.46 * Math.sin(tau * (7 * u - 5 * v)) + 0.34 * Math.sin(tau * (3 * u + 4 * v)) + a.reach + b.reach);
+      const bevel = 1 - ramp(0.015, 0.115 + 0.08 * opening, edge);
+      const seam = opening * bevel;
+      // The two faces share a seam but not a slope. The seam gives out before many of the corners.
+      const ap = a.z + a.dx * ax + a.dy * ay;
+      const bp = b.z + b.dx * bx + b.dy * by;
+      const face = ap + 0.5 * (bp - ap) * (1 - ramp(0, 0.11, edge));
+      const cu = (ax * a.c + ay * a.s) / (a.long * a.pit);
+      const cv = (-ax * a.s + ay * a.c) / a.pit;
+      const ang = Math.max(Math.abs(cu + 0.25 * cv), 0.85 * Math.abs(cv) + 0.29 * Math.abs(cu), Math.abs(0.61 * cu - 0.7 * cv));
+      const pit = (1 - ramp(0.20, 1.0, ang)) * ramp(0.03, 0.17, edge) * (pitted ? 1 : ramp(-0.22, 0.26, a.reach));
+      const k = j * n + i;
+      h[k] = face - (pitted ? 0.18 : 0.31) * seam - 0.32 * pit;
+      pockets[k] = Math.min(1, 0.86 * seam + 0.72 * pit);
+    }
+  }
+  const t = pack(n, h, pockets, pitted ? 2.6 : 4.5);
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  return t;
+}
+
 /** Ripples: two unlike fields of small crossing wavelets that repeat without a seam. Red and green are the slopes of the first along x and y,
  *  blue and alpha of the second (0.5 is level; the spread is about 0.15). `least` to `most` crests across the tile. */
 export function bakeRipple(rng: Rng, n = 512, least = 7, most = 44): THREE.DataTexture {
