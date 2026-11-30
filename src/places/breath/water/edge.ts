@@ -8,7 +8,6 @@
 // across the bank, from half a metre out in the water to half a metre up the rock, each on the land.
 import * as THREE from 'three';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
-import { WATERLINE_GLSL } from './waterline';
 
 const AREA = { minX: -150, maxX: 0, minZ: -180, maxZ: 112 };
 const COARSE = 0.5;
@@ -159,12 +158,10 @@ varying vec3 vWorld;
 varying vec3 vFace;
 varying vec3 vOut;
 uniform float uSea;
-uniform float uHigh;
 uniform sampler2D tCarried;
 uniform vec4 uFlowRect;
 ${NOISE_GLSL}
 ${RIG_GLSL}
-${WATERLINE_GLSL}
 void main() {
   vec2 xz = vWorld.xz;
   vec3 toEye = cameraPosition - vWorld;
@@ -176,7 +173,8 @@ void main() {
   // Where the sheet is drawn (shaders.ts: the same ragged line). The sheet stops short of the rock by as much as its map is coarse: below
   // the water's level this skin is the water that reaches the rock, and under the sheet it is nothing.
   float depth = uSea - land.r;
-  float sheet = waterlineCover(waterlineDepth(xz, depth)) * (1.0 - smoothstep(0.0, 0.012, up));
+  float ragged = depth < 0.2 ? vnoise(xz * 1.7) * 0.05 + vnoise(xz * 9.0) * 0.015 + 0.008 * sin(uTime * 1.7 + 9.0 * vnoise(xz * 0.9)) : 0.0;
+  float sheet = smoothstep(0.0, 0.012, depth - 0.6 * ragged) * (1.0 - smoothstep(0.0, 0.012, up));
   // Most of the skin lies under the sheet or past its own inland end: nothing more is worked out there.
   if (sheet > 0.995 || vOut.z > 0.455) discard;
 
@@ -253,9 +251,6 @@ void main() {
   colour = mix(colour, pale, 0.45 * crust);
   alpha = mix(alpha, 1.0, 0.45 * crust);
   // Gone far off, where a hand of wet rock is less than a pixel.
-  // On the wet side the wide sheet takes over as soon as it covers the actual contour. Keep the dry ribbon unchanged.
-  float wetSide = uHigh * (1.0 - smoothstep(-0.04, 0.0, vOut.z)) * (1.0 - smoothstep(-0.001, 0.012, up));
-  float handoff = (1.0 - sheet) * (1.0 - wetSide * sheet);
-  float keep = handoff * inland * (1.0 - smoothstep(110.0, 170.0, far)) * (1.0 - uSolo);
+  float keep = (1.0 - sheet) * inland * (1.0 - smoothstep(110.0, 170.0, far)) * (1.0 - uSolo);
   gl_FragColor = vec4(colour * keep, alpha * keep);
 }`;

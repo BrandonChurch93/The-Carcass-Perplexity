@@ -3,7 +3,6 @@
 // The sway is in the vertex shader and is a function of the time alone: gusts cross the shelf and pass through a bush from its windward
 // side to its lee, the limbs lean and spring back, each lock swings after its limb, and the breath of the shaft lifts it all.
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
-import { CROWN_SKIN } from './crown-skin';
 
 /** Where a point of a bush is at a time. The sway is one field over the whole bush: a place is moved by where it is (`p`, at rest), by
  *  how far along the forking it is (`u`: 0 at the holdfast, 1 at the end of a stalk, more on the branchlets) and by its stalk's phase, so
@@ -394,9 +393,6 @@ varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec4 vVane;
 varying vec4 vTint;
-#ifdef CROWN_TISSUE
-varying vec3 vRest;
-#endif
 uniform vec4 uBush;
 uniform float uTall;
 ${SWAY_GLSL}
@@ -407,9 +403,6 @@ void main() {
   vNormal = normal;
   vVane = aVane;
   vTint = aTint;
-#ifdef CROWN_TISSUE
-  vRest = (position - uBush.xyz) / uTall;
-#endif
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 
@@ -422,10 +415,6 @@ varying vec4 vTint;
 uniform float uShade;
 ${NOISE_GLSL}
 ${RIG_GLSL}
-#ifdef CROWN_TISSUE
-varying vec3 vRest;
-${CROWN_SKIN}
-#endif
 void main() {
   vec3 n = normalize(vNormal);
   vec3 v = normalize(cameraPosition - vWorld);
@@ -442,10 +431,6 @@ void main() {
   vec3 albedo = mix(dark, fleshy, flesh * (0.55 + 0.45 * strings)) * (1.0 - 0.45 * knots);
   n = normalize(n + (0.25 * (strings - 0.5) + 0.3 * flesh * (cords - 0.5)) * cross(n, vec3(0.0, 1.0, 0.0)));
   float occ = mix(0.45, 1.0, vTint.y) * mix(0.55, 1.0, smoothstep(0.02, 0.3, vTint.z)) * (0.6 + 0.4 * strings) * (1.0 - 0.35 * flesh * (1.0 - cords));
-#ifdef CROWN_TISSUE
-  float glaze;
-  crownSkin(vRest, n, albedo, occ, glaze);
-#endif
   float lit = sunAt(vWorld + vec3(0.0, 0.3, 0.0)) * vTint.x;
   float open = skyOpen(vec3(vWorld.x, vWorld.y + 6.0, vWorld.z));
   float nl = max(dot(n, uSunDir), 0.0);
@@ -457,11 +442,7 @@ void main() {
   float f = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
   vec3 r = reflect(-v, n);
   r.y = abs(r.y);
-#ifdef CROWN_TISSUE
-  colour += f * min(skyRadiance(r), vec3(1.5)) * open * occ * (0.45 + 0.23 * glaze) + uSunColour * ((f + 0.05) * sunLobe(n, v, mix(0.22, 0.12, glaze)) * nl * lit * occ);
-#else
   colour += f * min(skyRadiance(r), vec3(1.5)) * open * occ * 0.45 + uSunColour * ((f + 0.05) * sunLobe(n, v, 0.22) * nl * lit * occ);
-#endif
   // Wet flesh is not opaque: against the low sun the light comes through its edges, pink.
   float against = clamp(dot(v, -uSunDir), 0.0, 1.0);
   colour += mix(vec3(0.7, 0.08, 0.07), vec3(0.8, 0.14, 0.1), flesh) * uSunColour * (against * against * (0.045 * pow(1.0 - nv, 1.5) * lit + 0.16 * flesh * sunAt(vWorld + vec3(0.0, 0.3, 0.0)) * (0.35 + 0.65 * vTint.x)) * smoothstep(0.1, 0.4, vTint.z));
