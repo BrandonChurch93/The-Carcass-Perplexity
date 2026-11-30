@@ -294,6 +294,24 @@ void main() {
     }
     wet = max(wet, smoothstep(0.3, 0.42, legT) * horn * smoothstep(0.95, 0.6, up));
     thin = mix(0.5, 0.75, smoothstep(0.1, 0.5, neckU)) * (1.0 - 0.3 * shank);
+    // Mud on the feet of the two waders in the middle and right of the channel view. The surface sets the damp height; deposits ride the skin.
+    // The mirror intentionally keeps its previous material, as do the other shots, the dry lifted toes and the water itself.
+    if (uHideFinish.x > 0.0 && uMirror < 0.5 && closeTrio > 0.0 && vWet > 0.0 && legT > 0.62) {
+      vec2 siltUV = vec2(vRest.x + 0.63 * vRest.z, vRest.y - 0.39 * vRest.z);
+      float smear = vnoise(siltUV * vec2(23.0, 12.0) + vec2(0.31 * seed, 2.1));
+      float grains = vnoise(siltUV * vec2(53.0, 44.0) + 4.2 + 0.16 * seed);
+      float upBroken = up + 0.30 * (smear - 0.5) + 0.10 * (grains - 0.5);
+      float damp = vWet * smoothstep(0.63, 0.77, legT) * (1.0 - smoothstep(0.07, 0.64, upBroken));
+      float toe = vWet * smoothstep(0.86, 0.971, legT) * (1.0 - smoothstep(0.07, 0.33, upBroken));
+      float deposits = smoothstep(0.29, 0.72, 0.64 * smear + 0.36 * grains);
+      vec3 silt = mix(vec3(0.066, 0.052, 0.041), vec3(0.205, 0.165, 0.125), deposits);
+      albedo = mix(albedo, silt, min(0.96, damp * mix(0.48, 0.88, deposits) + 0.33 * toe));
+      albedo *= 1.0 - toe * mix(0.49, 0.15, deposits);
+      wet = max(wet, 0.88 * damp + 0.12 * toe);
+      wetRough = mix(wetRough, 0.43 + 0.19 * deposits, max(damp, toe));
+      height += mid * damp * (0.0048 * (smear - 0.5) + 0.0017 * fine * (grains - 0.5));
+      thin *= 1.0 - 0.51 * damp - 0.39 * toe;
+    }
     float dampBelly = closeTrio * belly * (0.31 + 0.52 * mottle);
     rough = mix(rough, 0.46 + 0.18 * grain, dampBelly);
     albedo *= 1.0 - 0.10 * dampBelly;
