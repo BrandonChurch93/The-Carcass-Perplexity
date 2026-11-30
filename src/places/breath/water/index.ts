@@ -34,28 +34,33 @@ export function create(ctx: Context): Piece {
   const wide = shotSpan('breath-01');
   const contactClose = { value: 0 };
   const feeding = shotSpan('breath-04');
-  const material = new THREE.ShaderMaterial({
-    vertexShader: VERTEX,
+  const uniforms = {
+    ...ctx.rig.uniforms,
+    tBedFar: { value: far },
+    uBedFar: { value: new THREE.Vector4(FAR.x - FAR.half, FAR.z - FAR.half, 1 / (2 * FAR.half), 0) },
+    tWave: { value: waves },
+    tRipple: { value: ripples },
+    uSea: { value: SEA_LEVEL },
+    uWind: { value: new THREE.Vector2(WIND[0], WIND[1]).normalize() },
+    uHigh: high,
+    uContactClose: contactClose,
+    tMirror: MIRROR.texture,
+    tRings: RIPPLES.texture,
+    uFrame: { value: frame },
+    tLines: { value: flow.lines },
+    tCarried: { value: flow.carried },
+    uFlowRect: { value: flow.rect },
+  };
+  const collarUniforms = { ...uniforms, uContact: CONTACT.points };
+  // A different program at the existing camera cut, not a different mesh or another draw. The wide shot does not compile feeding projection.
+  const waterMaterial = (collarOn: boolean, wideOptics: boolean): THREE.ShaderMaterial => new THREE.ShaderMaterial({
+    vertexShader: collarOn ? COLLAR_VERTEX : VERTEX,
     fragmentShader: FRAGMENT,
-    uniforms: {
-      ...ctx.rig.uniforms,
-      tBedFar: { value: far },
-      uBedFar: { value: new THREE.Vector4(FAR.x - FAR.half, FAR.z - FAR.half, 1 / (2 * FAR.half), 0) },
-      tWave: { value: waves },
-      tRipple: { value: ripples },
-      uSea: { value: SEA_LEVEL },
-      uWind: { value: new THREE.Vector2(WIND[0], WIND[1]).normalize() },
-      uHigh: high,
-      uContactClose: contactClose,
-      tMirror: MIRROR.texture,
-      tRings: RIPPLES.texture,
-      uFrame: { value: frame },
-      tLines: { value: flow.lines },
-      tCarried: { value: flow.carried },
-      uFlowRect: { value: flow.rect },
-    },
+    defines: { ...(collarOn ? { COLLAR: '' } : {}), ...(wideOptics ? { WIDE_OPTICS: '' } : {}) },
+    uniforms: collarOn ? collarUniforms : uniforms,
     transparent: true,
-    depthWrite: true,
+    depthWrite: !collarOn,
+    ...(collarOn ? { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 } : {}),
     blending: THREE.CustomBlending,
     blendEquation: THREE.AddEquation,
     blendSrc: THREE.OneFactor,
@@ -63,6 +68,7 @@ export function create(ctx: Context): Piece {
     blendSrcAlpha: THREE.OneFactor,
     blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
   });
+  const sheetMaterials = [waterMaterial(false, false), waterMaterial(false, true)] as const;
   // The sheet is a grid, fine at the shaft and coarse far out. As one quad sixteen kilometres wide its depth was worked out across the whole
   // of it, and at some places of a travelling lens it came out a hand deeper than it is: the bed then stood through it for a frame.
   const geometry = new THREE.PlaneGeometry(2, 2, GRID, GRID).rotateX(-Math.PI / 2);
@@ -70,7 +76,7 @@ export function create(ctx: Context): Piece {
   const spread = (u: number): number => 0.5 * WORLD * (0.02 * u + 0.98 * u * u * u);
   for (let i = 0; i < at.count; i++) at.setXYZ(i, spread(at.getX(i)), 0, spread(at.getZ(i)));
   at.needsUpdate = true;
-  const sheet = new THREE.Mesh(geometry, material);
+  const sheet = new THREE.Mesh(geometry, sheetMaterials[0]);
   sheet.position.y = SEA_LEVEL;
   sheet.frustumCulled = false;
   sheet.renderOrder = 10;
@@ -78,7 +84,7 @@ export function create(ctx: Context): Piece {
   const edgeMaterial = new THREE.ShaderMaterial({
     vertexShader: EDGE_VERTEX,
     fragmentShader: EDGE_FRAGMENT,
-    uniforms: { ...ctx.rig.uniforms, uSea: material.uniforms.uSea as THREE.IUniform, tCarried: material.uniforms.tCarried as THREE.IUniform, uFlowRect: material.uniforms.uFlowRect as THREE.IUniform },
+    uniforms: { ...ctx.rig.uniforms, uSea: uniforms.uSea, tCarried: uniforms.tCarried, uFlowRect: uniforms.uFlowRect, uHigh: high },
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
@@ -97,25 +103,9 @@ export function create(ctx: Context): Piece {
   edge.frustumCulled = false;
   edge.renderOrder = 11;
   // The lifted water round what stands in it (collar.ts): the sheet's own shading on a disc at every contact the waders name.
-  const collarMaterial = new THREE.ShaderMaterial({
-    vertexShader: COLLAR_VERTEX,
-    fragmentShader: FRAGMENT,
-    defines: { COLLAR: '' },
-    uniforms: { ...material.uniforms, uContact: CONTACT.points },
-    transparent: true,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
-    blending: THREE.CustomBlending,
-    blendEquation: THREE.AddEquation,
-    blendSrc: THREE.OneFactor,
-    blendDst: THREE.OneMinusSrcAlphaFactor,
-    blendSrcAlpha: THREE.OneFactor,
-    blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-  });
+  const collarMaterials = [waterMaterial(true, false), waterMaterial(true, true)] as const;
   const collarShape = collarGeometry();
-  const collar = new THREE.Mesh(collarShape, collarMaterial);
+  const collar = new THREE.Mesh(collarShape, collarMaterials[0]);
   collar.frustumCulled = false;
   collar.renderOrder = 12;
   const sea = new THREE.Group();
@@ -125,19 +115,22 @@ export function create(ctx: Context): Piece {
   return {
     setTime: () => {
       const at = stagedSeconds();
-      high.value = at >= wide[0] && at <= wide[1] ? 1 : 0;
+      const optics = at >= wide[0] && at <= wide[1] ? 1 : 0;
+      high.value = optics;
       contactClose.value = at >= feeding[0] && at <= feeding[1] ? 1 : 0;
+      sheet.material = sheetMaterials[optics];
+      collar.material = collarMaterials[optics];
     },
     resize: (w, h) => {
       frame.set(w, h);
     },
     dispose: () => {
       geometry.dispose();
-      material.dispose();
+      for (const material of sheetMaterials) material.dispose();
       edgeShape.dispose();
       edgeMaterial.dispose();
       collarShape.dispose();
-      collarMaterial.dispose();
+      for (const material of collarMaterials) material.dispose();
       far.dispose();
       waves.dispose();
       ripples.dispose();
