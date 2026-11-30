@@ -852,21 +852,24 @@ void main() {
     albedo = mix(albedo, vec3(0.255, 0.235, 0.204) * (0.75 + 0.25 * tone), 0.72 * edge);
     rough = mix(rough, mix(0.68, 0.33, film), stone);
   }
-  // The tiers carried on round the side that fell: bands of the arches' own stone, cream with rust in it, and under each the wall is
-  // rust-dark and wet with what runs off it.
+  // The short continuations at the wall are the same grey-brown mineral as the freestanding hoops, not cream caps.
+  // Leave the shale between the bands and the separately seated fall of blocks to their own materials.
   float bearing = degrees(atan(p.x, -p.z));
   float band = smoothstep(0.03, 0.3, bandOn(bearing, p.y));
   float underBand = bandOn(bearing, p.y + 1.25) * (1.0 - band);
-  vec3 trav = mix(vec3(0.47, 0.42, 0.335), vec3(0.71, 0.65, 0.55), smoothstep(0.3, 0.7, a.r + 0.4 * (grey - 1.0)));
+  vec3 trav = mix(vec3(0.25, 0.240, 0.224), vec3(0.44, 0.419, 0.385), smoothstep(0.3, 0.7, a.r + 0.4 * (grey - 1.0)));
   // Its rust is flowstone's: marbled patches that wander, darker at the heart, and runs under the lip. Ruled bed by bed it was a striped sweet.
   vec4 lie = texture2D(tRock, vec2(vUv.x / 13.0, p.y / 4.6) + 0.3 * b.ar);
   float flow = smoothstep(0.46, 0.66, lie.a + 0.5 * (b.a - 0.5) + 0.2 * (c.a - 0.5));
-  trav = mix(trav, mix(vec3(0.46, 0.25, 0.1), vec3(0.22, 0.1, 0.04), smoothstep(0.62, 0.8, lie.a + 0.5 * (b.a - 0.5))), 0.66 * flow);
+  trav = mix(trav, mix(vec3(0.31, 0.255, 0.208), vec3(0.154, 0.128, 0.105), smoothstep(0.62, 0.8, lie.a + 0.5 * (b.a - 0.5))), 0.69 * flow);
   trav *= 0.86 + 0.28 * lie.g;
-  trav *= tone * mix(1.0, 0.8, bedFoot) * mix(1.0, 0.86 + 0.28 * bedLone, 0.5 * bedSeen) * mix(1.0, 0.7, wetRun);
+  float tierDepth = smoothstep(2.5, 17.0, -p.y + 1.7 * (lie.g - 0.5));
+  float bandFilm = clamp(0.13 + 0.38 * wetRun + 0.25 * flow + 0.25 * tierDepth - 0.19 * face, 0.0, 1.0);
+  trav *= tone * mix(1.0, 0.8, bedFoot) * mix(1.0, 0.86 + 0.28 * bedLone, 0.5 * bedSeen);
+  trav *= mix(vec3(1.0), vec3(0.46, 0.53, 0.57), bandFilm);
   albedo = mix(albedo, trav, band);
-  albedo = mix(albedo, vec3(0.15, 0.07, 0.03) * tone, 0.6 * underBand);
-  rough = mix(rough, mix(0.2, 0.5, smoothstep(0.35, 0.65, lie.g)), band);
+  albedo = mix(albedo, vec3(0.108, 0.078, 0.061) * tone, 0.6 * underBand);
+  rough = mix(rough, mix(0.59, 0.31, bandFilm), band);
   rough = mix(rough, 0.14, 0.7 * underBand);
 
   // Down the shaft: the land map says where the pit is. A face there sees the sky as a disc overhead, smaller the deeper it is.
