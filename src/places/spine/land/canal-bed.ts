@@ -5,12 +5,37 @@ export const bedEase = (lo: number, hi: number, x: number): number => {
   return u * u * (3 - 2 * u);
 };
 
+// Small outcrops of the right toe: (d, l), half-spans, exposed height, strike.
+// Scattered in clumps; the walk and the amber run remain open to their left.
+export const TOE_SHARDS = [
+  [199.33, 1.11, 0.088, 0.053, 0.022, -0.48],
+  [199.59, 1.35, 0.20, 0.115, 0.055, 0.46],
+  [199.87, 1.17, 0.063, 0.034, 0.014, -0.78],
+  [200.26, 1.59, 0.30, 0.17, 0.076, -0.36],
+  [200.43, 1.31, 0.079, 0.061, 0.027, 0.82],
+  [200.68, 1.63, 0.064, 0.036, 0.017, 0.51],
+  [201.37, 1.82, 0.21, 0.13, 0.052, -0.93],
+  [201.52, 1.61, 0.081, 0.051, 0.021, 0.12],
+  [202.20, 2.01, 0.29, 0.16, 0.077, 0.41],
+  [202.62, 1.73, 0.09, 0.055, 0.025, -0.69],
+] as const;
+
 // Metres along/across the canal, the two half-spans, rise and strike of a
 // splinter. The stone crowns are just above the pack, not a row of loose props.
 const SPLINTERS: ReadonlyArray<readonly [number, number, number, number, number, number]> = [
+  [195.88, 2.64, 0.64, 0.29, 0.14, -0.47],
+  [196.31, 2.15, 0.39, 0.16, 0.095, 0.54],
+  [196.65, 2.48, 0.82, 0.43, 0.27, 0.71],
+  [197.18, 2.92, 0.36, 0.19, 0.14, -0.37],
+  [197.91, 1.46, 0.56, 0.28, 0.19, -0.42],
+  [198.17, 2.07, 0.47, 0.23, 0.18, -0.29],
+  [198.36, 2.77, 0.26, 0.15, 0.10, 0.89],
+  [199.16, 2.56, 0.41, 0.21, 0.13, -0.65],
+  [199.42, 1.32, 0.41, 0.23, 0.14, 0.74],
   [199.6, 2.04, 0.53, 0.24, 0.16, 0.54],
   [200.15, 1.8, 0.56, 0.34, 0.30, -0.65],
   [200.47, 2.42, 0.38, 0.17, 0.12, -0.35],
+  [200.75, 1.54, 0.67, 0.32, 0.19, -0.36],
   [201.81, 2.39, 0.85, 0.53, 0.29, 0.44],
   [202.36, 2.98, 0.45, 0.29, 0.16, -0.31],
   [203.34, 1.96, 0.34, 0.18, 0.12, 0.9],
@@ -35,7 +60,9 @@ const SPLINTERS: ReadonlyArray<readonly [number, number, number, number, number,
 
 /** Extra bed relief and the exposed stone / lee pocket masks on its surface. */
 export function canalBed(d: number, l: number, w: number, rise: number): readonly [number, number, number] {
-  const bank = bedEase(l < 0 ? 2.65 : 1.35, l < 0 ? 4.1 : 2.3, Math.abs(l));
+  const reach = bedEase(193.5, 195.4, d) * (1 - bedEase(201.6, 203.0, d));
+  const advance = l > 0 ? reach * 0.5 : 0;
+  const bank = bedEase(l < 0 ? 2.65 : 1.35 - advance, l < 0 ? 4.1 : 2.3 - advance, Math.abs(l));
   const deep = bedEase(0.04, 0.52, rise);
   const along = d + 0.68 * l + 1.95 * vnoise(d * 0.31, l * 0.42 + 12.4);
   const across = l - 0.52 * vnoise(d * 0.41 + 5.2, l * 0.18);
@@ -44,9 +71,12 @@ export function canalBed(d: number, l: number, w: number, rise: number): readonl
     * (0.55 + 0.45 * vnoise(d * 0.33 - 13.2, l * 0.94));
   const scour = bedEase(0.49, 0.68, vnoise(along * 0.72 + 2.81, across * 1.1));
   const chips = vnoise(d * 3.2 + 56.7, l * 3.7) - 0.5;
+  const apron = reach * bedEase(1.12, 1.94, l) * (1 - bedEase(3.25, 3.90, l));
+  const gravel = vnoise(2.8 * d - 1.3 * l, 2.8 * l + 1.3 * d + 9.7);
+  const settle = bedEase(0.46, 0.84, gravel) - 0.24 * bedEase(0.44, 0.19, gravel);
   const lee = Math.max(0, scour - load * 1.2);
   const pack = (0.075 + 0.22 * deep) * (load - 0.39 * scour - 0.09)
-    + (0.036 + 0.03 * deep) * chips;
+    + (0.036 + 0.03 * deep) * chips + 0.073 * apron * settle;
   let stone = 0;
   let exposed = 0;
   let pocket = 0;
@@ -67,8 +97,15 @@ export function canalBed(d: number, l: number, w: number, rise: number): readonl
     }
     pocket = Math.max(pocket, bedEase(0.76, 1.07, edge) * (1 - bedEase(1.07, 1.46, edge)) * (0.53 - 0.34 * u - 0.25 * v));
   }
+  for (const [sd, sl, a, b, , az] of TOE_SHARDS) {
+    const x = d - sd, y = l - sl;
+    if (Math.abs(x) > a + b + 0.18 || Math.abs(y) > a + b + 0.18) continue;
+    const c = Math.cos(az), s = Math.sin(az);
+    const edge = Math.hypot((c * x + s * y) / (a + 0.12), (c * y - s * x) / (b + 0.094));
+    pocket = Math.max(pocket, 0.92 * (1 - bedEase(0.45, 1.0, edge)));
+  }
   const r = bank * bedEase(0.0, 0.32, 1 - Math.abs(l) / w);
-  return [r * (pack + stone - 0.062 * pocket), r * exposed, r * Math.max(pocket, lee * 0.43)];
+  return [r * (pack + stone - 0.062 * pocket), r * exposed, r * Math.max(pocket, lee * 0.43, 0.30 * apron * bedEase(0.49, 0.22, gravel))];
 }
 
 // Short ledges sloughed out of the left wall, embedded in its apron of snow.
