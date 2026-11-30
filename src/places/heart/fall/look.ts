@@ -3,7 +3,7 @@ import { WALL_ROCK_GLSL } from '../land/rock';
 import { MOUTH } from '../layout';
 import { MELT_GLSL, SHEET_GLSL } from '../lake/sheet';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
-import { FAN_FROM, FAN_HEAD, TUBE } from './path';
+import { FAN_FROM, FAN_HEAD, FAN_POOL, TUBE } from './path';
 import { COLLAR } from './shape';
 
 const f = (v: number): string => (Number.isInteger(v) ? `${v}.0` : `${v}`);
@@ -285,6 +285,52 @@ void main() {
   if (ragged || hidden) discard;
 }`;
 
+const CURRENT_VERTEX = /* glsl */ `
+uniform float uTime;
+uniform vec2 uCurrent;
+// Each head has its own weight and shape and dies before the next one. The clock here is when the lava left the lip,
+// not how far across a strip of texture to read. The leading wet face and the skin forming behind it follow the same mass.
+vec3 currentPulse(float released) {
+  float clock = released + 1.35;
+  float band = floor(clock / 5.4);
+  float local = clock - 5.4 * band - 2.35 - 0.85 * fract(band * 0.381966 + 0.113);
+  float rise = 0.78 + 0.38 * fract(band * 0.732051 + 0.357);
+  float tail = 1.38 + 0.34 * fract(band * 0.236068 + 0.227);
+  float head = smoothstep(-rise, 0.0, local) * (1.0 - smoothstep(0.0, tail, local));
+  float wet = smoothstep(-rise, -0.2, local) * (1.0 - smoothstep(-0.12, 0.44, local));
+  float skin = smoothstep(0.08, 0.46, local) * (1.0 - smoothstep(0.82, 1.7, local));
+  return vec3(head, wet, skin) * (0.63 + 0.37 * fract(band * 0.754878 + 0.563));
+}
+vec4 currentAt(vec3 world, vec4 flow, float isle) {
+  if (uCurrent.x < 0.5 || flow.w <= 9.0 || flow.w >= ${f(FAN_FROM + 25)}) return vec4(0.0);
+  vec4 roll = vec4(0.0);
+  if (flow.w < ${f(FAN_FROM + 4)}) {
+    float crosswise = clamp(flow.y / max(flow.z, 0.15), -1.2, 1.2);
+    float released = uTime - flow.x;
+    float skew = 0.17 * sin(0.49 * released + 0.9);
+    float body = (1.0 - smoothstep(0.46, 1.0, abs(crosswise - skew))) * (1.0 - clamp(0.85 * isle, 0.0, 1.0));
+    float reach = smoothstep(9.0, 18.0, flow.w) * (1.0 - smoothstep(${f(FAN_FROM - 8)}, ${f(FAN_FROM + 4)}, flow.w));
+    roll.xyz = currentPulse(released - 0.62 * crosswise * crosswise + 0.19 * crosswise) * body * reach;
+  }
+  if (flow.w > ${f(FAN_FROM - 1)}) {
+    // This is the standing stream arriving at the head of the fan, not the new strike reaching the lake.
+    vec2 from = world.xz - vec2(${f(FAN_POOL[0])}, ${f(FAN_POOL[1])});
+    float outwards = length(from);
+    float spread = exp(-0.045 * outwards) * (1.0 - smoothstep(10.0, 23.0, outwards));
+    roll.w = currentPulse(uTime - uCurrent.y - 0.24 - outwards / 3.1).x * spread * smoothstep(${f(FAN_FROM - 1)}, ${f(FAN_FROM + 6)}, flow.w);
+  }
+  return roll;
+}`;
+
+const CURRENT_HEAT = /* glsl */ `
+float carriedHeat(float kelvin, vec4 roll, float share) {
+  if (max(max(roll.y, roll.z), roll.w) <= 0.0) return kelvin;
+  float wet = 61.0 * roll.y * smoothstep(1060.0, 1400.0, kelvin);
+  float skin = 285.0 * roll.z * smoothstep(1060.0, 1370.0, kelvin);
+  float pool = 95.0 * roll.w * smoothstep(1020.0, 1260.0, kelvin) * (1.0 - smoothstep(1340.0, 1500.0, kelvin));
+  return kelvin + share * (wet - skin + pool);
+}`;
+
 export const BED_VERTEX = /* glsl */ `
 attribute vec4 aFlow;
 attribute vec4 aBank;
@@ -297,8 +343,10 @@ varying vec4 vBank;
 varying float vOver;
 varying vec3 vIn;
 varying float vApron;
+varying vec4 vCurrent;
 uniform vec4 uSurge;
 ${WINDOW_VERTEX}
+${CURRENT_VERTEX}
 void main() {
   // The surge has height: behind its front the stream stands fuller in its bed, and the front itself is a rounded head a man's height proud of it.
   float full = smoothstep(uSurge.x + 4.0, uSurge.x - 8.0, aFlow.w) * uSurge.y;
@@ -314,6 +362,9 @@ void main() {
   vOver = position.y - aBank.z - 1.3 - 0.7 * full - 1.8 * head;
   float climbs = 1.0 - smoothstep(0.0, 0.8, vOver);
   p.y += (0.32 * smoothstep(1.0, 6.0, aFlow.w) * sqrt(dome) + (0.7 * full + 1.8 * head) * dome * climbs) * (1.0 - smoothstep(${f(FAN_FROM)}, ${f(FAN_FROM + 12)}, aFlow.w)) * (1.0 - aIn.z);
+  vCurrent = currentAt(position, aFlow, aIn.z);
+  vCurrent.xyz *= climbs * (1.0 - 0.42 * head);
+  p.y += 2.25 * vCurrent.x + 0.36 * vCurrent.z + 0.31 * vCurrent.w * smoothstep(1.25, 2.8, position.y);
   vWorld = p;
   vNormal = normal;
   vFlow = aFlow;
@@ -696,6 +747,7 @@ varying vec4 vBank;
 varying float vOver;
 varying vec3 vIn;
 varying float vApron;
+varying vec4 vCurrent;
 uniform sampler2D tCliff;
 uniform sampler2D tCrust;
 uniform sampler2D tCrustNh;
@@ -707,6 +759,7 @@ ${TUBE_GLSL}
 ${SHEET_GLSL}
 ${MELT_GLSL}
 ${STREAM_GLSL}
+${CURRENT_HEAT}
 void main() {
   // The true lie of the surface, for the sheer drop under the sill where the sheet is drawn out and its own normals streak.
   gDx = dFdx(vWorld);
@@ -744,6 +797,7 @@ void main() {
     float toeK = 1400.0 + 175.0 * smoothstep(0.35, 0.75, vnoise(vec2(vWorld.x / 2.3, vWorld.y * 1.4))) - 240.0 * smoothstep(0.55, 0.8, vnoise(vWorld.xz / 1.1 + 9.0));
     lava.y = mix(lava.y, max(lava.y, toeK), toe);
   }
+  lava.y = carriedHeat(lava.y, vCurrent, 1.0);
   vec3 c = blackbody(lava.y);
   // The sheet's own mark: above zero the apron the river built, below zero the skinned shelf of melt on the floor of the mouth.
   float apron = max(vApron, 0.0);
@@ -811,6 +865,8 @@ void main() {
   float cool = lava.x * smoothstep(1090.0, 950.0, lava.y);
   if (cool > 0.0) {
     vec3 n = normalize(vNormal);
+    float lean = smoothstep(0.0, 0.95, vCurrent.x + 0.65 * vCurrent.z) * 0.74;
+    if (lean > 0.0) n = normalize(mix(n, dot(flat_, n) < 0.0 ? -flat_ : flat_, lean));
     // On the stream the skin rides with the flow; on the fan it has stopped and lies where it froze.
     float still_ = smoothstep(${f(FAN_FROM)}, ${f(FAN_FROM + 18)}, vFlow.w);
     vec2 uv = vec2(vFlow.y, vFlow.w - 2.5 * (uTime - vFlow.x)) / 5.0;
@@ -844,10 +900,13 @@ varying vec3 vWorld;
 varying vec4 vFlow;
 attribute vec3 aIn;
 varying vec3 vSpeed;
+varying vec4 vCurrent;
+${CURRENT_VERTEX}
 void main() {
   vWorld = position;
   vFlow = aFlow;
   vSpeed = vec3(aBank.w, aIn.yz);
+  vCurrent = currentAt(position, aFlow, aIn.z);
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
 }`;
 
@@ -858,14 +917,16 @@ precision highp float;
 varying vec3 vWorld;
 varying vec4 vFlow;
 varying vec3 vSpeed;
+varying vec4 vCurrent;
 ${NOISE_GLSL}
 ${RIG_GLSL}
 ${PLATES_GLSL}
 ${STREAM_GLSL}
+${CURRENT_HEAT}
 void main() {
   float low = mix(0.3, 0.6, smoothstep(40.0, 6.0, vWorld.y)) * smoothstep(-6.0, 2.0, vFlow.w);
   vec2 s = stream(vFlow, vSpeed.x, vSpeed.yz, vWorld.xz);
-  gl_FragColor = vec4(blackbody(s.y) * s.x * low, 1.0);
+  gl_FragColor = vec4(blackbody(carriedHeat(s.y, vCurrent, 0.26)) * s.x * low, 1.0);
   if (low <= 0.0) discard;
 }`;
 
