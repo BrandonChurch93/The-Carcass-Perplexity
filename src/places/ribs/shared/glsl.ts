@@ -64,6 +64,13 @@ vec3 skyRadiance(vec3 d) {
   return c * (1.0 + 0.9 * s2 * s2 + 3.2 * pow(s2, 24.0)) * smoothstep(-0.25, 0.0, up) + c * smoothstep(0.0, -0.25, up);
 }
 
+float weatherAperture(vec3 d, float blur) {
+  vec2 across = vec2(-uSkyBreak.z, uSkyBreak.x);
+  vec2 q = vec2(dot(d.xz, across), d.y - uSkyBreak.y);
+  q /= vec2(0.232, 0.125) + blur * vec2(0.080, 0.073);
+  return exp2(-2.0 * dot(q, q)) * smoothstep(0.46, 0.85, dot(d, uSkyBreak));
+}
+
 // Irradiance from the whole sky on a face with normal n, before anything hides the sky. An upright face takes 0.6 of a level one, a face that
 // leans down loses the sky with the cube of its lean and is left with what wet ground and sea throw back up.
 vec3 skyIrradiance(vec3 n) {
@@ -188,9 +195,11 @@ vec2 domeAt(vec3 d, out float el) {
   // The picture's break lies 0.47 radians right of its middle; the rig turns it as if it lay 0.715 right (the first picture's place).
   return vec2(0.5 + (az - uSkyTurn.x - 0.245) / 2.62, 1.0 - 0.91 * exp(-el / 0.82));
 }
-vec3 skyCloud(vec3 from, vec3 d) {
+vec3 skyCloud(vec3 d) {
   float el;
   vec2 uv = domeAt(d, el);
+  float centre = 1.0 - 0.91 * exp(-asin(clamp(uSkyBreak.y, 0.0, 1.0)) / 0.82);
+  uv.y += (0.485 - centre) * smoothstep(0.0, 0.082, d.y);
   vec2 work = texture2D(tCloudShade, uv * vec2(1.3, 0.9) + uSkyTurn.yz).rg - 0.5;
   return domeTone(texture2D(tDome, uv + 0.012 * work).rgb, d, el, 0.0);
 }
@@ -199,7 +208,13 @@ vec3 skyCloud(vec3 from, vec3 d) {
 vec3 skyMirror(vec3 d, float level) {
   float el;
   vec2 uv = domeAt(d, el);
-  return domeTone(textureLod(tDome, uv, level).rgb, d, el, 0.6);
+  vec3 c = domeTone(textureLod(tDome, uv, level).rgb, d, el, 0.6);
+  if (uSkyTurn.w > 0.0) {
+    float aperture = weatherAperture(d, 0.32);
+    float steep = smoothstep(0.105, 0.28, uSkyBreak.y);
+    c += vec3(0.39, 0.36, 0.30) * (uSkyTurn.w * aperture * steep);
+  }
+  return c;
 }
 
 // The dome itself: the same sky with the fine edges a picture laid round half the heaven has not at the lens's size (a texel of it is
@@ -277,21 +292,29 @@ vec3 rigShade(vec3 p, vec3 n, vec3 v, vec3 albedo, float rough, float occ) {
   // Under the shut deck the sky itself is the storm's: a surface takes uDeck.w of the sky's light there, and all of it where a gap
   // stands over it. This is what lays the lit patches beside real shade: the sky's even light was most of what a blade showed.
   float under = mix(uDeck.w, 1.0, (gap - uCloudShade.w) / (1.0 - uCloudShade.w));
-  // What stands high stands in the light of the break itself, which is wide: there the light goes round a blade past its edge
-  // (six tenths of the way), so its round shows from the lit side to the shade.
+  // In the clearing the direct lobe is narrower than the diffuse light of the cloud opening.
   float wide = 0.6 * smoothstep(uHeads.x, uHeads.y, p.y);
+  if (uSkyTurn.w > 0.0) wide *= 1.0 - 0.68 * uSkyTurn.w;
   float nl = max((dot(n, uSunDir) + wide) / (1.0 + wide), 0.0);
   // The lit flats throw the low sun back up: a face that looks down or stands upright over sunlit ground takes it warm, and the more of
   // it the higher it stands over its own shadow. This is what keeps a lee face from going to the sky's cold grey alone.
   vec3 bounce = uSunColour * uBounce * (uSunDir.y * (gap - uCloudShade.w) * (0.5 - 0.5 * n.y) * (0.3 + 0.7 * clamp(above / 90.0, 0.0, 1.0)));
   // No wall goes to nothing: wet ground and water all round it throw the sky back into its darkest fold (uHeads.w of the ground's light), but not under what stands on it.
   vec3 e = (skyIrradiance(n) * under + bounce) * open + 3.14159 * uSkyGround * (uHeads.w * occ * stood * (0.8 + 0.2 * under)) + uSunColour * (nl * sun);
+  if (uSkyTurn.w > 0.0) {
+    // Cloud lit from behind fills the sun-facing slopes; the hard beam still uses the baked cast shadows.
+    float toward = max(dot(n, uSkyBreak), 0.0);
+    float eye = 1.0 - clamp(dot(n, v), 0.0, 1.0);
+    float rim = eye * eye * eye * max(dot(-v, uSkyBreak), 0.0);
+    e += uSunColour * (uSkyTurn.w * (0.115 * toward + 0.032 * rim) * under * open);
+  }
   vec3 c = albedo * e / 3.14159;
   float nv = clamp(dot(n, v), 0.0, 1.0);
   float f = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * (1.0 - 0.8 * rough);
   vec3 r = reflect(-v, n);
   r.y = abs(r.y);
   vec3 env = mix(skyRadiance(r), skyIrradiance(n) / 3.14159, rough * rough);
+  if (uSkyTurn.w > 0.0) env *= mix(1.0, 0.49 + 0.51 * under, uSkyTurn.w * (1.0 - rough));
   // The sun's own glint on what is wet: a lobe as wide as the roughness.
   vec3 h = normalize(v + uSunDir);
   float gloss = 2.0 / max(rough * rough * rough * rough, 2e-4);
@@ -324,4 +347,3 @@ void main() {
   vNormal = normalize(mat3(modelMatrix) * n);
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
-
