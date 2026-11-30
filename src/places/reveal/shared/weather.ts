@@ -509,6 +509,14 @@ float bankDepth(vec2 bankAt) {
   float lumps = pow(body * mix(1.0, fine, 0.6), mix(1.5, 0.7, core));
   float dense = max(pow(drawn, mix(0.6, 0.25, core)) * lumps * (0.35 + 1.5 * gather) - mix(1.0, 0.48, core), 0.0);
   float thin = 0.3 * max(drawn * 1.6 * gather - 0.5, 0.0);
+  // In the middle of the rise the sparse heads read as white dots on the ground. Let those thin first, leaving the windward
+  // bodies and the veil between them. The sea's low field is independent and the orbit keeps its original bank density.
+  float quiet = smoothstep(150.0, 230.0, uViewKm) * (1.0 - smoothstep(625.0, 805.0, uViewKm));
+  if (quiet > 0.0) {
+    float kept = mix(0.30, 0.70, 0.60 * core + 0.40 * smoothstep(0.22, 1.2, dense));
+    dense *= mix(1.0, kept, quiet);
+    bankHeld *= 1.0 - quiet * (0.15 - 0.12 * core);
+  }
   return (dense + thin) * smoothstep(0.02, 0.2, gather) - 0.001;
 }
 vec2 fogUv = vec2(0.0);
