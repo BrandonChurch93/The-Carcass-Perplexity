@@ -10,6 +10,28 @@ const pulse = (t: number, a: number, b: number, c: number, d: number): number =>
 /** Water still held by the distal strands before the first pull drains back into the pool. */
 export const attachedFilm = (t: number): number => pulse(t + 0.12, -0.035, 0.095, 0.18, 0.40);
 
+/** The close hero keeps its first print until the heel rises, then takes one step clear of the water. */
+export const feedingFootFit = (t: number): number => pulse(t, 0.17, 0.37, 1.37, 1.64);
+export function feedingStep(t: number, out: { carry: number; roll: number }): void {
+  out.roll = smooth(0.40, 0.538, t);
+  out.carry = Math.max(0, Math.min(1, (t - 0.538) / (1.208 - 0.538)));
+}
+
+/** The trunk gives over the print bearing it, then follows the foot that has just caught the bed. The tuft's path is independent. */
+export function transferFeedingWeight(p: Pose, t: number, fit: number): void {
+  const support = pulse(t, 0.31, 0.55, 1.04, 1.21);
+  const landing = pulse(t, 1.12, 1.23, 1.39, 1.64);
+  if (support + landing === 0) return;
+  const head = headInPlace(p);
+  const [arrives, bears] = p.feet;
+  p.x += fit * (0.20 * support * (bears.x - p.x) + 0.24 * landing * (arrives.x - p.x));
+  p.z += fit * (0.20 * support * (bears.z - p.z) + 0.24 * landing * (arrives.z - p.z));
+  p.y -= fit * p.size * (0.093 * support + 0.102 * landing);
+  p.roll += fit * (-0.083 * support + 0.059 * landing);
+  p.pitch += fit * (0.032 * support - 0.023 * landing);
+  aimHeadAt(p, head);
+}
+
 /** Waders use the floor points already solved by the gait. Shift the pelvis, not the prints. */
 export function weightFeed(p: Pose, t: number, hero: boolean, left: number, right: number): void {
   const support = Math.max(left + right, 0.001);
