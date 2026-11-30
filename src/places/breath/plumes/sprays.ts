@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { Rng } from '../../../core/rng';
 import { SUN_DIR, WIND } from '../shared/anchors';
+import { LOCK_SEGMENTS, wetLocks } from './locks';
 
 export type V3 = [number, number, number];
 
@@ -51,6 +52,7 @@ export interface Grown {
   tips: Tip[];
   count: number;
   solid: boolean;
+  locked: boolean;
   /** For the shaders: the root and the bush's own phase, and its height. */
   root: THREE.Vector4;
   tall: number;
@@ -135,7 +137,7 @@ function frond(segments: number, sides: number): { position: THREE.BufferAttribu
   return { position: new THREE.Float32BufferAttribute(position, 3), index };
 }
 
-export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => number): Grown {
+export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => number, locking = false): Grown {
   let rng = stream;
   const { tall, lean, habit } = bush;
   const extent = tall * (bush.reach ?? 1);
@@ -253,7 +255,8 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
     tSway.push(u0, u1, tremble, phase);
     tTint.push(1, 1, level, 0);
     // A blade: the normal of the frond it lies in, and how thick it is against its width. 1 is a round thread.
-    tFace.push(face[0], face[1], face[2], thick);
+    if (locking) tFace.push(0, 0, 0, thick);
+    else tFace.push(face[0], face[1], face[2], thick);
     return at;
   };
   const along = (at: number, s: number): { p: V3; t: V3 } => ({
@@ -285,6 +288,7 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
   // The blades are grown from a stream of their own, so that the limbs that carry them, and every bush grown after this one, are as
   // they were when it was hair.
   const bladeStream = new Rng(Math.floor(Math.abs(bush.x * 1009 + bush.z * 9176 + tall * 31)) + 17);
+  const lockStream = new Rng(Math.floor(Math.abs(bush.x * 5101 - bush.z * 5483 + tall * 47)) + 97);
   const skirtStream = new Rng(Math.floor(Math.abs(bush.x * 9181 - bush.z * 1009 + tall * 71)) + 53);
   /** The branchlets along a limb from `v0` of the way, each with its filaments. `scale`: how long they are against the bush's longest. */
   const featherOf = (c: Path, v0: number, phase: number, scale: number, tone0: number, blades: boolean): void => {
@@ -413,9 +417,21 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
     featherOf(c, v0, phase, scale, tone0, false);
     for (const list of [tA, tB, tC, tSway, tTint, tFace]) list.length = strips;
     tipAt.length = tips;
-    rng = bladeStream;
-    featherOf(c, v0, phase, scale, tone0, true);
-    rng = stream;
+    if (locking) {
+      wetLocks((v) => on(c, v), c.length, v0, tall, scale, tone0, lockStream, floor, (q) => {
+        if (q.drip) tipAt.push(tA.length);
+        tA.push(...q.a, q.radius);
+        tB.push(...q.b, q.tone);
+        tC.push(...q.c, lockStream.next());
+        tSway.push(q.u0, q.u1, q.slack, phase);
+        tTint.push(1, 1, 2, q.film);
+        tFace.push(...q.bow, q.aspect);
+      });
+    } else {
+      rng = bladeStream;
+      featherOf(c, v0, phase, scale, tone0, true);
+      rng = stream;
+    }
   };
 
   const full = bush.full ?? 1;
@@ -573,9 +589,9 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
   let hiz = -Infinity;
   const mid = new Float32Array(count * 3);
   for (let i = 0; i < count; i++) {
-    const x = (tA[i * 4] as number) + 0.5 * (tB[i * 4] as number) + 0.25 * (tC[i * 4] as number);
-    const y = (tA[i * 4 + 1] as number) + 0.5 * (tB[i * 4 + 1] as number) + 0.25 * (tC[i * 4 + 1] as number);
-    const z = (tA[i * 4 + 2] as number) + 0.5 * (tB[i * 4 + 2] as number) + 0.25 * (tC[i * 4 + 2] as number);
+    const x = (tA[i * 4] as number) + 0.5 * (tB[i * 4] as number) + 0.25 * (tC[i * 4] as number) + (locking ? tFace[i * 4] as number : 0);
+    const y = (tA[i * 4 + 1] as number) + 0.5 * (tB[i * 4 + 1] as number) + 0.25 * (tC[i * 4 + 1] as number) + (locking ? tFace[i * 4 + 1] as number : 0);
+    const z = (tA[i * 4 + 2] as number) + 0.5 * (tB[i * 4 + 2] as number) + 0.25 * (tC[i * 4 + 2] as number) + (locking ? tFace[i * 4 + 2] as number : 0);
     mid[i * 3] = x;
     mid[i * 3 + 1] = y;
     mid[i * 3 + 2] = z;
@@ -658,7 +674,7 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
 
   const threads = new THREE.InstancedBufferGeometry();
   // The thick locks cross a native crop at arm's length; subdivision gives the long curl a continuous silhouette.
-  const made = weep ? frond(12, 6) : strip(bladed ? 8 : close ? 5 : 3);
+  const made = locking ? frond(LOCK_SEGMENTS, 5) : weep ? frond(12, 6) : strip(bladed ? 8 : close ? 5 : 3);
   threads.setAttribute('position', made.position);
   threads.setIndex(made.index);
   threads.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(tA), 4));
@@ -679,5 +695,5 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
   stems.setAttribute('aTint', new THREE.Float32BufferAttribute(stemTint, 4));
   stems.setIndex(stemIndex);
   stems.boundingSphere = sphere.clone();
-  return { threads, stems, tips, count, root: new THREE.Vector4(bush.x, bush.y, bush.z, bushPhase), tall: extent, solid: weep };
+  return { threads, stems, tips, count, root: new THREE.Vector4(bush.x, bush.y, bush.z, bushPhase), tall: extent, solid: weep || locking, locked: locking };
 }
