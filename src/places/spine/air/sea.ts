@@ -11,6 +11,10 @@ const TELE_ROLL_FULL = (keySeconds('spine-3') + 28 / 60).toFixed(8);
 const TELE_ROLL_FADE = ((STRIKES[4] as number) - 17 / 60).toFixed(8);
 const TELE_ROLL_OUT = ((STRIKES[4] as number) - 5 / 60).toFixed(8);
 
+const LEE_SHELF_FROM = (keySeconds('spine-2') - 80 / 60).toFixed(8);
+const LEE_SHELF_DIM = ((STRIKES[2] as number) - 20 / 60).toFixed(8);
+const LEE_SHELF_OUT = ((STRIKES[2] as number) - 1 / 60).toFixed(8);
+
 /** The pictures the sea is read from. The air folder lays them among the volume's uniforms and disposes of them with it. */
 export function seaUniforms(ctx: Context): { uniforms: Record<string, THREE.IUniform>; dispose(): void } {
   const heaps = bakeHeaps(ctx.rng('air/heaps'));
@@ -260,6 +264,53 @@ vec4 seaCrowns(vec3 ro, vec3 rd, float until) {
   }
   return vec4(c, 1.0 - kept);
 }
+
+#if PLATE == 0
+// Lee billows are bounded in world metres and turn over at several heights. Their skirts haze away before the old deck.
+vec4 leeShelf(vec3 ro, vec3 rd, float end_) {
+  vec3 light = vec3(0.0);
+  float kept = 1.0;
+  vec2 sun = vec2(cos(DUSK_AZ), sin(DUSK_AZ));
+  vec2 side = vec2(sun.y, -sun.x);
+  float t0 = 2650.0;
+  float age = uTime - ${LEE_SHELF_FROM};
+  for (int i = 0; i < 23; i++) {
+    float ds = min(210.0 + 0.065 * t0, end_ - t0);
+    if (ds <= 0.0 || kept < 0.03) break;
+    float t = t0 + 0.5 * ds;
+    t0 += ds;
+    vec3 p = ro + rd * t;
+    float reach = dot(p.xz, sun);
+    float near_ = 1.0 - smoothstep(4900.0, 6500.0, reach);
+    float mid_ = smoothstep(4700.0, 6600.0, reach) * (1.0 - smoothstep(9100.0, 11800.0, reach));
+    float field = smoothstep(2300.0, 3850.0, reach) * near_ + mid_ + smoothstep(8900.0, 11500.0, reach) * (1.0 - smoothstep(15300.0, 19100.0, reach));
+    float h = (p.y + 19.0 - 57.0 * near_ - 32.0 * mid_) / (163.0 - 34.0 * near_ - 10.0 * mid_);
+    if (h < -0.23 || h > 1.31 || field < 1e-4) continue;
+    vec3 scale = vec3(1520.0 - 906.0 * near_ - 490.0 * mid_, 156.0 - 53.0 * near_, 1990.0 - 950.0 * near_ - 329.0 * mid_);
+    vec3 q = vec3(dot(p.xz, side) - age * (14.0 - 41.0 * near_ + 24.0 * mid_), p.y - age * (4.5 + 8.0 * mid_), reach - age * (28.0 + 14.0 * near_ + 27.0 * mid_)) / scale;
+    q += vec3(0.67 - 0.21 * near_, 0.21 + 0.46 * mid_, 0.41 + 0.29 * near_);
+    vec4 body = noise(q);
+    vec3 churn = q * 2.1 + 0.13 * (body.gba - 0.5) + vec3(0.43, 0.28 - 0.027 * age, 0.17 - 0.018 * age);
+    vec4 plume = noise(churn);
+    float bent = h - 0.48 * (body.b - 0.47) - 0.2 * (plume.b - 0.49);
+    float bulge = (bent - 0.39) * 1.1;
+    float core = body.r + 0.38 * (plume.r - 0.48) - 0.33 - bulge * bulge;
+    float density = field * smoothstep(-0.035, 0.29, core) * smoothstep(-0.23, 0.12, h);
+    if (density < 1e-5) continue;
+    float alpha = 1.0 - exp(-0.0085 * ds * density);
+    vec4 toward = noise(q + vec3(-0.02, 0.13, 0.18));
+    float litCurl = plume.r - noise(churn + vec3(-0.03, 0.14, 0.24)).r;
+    float facing = smoothstep(-0.18, 0.25, 0.77 * (body.r - toward.r) + 0.49 * litCurl + 0.07);
+    float top_ = smoothstep(0.12, 0.99, bent);
+    float key = clamp((0.13 + 0.46 * top_) * (0.15 + 1.12 * facing) + 0.13 * smoothstep(0.43, 0.8, plume.r), 0.0, 1.0);
+    vec3 shade = mix(vec3(0.034, 0.041, 0.062), vec3(0.128, 0.146, 0.181), key);
+    shade = mix(shade, vec3(0.058, 0.074, 0.107), 0.47 * smoothstep(5800.0, 18200.0, t));
+    light += kept * alpha * shade;
+    kept *= 1.0 - alpha;
+  }
+  return vec4(light, 1.0 - kept);
+}
+#endif
 
 #if PLATE == 1
 // The field is signed around a rounded body, not a fog gradient. Small rising cells carve the head as the body passes them.
@@ -521,6 +572,29 @@ export const SEA_SHADE_GLSL = /* glsl */ `
     light += through * crowns.rgb * (1.0 - stormSide(rd));
     through *= 1.0 - hid;
   }
+#if PLATE == 0
+  if (uShow.y > 0.0 && uTime > ${LEE_SHELF_FROM} && uTime < ${LEE_SHELF_OUT} && far > 2650.0 && rd.y < -0.003 && rd.y > -0.034 && through > 0.01) {
+    // Fade below the orange lane and into the nearer deck; the keyed stroke keeps its original return.
+    float stage = smoothstep(${LEE_SHELF_FROM}, ${LEE_SHELF_FROM} + 0.23, uTime) * (1.0 - smoothstep(${LEE_SHELF_DIM}, ${LEE_SHELF_OUT}, uTime));
+    float weight = 0.95 * stage * (1.0 - smoothstep(-0.0105, -0.003, rd.y)) * smoothstep(-0.034, -0.0175, rd.y) * (1.0 - stormSide(rd));
+    if (weight > 0.001) {
+      float end_ = min(far, seaAt > 0.0 ? min(19500.0, seaAt) : 19500.0);
+      vec4 banks = leeShelf(ro, rd, end_);
+      // A miss and a strike on a very distant head see the same low cloud behind the nearer shapes.
+      if (far > 50000.0) {
+        float match = seaAt > 0.0 ? smoothstep(9500.0, 19500.0, seaAt) : 1.0;
+        float tail = (1.0 - banks.a) * match;
+        vec3 at = (ro + rd * 21900.0 - vec3(17.0, 8.0, 35.0) * (uTime - ${LEE_SHELF_FROM})) / vec3(3500.0, 485.0, 2810.0);
+        float air = smoothstep(0.29, 0.8, noise(at + vec3(0.2, 0.53, 0.71)).r);
+        vec3 last = mix(vec3(0.055, 0.068, 0.091), vec3(0.085, 0.101, 0.126), air);
+        banks.rgb += tail * last;
+        banks.a += tail;
+      }
+      light += through * weight * banks.rgb;
+      through *= 1.0 - weight * banks.a;
+    }
+  }
+#endif
   if (seaAt > 0.0 && through > 0.01) {
     float t = seaAt;
     vec3 p = ro + rd * t;
