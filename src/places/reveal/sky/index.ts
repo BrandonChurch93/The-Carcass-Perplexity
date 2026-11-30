@@ -100,7 +100,9 @@ void main() {
     float height = pic(uGround, uvGround, gGround).b;
     // (Only the floors fill: the level stays under the flanks, so the stratus is the branching of the valley and never a
     // sheet over a range. Nor over water: the relief holds the shelf and the sounds a little over its sea level.)
-    fogIs = 7.0 * max(0.415 + 0.14 * pool - height, 0.0) * smoothstep(0.34, 0.41, height) * (0.55 + 0.45 * smoothstep(0.7, 1.3, fogVeil));
+    // The height sets where the vapour fills, not whether there is vapour. Bring the optical depth to zero at the soft pool edge.
+    float held = smoothstep(0.004, 0.16, pool);
+    fogIs = 7.0 * max(0.415 + 0.14 * pool - height, 0.0) * smoothstep(0.34, 0.41, height) * held * (0.55 + 0.45 * smoothstep(0.7, 1.3, fogVeil));
   }
   float fogA = 0.8 * (1.0 - exp(-1.2 * fogIs)) * uArrive;
   vec2 fogSlope = vec2(0.0);
@@ -127,11 +129,11 @@ void main() {
   // (Fog is seen from above as a level pale floor, a little blue, with no relief of its own.)
   // (Stratus has a top all the same: long low swells that the sun grazes, and it is thin and blue toward its edge.)
   vec3 fogColour = cloudLight(fogAt, 0.22 + 0.6 * fogSelf, 0.4 + 0.5 * clamp(fogIs, 0.0, 1.0), 0.0) * mix(vec3(0.5, 0.6, 0.78), vec3(0.62, 0.68, 0.78), clamp(fogIs * 0.7, 0.0, 1.0));
-  // Over the sun's image on the sea the low air is lit from behind: it scatters the sun forward, warm, so the sheet of light
-  // is gold through it and not the white of the bare glitter.
-  // (No haze is laid over the low land: pooled there it read as grey smears on glass and flattened the ranges.)
+#if !defined(TRADE_ONLY)
+  // Preserve near-cut light. Through the climb it yields to the sea's reflected sun; the orbital air follows the limb instead.
+  // The same sea image in a transparent layer over the surface drew a tall painted veil and obscured the islands.
   float image = sunImage(fogAt);
-  float goldA = 0.7 * smoothstep(0.05, 0.7, image) * uArrive;
+  float goldA = 0.7 * smoothstep(0.05, 0.7, image) * uArrive * (1.0 - tradeBlend());
   // (The lit air is not one smooth ramp, which an encoder cuts into bands: it lies in layers the wind has drawn out, thin
   // cloud and thicker air, a few percent either way, and they pass in the hold.)
   vec2 hazeAt = fogAt - uWx * vec2(9.0, 3.0);
@@ -152,6 +154,18 @@ void main() {
     fogColour = (fogColour * fogA + gold * goldA * (1.0 - fogA)) / max(1.0 - (1.0 - fogA) * (1.0 - goldA), 1e-4);
     fogA = 1.0 - (1.0 - fogA) * (1.0 - goldA);
   }
+#endif
+  vec3 sunScatter = vec3(0.0);
+#if !defined(TRADE_LEGACY)
+  // The warm forward lobe has radiance but no surface opacity. Its weight follows the length of the slanted path through air.
+  // The sea keeps the shape and contrast of its own reflection, and the islands are not painted over.
+  float lightAxis = sunImage(fogAt);
+  if (lightAxis > 0.012) {
+    float slant = 1.0 - exp(-6.5 * airPath(limbCos(fogAt)));
+    sunScatter = uSunColour * vec3(1.0, 0.82, 0.62) * (0.085 * slant * pow(lightAxis, 1.5) * tradeBlend());
+    if (uDusk > 0.0) sunScatter = exposed(sunScatter * sunTint(max(uSunDir.y, 0.0)));
+  }
+#endif
   // (Against the sun's image on the sea a cloud is seen dark: its lit top is dimmer than the sheet of light under it.)
   vec2 sunOnSea = (xz - vec2(${X(5875).toFixed(1)}, ${Z(703).toFixed(1)}) - (uTime - 8.1) * vec2(-9.0, -8.0)) * vec2(1.0, 0.48);
   if (uLive > 0.0) sunOnSea -= uLive * vec2(-20.0, 0.0) * vec2(1.0, 0.48);
@@ -161,7 +175,7 @@ void main() {
   // (The ice is no thicker held than at the titan frame: it stands there already, and held it only travels, ten kilometres
   // over land and sea and across the wind of the low field.)
   // From the ground up: the fog, the low field, the banks, the ice.
-  vec3 colour = fogColour * fogA * (1.0 - a);
+  vec3 colour = (fogColour * fogA + sunScatter) * (1.0 - a);
   colour = (colour + lowColour * a + beatOnCloud(xz) * a) * (1.0 - bankA) + bankColour * bankA;
   colour = colour * (1.0 - b) + highColour * b;
   float heldA = 1.0 - (1.0 - fogA) * (1.0 - bankA);
@@ -181,7 +195,7 @@ void main() {
     float heldNight = mix(1.0, 0.5, gone) * (1.0 - 0.8 * sunk);
     bankA *= heldNight;
     fogA *= heldNight;
-    colour = fogColour * fogA * (1.0 - aNight);
+    colour = (fogColour * fogA + sunScatter) * (1.0 - aNight);
     colour = (colour + lowColour * aNight + exposed(beatOnCloud(xz)) * a) * (1.0 - bankA) + bankColour * bankA;
     colour = colour * (1.0 - bNight) + highColour * bNight;
     heldA = 1.0 - (1.0 - fogA) * (1.0 - bankA);
@@ -322,36 +336,39 @@ vec3 flash(float cell, float rate) {
   float pulse = exp(-f * 16.0) + 0.7 * exp(-pow((f - 0.16) * 22.0, 2.0));
   return vec3(at, lit * pulse);
 }
-// One tower of the system: the photograph of merged anvils from orbit (public/assets/reveal/mat/storm.jpg), read small and turned.
-float tower(vec2 p, vec3 where, float turn) {
-  float c = cos(turn);
-  float s = sin(turn);
-  vec2 q = mat2(c, s, -s, c) * (p - where.xy) / where.z + 0.5;
+// The same convective photograph forms a joined anvil and a wider lee. Each layer has room to thin before its sheet ends.
+float anvilPhoto(vec2 q, float lod) {
   vec2 m = min(q, 1.0 - q);
-  return dot(texture2D(uPicture, clamp(q, 0.0, 1.0)).rgb, vec3(0.3, 0.55, 0.15)) * smoothstep(0.0, 0.06, min(m.x, m.y));
+  return dot(textureLod(uPicture, clamp(q, 0.0, 1.0), lod).rgb, vec3(0.3, 0.55, 0.15)) * smoothstep(0.008, 0.12, min(m.x, m.y));
 }
-// The storm is a long system that lies along the backbone: five towers of it in a row, the greatest in the middle, each the photograph
-// turned its own way, so the tops are lumpy and the windward edge is the photograph's own ragged one. Its light is its cover.
-float lightOf(vec2 p) {
-  float best = tower(p, vec3(-1.12, 0.03, 0.56), 1.9);
-  best = max(best, tower(p, vec3(-0.66, -0.05, 0.8), 4.1));
-  best = max(best, tower(p, vec3(-0.12, 0.03, 0.98), 0.4));
-  best = max(best, tower(p, vec3(0.5, -0.02, 1.0), 2.9));
-  best = max(best, tower(p, vec3(1.06, 0.04, 0.8), 5.3));
-  return best;
+float lightOf(vec2 p, float lod, vec2 flow) {
+  float ridge = 0.09 * sin(3.8 * p.x + 0.6) + 0.024 * sin(10.3 * p.x - 0.2);
+  vec2 head = vec2(p.x + 0.40, p.y - 0.36 * ridge) * vec2(0.84, 1.27) + 0.5;
+  vec2 fold = mat2(0.93, -0.37, 0.37, 0.93) * vec2(p.x - 0.28, p.y + 0.075 - 0.26 * ridge) * vec2(1.04, 1.62) + 0.5;
+  vec2 lee = vec2(p.x - 0.04, p.y - 0.049 + 0.09 * p.x - 0.58 * ridge) * vec2(0.34, 1.40) + 0.5;
+  float core = anvilPhoto(head + flow * vec2(0.55, 1.0), lod);
+  float broken = anvilPhoto(fold - flow * vec2(0.66, 1.2), lod + 0.18);
+  float tail = anvilPhoto(lee + vec2(flow.x, -flow.y) * vec2(0.86, 1.4), lod + 0.45);
+  return 1.0 - (1.0 - 0.80 * core) * (1.0 - 0.55 * broken) * (1.0 - 0.54 * tail);
 }
 void main() {
-  // The tops boil: the photograph is read through a slow drifting bend, so its towers swell and its edge works while the frame is held.
-  vec2 bend = texture2D(uCloudTile, vUv * vec2(1.6, 0.5) + uTime * vec2(0.004, -0.003)).rg - 0.5;
-  vec2 p = (vUv - 0.5) * vec2(3.2, 1.0) + bend * 0.05;
-  float seenLight = lightOf(p);
-  float thick = smoothstep(0.14, 0.6, seenLight);
-  // This place's sun lights it: a tower stands bright on its sunward side and throws its shade down the far one.
+  vec2 p = (vUv - 0.5) * vec2(3.2, 1.0);
+  const vec2 uvScale = vec2(0.87, 1.53);
+  vec2 gx = dFdx(p) * uvScale;
+  vec2 gy = dFdy(p) * uvScale;
+  float lod = log2(max(max(length(gx), length(gy)) * float(textureSize(uPicture, 0).x), 1.0));
+  // A stationary updraft feeds the anvil. Its folds, and the low vapour pulled into its lee, do not share one motion.
+  vec2 rise = textureLod(uCloudTile, vUv * vec2(1.5, 0.62) + uTime * vec2(0.005, -0.003) + uWx * vec2(0.002, 0.001), lod + 0.8).rg - 0.5;
+  vec2 flow = rise * 0.085;
+  float seenLight = lightOf(p, lod, flow);
+  float thick = smoothstep(0.11, 0.69, seenLight);
+  // The crest and leeside have unequal widths. The ground remains visible through the thin fringe.
   vec2 sunUv = normalize(uSunDir.xz) * vec2(1.0, -1.0);
-  float sunward = lightOf(p + sunUv * 0.035);
-  float lee = lightOf(p - sunUv * 0.08);
-  float self = clamp(0.5 + 2.4 * (seenLight - sunward) - 0.9 * max(lee - seenLight, 0.0), 0.0, 1.0);
-  vec3 colour = cloudLight(vWorld.xz, 0.08 + 0.8 * self, 0.8, 0.6) * (0.3 + 0.7 * pow(seenLight, 1.5));
+  float sunward = lightOf(p + sunUv * 0.039, lod, flow);
+  float lee = lightOf(p - sunUv * 0.077, lod, flow);
+  float self = clamp(0.47 + 2.8 * (seenLight - sunward) - 1.18 * max(lee - seenLight, 0.0), 0.0, 1.0);
+  vec3 colour = cloudLight(vWorld.xz, 0.13 + 0.89 * self, 0.54 + 0.42 * thick, 0.6);
+  colour *= mix(vec3(0.48, 0.58, 0.75), vec3(1.14, 1.08, 1.01), smoothstep(0.17, 0.78, seenLight));
   // The light of the strikes comes through the cloud from inside: soft, violet, brightest where the cloud is thin over it. Two of the
   // towers hold a low glimmer between the strikes, so the held frame is never without it.
   vec3 glow = vec3(0.0);
@@ -404,23 +421,26 @@ uniform vec2 uRim;
 void main() {
   vec2 at = vWorld.xz;
   float lod = steamFootprint(at, 19.0);
-  const vec2 outflow = vec2(0.600, -0.800);
-  const vec2 crosswind = vec2(0.800, 0.600);
+  const vec2 outflow = vec2(-0.935, -0.355);
+  const vec2 crosswind = vec2(0.355, -0.935);
   vec2 from = at - uRim;
   float along = dot(from, outflow);
   float across = dot(from, crosswind);
-  float present = smoothstep(-0.6, 2.8, along) * (1.0 - smoothstep(17.0, 44.0, along));
+  float present = smoothstep(-0.6, 3.4, along) * (1.0 - smoothstep(18.0, 47.0, along));
   if (present <= 0.0 || abs(across) > 15.0) {
     gl_FragColor = vec4(0.0);
     return;
   }
   float handoff = smoothstep(53.0, 66.0, uViewKm) * (1.0 - smoothstep(135.0, 222.0, uViewKm));
-  vec2 gust = textureLod(uCloudTile, vec2((along - uTime * 4.2) / 31.0 + 0.22, across / 19.0 + 0.48), lod).rg - 0.5;
-  float turn = 2.8 * sin(along * 0.125) + smoothstep(2.0, 29.0, along) * (3.1 + 2.6 * gust.x);
-  float signedWidth = (across - turn) / (0.60 + 0.037 * along);
-  float lee = signedWidth + 0.57;
-  float ridge = 0.82 * exp(-1.7 * signedWidth * signedWidth);
-  float base = 0.30 * exp(-0.46 * lee * lee);
+  float travel = along - uTime * 3.1;
+  vec2 gust = textureLod(uCloudTile, vec2(travel / 29.0 + 0.22, across / 19.0 + 0.48), lod).rg - 0.5;
+  float grown = smoothstep(4.0, 33.0, along);
+  float turn = 2.15 * sin(along * 0.16) + grown * (-3.0 + 5.8 * gust.x);
+  float fold = smoothstep(-0.49, 0.45, 1.2 * gust.y + 0.54 * sin(travel * 0.46 + 0.9));
+  float signedWidth = (across - turn) / (0.55 + (0.041 + 0.032 * fold) * along);
+  float lee = signedWidth + 0.66 + 0.46 * gust.x;
+  float ridge = (0.17 + 0.43 * fold) * exp(-1.48 * signedWidth * signedWidth);
+  float base = (0.13 + 0.14 * fold) * exp(-0.39 * lee * lee);
   vec3 section = vec3(base + ridge, ridge, -signedWidth * ridge * dot(crosswind, normalize(uSunDir.xz)));
   gl_FragColor = steamLight(at, section * present * (0.85 + 0.3 * gust.y), handoff);
 }`;
@@ -514,8 +534,8 @@ export function create(ctx: Context): Piece {
   const vapour = sheet('vapour', quad({ x: throat.x + 16 / KM, y: throat.y - 242 / KM }, 164 / KM, 258 / KM, 2.7, 0), VAPOUR_FRAGMENT, {
     uThroat: { value: new THREE.Vector2(X(throat.x), Z(throat.y)) },
   });
-  const rim = { x: AT.lake.x + 34, y: AT.lake.y - 37 };
-  const wisp = sheet(vapour, quad({ x: rim.x + 14 / KM, y: rim.y - 18 / KM }, 38 / KM, 37 / KM, 1.8, 0), RIM_FRAGMENT, {
+  const rim = { x: AT.lake.x + 44, y: AT.lake.y - 39 };
+  const wisp = sheet(vapour, quad({ x: rim.x - 23 / KM, y: rim.y - 9 / KM }, 36 / KM, 34 / KM, 1.8, 0), RIM_FRAGMENT, {
     uRim: { value: new THREE.Vector2(X(rim.x), Z(rim.y)) },
   });
   // (The stratus is filled against the land's own widest relief, blue the height: the picture and its rectangle are the land's, read only.)

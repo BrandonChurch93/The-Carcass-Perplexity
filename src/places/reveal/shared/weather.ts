@@ -70,7 +70,7 @@ float sunImage(vec2 xz) {
   if (uDusk > 0.0) from -= uCalm.y * normalize(uSunDir.xz);
   if (uLive > 0.0) from -= uLive * vec2(-20.0, 0.0);
   from *= vec2(1.0, 0.48);
-  return exp(-pow(dot(from, from) / 55000.0, 0.463));
+  return exp(-pow(dot(from, from) / 55000.0, 0.463)) * uCalm.z;
 }
 
 // The wind round the cyclone: the field is drawn round its eye, most near it and less with every thousand kilometres, so the
@@ -315,6 +315,9 @@ vec3 tradeDeck(vec2 at, float bias) {
   const vec2 scale = vec2(${TRADE_RECT[2].toFixed(10)}, ${TRADE_RECT[3].toFixed(10)});
   vec2 advection = (uTime * 4.5 + 12.0 * uWx) * vec2(0.94, -0.342);
   advection += uWx * vec2(2.9, -3.1) * sin(at.y / 730.0 + 0.7);
+  // The offshore flow bends at the fronts, not as a single sheet sliding over the sea. Visible tops and cast use this same wind.
+  float shear = 0.76 * sin(at.y / 780.0 + 0.42 * sin(at.x / 1090.0) + 0.6) + 0.24 * sin((at.x - at.y) / 470.0);
+  advection += (1.0 - exp(-uWx / 47.0)) * shear * vec2(78.0, -155.0);
   vec2 uv = (at - origin - advection) * scale;
   vec4 footprints = GRADS(uv);
   vec2 cover = clamp((at - uCoverRect.xy) * uCoverRect.zw, 0.0, 1.0);
@@ -377,6 +380,11 @@ float highDepth(vec2 at) {
   if (uLive > 0.0) {
     hv += uWx * vec2(52.0, -30.0);
     hs += uWx * vec2(62.0, -22.0);
+    // This wind crosses the low deck. Shear opens the edge of the high sheet while the nearer bank keeps its own pace.
+    const vec2 eye = vec2(${f(X(AT.cyclone.x))}, ${f(Z(AT.cyclone.y))});
+    float free = (1.0 - exp(-uWx / 36.0)) * smoothstep(1150.0, 1560.0, length(at - eye));
+    hv += free * sin((at.x + 0.45 * at.y) / 1170.0 + 0.3) * vec2(-112.0, 77.0);
+    hs += free * sin((at.x - 0.56 * at.y) / 880.0 - 0.6) * vec2(88.0, -54.0);
   }
   highUvSheet = mat2(0.9, 0.44, -0.44, 0.9) * hv / 1900.0 + vec2(0.2, 0.6);
   highUvThread = mat2(0.84, 0.54, -0.54, 0.84) * hs / vec2(1250.0, 900.0) + vec2(0.7, 0.2);
