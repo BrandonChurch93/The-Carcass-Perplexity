@@ -99,17 +99,25 @@ const FLAG_EFFECT = new THREE.Color().setRGB(1, 160 / 255, 0);
 const CENTRE: Sample = { px: 0, py: 0, lensX: 0, lensY: 0, shutter: 0 };
 
 const STEADY_FINAL_PIXEL_PATTERN = true;
+const STEADY_FINAL_CAMERA_SHUTTER = true;
 const CENTRED_FOUR_PIXELS = [[1 / 8, 1 / 8], [-3 / 8, -3 / 8], [3 / 8, -1 / 8], [-1 / 8, 3 / 8]] as const;
+const CENTRED_CAMERA_SLOTS = [5 / 8, 3 / 8, 1 / 8, 7 / 8] as const;
 
-export function renderSamples(seq: number, tier: string, format: Format['id']): Sample[] {
-  const samples = frameSamples(seq, samplesOf(tier));
-  if (STEADY_FINAL_PIXEL_PATTERN && tier === 'final' && format !== 'preview' && samples.length === CENTRED_FOUR_PIXELS.length) {
-    // Preserve the four pixel strata, but always pair them with the same lens points.
-    // Re-scrambling these pairs changes the projected blur on fine detail between frames.
+type RenderSample = Sample & { limitedCameraShutter?: number };
+
+export function renderSamples(seq: number, tier: string, format: Format['id']): RenderSample[] {
+  const samples: RenderSample[] = frameSamples(seq, samplesOf(tier));
+  if (tier === 'final' && format !== 'preview' && samples.length === CENTRED_FOUR_PIXELS.length) {
     CENTRED_FOUR_PIXELS.forEach(([px, py], i) => {
       const sample = samples[i]!;
-      sample.px = px;
-      sample.py = py;
+      if (STEADY_FINAL_PIXEL_PATTERN) {
+        // Keep each of the four pixel strata paired with the same physical lens point.
+        sample.px = px;
+        sample.py = py;
+      }
+      // The short camera exposure keeps the same phase at each pixel site, but
+      // the world retains its original shutter sample and draw order.
+      if (STEADY_FINAL_CAMERA_SHUTTER) sample.limitedCameraShutter = CENTRED_CAMERA_SLOTS[i]!;
     });
   }
   return samples;
@@ -345,7 +353,7 @@ export class Engine {
     }
   }
 
-  private accumulate(stage: Stage, frame: number, seq: number, samples: readonly Sample[], worldShift: number, withVolume: boolean, background: THREE.Color | null = null, depthFirst = true): void {
+  private accumulate(stage: Stage, frame: number, seq: number, samples: readonly RenderSample[], worldShift: number, withVolume: boolean, background: THREE.Color | null = null, depthFirst = true): void {
     const r = this.renderer;
     const scene = this.sceneTarget as THREE.WebGLRenderTarget;
     const volume = this.volumeTarget as THREE.WebGLRenderTarget;
@@ -370,8 +378,12 @@ export class Engine {
       const [at, part] = worlds[(n - i) / count] as [number, number];
       // The world keeps the whole shutter. The camera's own shutter closes early on a fast move (film.maxSmearShare), and the world runs on by the rest.
       const share = shutterShare(stage, at, this.format.width / this.format.height);
-      const s = samples[i] as Sample;
+      const s = samples[i] as RenderSample;
       if (share === 1) stage.setTime((at + s.shutter * SHUTTER) / FPS, worldShift);
+      else if (s.limitedCameraShutter !== undefined) {
+        const camera = s.limitedCameraShutter * share;
+        stage.setTime((at + camera * SHUTTER) / FPS, worldShift + (s.shutter - camera) * SHUTTER / FPS);
+      }
       else stage.setTime((at + s.shutter * SHUTTER * share) / FPS, worldShift + (s.shutter * SHUTTER * (1 - share)) / FPS);
       this.aim(stage, s, points[i] as [number, number]);
       const lens = this.lensOf(stage);
@@ -476,7 +488,7 @@ export class Engine {
     this.show(stage, seq, 'standins');
   }
 
-  private renderSolo(stage: Stage, frame: number, seq: number, samples: readonly Sample[]): void {
+  private renderSolo(stage: Stage, frame: number, seq: number, samples: readonly RenderSample[]): void {
     const part = stage.parts?.byId(this.part ?? '');
     const hidden: THREE.Object3D[] = [];
     const solid = part?.kind === 'solid';
@@ -497,7 +509,7 @@ export class Engine {
     this.show(stage, seq, null);
   }
 
-  private renderMotion(stage: Stage, frame: number, seq: number, samples: readonly Sample[]): void {
+  private renderMotion(stage: Stage, frame: number, seq: number, samples: readonly RenderSample[]): void {
     const [a, b] = this.shown();
     this.accumulate(stage, frame, seq, samples, this.hold, true);
     this.show(stage, seq, null, a, true);
