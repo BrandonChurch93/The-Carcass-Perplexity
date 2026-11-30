@@ -22,15 +22,18 @@ const SHEET = { wide: 1.3, tall: 0.867, mean: [0.351, 0.284, 0.232] as const, re
 
 const VERTEX = /* glsl */ `
 attribute vec4 aData;
+attribute vec4 aPaper;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vUv;
 varying vec4 vData;
+varying vec4 vPaper;
 void main() {
   vWorld = position;
   vNormal = normal;
   vUv = uv;
   vData = aData;
+  vPaper = aPaper;
   gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0);
 }`;
 
@@ -40,10 +43,12 @@ varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vUv;
 varying vec4 vData;
+varying vec4 vPaper;
 uniform sampler2D tHide;
 uniform sampler2D tHideH;
 uniform vec3 uHideMean;
 uniform vec3 uHide;
+uniform vec2 uMopRoot;
 ${NOISE_GLSL}
 ${RIG_GLSL}
 void main() {
@@ -56,9 +61,17 @@ void main() {
   float raw = hide * smoothstep(0.32, 0.5, kind);
   float lift = vData.z;
 
-  // The sheet of the hide, by the metres along the part and round it. Its height leans the skin.
-  // Its creases wander: laid straight along the part they were ruled lines from hip to shoulder.
-  vec2 uv = (vUv + vec2(0.1, 0.2) * hide * (vec2(fbm(vWorld.xz * 5.1 + 3.0), fbm(vWorld.zx * 3.7 + 9.0)) - 0.5)) / uHide.xy;
+  // Lay the long creases round the chest and flank in the coordinates that made those folds. At the back seam the
+  // mirrored sheet meets itself after one full turn. The limb sheet follows its own narrower sweep.
+  float trunk = 1.0 - smoothstep(0.02, 0.25, kind);
+  float azimuth = vPaper.y * 6.2831853;
+  float turn = sin(azimuth);
+  float crossTurn = cos(azimuth);
+  float run = vPaper.x;
+  vec2 broken = vec2(vnoise(vec2(5.4 * run + 1.8 * turn, 3.2 * crossTurn)), vnoise(vec2(6.1 * run + 1.5 * crossTurn, 2.7 * turn + 7.0))) - 0.5;
+  vec2 foldUV = vec2(run / uHide.x + 0.10 * turn + 0.05 * sin(5.1 * run - azimuth), 2.0 * vPaper.y + 0.085 * sin(3.5 * run + azimuth)) + 0.12 * broken;
+  vec2 limbUV = (vUv + 0.025 * vec2(turn, crossTurn) * sin(run * 6.7 + azimuth)) / uHide.xy;
+  vec2 uv = mix(limbUV, foldUV, trunk);
   vec2 dx = dFdx(uv);
   vec2 dy = dFdy(uv);
   vec3 px = dFdx(vWorld);
@@ -72,7 +85,7 @@ void main() {
   float hu = textureLod(tHideH, uv + vec2(e, 0.0), level).r;
   float hv = textureLod(tHideH, uv + vec2(0.0, e), level).r;
   // The same sheet again, small: the grain of the hide, pores and fine wrinkles, under the folds.
-  vec2 fuv = uv.yx * 4.3 + 0.37;
+  vec2 fuv = uv.yx * vec2(5.0, 3.4) + 0.37;
   float fe = max(0.004, 4.3 * foot);
   float g0 = textureLod(tHideH, fuv, level + 2.1).r;
   float gu = textureLod(tHideH, fuv + vec2(fe, 0.0), level + 2.1).r;
@@ -82,11 +95,12 @@ void main() {
   vec3 tu = r1 * dx.x + r2 * dy.x;
   vec3 tv = r1 * dx.y + r2 * dy.y;
   float inv = inversesqrt(max(max(dot(tu, tu), dot(tv, tv)), 1e-12));
-  // The creases come and go: deep in one place, gone a hand farther on, and filled with dust on what faces up.
-  float slack = (0.48 + 0.52 * smoothstep(0.3, 0.6, fbm(vWorld.xz * 2.9 + 5.0))) * (1.0 - 0.4 * smoothstep(0.35, 0.9, n.y));
-  vec3 lean = (uHide.z * slack * hide * smoothstep(0.06, 0.012, foot) / e) * ((hu - h0) / uHide.x * tu + (hv - h0) / uHide.y * tv) * inv;
+  // Fine crinkles survive where it sagged; the high points over the shoulder, hip and ribs are stretched thin.
+  float taut = smoothstep(0.0005, 0.060, vPaper.z + 0.012 * max(0.0, turn)) * trunk;
+  float slack = mix(0.64, mix(0.68, 0.28, taut), trunk) * (0.82 + 0.18 * vnoise(vec2(5.7 * run, 2.1 * turn + crossTurn)));
+  vec3 lean = (0.78 * uHide.z * slack * hide * smoothstep(0.06, 0.012, foot) / e) * ((hu - h0) / uHide.x * tu + (hv - h0) / uHide.y * tv) * inv;
   // The grain runs the other way of the sheet: its lean is turned with it.
-  vec3 grain = (0.12 * uHide.z * hide * smoothstep(0.014, 0.003, foot) / fe) * ((gu - g0) / uHide.y * tv + (gv - g0) / uHide.x * tu) * (4.3 * inv);
+  vec3 grain = (0.22 * uHide.z * hide * smoothstep(0.014, 0.003, foot) / fe) * (5.0 * (gu - g0) / uHide.y * tv + 3.4 * (gv - g0) / uHide.x * tu) * inv;
   n = normalize(n - lean - grain);
   // A fold steeper than the skin can turn is turned back toward the eye: never lit from behind itself.
   n = normalize(n + v * max(0.0, 0.08 - dot(n, v)));
@@ -94,10 +108,14 @@ void main() {
   // Parchment: the colour has gone out of it. Bone-pale where the hide is tight over a rib or a joint, yellow-grey in the slack, a
   // bruise of old red here and there where it has split.
   float grey = dot(tex, vec3(0.3333));
-  float broad = fbm(vWorld.xz * 2.3 + vWorld.y * 3.1);
-  vec3 albedo = mix(vec3(0.48, 0.435, 0.4), vec3(0.78, 0.73, 0.675), clamp(0.2 + 0.9 * broad + 0.5 * (vData.y - 0.8), 0.0, 1.0)) * mix(vec3(1.0), tex / max(grey, 0.05), 0.45) * clamp(mix(1.0, grey, 0.6 * slack), 0.5, 1.3);
+  float broad = vnoise(vec2(4.1 * run + 0.37 * turn, 2.9 * crossTurn - 0.8 * turn));
+  float shoulder = 0.23 + 0.32 * broad + 0.28 * taut + 0.28 * (vData.y - 0.8);
+  vec3 albedo = mix(vec3(0.51, 0.455, 0.410), vec3(0.78, 0.74, 0.68), clamp(shoulder, 0.0, 1.0));
+  albedo *= mix(vec3(1.0), tex / max(grey, 0.05), 0.30) * clamp(mix(1.0, grey, 0.46 * slack), 0.62, 1.28);
   // Dark in its creases and in the pits of its grain, where the dirt has stayed.
-  albedo *= mix(1.0, mix(0.72, 1.04, smoothstep(0.15, 0.62, h0)) * mix(0.9, 1.03, smoothstep(0.25, 0.65, g0)), hide);
+  float crease = smoothstep(0.19, 0.67, h0);
+  float paperDust = smoothstep(0.32, 0.75, g0 + 0.13 * (h0 - 0.5));
+  albedo *= mix(1.0, (0.88 + 0.14 * crease) * (0.87 + 0.18 * paperDust), hide);
   // Never one tone for a hand's width: the dried hide is mottled.
   albedo *= mix(1.0, 0.8 + 0.42 * fbm(vUv * 23.0 + 4.0), hide);
   // Dirt: yellow-brown where it has lain and leaked, in blotches a hand to an arm across, and grey dust on what faces up.
@@ -117,8 +135,10 @@ void main() {
   float bruise = smoothstep(0.62, 0.8, fbm(vWorld.xz * 5.1 + 7.0) + 0.25 * (0.5 - h0));
   albedo = mix(albedo, vec3(0.3, 0.13, 0.11) * (0.6 + 0.6 * grey), 0.62 * bruise * hide);
   // What lies on the rock is dark with what ran out of it and with damp, and grit sticks to it.
-  float low = smoothstep(0.15, 0.02, lift + 0.05 * (broad - 0.5));
-  albedo = mix(albedo, albedo * mix(vec3(0.5, 0.36, 0.3), vec3(0.74, 0.68, 0.62), shank), 0.85 * low * hide);
+  float low = smoothstep(0.126, 0.022, lift + 0.05 * (broad - 0.5));
+  float fines = smoothstep(0.31, 0.70, 0.46 * g0 + 0.30 * (1.0 - h0) + 0.24 * vnoise(vWorld.xz * 34.0));
+  vec3 sediment = albedo * mix(vec3(0.33, 0.261, 0.209), vec3(0.68, 0.60, 0.51), clamp(0.6 * fines + 0.4 * shank, 0.0, 1.0));
+  albedo = mix(albedo, sediment, 0.88 * low * hide);
   // Tears: the hide has split over the belly and the flank in a few ragged places, dark and dry inside, the lip of each curled pale.
   float rent = fbm(vUv * vec2(6.0, 2.6) + 9.0) + 0.35 * (fbm(vUv * vec2(31.0, 17.0) + 2.0) - 0.5) + 0.12 * (0.5 - h0);
   float torn = hide * (1.0 - smoothstep(0.2, 0.28, kind));
@@ -127,14 +147,20 @@ void main() {
   albedo = mix(albedo, vec3(0.085, 0.045, 0.04) * (0.6 + 0.8 * grey), 0.9 * gash);
   float salt = smoothstep(0.55, 0.8, fbm(vWorld.xz * 11.0 + 3.0) + 0.25 * n.y - 0.1);
   albedo = mix(albedo, vec3(0.8, 0.78, 0.74), 0.16 * salt * hide);
-  // The cords of the mop have bled out and dried: dull red at the root, paler and browner toward their ends.
-  float along = vData.y;
-  vec3 cordColour = mix(vec3(0.34, 0.15, 0.13), vec3(0.52, 0.32, 0.28), smoothstep(0.6, 1.0, along)) * (0.75 + 0.5 * vnoise(vUv * vec2(60.0, 9.0)));
+  // Matted strands hold moisture together at the root, not at every point along the fan. Individual fibre crests
+  // pick up a pale broken line only toward the splayed ends; keep dark troughs running down each one.
+  float fromRoot = length(vWorld.xz - uMopRoot);
+  float along = smoothstep(0.08, 0.73, vPaper.w) * smoothstep(0.15, 0.91, fromRoot);
+  float cordBand = vnoise(vec2(34.0 * run, 4.2 * turn + 2.3 * crossTurn));
+  float comb = 0.5 + 0.5 * cos(3.0 * azimuth + 0.27 * sin(22.2 * run));
+  vec3 cordColour = mix(vec3(0.295, 0.160, 0.126), vec3(0.688, 0.575, 0.450), along * (0.57 + 0.43 * comb));
+  cordColour *= 0.72 + 0.44 * cordBand;
   albedo = mix(albedo, cordColour, cord);
   // The hoofs: horn, dark and worn pale at the edge.
   albedo = mix(albedo, mix(vec3(0.2, 0.15, 0.1), vec3(0.45, 0.36, 0.26), smoothstep(0.3, 0.9, fbm(vUv * 40.0))), hoof);
-  float occ = mix(vData.y, 0.9, cord) * mix(0.6, 1.12, vData.w) * mix(1.0, 0.4, gash) * mix(1.0, mix(0.74, 1.04, smoothstep(0.2, 0.7, h0)), hide * slack) * (0.6 + 0.4 * smoothstep(0.0, 0.06, lift));
-  float rough = mix(0.97, 0.5, hoof);
+  float occ = mix(vData.y, 0.78 + 0.18 * along, cord) * mix(0.6, 1.12, vData.w) * mix(1.0, 0.4, gash) * mix(1.0, 0.81 + 0.22 * crease, hide * slack) * (0.53 + 0.47 * smoothstep(0.0, 0.07, lift));
+  float rough = mix(mix(0.94, 0.72, low * hide), 0.5, hoof);
+  rough = mix(rough, 0.58 + 0.24 * along, cord);
 
   // The shade it throws on the rock under it is not on it: the light is asked for above the reach of that shade.
   vec3 colour = rigShade(vWorld + vec3(0.0, 5.0, 0.0), n, v, albedo, rough, occ);
@@ -171,6 +197,7 @@ export function create(ctx: Context): Piece {
 
   const bodyRng = ctx.rng('dead-wader-body');
   const body = buildBody(place, () => bodyRng.next(), k);
+  const mopRoot = place([-2.1 * k, 0, -0.02 * k]);
   const sheet = (name: string, kind: 'colour' | 'data'): THREE.Texture => {
     const t = ctx.assets.texture(name, { kind, repeat: true, anisotropy: 4 });
     t.wrapS = THREE.MirroredRepeatWrapping;
@@ -186,6 +213,7 @@ export function create(ctx: Context): Piece {
       tHideH: { value: sheet('dead/hide-h.png', 'data') },
       uHideMean: { value: new THREE.Vector3(...SHEET.mean) },
       uHide: { value: new THREE.Vector3(SHEET.wide, SHEET.tall, SHEET.relief) },
+      uMopRoot: { value: new THREE.Vector2(mopRoot[0], mopRoot[2]) },
     },
   });
   const mesh = new THREE.Mesh(body.geometry, material);
