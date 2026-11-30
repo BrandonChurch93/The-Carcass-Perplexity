@@ -59,4 +59,24 @@ A local trial at f9541 changed only the Reveal's inherited vignette from `0.10` 
 | Unit and field | Native witness and disposition |
 | --- | --- |
 | Heart `printToe` | Reported and independently reproduced on `7c00c064cfa19c44cf6d489241dd06951aa34da9`, final/UHD f2722. Adding `-0.065` to shoulder `[1.95,9]` moved the detail ratio from `0.7530063` to `0.7429326` against a `0.75` floor. All changed pixels brighten by at most one RGB code. The curve lowers local contrast in this range as designed; no visible approved-match gain. Closed: leave off, no runtime mend. |
-| Marsh `focusDiscs` | Marsh sky's final/UHD f5943 on/off crop shows new hard red frond steps against the sky, near x600 y2. Unit confirms off at `ed551ba51893ab975eb31decb24f5fbcc9a35124`. Lens builder reproducing at the exact settings; keep off in the meantime. |
+| Marsh `focusDiscs` | Marsh sky's final/UHD f5943 on/off crop shows new hard red frond steps against the sky, near x600 y2. Off at `ed551ba51893ab975eb31decb24f5fbcc9a35124`. Lens reproduced on exact post-sampling-fix start `65ddb98620a2d4ea07431a1c3668fb1f238c379b`. The second local trial returns near-frond edges to the stock appearance across f5943–45 while preserving the f6158 far-frond witness box byte for byte against the old enabled version. Candidate `0d6e4aab928173fdac1c13d3967ecef00f9a55b6` is awaiting the lead's merged-tree gates and fresh off proof; keep off. |
+
+## Minute 80: GitHub polish heads
+
+Fetched at 13:50:01 UTC. No optional field is set on these seven heads; the existing look literals also match their post-sampling-fix starts.
+
+| Field | Ribs | Heart | Breath | Marsh | Spine | Eye | Reveal |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Pin | `d853c22d85a9` | `b2dee7b97923` | `f907ee379fb2` | `ed551ba51893` | `f297f8406071` | `9551f627e021` | `3306581bbf3c` |
+| `lensBloom` | off | off | off | off | off | off | off |
+| `focusDiscs` | off | off | off | off | off | off | off |
+| `printShoulder` | off | off | off | off | off | off | off |
+| `printToe` | off | off | off | off | off | off | off |
+| `printSplitTone` | off | off | off | off | off | off | off |
+| `printVignette` | off | off | off | off | off | off | off |
+| `printGrain` | off | off | off | off | off | off | off |
+| `halation` | off | off | off | off | off | off | off |
+| Stock `vignette` | `0.16` | `0.06` | `0.1` | `0.1` | `0.14` | `0.14` | `0.1` |
+| Stock `grain` | `0.006` | `0.006` | `0.006` | `0.006` | `0.006` | `0.006` | `0.006` |
+
+All six final/preview pairs were drawn from the respective heads above. No visible grain, corner or black-weight jump is attributable to the print. The Ribs surf to Heart basalt and the Breath sun to Marsh overcast are expected changes in scene lighting. At the continuity-sensitive Eye / Reveal handoff, f9540 and f9541 individually match their earlier controls byte for byte. These two still matches are not a native motion proof.
