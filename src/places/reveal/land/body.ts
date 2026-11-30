@@ -124,8 +124,45 @@ export const BODY_GROUND = /* glsl */ `
   float southFloor = (1.0 - smoothstep(28.0, 93.0, abs(xz.x - southBend))) *
     smoothstep(598.0, 653.0, xz.y) * (1.0 - smoothstep(778.0, 812.0, xz.y));
   float coveRun = max(max(coveFloor, feederFloor), southFloor) * (1.0 - smoothstep(0.157, 0.25, broad));
+  // On the far cape the old banks fade across the shelf before reaching the tidal mouth.
+  float capeBend = 247.0 + 42.0 * smoothstep(1500.0, 1715.0, xz.x) +
+    69.0 * smoothstep(1715.0, 1865.0, xz.x);
+  float capeRun = (1.0 - smoothstep(31.0, 92.0, abs(xz.y - capeBend))) *
+    smoothstep(1440.0, 1510.0, xz.x) * (1.0 - smoothstep(1890.0, 1935.0, xz.x)) *
+    (1.0 - smoothstep(0.17, 0.275, broad));
+  // The spine and the lower forks already have narrow banks in the old bake.
+  // Keep those banks in their valley beds, not on the light or shadow of the ribs.
+  float spineBed = -145.0 - 0.213 * (xz.x + 175.0);
+  float spineLip = (1.0 - smoothstep(16.0, 36.0, abs(xz.y - spineBed))) *
+    smoothstep(-220.0, -175.0, xz.x) * (1.0 - smoothstep(130.0, 166.0, xz.x));
+  float outerBed = mix(-339.0, -240.0, smoothstep(207.0, 339.0, xz.y));
+  float outerLip = (1.0 - smoothstep(13.0, 34.0, abs(xz.x - outerBed))) *
+    smoothstep(205.0, 238.0, xz.y) * (1.0 - smoothstep(327.0, 357.0, xz.y));
+  float innerBed = -275.0 + 1.05 * (xz.y - 175.0);
+  float innerLip = (1.0 - smoothstep(14.0, 34.0, abs(xz.x - innerBed))) *
+    smoothstep(180.0, 215.0, xz.y) * (1.0 - smoothstep(316.0, 346.0, xz.y));
+  float forkBed = 347.0 + 5.0 * sin((xz.x + 251.0) * 0.054) - 22.0 * smoothstep(-35.0, 32.0, xz.x);
+  float forkLip = (1.0 - smoothstep(13.0, 34.0, abs(xz.y - forkBed))) *
+    smoothstep(-264.0, -235.0, xz.x) * (1.0 - smoothstep(16.0, 52.0, xz.x));
+  // Stop on the blue approach where it turns into the existing pale diagonal.
+  float westBed = 322.0 + 22.0 * smoothstep(-495.0, -429.0, xz.x) + 29.0 * smoothstep(-404.0, -350.0, xz.x);
+  float westLip = (1.0 - smoothstep(8.0, 23.0, abs(xz.y - westBed))) *
+    smoothstep(-507.0, -473.0, xz.x) * (1.0 - smoothstep(-361.0, -344.0, xz.x));
+  // The low S-bend under the spine keeps its blue course between the old slim banks.
+  float bendBed = -51.0 + 57.0 * smoothstep(-66.0, 4.0, xz.x) - 15.0 * smoothstep(4.0, 40.0, xz.x) +
+    32.0 * smoothstep(40.0, 101.0, xz.x) - 6.0 * smoothstep(101.0, 138.0, xz.x) + 19.0 * smoothstep(138.0, 183.0, xz.x);
+  float bendLip = (1.0 - smoothstep(11.0, 25.0, abs(xz.y - bendBed))) *
+    smoothstep(-65.0, -47.0, xz.x) * (1.0 - smoothstep(149.0, 171.0, xz.x));
+  float ribLips = max(max(spineLip, forkLip), max(max(innerLip, outerLip), max(westLip, bendLip))) *
+    (1.0 - smoothstep(0.20, 0.30, height)) * (1.0 - smoothstep(0.205, 0.29, broad));
+  // The bend's higher exit still lies below its rocky shoulder. Keep the guard on the bank alone.
+  float exitBed = 1.0 + 25.0 * smoothstep(55.0, 95.0, xz.x) - 9.0 * smoothstep(96.0, 123.0, xz.x) +
+    7.0 * smoothstep(123.0, 143.0, xz.x);
+  float exitLip = (1.0 - smoothstep(10.0, 22.0, abs(xz.y - exitBed))) *
+    smoothstep(46.0, 59.0, xz.x) * (1.0 - smoothstep(137.0, 147.0, xz.x)) * (1.0 - smoothstep(0.31, 0.40, height));
+  ribLips = max(ribLips, exitLip);
   highCountry = smoothstep(1380.0, 1408.0, uViewKm) * inWide * daylight * inland * land * saltGuard * shelfGuard *
-    (1.0 - max(max(upperShelf, coveRun), max(eastFans, westFan)));
+    (1.0 - max(max(upperShelf, coveRun), max(max(capeRun, ribLips), max(eastFans, westFan))));
   if (highCountry > 0.0) {
     // Two registered fields, each with its own eight-texel gutter.
     vec2 at = vec2((clamp(uvWide.x, 0.0, 1.0) * 2032.0 + 8.0) / 4096.0, clamp(uvWide.y, 0.0, 1.0));
