@@ -10,7 +10,8 @@ import { stagedSeconds } from '../shared/stage';
 import { FLOOR, MOUTH_S, canalL, first, flare, frameAt, locate, world } from '../ridge';
 import { floorRise } from '../land/meshes';
 import { flashAt } from '../strikes/bolt';
-import { BURN_NARROW, CARCASS_STRAND_FRAGMENT, CARCASS_STRAND_VERTEX, STRAND_FRAGMENT, STRAND_VERTEX, MARK_FRAGMENT, MARK_VERTEX, SKIN_FRAGMENT, SKIN_VERTEX, TENDRIL_FRAGMENT, TENDRIL_VERTEX } from './material';
+import { BURN_NARROW, STRAND_FRAGMENT, STRAND_VERTEX, MARK_FRAGMENT, MARK_VERTEX, SKIN_FRAGMENT, SKIN_VERTEX, TENDRIL_FRAGMENT, TENDRIL_VERTEX } from './material';
+import { PELT_FRAGMENT, PELT_VERTEX, tuftGeometry } from './groom';
 import { BONES, carcassJoints, claws, coat, skin, strandGeometry, tendrilGeometry, type Joints, type LegPose, type Pose, type Skin, type V3 } from './skin';
 
 export const PARTS: readonly string[] = ['ridge-runners'];
@@ -29,6 +30,7 @@ interface Role {
   tone: [number, number, number];
   phase: number;
   inside: boolean;
+  closePelt?: boolean;
   burn: [number, number, number, number];
   tendrils: number;
 }
@@ -101,12 +103,10 @@ const smooth = (a: number, b: number, v: number): number => {
 
 export function create(ctx: Context): Piece {
   const rng = ctx.rng('runners');
-  // The dead one's coat is seen from three metres: every lock of it is drawn as its hairs.
-  const hairs = strandGeometry(10, 8, 3, 5);
-  // The herd's is seen from metres off, and hangs straight: fewer hairs to a lock and fewer bends to a hair, and more locks.
+  const hairsCarcass = tuftGeometry(4, 10, 3, 6);
+  const hairsClose = tuftGeometry(3, 8, 4, 5);
+  const hairsShelter = tuftGeometry(3, 6, 3, 4);
   const hairsFar = strandGeometry(6, 6);
-  // Under the six long hairs on a resting animal, two short wool hairs. The lock has the same number of triangles.
-  const hairsRest = strandGeometry(8, 5, 2, 3);
   const tendril = tendrilGeometry();
   // The dead one's are seen close: round, and bent in many places.
   const tendrilFine = tendrilGeometry(8, 36);
@@ -134,7 +134,8 @@ export function create(ctx: Context): Piece {
     const carcass = role.act === 'dead';
     const groom = carcass ? { CARCASS_GROOM: 1 } : undefined;
     const resting = role.inside && (role.act === 'lie' || role.act === 'sit');
-    const cavePelt = resting ? { CAVE_REST_PELT: 1 } : undefined;
+    const pelt = resting ? { CAVE_TUFT_PELT: 1 } : groom;
+    const modeledPelt = carcass || resting;
     const bones = Array.from({ length: BONES }, () => new THREE.Matrix4());
     const ground = new THREE.Vector4(0, 0, 0, 0);
     const coatSet = new THREE.Vector4(1, 0.1, 0.0, 0);
@@ -174,7 +175,7 @@ export function create(ctx: Context): Piece {
       uHair: { value: role.act === 'dead' ? new THREE.Vector4(0.72, 3.0, 1, 0) : new THREE.Vector4(1, 1.2, 0.5, 0) },
     };
     const group = new THREE.Group();
-    const hide = new THREE.ShaderMaterial({ vertexShader: SKIN_VERTEX, fragmentShader: SKIN_FRAGMENT, uniforms: shared, defines: groom });
+    const hide = new THREE.ShaderMaterial({ vertexShader: SKIN_VERTEX, fragmentShader: SKIN_FRAGMENT, uniforms: shared, defines: pelt });
     const skinMesh = new THREE.Mesh(body.geometry, hide);
     // The coat is drawn first: it hides nearly all of the skin, which then costs nothing.
     skinMesh.renderOrder = 2;
@@ -189,7 +190,7 @@ export function create(ctx: Context): Piece {
     const under = role.act === 'dead' ? (_p: [number, number, number], n: [number, number, number]): boolean => n[0] * (j.right[0] as number) + n[1] * (j.right[1] as number) + n[2] * (j.right[2] as number) > 0.45 || (n[2] > 0.5 && n[1] < 0.45) : undefined;
     const c = coat(body, rng, { clumps: role.clumps, locks: carcass ? 6 : 4, broad: carcass ? 0.55 : role.inside ? 0.62 : 1, long: role.long, lengths: carcass ? [0.21, 0.19, 0.08, 0.15, 0.115, 0.085, 0, 0.035] : undefined, burn: role.burn, hang: role.inside ? (role.act === 'stand' ? 0.55 : 0.65) : 0, droop: role.inside ? (role.act === 'stand' ? 0.55 : 1) : 0, wind: carcass ? [-0.25, 0, 0.3] : [-0.35, 0, 0], skip: under, burnAxis: across, burnNarrow: carcass ? SPLIT_NARROW : BURN_NARROW, lips: carcass, surfaceFrame: carcass || resting });
     const locks = new THREE.InstancedBufferGeometry();
-    const lockShape = carcass ? hairs : resting ? hairsRest : hairsFar;
+    const lockShape = carcass ? hairsCarcass : role.closePelt ? hairsClose : resting ? hairsShelter : hairsFar;
     locks.index = lockShape.index;
     locks.setAttribute('position', lockShape.getAttribute('position'));
     // Every coat is hair: the dead one's seen from three metres, the herd's from as near as the lens passes it.
@@ -202,7 +203,7 @@ export function create(ctx: Context): Piece {
     if (c.frame) locks.setAttribute('aFiberFrame', new THREE.InstancedBufferAttribute(c.frame, 4));
     locks.instanceCount = c.count;
     locks.boundingSphere = body.geometry.boundingSphere;
-    const lockMesh = new THREE.Mesh(locks, new THREE.ShaderMaterial({ vertexShader: carcass ? CARCASS_STRAND_VERTEX : STRAND_VERTEX, fragmentShader: carcass ? CARCASS_STRAND_FRAGMENT : STRAND_FRAGMENT, uniforms: shared, defines: cavePelt, side: THREE.DoubleSide, transparent: true, depthWrite: true }));
+    const lockMesh = new THREE.Mesh(locks, new THREE.ShaderMaterial({ vertexShader: modeledPelt ? PELT_VERTEX : STRAND_VERTEX, fragmentShader: modeledPelt ? PELT_FRAGMENT : STRAND_FRAGMENT, uniforms: shared, defines: pelt, side: modeledPelt ? THREE.FrontSide : THREE.DoubleSide, transparent: true, depthWrite: true }));
     // Laid over the hide and the ground behind it, so that its edges can be soft; before the air's veils, which lie over it.
     lockMesh.renderOrder = -1;
     group.add(lockMesh);
@@ -254,7 +255,7 @@ export function create(ctx: Context): Piece {
   ];
 
 
-  const huddle = HUDDLE.map((h, i) => make({ act: h.act, pose: h.pose, size: h.size, cell: 0.018, clumps: 700, long: h.act === 'stand' ? 0.95 : 1, tone: dim(cream(), h.act === 'stand' ? 1.75 : 1.1, h.act === 'stand' ? 0.6 : 1.4), phase: i * 1.9 + 0.4, inside: true, burn: NONE, tendrils: 34 }));
+  const huddle = HUDDLE.map((h, i) => make({ act: h.act, pose: h.pose, size: h.size, cell: 0.018, clumps: 700, long: h.act === 'stand' ? 0.95 : 1, tone: dim(cream(), h.act === 'stand' ? 1.75 : 1.1, h.act === 'stand' ? 0.6 : 1.4), phase: i * 1.9 + 0.4, inside: true, closePelt: i === 1 || i === 2, burn: NONE, tendrils: 34 }));
   // The walkers on the ridge trail are off: far in the wide lens one of them stood for a person, and the approved wide has the trail alone.
   const WALKERS = false;
   const CROSSING = WALKERS ? 4 : 0;

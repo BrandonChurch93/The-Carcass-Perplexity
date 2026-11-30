@@ -4,7 +4,7 @@ import { NOISE_GLSL, RIG_GLSL, RIG_UNIFORMS_GLSL } from '../shared/glsl';
 
 // The light on an animal. In the open it is the rig's, as on any surface. Inside the canal the land's map knows nothing of the roof, so the
 // animal takes its light from the mouth alone: the dusk and the storm seen through it, and the lightning as it lights the snow and the air outside.
-const LIGHT_GLSL = /* glsl */ `
+export const LIGHT_GLSL = /* glsl */ `
 uniform vec4 uDoor;
 uniform float uDoorArea;
 uniform float uDoorGain;
@@ -49,7 +49,7 @@ vec3 runnerLight(vec3 p, vec3 n) {
   return e;
 }`;
 
-const BONES_GLSL = /* glsl */ `
+export const BONES_GLSL = /* glsl */ `
 uniform mat4 uBones[12];
 uniform vec4 uGround;
 // b: the two bones of a place and the weight of the first.
@@ -212,6 +212,20 @@ void main() {
   if (vKind > 1.5 && vKind < 2.5 || vKind > 6.5) rime = mix(rime, 0.8 * smoothstep(0.3, 0.6, vnoise3(vRest * 7.0) + 0.25 * n.y), 1.0 - uLockKind);
   // The dead one's face is under the tendrils and wet with what ran out of it: no hoar holds there.
   if (uWhole > 0.5 && vKind > 6.5) rime *= 0.15;
+#ifdef CAVE_TUFT_PELT
+  // Hoar binds the short wool of the huddled coats in connected patches, with dirt still showing through.
+  if (vKind < 4.5) {
+    float crustSeed = vnoise3(vRest * vec3(7.0, 13.0, 9.0) + uTone.w * 13.0);
+    float crest = smoothstep(0.35, 0.72, normalize(vRestNormal).y + 0.96 * (crustSeed - 0.5));
+    float grainSize = length(qDx) + length(qDy);
+    float grit = mix(fine, 0.5, smoothstep(0.009, 0.029, grainSize));
+    float woolCrust = crest * smoothstep(0.28, 0.69, 0.57 * grit + 0.34 * grain + 0.17 * crustSeed);
+    n = normalize(mix(n, normalize(vNormal), 0.36 + 0.38 * woolCrust));
+    albedo = mix(albedo, vec3(0.54, 0.58, 0.65) * (0.66 + 0.58 * grit), 0.85 * woolCrust);
+    occ = mix(occ, 0.76, woolCrust);
+    rime = max(rime * 0.65, 0.61 * woolCrust);
+  }
+#endif
   // The dead one is seen close: what shows between its locks is the under-coat, pale and matted, with the rime in it in patches.
   if (uWhole > 0.5 && vKind < 5.5) {
     // Its own grain is drawn here, hair fine: the picture of a coat is soft at three metres and would lie blurred between the hairs.
@@ -517,7 +531,7 @@ void main() {
 
 
 // A front arrives at the roots at different times, then takes time to reach the loose ends.
-const CARCASS_WIND_GLSL = /* glsl */ `
+export const CARCASS_WIND_GLSL = /* glsl */ `
 uniform vec3 uGustAt;
 vec2 carcassWind(vec3 root, float reach) {
   vec2 offset = root.xz - uGustAt.xz;
