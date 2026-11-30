@@ -411,24 +411,20 @@ export class Burst {
           const fade = Math.min(1, a / 0.4) * Math.pow(1 - a / life, 0.8) * Math.min(1, (y - 0.5) / 2);
           this.put(x, y, z, 0.9 + 1.3 * rand(id, 9), 0, -speed, 0, 3 + flag, 0.7 * fade * still, rand(id, 10), 0, 2.2 + 2.5 * rand(id, 12));
         } else {
+          // The near slam's lateral boil is drawn in the sea mesh, with a pressure ridge and its attached runout. These upright
+          // cards remain for the distant breaker alone; the near slam's water running down its rock is still drawn above.
+          if (slam) continue;
           // The boil: heads of white water low on the sea, pushed out from the stone and sinking into foam.
           const a = t - late - 0.5 * rand(id, 6) + 0.15;
-          const life = slam ? 2.4 + 2.6 * rand(id, 7) : 3 + 4 * rand(id, 7);
+          const life = 3 + 4 * rand(id, 7);
           if (a < 0 || a > life) continue;
           const o = 1 + (4 + 9 * rand(id, 8)) * (1 - Math.exp(-a / 1.6));
           const lump = rand(id, 13) * rand(id, 14);
           const y = 0.3 + 2.2 * lump + (1 + 9 * lump * (0.3 + 0.7 * peak)) * Math.sin(Math.min(1, a / (1.2 + rand(id, 12))) * Math.PI) * Math.exp(-a / 2.5);
           const x = s.x + tx * along * s.width * 1.1 + s.out[0] * o;
           const z = s.z + tz * along * s.width * 1.1 + s.out[1] * o;
-          // Once a slam's water is coming down, the low heads are the white line where its foot meets the sea: they hold, dense and lit.
-          const line = slam ? Math.min(1, Math.max(0, (a - 1.1) / 0.6)) * (1 - lump) : 0;
-          const fade = Math.min(1, a / 0.15) * Math.pow(1 - a / life, 1.2 - 0.8 * line);
-          // Seen from close the heads of a slam's boil do not stand as a wall along the foot: they heap where the sea struck square, and
-          // each goes down flat into the foam as it ages.
-          const flat = slam ? Math.max(0.22, Math.min(1, 1 - (a - 1.4) / 2.2)) : 1;
-          const heap = slam ? 0.25 + 0.75 * peak * (0.5 + rand(id, 16)) : 1;
-          // While the sea is still coming in, the heap at the foot is the burst's white body: a few big heads, one over another.
-          this.put(x, y * (slam ? flat * (1 + 1.6 * heap) : 1), z, big * (0.5 + 4.5 * lump) * (0.6 + 0.4 * Math.min(a, 2)) * (slam ? 0.7 + 1.0 * heap : 1), 0, 0, 0, 3 + (slam ? 0.05 + 0.4 * Math.max(heap * flat, 0.9 * line) : 0), (0.25 + 0.7 * Math.max(rand(id, 9), 0.85 * line)) * (slam ? 0.45 + 0.55 * Math.max(heap, line) : 1) * fade * still, rand(id, 10), 0, (0.7 + 0.6 * rand(id, 15)) * flat);
+          const fade = Math.min(1, a / 0.15) * Math.pow(1 - a / life, 1.2);
+          this.put(x, y, z, big * (0.5 + 4.5 * lump) * (0.6 + 0.4 * Math.min(a, 2)), 0, 0, 0, 3, (0.25 + 0.7 * rand(id, 9)) * fade * still, rand(id, 10), 0, 0.7 + 0.6 * rand(id, 15));
         }
       }
     }
