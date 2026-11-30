@@ -184,6 +184,13 @@ void main() {
   float thin = k < 0.99 ? lance : 1.0 - 0.8 * s * sqrt(s);
   float stripWidth = aA.w;
   float strandLength = max(length(aB.xyz), 1e-4);
+#ifdef RIM_VEIL
+  // Knit the bottom together but let the ends fall into separated strands of differing weights.
+  float rib = fract(aC.w * 12.53);
+  float free = smoothstep(0.46, 1.06, mix(aSway.x, aSway.y, s));
+  stripWidth *= mix(1.0, 0.41 + 0.57 * rib, free * (0.44 + 0.56 * s));
+  p.y -= strandLength * (0.08 + 0.31 * rib) * s * s * (1.0 - s);
+#endif
 #ifdef LIP_GUST
   if (uLipGust > 0.5 && k < 0.99) {
     // Different locks leave a branch at different widths. Narrower ones show the fine branching behind them instead of a row of teeth.
@@ -304,6 +311,10 @@ void main() {
   float end = smoothstep(0.6, 1.0, s) * (0.3 + 0.7 * smoothstep(0.7, 1.2, tone + 0.5 * own));
   vec3 albedo = mix(wine * (0.6 + 0.4 * smoothstep(0.0, 0.35, s)), vec3(0.45, 0.16, 0.16), 0.5 * end);
   albedo = mix(albedo, vec3(0.2, 0.12, 0.07) * (0.6 + 0.8 * tone), dead);
+#ifdef RIM_VEIL
+  float worn = smoothstep(0.27, 1.0, s) * (0.25 + 0.75 * fract(own * 7.52));
+  albedo = mix(albedo, vec3(0.25, 0.099, 0.087), 0.53 * worn);
+#endif
   // A blade is flesh with blood in it, not a dark wire.
   albedo = mix(albedo, albedo * 1.7 + vec3(0.035, 0.0, 0.006), blade * (1.0 - dead));
   // Far off a thread is drawn wider than it is and the gaps between threads are gone: what is seen there is the light among them,
