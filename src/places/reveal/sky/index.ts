@@ -9,6 +9,7 @@ import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
 import { BANK_KM, FOG_KM, GROUND_RECT, HIGH_KM, LOW_KM, TRADE_FROM_KM, TRADE_FULL_KM, WEATHER_GLSL } from '../shared/weather';
 
 export const PARTS = ['cloud', 'cyclone', 'storm', 'vapour', 'space', 'atmosphere'] as const;
+const MARINE_KM = 6.4;
 
 const UV_VERTEX = /* glsl */ `
 varying vec3 vWorld;
@@ -60,6 +61,52 @@ ${RIG_GLSL}
 ${NOISE_GLSL}
 ${WEATHER_GLSL}
 ${CLOUD_LIGHT_GLSL}
+// The maritime boundary is a pressure footprint, not the shape of the submerged terrain.
+float maritimeInfluence(vec2 at) {
+  float south = smoothstep(${Z(1560).toFixed(1)}, ${Z(1770).toFixed(1)}, at.y);
+  float offArm = at.x - (${X(1740).toFixed(1)} + 0.60 * max(at.y - ${Z(1700).toFixed(1)}, 0.0));
+  vec2 fromCyclone = at - vec2(${X(AT.cyclone.x).toFixed(1)}, ${Z(AT.cyclone.y).toFixed(1)});
+  float farFromCyclone = smoothstep(1160.0 * 1160.0, 1500.0 * 1500.0, dot(fromCyclone, fromCyclone));
+  return south * (1.0 - smoothstep(-135.0, 255.0, offArm)) * farFromCyclone;
+}
+// Open-air condensate is advected through two ray intersections. It can cross an island without drawing around it.
+vec4 maritimeHaze(vec2 at, vec2 toSun, float region, bool above) {
+  const mat2 LOW_WIND = mat2(0.86, -0.51, 0.51, 0.86);
+  const mat2 HIGH_WIND = mat2(0.96, -0.28, 0.28, 0.96);
+  mat2 wind = above ? HIGH_WIND : LOW_WIND;
+  vec2 motion = above ? uTime * vec2(5.5, -1.8) + uWx * vec2(16.0, -7.0)
+    : uTime * vec2(3.2, 2.7) + uWx * vec2(6.2, 4.4);
+  vec2 w = wind * (at - motion);
+  w.y += 40.0 * sin(w.x / 420.0 + 0.6) + 13.0 * sin(w.x / 130.0 + w.y / 210.0);
+  w.y += (above ? 44.0 : 28.0) * (1.0 - exp(-0.035 * uWx)) * sin((at.x - (above ? 0.33 : -0.57) * at.y) / 880.0);
+  vec2 deckUv = w / (above ? vec2(880.0, 620.0) : vec2(630.0, 345.0)) + (above ? vec2(0.43, 0.67) : vec2(0.86, 0.29));
+  vec2 silkUv = vec2(w.x + 0.07 * w.y, w.y) / (above ? vec2(485.0, 230.0) : vec2(350.0, 180.0))
+    + (above ? vec2(0.26, 0.82) : vec2(0.34, 0.61));
+  vec4 deckFoot = GRADS(deckUv);
+  vec4 silkFoot = GRADS(silkUv);
+  vec2 fromShelf = (at - vec2(${X(1490).toFixed(1)}, ${Z(2120).toFixed(1)})) / vec2(1150.0, 770.0);
+  float basin = (1.0 - smoothstep(0.45, 1.85, dot(fromShelf, fromShelf))) * region;
+  if (basin <= 0.0) return vec4(0.0);
+  vec2 pocketUv = (at - motion) / (above ? vec2(1350.0, 930.0) : vec2(920.0, 665.0))
+    + (above ? vec2(0.81, 0.25) : vec2(0.63, 0.33));
+  float pocket = smoothstep(0.32, 0.62, textureLod(uCloudTile, pocketUv, 4.3).b);
+  float body = cloudAt(uMatVeil, deckUv, deckFoot, 0.27);
+  float silk = cloudAt(uMatStreaks, silkUv, silkFoot, 0.31);
+  float condensate = smoothstep(0.72, 1.62, body) * clamp(body - 0.63, 0.0, 2.0);
+  float gaps = smoothstep(0.73, 1.65, silk);
+  float depth = basin * pocket * (above ? 0.105 : 0.16) * condensate * (0.08 + 0.92 * gaps);
+  if (depth <= 0.0) return vec4(0.0);
+  vec2 normal = (pic(uMatVeilNh, deckUv, deckFoot).rg * 2.0 - 1.0) * wind;
+  float facing = clamp(0.50 + 0.45 * dot(normal, toSun), 0.0, 1.0);
+  float alpha = 1.0 - exp(-depth);
+  vec3 colour = cloudLight(at, facing, 0.42 + 0.28 * smoothstep(0.0, 1.65, condensate), above ? 0.30 : 0.02)
+    * (above ? vec3(0.82, 0.90, 0.99) : vec3(0.57, 0.69, 0.85));
+  return vec4(colour * alpha, alpha);
+}
+vec3 placeAir(vec3 under, vec4 mist, float light) {
+  if (mist.a <= 0.0) return under;
+  return under * (1.0 - mist.a * light) + mist.rgb * light;
+}
 uniform sampler2D uGround;
 uniform vec4 uGroundRect;
 varying vec3 vWorld;
@@ -91,12 +138,25 @@ void main() {
   // Stratus fills its pools to a level: what stands in the way of the light is how far the ground lies under that level.
   // (The height is the land's own widest relief, so the edge of the stratus is the contour of the valley it lies in.)
   float pool = fogDepth(fogAt);
+  vec4 marineLow = vec4(0.0);
+  vec4 marineHigh = vec4(0.0);
+  float maritime = 0.0;
+  // Start before the former in-climb correction loses its hold, so the floor cannot return between layers.
+  float risen = smoothstep(628.0, 852.0, uViewKm);
+  if (risen > 0.0) {
+    vec2 frontAt = xz + ${(MARINE_KM - LOW_KM).toFixed(1)} * lean;
+    maritime = risen * maritimeInfluence(fogAt);
+    marineLow = maritimeHaze(fogAt, toSun, maritime, false);
+    marineHigh = maritimeHaze(frontAt, toSun, risen * maritimeInfluence(frontAt), true);
+  }
   vec2 uvGround = (fogAt - uGroundRect.xy) * uGroundRect.zw;
   // (The change of each place across the pixel, before the branch: see pic in shared/weather.ts.)
   uvGround = clamp(uvGround, 0.0, 1.0);
   vec4 gGround = GRADS(uvGround);
   float fogIs = 0.0;
-  if (pool > 0.0) {
+  // The same valley fill remains inland. Neither marine layer reads the drowned ground.
+  float valley = 1.0 - smoothstep(0.05, 0.79, maritime);
+  if (pool > 0.0 && valley > 0.0) {
     float height = pic(uGround, uvGround, gGround).b;
     // (Only the floors fill: the level stays under the flanks, so the stratus is the branching of the valley and never a
     // sheet over a range. Nor over water: the relief holds the shelf and the sounds a little over its sea level.)
@@ -118,6 +178,7 @@ void main() {
         fogIs = mix(fogIs, frail, openWater);
       }
     }
+    fogIs *= valley;
   }
   float fogA = 0.8 * (1.0 - exp(-1.2 * fogIs)) * uArrive;
   vec2 fogSlope = vec2(0.0);
@@ -190,10 +251,12 @@ void main() {
   // (The ice is no thicker held than at the titan frame: it stands there already, and held it only travels, ten kilometres
   // over land and sea and across the wind of the low field.)
   // From the ground up: the fog, the low field, the banks, the ice.
-  vec3 colour = (fogColour * fogA + sunScatter) * (1.0 - a);
+  vec3 colour = (placeAir(fogColour * fogA, marineLow, 1.0) + sunScatter) * (1.0 - a);
   colour = (colour + lowColour * a + beatOnCloud(xz) * a) * (1.0 - bankA) + bankColour * bankA;
+  colour = placeAir(colour, marineHigh, 1.0);
   colour = colour * (1.0 - b) + highColour * b;
   float heldA = 1.0 - (1.0 - fogA) * (1.0 - bankA);
+  if (maritime > 0.0 || marineHigh.a > 0.0) heldA = 1.0 - (1.0 - heldA) * (1.0 - marineLow.a) * (1.0 - marineHigh.a);
   if (uDusk > 0.0) {
     // (Under a low sun and by night only the body of a cloud is seen, and its edge is soft: the thin of it and the veil of ice
     // take too little light to show over the ground.)
@@ -210,10 +273,12 @@ void main() {
     float heldNight = mix(1.0, 0.5, gone) * (1.0 - 0.8 * sunk);
     bankA *= heldNight;
     fogA *= heldNight;
-    colour = (fogColour * fogA + sunScatter) * (1.0 - aNight);
+    colour = (placeAir(fogColour * fogA, marineLow, heldNight) + sunScatter) * (1.0 - aNight);
     colour = (colour + lowColour * aNight + exposed(beatOnCloud(xz)) * a) * (1.0 - bankA) + bankColour * bankA;
+    colour = placeAir(colour, marineHigh, heldNight);
     colour = colour * (1.0 - bNight) + highColour * bNight;
     heldA = 1.0 - (1.0 - fogA) * (1.0 - bankA);
+    if (maritime > 0.0 || marineHigh.a > 0.0) heldA = 1.0 - (1.0 - heldA) * (1.0 - heldNight * marineLow.a) * (1.0 - heldNight * marineHigh.a);
     a = aNight;
     b = bNight;
   }
