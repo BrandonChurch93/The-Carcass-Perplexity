@@ -602,6 +602,7 @@ void main() {
     vec2 ruy = vec2(dot(py, RISE_F), dot(py, RISE_S)) / RISE_SIZE;
     float onR = riseOn(ru, vBase);
     float onRise = smoothstep(0.0, 0.04, riseInset(ru));
+    float dryCrown = onR * smoothstep(0.6, 1.3, vBase);
     float slopeGrain = onR * (1.0 - smoothstep(0.37, 0.8, faceUp));
     float riseLevel = levelOf(tRiseN, rux, ruy);
     vec2 lie = (textureLod(tRiseN, ru, max(riseLevel, 2.3 * slopeGrain)).rg - 0.5) * 2.0;
@@ -670,12 +671,12 @@ void main() {
     vec4 bed = textureLod(tGrain, vec2((p.y + 0.12 * (mid.r - 0.5) + 0.03 * (fine.g - 0.5)) * 0.15, 0.43 + 0.02 * mid.a), 0.0);
     vec3 stone = mix(mix(vec3(0.235, 0.185, 0.168), vec3(0.3, 0.2, 0.158), smoothstep(0.3, 0.65, bed.r)), vec3(0.35, 0.2, 0.11), 0.5 * smoothstep(0.45, 0.75, bed.g * 0.6 + mid.b * 0.4));
     float grainL = mix(dot(patS, vec3(0.3333)) / 0.31, dot(pat, vec3(0.3333)) / 0.327, up);
-    stone *= (0.26 + 0.74 * grainL) * (0.92 + 0.4 * mid.g) * mix(0.66, 1.0, smoothstep(0.22, 0.82, rm.r));
+    stone *= mix(0.26 + 0.74 * grainL, grainL, dryCrown) * (0.92 + 0.4 * mid.g) * mix(0.66 - 0.12 * dryCrown, 1.0, smoothstep(0.22, 0.82, rm.r));
     float cleft = clamp(1.0 - rm.r + 0.15 * smoothstep(0.5, 0.2, pit) * seen, 0.0, 1.0);
     // The red has dried where water gathers, in every cleft and at the foot of every ledge: rust where it is thin, dark where it is deep.
     float run = smoothstep(0.09, 0.73, rm.g);
     stone = mix(stone, vec3(0.28, 0.119, 0.075) * (0.65 + 0.47 * grainL), run * 0.83);
-    stone *= 1.0 - 0.26 * smoothstep(0.55, 1.0, run);
+    stone *= 1.0 - (0.26 + 0.22 * dryCrown) * smoothstep(0.55, 1.0, run);
     // Salt stays in some hollows and on some level ledges, never a coat.
     float salt = max(smoothstep(0.07, 0.53, rm.b), up * smoothstep(0.28, 0.0, cleft) * smoothstep(0.56, 0.77, 0.58 * pitT + 0.42 * fine.b) * smoothstep(0.49, 0.68, mid.r) * 0.58);
     stone = mix(stone, vec3(0.48, 0.436, 0.397) * (0.73 + 0.43 * pitT), salt * 0.78);
@@ -689,7 +690,7 @@ void main() {
     float skirt = onMound * smoothstep(1.66, 0.46, vBase + (mid.b - 0.5) * 1.1) * smoothstep(0.18, 0.7, fine.r * 0.76 + mid.g * 0.24);
     stone = mix(stone, vec3(0.282, 0.106, 0.066) * (0.6 + 0.48 * grainL), skirt * 0.9);
     colour = mix(colour, stone, rock);
-    occ = mix(occ, mix(0.31, 1.0, rm.r) * (1.0 - 0.24 * smoothstep(0.48, 0.17, pit) * seen), rock);
+    occ = mix(occ, mix(0.31 - 0.18 * dryCrown, 1.0, rm.r) * (1.0 - (0.24 + 0.16 * dryCrown) * smoothstep(0.48, 0.17, pit) * seen), rock);
     rough = mix(rough, 0.97 - 0.28 * max(run, wick * 0.72), rock);
     bend *= 1.0 - rock;
     hgt = mix(hgt, 1.0, rock);
