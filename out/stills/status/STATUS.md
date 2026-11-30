@@ -1,6 +1,6 @@
-# Status 331
+# Status 332
 
-2026-11-30 06:16 UTC. Phase 6, polish and deliver.
+2026-11-30 07:33 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-619.png`: Native 4K detail from the Heart, the Blood Marsh, the Eye and the titan frame, third crops (four more regions of the cloud-drawn reference frames, pixel for pixel)
-- `02-the-carcass-still-620.png`: Native 4K detail from a rib wall and the last lit body, two crops each (frames 2081 and 11743 of the cloud-drawn reference frames, pixel for pixel)
+- `01-the-carcass-still-621.png`: Grounds at native 4K where the new quality pass starts: Heart, Breath, Blood Marsh and Eye (the cloud-drawn reference frames of the picture as it stands, pixel for pixel)
+- `02-the-carcass-still-622.png`: Backgrounds at native 4K where the new quality pass starts: Heart, Breath, Blood Marsh and Spine (the cloud-drawn reference frames of the picture as it stands, pixel for pixel)
