@@ -5,6 +5,7 @@ import { volumeUniforms } from '../../../core/engine';
 import { QUAD_VERTEX } from '../../../core/post';
 import { DEG, HERO_DOME, K1_AT, K1_DIR, K2_AT, K2_DIR, POOL_R, SMALL_DOME, TAU, VEIN, bearingDir, rel } from '../shared/anchors';
 import type { Context, Piece, SteamSource } from '../shared/context';
+import { stagedSeconds } from '../shared/stage';
 import { bakeNoise } from './noise';
 import { createSky } from './sky';
 import { CLEAR_FROM, MAX_MIST, MAX_STEAM, SHEETS, VOLUME_FRAGMENT } from './volume';
@@ -131,10 +132,11 @@ export function create(ctx: Context): Piece {
       });
       steamCount.value = order.length;
     },
-    setTime: (seconds) => {
-      seep.strength = seconds >= SEEP_SHOT[0] && seconds < SEEP_SHOT[1] ? 0.58 : 0;
-      (clear[0] as THREE.Vector3).z = seconds >= CLEAR_FROM.wallow ? 12 : NONE;
-      (clear[1] as THREE.Vector3).z = seconds >= CLEAR_FROM.colony[0] && seconds < CLEAR_FROM.colony[1] ? 8 : NONE;
+    setTime: () => {
+      const stageTime = stagedSeconds();
+      seep.strength = stageTime >= SEEP_SHOT[0] && stageTime < SEEP_SHOT[1] ? 0.58 : 0;
+      (clear[0] as THREE.Vector3).z = stageTime >= CLEAR_FROM.wallow ? 12 : NONE;
+      (clear[1] as THREE.Vector3).z = stageTime >= CLEAR_FROM.colony[0] && stageTime < CLEAR_FROM.colony[1] ? 8 : NONE;
     },
     solo: (part) => {
       show.set(part === null || part === 'marsh/air' ? 1 : 0, part === null || part === 'marsh/rain' ? 1 : 0, part === null || part === 'marsh/steam' ? 1 : 0);

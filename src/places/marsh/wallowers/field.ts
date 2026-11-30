@@ -96,18 +96,24 @@ export interface Weighed {
   fold: number;
 }
 
+/** Smooth bind on the close adult's shoulder where more than two bones meet. Scratch is reused between vertices. */
+export interface CloseBind {
+  bones: Float32Array;
+  weights: Float32Array;
+}
+
 export interface Body {
   field: Field;
   box: Box;
   skeleton: Skeleton;
   /** For a point on the skin: the two bones that carry it and the share of the first. */
-  weigh(x: number, y: number, z: number, out: Weighed): void;
+  weigh(x: number, y: number, z: number, out: Weighed, close?: CloseBind): void;
   /** How much of the sky a point on the smooth skin with normal n sees past the body itself and the mud it stands in, 0 to 1. */
   open(x: number, y: number, z: number, nx: number, ny: number, nz: number): number;
 }
 
 /** `young` 0 an adult, 1 a young one (a larger head, a rounder trunk, stubbier legs). `seed` gives each body its own folds. */
-export function wallowerBody(young: number, seed: number): Body {
+export function wallowerBody(young: number, seed: number, stuckStrands = 0): Body {
   const sd = Math.floor(seed * 9973);
   const prims: Prim[] = [];
   const hd = 1 + 0.24 * young;
@@ -134,12 +140,18 @@ export function wallowerBody(young: number, seed: number): Body {
   ball(NECK, [1.1 * lx, 1.12, 0], [0.66 * hd, 0.68 * hd, 0.62 * hd], 0.3, -0.5);
   // The throat hangs in a dewlap between the forelegs and the jaw.
   ball(NECK, [1.2 * lx, 0.88, 0], [0.36 * hd, 0.28 * hd, 0.4 * hd], 0.2);
-  ball(HEAD, [1.5 * lx, 0.84, 0], [0.5 * hd, 0.52 * hd, 0.54 * hd], 0.24, -0.8);
-  ball(HEAD, [1.74 * lx, 0.5, 0], [0.37 * hd, 0.44 * hd, 0.52 * hd], 0.16, -0.7);
-  // The lip: a broad pad that overhangs the mouth.
-  ball(HEAD, [1.86 * lx, 0.26, 0], [0.25 * hd, 0.23 * hd, 0.5 * hd], 0.1);
-  // A brow with nothing under it.
-  ball(HEAD, [1.68 * lx, 0.98, 0], [0.28 * hd, 0.15 * hd, 0.4 * hd], 0.14, -0.95);
+  if (stuckStrands) {
+    // On the rising one the skin turns unbroken from the crown around the underside.
+    ball(HEAD, [1.56 * lx, 0.67, -0.052], [0.61 * hd, 0.465 * hd, 0.532 * hd], 0.33, -0.86);
+    ball(HEAD, [1.78 * lx, 0.34, 0.054], [0.28 * hd, 0.29 * hd, 0.405 * hd], 0.28, -0.72);
+  } else {
+    ball(HEAD, [1.5 * lx, 0.84, 0], [0.5 * hd, 0.52 * hd, 0.54 * hd], 0.24, -0.8);
+    ball(HEAD, [1.74 * lx, 0.5, 0], [0.37 * hd, 0.44 * hd, 0.52 * hd], 0.16, -0.7);
+    // The lip: a broad pad that overhangs the mouth.
+    ball(HEAD, [1.86 * lx, 0.26, 0], [0.25 * hd, 0.23 * hd, 0.5 * hd], 0.1);
+    // A brow with nothing under it.
+    ball(HEAD, [1.68 * lx, 0.98, 0], [0.28 * hd, 0.15 * hd, 0.4 * hd], 0.14, -0.95);
+  }
 
   const skeleton: Skeleton = {
     joint: [],
@@ -195,7 +207,7 @@ export function wallowerBody(young: number, seed: number): Body {
 
   // The feelers stand in a fringe round the under lip, from one corner of the mouth to the other.
   const FRINGE = 9;
-  for (let f = 0; f < FRINGE; f++) {
+  for (let f = 0; !stuckStrands && f < FRINGE; f++) {
     const u = f / (FRINGE - 1);
     const a = (u - 0.5) * 2.7;
     const r = 0.4 * hd;
@@ -210,6 +222,7 @@ export function wallowerBody(young: number, seed: number): Body {
   const n = prims.length;
   const dist = new Float64Array(n);
   const near = new Float64Array(BONES);
+  const closeOrder = Array.from({ length: BONES }, (_, i) => i);
   // A ball round each piece: far outside it the piece is measured from the ball, which costs a tenth of the true measure.
   const ballOf = new Float64Array(n * 4);
   prims.forEach((p, i) => {
@@ -286,7 +299,8 @@ export function wallowerBody(young: number, seed: number): Body {
     const trunk = (1 - legness) * (1 - horn);
     const side = clamp(Math.abs(z) / 0.6);
     const top = smooth(1.55, 1.95, y);
-    const neck = smooth(0.8 * lx, 1.15 * lx, x) * (1 - smooth(1.75 * lx, 2.1 * lx, x));
+    let neck = smooth(0.8 * lx, 1.15 * lx, x) * (1 - smooth(1.75 * lx, 2.1 * lx, x));
+    if (stuckStrands) neck *= 1 - smooth((1.06 + 0.23 * w2) * lx, (1.46 + 0.23 * w1) * lx, x);
     const flank = (1 - smooth(0.7 * lx, 1.2 * lx, x)) * smooth(-2.1 * lx, -1.6 * lx, x);
     // Heavy rolls of slack hide hang down the flank, slanting back as they fall, no two the same width.
     const r1 = ridge((x + 0.22 * (y - 1.2)) / (0.3 * space) + 2.6 * w1 + 1.1 * w2, 0.55);
@@ -328,6 +342,34 @@ export function wallowerBody(young: number, seed: number): Body {
 
   const field: Field = (x, y, z) => base(x, y, z);
 
+  // Seat each root a little inside the displaced skin, along a different underside ray.
+  // A root row cut across the raised front would join the strands into a single crease.
+  for (let i = 0; i < stuckStrands; i++) {
+    const u = (i + 0.5) / stuckStrands;
+    const axial = ((8 * i) % (stuckStrands + 2)) / (stuckStrands + 1);
+    const x = (1.51 + 0.26 * axial + 0.045 * (hash3(i, 3, 5, sd) - 0.5)) * lx;
+    const y0 = 0.65 - 0.78 * (x - 1.52 * lx);
+    const z0 = -0.046 + 0.09 * u;
+    const a = -1.18 + 2.32 * u + 0.11 * Math.sin(i * 2.77);
+    const dy = -Math.cos(a);
+    const dz = Math.sin(a);
+    let inside = 0;
+    let outside = 0.83 * hd;
+    for (let j = 0; j < 14; j++) {
+      const mid = (inside + outside) * 0.5;
+      const y = y0 + mid * dy;
+      const z = z0 + mid * dz;
+      if (base(x, y, z) - folds(x, y, z) < -0.018) inside = mid;
+      else outside = mid;
+    }
+    const y = y0 + inside * dy;
+    const z = z0 + inside * dz;
+    const e = 0.015;
+    const out: V3 = [base(x + e, y, z) - base(x - e, y, z), base(x, y + e, z) - base(x, y - e, z), base(x, y, z + e) - base(x, y, z - e)];
+    const len = Math.hypot(...out);
+    skeleton.lip.push({ at: [x, y, z], out: [out[0] / len, out[1] / len, out[2] / len] });
+  }
+
   return {
     field,
     box: { min: [-2.6, -0.08, -1.25], max: [2.85, 2.35, 1.25] },
@@ -343,7 +385,7 @@ export function wallowerBody(young: number, seed: number): Body {
       }
       return 0.2 + 0.8 * clamp(1 - 1.5 * hidden);
     },
-    weigh: (x, y, z, out) => {
+    weigh: (x, y, z, out, close) => {
       base(x, y, z);
       out.leg = legness;
       out.horn = horn;
@@ -379,6 +421,22 @@ export function wallowerBody(young: number, seed: number): Body {
       out.a = a;
       out.b = b;
       out.w = horn > 0.5 ? 1 : 0.5 + 0.5 * smooth(0, span, db - da);
+      if (close) {
+        // A third bone does not take a half-weight in a single step. Its support fades
+        // to zero at the seventh distance, so even the packed six slots don't snap on.
+        closeOrder.sort((i, j) => (near[i] as number) - (near[j] as number) || i - j);
+        const count = close.weights.length;
+        const reach = Math.max(1e-4, Math.min(0.34, (near[closeOrder[count] as number] as number) - da));
+        let total = 0;
+        for (let i = 0; i < count; i++) {
+          const bone = closeOrder[i] as number;
+          const w = 1 - smooth(0, reach, (near[bone] as number) - da);
+          close.bones[i] = bone;
+          close.weights[i] = w;
+          total += w;
+        }
+        for (let i = 0; i < count; i++) close.weights[i] = (close.weights[i] as number) / total;
+      }
     },
   };
 }

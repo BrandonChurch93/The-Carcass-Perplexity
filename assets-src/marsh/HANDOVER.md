@@ -1,93 +1,88 @@
-# Blood Marsh: hand-over of the third wave of the wide polish
+# Blood Marsh · fifth-wave handover
 
-Unit `marsh`, film frames 5618 to 7014. Five shots: marsh-01 5618 to 5832 (key 5725), marsh-02 5833 to 6047 (key 5940), marsh-03 6048 to 6262 (key 6102, the dome bursts at 6158), marsh-04 6263 to 6585 (key 6424), marsh-05 6586 to 7014 (key 6800). Branch `agent/p8-marsh-polish`, started at `967bb1cb`. The last merge is `2fc4aa6`; this file is the one commit after it.
+Picture pin `c0fa19c71fc5103e72f1c80f72a4b9303afc0307` on `agent/p15-marsh-polish`; judged comparison `65ddb98620a2d4ea07431a1c3668fb1f238c379b` (start2). Unit frames 5618–7014. The five shots run 5618–5832, 5833–6047, 6048–6262, 6263–6585 and 6586–7014. No camera, cut, anchor, timing clock, shared core or late contact-band albedo was changed by the Marsh team. All eight optional film-look fields remain unset. The Builder's authorized UHD/HD sampling correction is explicitly listed below.
 
-The lead wrote this and wrote no picture code. Every line was seen in rendered frames held against `references/approved/4-marsh/`, unless it says a builder reported it. The wave began with M3 red at key `marsh-3`, frame 6424 (0.6544 against the floor 0.75). No critic has seen the last state.
+## Independent eye findings, worst first
 
-## 1. Done
+Look 3 judged the picture pin at final UHD in Chrome for Testing 147.0.7727.15. The eye found no worsening, fixed-rule issue or one-frame softness in the checked boxes; it did not clear the whole film. Last key estimates in cut order: 5725 6/10 (Look 2), 5940 6/10 (Look 3), 6102 6/10 (Look 1), 6424 5/10 (Look 3), 6800 6/10 (Look 2, up from 5). The dome tear at 6159 stays 5/10 as a whole frame; the eye has no same-phase approved still.
 
-Part by part. The first hash is the builder's commit, the second the merge on `agent/p8-marsh-polish`.
+| Finding and native box x,y,w,h | Last independent verdict; owner and take |
+| --- | --- |
+| A1 f6800 2265,1010,750,740 | Same, narrower. Life `2219fa4`: crest step and longest streak mended locally; flank still ends against paperlike mud, not a disturbed wet rim. |
+| A2 f5725 1700,440,2140,580 | Same, narrower. Brine `cd851ba`, Ground `c6b9f70`: quieter depth and staggered bodies, still ruled horizon branches and main three-way junction. |
+| A3 f5725 0,1475,1210,685 | Same, narrower. Ground `19d643c`: vertical cream comb reduced most in x0–750. Crest and recesses hold. Brushed grey bands near x870–1210/y1750–2130 remain. |
+| A4 f6424 940,775,750,665 | Mended. Life `9880c8e`: rounded loaded fold and irregular stain replace straight red/pale cutoff, steady through f6426. Less hanging water than approved. |
+| A5 f6800 3090,1010,750,740 | Same. Ground held the outer mud overlay trial; stamped scraps survive at right. |
+| A6 f6102 2460,650,910,650 | Original white rectangular reflection mosaic already gone at start2. Brine `0bf2ad3` and Sky `dc2b3a6` protect the catch; see N2 for remaining wet-film read. |
+| A7 f5725 2470,1465,735,590 | Same. Ground: oval cutout in pale crust and clean lip. |
+| A8 f6424 1050,1510,1730,620 | Same. Life: triangular back notch and opaque brown contact band on the submerged wallower. |
+| A9 f6424 3090,1435,750,545 | Same. Ground: ruled angle in white slab and straight lower lip. |
+| A10 f5940 2475,796,655,635 | Mended and held. Growth `ee45cfa`: closed husk with a narrow textured seam. |
+| A11 f5725 2805,1320,740,415 | Same. Growth: old remains with serration and zigzag edges. Not new and not a living face. |
+| A12 f5940 815,20,740,650 | Same, narrower. Growth `836063a`: knots and wandering forks, but long clean ribbons/dotted translating edges survive. |
+| N1 f5725 1700,1735,700,400 | Mended. Brine `cd851ba`: white ribbons become short broken flecks stable in adjacent frames. |
+| N2 f6102 2460,688,750,600 | Same, narrower. Brine `0bf2ad3`: pin glints and suspended clumps help, smoky glass and thin dark hem remain. |
+| N3 f6102 1470,850,750,650 | Same. Brine: flat smooth swirls, not short muddy crests. |
+| N4 f6424 750,1260,740,490 | Same. Life: red Mire lip still combed like icing, distinct from white salt slab A9. |
+| N5 f6424 125,905,630,550 | Same. Life: thick blunt adult feeler bases. |
+| N6 f6800 1280,925,715,695 | Same, narrower. Life `2219fa4`: root dirt and some curvature, but tan rodlike lengths, blunt joints and no close tip ripples. |
+| N7 f5940 3040,1570,465,575 | Mended. Growth `c0fa19c`: chipped rim with genuine wall thickness and shaded hollow, stable through f5942. |
+| N8 f6158/59 1920,245,750,650 | Same. Brine: stacked corrugation moves with the remaining membrane; not one-frame sampling blur. Separate from M4. |
+| N9 f5940 2525,1190,300,260 | Introduced by `ee45cfa`, mended by Growth `836063a`, retained by `c0fa19c`. Pale worn collar now overlaps where the straight red peg cut across. |
+| M4 f6159 1640,235,550,490 | Tear onset mended. Brine `9d49414`: ragged breakthrough f6158, bounded window f6159, first bead f6160 unchanged, film peels at f6161. No verdict of mended for later collapse or outgoing rings. |
 
-Ground and the dead (`land/`, `dead/`):
+## Done, by part
 
-- V1 `75dcc32`, merge `60acad3`: dark trodden mud at 6424 in place of the pale smear.
-- V2 `e013df9`, merge `2ffa138`: thin plates as relief with wider gaps of slick mud, a film of grey water right of the stuck one at 6800, the wallow as level liquid that mirrors the sky, pits as dark level brine with a wet rim, broken plates lower right of 6424.
-- V3 `dfe5c9b`, merge `45dc2ae`: the dead from one Blender sculpt baked to a height and normal sheet (`public/assets/marsh/dead/carcass-nh.jpg`, `carcass-m.jpg`, recipe in `assets-src/marsh/dead/`): salted back, flank fallen in to ribs, torn hide, legs. A swell in the mud as the stuck one heaves, a pale lip and dark undercut on lifted plate edges.
-- V4 `11c9383`, merge `2fc4aa6`, merged on a draft look, not measured: salt laid down the steep sides of the dead so the streaks go and the mound at the left of 6800 no longer reads as a row of cut slabs; no puddle beside the dead at 5725; a sheet's level worked out once. The builder found no cost cut.
+- **Authorized engine correction**: `16b6c746de039193ea1294346b207d95f7297a12` takes start2 whole. Its tree equals start2, then `start` was moved to start2 for all scope, trailer and size audits. Draft guard and preview controls were byte-exact; all native comparisons use matched start2 thereafter. No later external or core take.
+- **Ground**: `19d643c` splits the near ledge into slope-safe fracture faces without restoring contour terraces. `c6b9f70` adds isolated staggered far-upper rims/pans and the narrow fixed-pad mud roll. Sources of public shore/height/thin fields are unchanged, and the principal channel still reads as a single branch. Light/wet reflection and geometric cues on the loaded lip are local, with no contact-band albedo change. Exact four-state R1 OFF comparison (R1/Ground/Life/both) drew 48 review HD frames with the same f6800 lens; f6812 rim leads, f6826 shoulder follows and f6974–7002 return rolls back with less motion. Solos did not regress; the paired read is stronger. Eye f6800–6802 witnessed coherence, not the whole transfer.
+- **Brine**: `0bf2ad3` adds submerged grit/pin glints to the intact membrane. `cd851ba` separates only the wide view with filtered shallow washes and broken capillary sky return; wet grains replace detached white ribbon shards. `9d49414` adds a local physical dent and ragged first opening; visible widths roughly 100/300/650 UHD px at f6158/59/60, not a clock adjustment. Exact builder final 60 fps sequence matched R1 at f6156–57 and f6160–64, with independent f6160 bead RGB equality on Look 3. Emitted drops/receiver/rings and later right sheet remain stock. The bracket should be checked again on the final film assembly.
+- **Life**: `ed551ba` removes the accidental raised-wallower face through continuous asymmetric forehead and 15 staggered roots. After integrating it, the lead drew final UHD f6834, 6844, 6854, 6864, 6874, 6884, 6894, 6904, 6914, 6924, 6934 and 6944 and opened native front crops: no paired eyes, ear or mouth read in those samples. Life rechecked four fronts f6874/84/94/6904 with A1 and M2, no return. Repeat this at freeze. `2219fa4` continuous late shoulder weighting and a local mud coat replace the flap; skin compresses over the planted forepad and two distal tips lag independently. Large heave, pads, gait and time unchanged. `9880c8e` gives close f6424 a six-bone supported foreleg socket, rounded hide roll and draining wet stain, with f6800 draft verified byte-exact to R2.
+- **Growth**: `ee45cfa` closes the bud seam; `836063a` removes the peg with overlapping bark collar and adds sparse crown forks and tips; `c0fa19c` makes the single broken stump's chipped rim and interior physical. No distant stand restage, wind through whole stalks or insect motion added. Native f5940 near wing f1040,1425,285,250 stays face-free and RGB-equal to Look 2; both neighboring frames were also visually clear. f6102 wader gap protected in matched HD. Large insect #93 still reads panel-like in part of a proxy stroke despite independent asymmetric final-UHD tip flex.
+- **Air**: `dc2b3a6` adds two finite mist folds in the seep, terminated at opaque depth so the 79–87 m shelf recedes without disappearing. The f6102 native left splash is pixel-exact; dome and broad foreground at most one display code in builder comparison. At whole and 400 px this is a local depth gain, not a restage. f5725 guard byte-exact on builder pin. No global veil or focus/print switch.
 
-Brine (`brine/`, `shared/brine-glsl.ts`):
+## Still wrong, worst first
 
-- V1 `dcdb1b0`, merge `78060b9`: dark wine brine with counted ripples; the mosaic on the surface gone.
-- V2 `21c994e`, merge `e23e7cd`: the dome tears from one point (lobed hole, rolled rim), strings of beads on thrown paths that part into drops, a column, a low lip; the far ripple patch at 5725 dropped; a soaked dark edge.
-- V3 `bf617da` and V4 `e70590b`: not merged, see section 3.
+- **Water and distance**: The first four shots still show too little shift from pale pink shallows over salt to near-black depth under steam. At f5725 the three-way junction reads as a map, with broad slick red uninterrupted interior even after local wash and dry rims. Far growth at f5940/f6102 repeats in rows of similarly sized palms without enough separation in the haze. The seep shelf fold cannot disguise that arrangement and stronger general veil hid the depth markers in tests.
+- **Contact and ground**: f6102 white salt still draws a rope more than a fractured wet water edge. f6800 distant heaps read chalky and late displaced mud remains cut out. f6424 lower Mire lip is solid, glossy and combed, the right tile ruled. No amount of late contact band color alone creates broken ground geometry. At f5725 hold the now-broken near mineral crest and dark clefts; improve the residual brushed flank and oval puddle without flattening them.
+- **Living matter**: f6424 and f6800 retain too-even barklike furrows, dry feeler bases and too little broken wet contact. The close joint is rounder but its belly lacks hanging moisture. The submerged wallower still has a notch and a brown band. Motion finding 3: f6596–6652 wake appears to travel with the right-hand wader, but the toe is obscured, so this is not a verified foot slide. Finding 5: f6496–6584 feeder dip lacks foreleg load and independent tip contacts. Finding 6: f6482–6548 youngster/adult response remains indistinct; two attempts below never separated the silhouettes. Finding 7: f5928–5950 wings still look like broad panels in the proxy; do not trade away face-free translucence. No independent clearance beyond the shown frames.
+- **Seep film**: f6102 dome remains a smooth half ball, with thin hem and wide water swirls. At f6158–59 the remaining membrane corrugates like smoked glass. Preserve the newly staged opening but do not infer the later right remnant, full collapse or rings are fixed; the early tear change deliberately rejoins stock before f6160.
 
-Air and sky (`air/`, `shared/`):
+## Versions held back
 
-- V1 `209ee5a`, merge `8ef682b`: near air cleared at 6424 (this alone took M3 at 6424 from 0.6544 to 0.7726).
-- V2 `aaba9bd`, merge `10e9fac`: banks of vapour as bodies behind the subject of each shot in place of ground mist, the rain as a veil under a dark belly in the sky, softer horizon and far plants at 6800 and 6424.
-- V3 `48eeb87`, merge `9f5acf1`: near banks keep tops and undersides, the dark band over the horizon at 6800 gone, veil trails broad and uneven, masses in the sky.
-- V4 `6ac1ac2`, merge `79d260d`, merged on a draft look, not measured: in marsh-01 only, banks thinned and begun at 120 to 500 m, far air cooled, a faint strata shade on the far flats of 5725.
+- **Ground A5**: `agent/p15-marsh-ground`, final clean checkpoint `12c67e7` has the exact R2 tree, not any trial. Three uncommitted outer-mud profiles produced translucent facets, bright traced rims or long intersection trenches; all removed. `dead/mud.ts` owns the late overlay, not the brine or public land field. M2 remains in the accepted tree.
+- **Life M6**: `agent/p15-marsh-life` trial `4820b8abce3af240559c9f1fd1943a0dc3b8e481` held, reverted exactly by `56b34d07880bd9272cac14cef761d2e5cf1cb8e1`. Actor-ID comparison showed adult occlusion across f6518–6536; a second uncommitted small draw and away-turn still failed. First touch retained; no neck-release delta or diagnostic remains in the accepted A4 tree.
+- **Sky focus/A2 receiver**: `agent/p15-marsh-sky` held OFF checkpoint `17f90f08a231128d3e9f66cf121aa5d18315b51d`. Initial focusDiscs ON reduced the f6158 crossing hatch but stepped the near red fronds at f5943. Look team's later optional `f6381ff93d59f8240b72b683b2b84c564a12a0d3` repaired the hard frond edge separately but did not bring the far forest near approval. Not imported and never enabled. Sky A2 directional receiver test weak at native resolution; would conceal markers if strengthened, so not in `dc2b3a6`.
+- **No last picture version**: Brine, Life and Growth finished with the changes examined in Look 3; Ground and Sky stopped with the held/accepted states above. No post-R3 picture take, no known worse or over-cap version in the final tree.
 
-Stalks and insects (`stalks/`):
+## Next attempts, in order
 
-- V2 `fd262d0`, merge `3650fe8` (it holds V1 `d6f9e37`, which was held for cost alone and then fitted by not drawing far heads and stems outside each shot's wedge): thick pale ringed trunks under drooping red heads in clumps at 5725, 6102, 5940; insects of marsh-02 as an instanced mesh with segmented body, legs, tails and veined wings, no eyes.
-- V3 `ea2db7a` and V4 `ee5787b`: not merged, see section 3.
+1. **Depth and distant vegetation**: build physically separate shallow salt return and submerged deep optical path with local bank breakups. Match representative shallow/deep luminance in each shot, not one global saturation or grade. Work near waterline and foreground salt on separate receiver witnesses. Then stage far stems as varied clumps, visible flats between, with partial gaps and steam between depths; protect the wader corridor and close crowns. A haze blanket cannot repair a repeated layout.
+2. **Wet crust and load**: keep the fixed forepad lead and return. Build a single registered terrain-to-wet-film transition with variable thickness, real crystal chips, crevices and grounded cast contact. Check in solo and normal scene at final UHD across rise and return. Do not add independent alpha islands over an unrelated mesh again. Treat the f6424 Mire separately, and leave the accepted heave and late albedo untouched.
+3. **Living folds at bends**: focus folds at actual joints and redirect rest-space grain across major contours instead of carrying the side photograph uniformly. Keep the rounded f6424 socket, add dirty moisture and coherent ripples to the lower belly and submerged wallower. Leave pads fixed; proof with adjacent final UHD and matched actor-ID if overlap is ambiguous. Do not force M3/M5/M6 by moving cameras, walking, or lengthening the neck.
 
-Wallowers and fliers (`wallowers/`, `fliers/`, `shared/anchors.ts` for `BEASTS` only):
+## Traps and freeze checks
 
-- V1 `78b2c5c`, merge `533d74b`: the wallow sheet as churned wet mud (`mire.ts`, `slick.ts`), 2.56 MB of churn tiles.
-- V2 `0867585`, merge `5d4602f`: hides dark grey brown with a rust stain low and salt dust, clods slumped, feelers thick and tapered with tips sunk, rings at planted legs, the sheet's far mesh beyond 24 m (cost). Motion: rung 3, step 1 of the fallback chain of `kit/03-METHOD.md` section 5 kept at the first try: nobody walks, feet planted, heads at the mud, the great one lifts late.
-- V3 `f5e5223`, merge `a374945`: the stain as narrow runs from a broken line, strings under the belly, breath and sway enlarged, the great one lifted to the knee, the herd at 5725 and the far ones at 6800 standing to the shin (`sink` in `BEASTS`).
-- V4 `53bba3f`, merge `5c5e1ba`, merged on a draft look, not measured: hide warmer, folds and tile contrast softer, feelers brown, the young one paler, a wet mud sleeve at the stuck one's leg root that covers the streak fan (hidden, not mended).
+- **Repro**: use Chrome for Testing 147.0.7727.15 (browser archive SHA-256 prefix `696170a79640`); one renderer at a time, no concurrent build/measure/still. Compare exact pins and effective shot clocks. M3 well above 1 means more high-frequency energy than approval, not approval of the picture. Measure can exit successfully with a red result; read its status lines. The final content-bearing pin above and this documentation-only commit have the same picture files.
+- **Ownership**: A5 thin overlay is `dead/mud.ts`; A9 salt slab belongs to `land/`; N4 red falling lip is `wallowers/mire.ts`; Life's late wallower is a separate `Beast`. Do not let an apparent solo mask change scene contents; verify the full scratch control byte-for-byte. When branching GLSL texture samples after a conditional/discard, use explicit LOD. Transparent receiver haze sees the first opaque depth behind, not necessarily the visible film.
+- **Motion and sampling**: review 60 film frames per second; a 30 fps proxy skips odd f6159 and invents an apparent jump. None of the tested optional look adjustments should be enabled by default. The f6158 crossed-frond hatch is an angle/sampling witness, while N8 wavering horizontal stripes are on the film itself; retest them separately. Keep no face/eye/ear, person, logo or text, no whole-stalk wind and no forced walk.
+- **Proof scope**: R3 `c0fa19c` fresh guards 1241, 4409, 7234 each equal start; three fresh f5725 draft previews byte-exact; f5725 final UHD invalid count 0; G8 passed. Five approved key pairs opened. f5725/f6102/f6800 draft PNGs equal R2, f5940/f6424 differ locally and are nearer approval. Attached M4 and FACE plates were delivered to the Builder at their stated pins. At film freeze rerun the five keys, whole-unit cost and guards, and sample the twelve f6834–6944 native fronts. Earlier polish history is preserved in the fourth-wave copy of this file at `start`.
 
-Numbers at the last merge:
+## Cost and measures
 
-- Cost, s for one sample of uhd draft, lead's machine, frames 5725 / 5618 / 6800. Before (`967bb1cb`, at the start): 17.09 / 16.35 / 19.46. Cap, 5 percent over: 17.94 / 17.17 / 20.43. At `45dc2ae`: 17.93 / 16.75 / 20.19. Back to back from minute 217 to 232: 5725, three runs: `967bb1cb` 17.26, `2fc4aa6` 17.90. 6800, two runs: `5c5e1ba` 21.00, `2fc4aa6` 20.96, `967bb1cb` 19.94. So 6800 reads over the fixed cap at the last merge; the ground V4 added nothing there, the rise came between `45dc2ae` and `5c5e1ba` (the life V4, or the machine: the start itself reads 2.5 percent slower than it did, and against that reading the last merge stands at 5.1 percent). 5618 was not measured after `45dc2ae`.
-- Size: 2.96 MB added of 12 (start 112,544,617 bytes, 115,503,146 at `45dc2ae`; the ground V4 reports plus 0.39 MB over its start, not weighed by the lead).
-- Measures (final uhd, floor 0.75), all green: at `45dc2ae` 6424 M3 1.9415, 5725 M3 1.1255, 6800 M3 1.2646; at `3650fe8` 5940 M3 1.178, 6102 M3 2.1967. Not measured after `45dc2ae`.
-- Proofs at `45dc2ae`: guard frames 1241, 4409, 7234 byte equal to the start; three draws of 6424 equal; invalid at 5725: 0; G8 pass; no file outside the unit. Not rerun after; the three merges after touch `air/volume.ts`, three files of `wallowers/`, `dead/index.ts`, `land/field.ts` and `land/shaders.ts` only.
+Lead-machine whole-frame UHD draft seconds per sample on `c0fa19c`, compared with the wave's before run. These are timing checks, not picture scores. No changed art assets; both asset folders at the picture pin total 114,926,232 bytes, identical to start2. This report replaces a larger handover file and adds no media to the branch.
 
-## 2. Still wrong, worst first
+| Frame | Before | R3 | Change | Cap |
+| --- | ---: | ---: | ---: | ---: |
+| 5618 | 17.0601 | 18.1678 | +6.49% | 24.0548 |
+| 5725 | 18.6107 | 19.6744 | +5.72% | 26.2410 |
+| 6800 | 21.7554 | 23.0788 | +6.08% | 30.6751 |
 
-1. The wallowers close up (6424, all of marsh-04). The hide is grey and hard creased where `marsh-3-mud-wallowers.jpg` is brown, soft and wet; the legs are stumps and the young one's foreleg has no form; four feelers show where the picture has ten spread in the mud; the bank face under them is streaked, with a notched shelf. The motion is step 1 of the fallback chain: in place only. Breath and sway were enlarged in V3 but were judged on small frames, never on a full-size sheet.
-2. The far shore at 6102 and 5940, and the layout of the wide. The backdrop is a dense pale grove along the whole far shore and reads as palms (pointed straps for heads; the held `ee5787b` turns them to red sprays, by the builder's picture); the picture has a few red crowned trunks sinking into fog. M3 at 6102 stands at 2.2 of the picture, which says the frame is far crisper than the picture. The nine layout issues of the critic of likeness at 5725 were left for a wave of their own, as told.
-3. The ground from above and the dead (6620, 5725, 6800). Plates are still pale polygon tiles, the lip is thin from above, the left of 6800 is blotchy. The dead are fallen bodies now, but their steep sides are streaked (a height sheet on a plane) and they are very white. The last merge `2fc4aa6` laid salt down the steep sides and took the red puddle at 5725 out, seen at draft only.
-4. The burst (6158 to 6190). It tears from one point and throws strings now, but the strings are glossy worms of even width, the column is a stake at 6186 (the held `e70590b` tapers and darkens it), the last of the skin at 6162 is a dark wire round a flat band, there is no bubbly foam. The feelers at 6424 are not mirrored in the wallow.
-5. The air. Banks are level strata with fine level lines, not rounded crowns; the far flats at 5725 are too pale; the veil is soft and may read weak; the sky at 5940 is nearly flat.
-6. The stuck one of marsh-05: stretched streaks under its chest as it rears (6860 to 6900, the Beast body); the swell in the mud is faint.
-7. Small things: bare white posts at the right of 6424 and 6800; the insects of marsh-02 read as white moths with stiff wings; the fliers were not touched and are still birds.
+All five keys measured green for all three checks at final UHD on R3 `c0fa19c`. M1 counts invalid pixels, M2 measures the share of pixels that move, and M3 measures fine detail relative to the approved frame. These checks are separate from the motion review's numbered findings and do not establish a match to approval. M2 floor is 8%; M3 floor is 0.75.
 
-## 3. Versions held back
-
-All wait on their own branches. None was held for its picture.
-
-- Brine V4, `agent/p8-marsh-brine` at `e70590b` (it replaces V3 `bf617da`, held at report 3 for cost): only drops in the air are drawn, the second wake read removed, the jet lower, tapered, dark wine with lumps on its skin, a froth ring. Seen by the lead at draft 6186: nearer than the stake, skin still smooth. Held for cost: on `2fc4aa6` it read 18.22 at 5725 against the cap 17.94 (three runs, `2fc4aa6` itself 17.90); the builder's own pair says it is cheaper than `45dc2ae` at 5725 and plus 0.07 s at 5618.
-- Growth V4, `agent/p8-marsh-growth` at `ee5787b` (it replaces V3 `ea2db7a`, held for cost): far heads as red sprays off the tip at 6102, 5940, 6800, insect wings without glare. Arrived at minute 220; the lead saw the builder's pictures only. Held for cost not cleared: the builder reads 5725 level, 5618 and 6800 1 to 3 percent over. Sent to `/root` as `OVER CAP marsh` at minute 223.
-- Growth V1 `d6f9e37` was held for cost alone and came in fitted inside `fd262d0`.
-
-To take one in: merge it alone onto `agent/p8-marsh-polish`, read 5725, 5618 and 6800 three times each back to back with `967bb1cb`, and merge only under the cap. `/root` ruled at minute 212 that the cap is not raised.
-
-## 4. What to try next for the worst three
-
-1. Wallowers. Hide: lower the crease frequency and depth, brown the base, lay mud in the creases by a noise that follows the folds, and wet the lower third with a broad soft sheen (one hard glint reads as plastic). Legs: give each a knee, a column and a pushed-up collar of mud in `mire.ts`. Feelers: ten, spread flat on the mud with tips sunk. Motion: keep step 1; make it read by a shift of weight from leg to leg, a head that roots and pushes mud, drips from the belly strings, and judge it on a sheet of hd frames at full size. Do not go back to a walk in a polish wave.
-2. Far shore. At 6102 cut the far trunks to about a third, keep the heads red, and make them soft hanging mops with blunt ends in place of pointed straps; let the far ones sink into the banks by distance. Do not add vapour or blur at 6102. Watch M3 at 6102 fall toward 1 as a sign, not as a goal. The layout of the wide needs one session with `/root`'s leave and re-approved cameras; do not start it piece by piece.
-3. Ground and the dead. First take cost out at 6800 and 5725 (the ground builder looked for a cut in its last hour and found none: working the swell out within 5 m only gained nothing, leaving close work out of the program in marsh-01 was dearer). Then the dead: cap the slope of the height sheet or give the steep sides their own strip of geometry so the texture does not stretch, and grey the salt. Plates from above: draw the lip in the fragment from `ep` twice as wide when the lens is high, tilt each plate a little, and let brine stand in the lowest gaps.
-
-## 5. What a newcomer would trip over
-
-- The wallowers do not walk. That is step 1 of the fallback chain and it was kept on purpose; `/root` marks `marsh/wallowers` `fallback`. `speed` in `BEASTS` is still there and is not a walk.
-- The unit stands at its cost cap. At `45dc2ae` one sample of uhd draft took 17.93 s at 5725 against a cap of 17.94. Two runs of the same tree differ by 0.2 to 0.3 s on the lead's machine and builders' machines read up to 1 s apart, so only pairs taken back to back on one machine count. Every merge of this wave added a little; the next change that draws more must first take cost out.
-- Draft stills speckle the sky and the banks in level patches (6800, 5940). At hd review the speckle is gone. Judge air at hd review, never at draft preview.
-- The stuck one at 6800 is in `dead/` but is built from life's `Beast`: the stretched streaks under its chest as it rears (6860 to 6900) are the Beast body, not the ground's sculpt.
-- The dead are a height sheet on a plane, so steep sides stretch into streaks. More height makes it worse.
-- `shared/anchors.ts` is the sky builder's file except `BEASTS`, which is life's. `shared/brine-glsl.ts` is the brine's alone. `src/places/marsh/index.ts` was given to no one and no camera was changed.
-- The place has no wind (`kit/02-SUBJECT.md`): no gusts on stalks, the veil hangs and falls, steam drifts slowly. Stalks must not read as palms; the far heads at 6102 and 5940 still do.
-- White V flecks on the brine at 6800 and 5725 were the brine's carried scum strings (the brine builder reports them removed in `bf617da`, which is held back); the white specks on the mud are no builder's by their own word and were not traced.
-- Shader rule for every part (G10): no derivative and no implicit mipmapped read under a per-pixel branch or after a discard; every read in a branch is `textureLod`.
-- `slick.ts` writes negative colour into the brine's mirror pass; it is held by clamps in `brineMirror`, `mirrorAt` and at the end of `slick.ts` and both body fragments. Remove one and one-pixel specks appear at 6424.
-- The air is laid over the frame by depth: anything transparent that writes no depth takes the haze of what lies behind it.
-- `GRADE_SHOTS`, `BOUNCE_SHOTS`, `DUSK_SHOTS`, `SWALLOW`, `SEEP_SHOT` switch on `uTime` at a shot's first frame: a recut moves them. No more vapour or blur at 6102.
-- Stalks: both band loops draw from the one stream `stalks-band`; a new name or one more draw moves every stalk at 6102 and 5725. Judge far heads at hd, never at preview.
-- The measure reads fine detail against the approved picture; every key is far above the floor now (6102 at 2.2), which says the frames are crisper than the pictures, not that they are right. The picture leads, not the number.
-- The cost tool died once with "Target page, context or browser has been closed" when another node process ran beside it. Run nothing beside a cost or a measure.
-- Empty a try folder before a new version goes into it, and keep the frames of each merged state under its hash: they are the before of the next look.
+| Key | Round | M1 | M2 | M3 |
+| --- | --- | ---: | ---: | ---: |
+| f5725 / marsh-0 | R3 | 0 | 19.19% | 0.9475 |
+| f5940 / marsh-2 | R3 | 0 | 33.63% | 1.1202 |
+| f6102 / marsh-1 | R3 | 0 | 49.19% | 2.2750 |
+| f6424 / marsh-3 | R3 | 0 | 51.31% | 1.6993 |
+| f6800 / marsh-4 | R3 | 0 | 23.03% | 1.2272 |

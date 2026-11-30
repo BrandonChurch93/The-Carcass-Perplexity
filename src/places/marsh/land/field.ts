@@ -12,6 +12,7 @@ export const FAR = { half: 2048, n: 2048 };
 /** The fine patch of the rock rise, and the one sheet baked for it (mat/rise-nh, mat/rise-m): where it lies ahead and left of the first
  * camera, its half sizes, its cell, and the metres the whole of the sheet's height stands for. */
 export const ROCK = { at: [9.25, -8.5] as [number, number], half: [10.75, 8.0] as [number, number], cell: 0.05, span: 1.8 };
+export const WIDE_MOUND = { at: [117, -40] as [number, number], half: [22, 17] as [number, number], cell: 0.34 };
 /** Metres of dry ground the distance to brine is kept for. Farther than this it reads as this. */
 export const DRY = 6;
 
@@ -361,8 +362,10 @@ export function createField(): Field {
   };
 
   const hrng = stream('marsh/land/hummocks');
+  const [mx, mz] = rel(...WIDE_MOUND.at);
+  const wideMound = { x: mx, z: mz, a: 14, b: 10, h: 3.2, yaw: 0.4 };
   const hummocks: Hummock[] = [
-    { x: rel(117, -40)[0], z: rel(117, -40)[1], a: 14, b: 10, h: 3.2, yaw: 0.4 },
+    wideMound,
     { x: rel(95, 27)[0], z: rel(95, 27)[1], a: 9, b: 6, h: 1.7, yaw: 1.2 },
     { x: rel(240, -150)[0], z: rel(240, -150)[1], a: 22, b: 15, h: 8, yaw: 0.2 },
     { x: rel(-40, -60)[0], z: rel(-40, -60)[1], a: 14, b: 9, h: 4, yaw: 2 },
@@ -396,6 +399,18 @@ export function createField(): Field {
       const v = (-dx * s + dz * c) / m.b;
       const q = u * u + v * v + 0.25 * (fbm(x / (m.a * 0.35), z / (m.a * 0.35), 3) - 0.5);
       if (q > 1.4) continue;
+      if (m === wideMound) {
+        const shoulder = 1 - smooth(0.08, 1.22, q + 0.19 * u - 0.09 * v);
+        const wash = fbm(u * 4.2 + v * 1.6 + 6, v * 6.4, 3);
+        const channels = Math.pow(1 - Math.abs(2 * wash - 1), 3);
+        const crest = shoulder * (m.h * (0.88 + 0.16 * v) + 0.43 * (fbm(u * 5, v * 8 + 4, 3) - 0.5));
+        const cut = 0.34 * channels * smooth(0.16, 0.55, q) * smooth(1.21, 0.91, q);
+        const bed = (crest - cut + 0.32 * u) / 0.36;
+        const f = bed - Math.floor(bed);
+        const benches = 0.18 * (smooth(0.24, 0.81, f) - f);
+        h = Math.max(h, crest - cut + benches * shoulder - 0.22 * (1 - shoulder));
+        continue;
+      }
       const k = 1 - smooth(0.25, 1.15, q);
       const ledges = 0.12 * m.h * (fbm(x / (m.a * 0.12) + 7, z / (m.a * 0.12), 3) - 0.5);
       // A mound is crust on crust: layers, each a ledge, eaten back unevenly.

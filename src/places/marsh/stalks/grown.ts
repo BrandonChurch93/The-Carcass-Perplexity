@@ -45,6 +45,28 @@ float keyLight(vec3 n) {
   return 0.56 + 0.6 * clamp(0.5 + 0.5 * dot(n, KEY), 0.0, 1.0);
 }`;
 
+const COLONY_SALT_GLSL = /* glsl */ `
+float colonyRing(vec2 uv, float seed) {
+  float a = uv.x * 6.2831853;
+  float y = uv.y;
+  return y * (4.0 + 4.0 * fract(seed * 37.7))
+    + 0.57 * sin(y * 2.2 + seed * 17.0)
+    + 0.15 * sin(y * 7.4 + 0.6 * sin(a + seed * 23.0))
+    + 0.075 * sin(2.0 * a - y * 4.7) + 0.042 * sin(5.0 * a + y * 2.3);
+}
+float colonySalt(vec2 uv, float seed) {
+  float a = uv.x * 6.2831853;
+  vec2 around = vec2(cos(a), sin(a));
+  float y = uv.y;
+  float bank = vnoise3(vec3(around * 1.8 + seed * 3.0, y * 2.5));
+  float plate = vnoise3(vec3(around * 4.5 + seed * 7.0, y * 11.0));
+  float chip = vnoise3(vec3(around * 9.0, y * 23.0 + seed * 19.0));
+  float ledge = 1.0 - smoothstep(0.04, 0.20, fract(colonyRing(uv, seed)));
+  float crustPlate = smoothstep(0.39, 0.80, 0.62 * plate + 0.38 * bank + 0.12 * ledge);
+  return crustPlate * (0.075 + 0.24 * smoothstep(0.45, 0.73, chip)) + 0.07 * ledge * (0.35 + 0.65 * crustPlate) * smoothstep(0.25, 0.70, bank);
+}
+`;
+
 const STEM_VERTEX = /* glsl */ `
 attribute vec4 aBase;
 attribute vec4 aAxis;
@@ -58,6 +80,16 @@ uniform float uLedge;
 uniform sampler2D tBarkNh;
 ${OPEN_GLSL}
 ${AIR_GLSL}
+#ifdef COLONY_BARK
+${NOISE_GLSL}
+${COLONY_SALT_GLSL}
+attribute vec4 aGrip0;
+attribute vec4 aGrip1;
+attribute vec4 aGrip2;
+flat varying vec4 vGrip0;
+flat varying vec4 vGrip1;
+flat varying vec4 vGrip2;
+#endif
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec4 vUv;
@@ -79,7 +111,11 @@ vec3 spine(float t, out vec3 T) {
   float past = max(t - aBend.z, 0.0);
   float s = sin(t * 4.7);
   T = normalize(A + 2.0 * bow * t + sway * (s + 4.7 * t * cos(t * 4.7)) + kink * smoothstep(aBend.z - 0.03, aBend.z + 0.03, t));
-  return aBase.xyz + aFork.xyz * (h / aBase.w) + h * (A * t + bow * t * t + sway * s * t + kink * past) + swayOf(aBase.xz, h, t, aLook.w, aMore.w, aKind.y);
+  vec3 p = aBase.xyz + aFork.xyz * (h / aBase.w) + h * (A * t + bow * t * t + sway * s * t + kink * past);
+#if !defined(COLONY_BARK) && !defined(WIDE_STANDS)
+  p += swayOf(aBase.xz, h, t, aLook.w, aMore.w, aKind.y);
+#endif
+  return p;
 }
 float lobes(float a, float s) {
   return sin(a * 2.0 + s * 9.0) * 0.6 + sin(a * 3.0 + s * 23.0) * 0.4;
@@ -94,9 +130,27 @@ void main() {
   float t = min(position.y, 1.0);
   float seed = aKind.w;
   float dead = aKind.x > 1.5 && aKind.x < 2.5 ? 1.0 : 0.0;
+#ifdef FRACTURED_BARK
+  // The cut faces the bank. Its slope is in the plant's frame and never follows the lens.
+  vec2 toward = normalize(vec2(${(-K2_DIR[0] - 0.22 * K2_RIGHT[0]).toFixed(5)}, ${(-K2_DIR[1] - 0.22 * K2_RIGHT[1]).toFixed(5)}));
+  vec2 ray = vec2(aAxis.y, -aAxis.x) * cos(a) - aAxis.xy * sin(a);
+  float front = dot(ray, toward);
+  float teeth = 0.11 * sin(4.0 * a + 0.37) + 0.12 * sin(7.0 * a + seed * 32.0)
+    + 0.088 * sin(11.0 * a - seed * 25.0) + 0.049 * sin(17.0 * a + 0.7);
+  float chipped = 0.17 * pow(0.5 + 0.5 * sin(3.0 * a + seed * 37.0), 7.0);
+  float lip = (0.62 + 0.58 * front + teeth + chipped) * smoothstep(1.0 - 2.6 * R / h, 1.0, t);
+  float into = smoothstep(0.22, 0.91, cap);
+  float deeper = 0.23 * smoothstep(0.01, 0.32, cap) + 2.10 * into + 0.43 * smoothstep(0.83, 1.0, cap);
+  float tt = t - (lip * (1.0 - 0.62 * into) + deeper) * R / h;
+#else
   // A broken one ends in a torn rim: higher on one side than the other.
   float tear = dead * smoothstep(0.9, 1.0, t) * (0.5 + 0.5 * sin(a + seed * 40.0) + 0.12 * sin(a * 5.0 + seed * 90.0));
   float tt = t - tear * 1.3 * R / h - cap * (0.4 + 1.6 * dead) * R / h * step(0.75, cap);
+#ifdef COLONY_BARK
+  float torn = 0.47 + 0.28 * sin(3.0 * a + seed * 27.0) + 0.17 * sin(7.0 * a - seed * 41.0) + 0.08 * sin(11.0 * a);
+  tt -= smoothstep(1.0 - 2.0 * R / h, 1.0, t) * torn * mix(0.40, 0.70, dead) * R / h;
+#endif
+#endif
   vec3 T;
   vec3 c = spine(tt, T);
   vec3 A = vec3(aAxis.x * sin(aAxis.z), cos(aAxis.z), aAxis.y * sin(aAxis.z));
@@ -117,6 +171,7 @@ void main() {
   vy += 0.06 * sin(vy * 2.1 + seed * 20.0) + 0.02 * sin(vy * 5.3 + seed * 47.0) + 0.012 * sin(vy * 13.7 + a + seed * 7.0);
   vec2 barkUv = vec2(a / 6.28318, vy) + seed * vec2(3.1, 7.7);
   float ledge = 0.0;
+  vec2 saltSlope = vec2(0.0);
   if (close > 0.5) {
     float fineH = textureLod(tBarkNh, barkUv, 2.0).b;
     float broadH = textureLod(tBarkNh, barkUv, 5.0).b;
@@ -131,20 +186,66 @@ void main() {
     float ringId = floor(ringQ);
     float ringF = ringQ - ringId;
     float ringK = 0.3 + 0.7 * step(0.33, fract(sin(ringId * 12.9898 + seed * 78.233) * 43758.5453));
+#ifdef COLONY_BARK
+    vec2 crustUv = vec2(a / 6.2831853, barkUv.y);
+    float salt = colonySalt(crustUv, seed);
+    float face = 1.0 - 0.88 * smoothstep(0.0, 0.35, cap);
+    r += R * face * (salt - 0.04 + 0.05 * kept);
+    r -= R * 0.48 * lip * (0.2 + 0.8 * kept);
+    ledge = clamp((salt - 0.025) * 3.3, 0.0, 1.0) * face;
+    saltSlope = vec2(
+      (colonySalt(crustUv + vec2(0.019, 0.0), seed) - salt) / 0.11938,
+      (colonySalt(crustUv + vec2(0.0, 0.025), seed) - salt) / 0.17
+    ) * (0.46 * face);
+#else
     r += R * ringK * (0.13 * (1.0 - smoothstep(0.0, 0.3, ringF)) * (0.5 + 0.5 * kept) - 0.06 * smoothstep(0.7, 0.95, ringF)) * (1.0 - dead);
+#endif
   }
   // The mouth flares a little, and its wall has a thickness.
   r *= 1.0 + mix(0.16, 0.3, close) * smoothstep(1.0 - mix(1.2, 2.2, close) * R / h, 1.0, t) * (1.0 - dead);
+#ifdef FRACTURED_BARK
+  float scars = vnoise3(vec3(ray * 6.8 + seed * 7.3, y * 9.0));
+  r += R * (0.105 * (scars - 0.47) + 0.09 * smoothstep(0.54, 0.78, scars)) * (1.0 - smoothstep(0.05, 0.42, cap));
+  float wall = 0.75 + 0.045 * sin(5.0 * a + seed * 37.0) - 0.044 * sin(8.0 * a - 2.4 * cap);
+  float splinter = vnoise3(vec3(ray * 8.1 + seed * 11.0, cap * 7.6));
+  wall += 0.105 * (splinter - 0.42) * smoothstep(0.23, 0.72, cap);
+  r *= mix(1.0, wall, smoothstep(0.0, 0.32, cap)) * (1.0 - 0.10 * into) * (1.0 - smoothstep(0.85, 1.0, cap));
+#else
   r *= 1.0 - cap * (cap > 0.75 ? 0.45 : 0.36);
+#ifdef COLONY_BARK
+  r *= 1.0 - smoothstep(0.55, 1.0, cap);
+#endif
+#endif
   // Far off a stem is thinner than a pixel: it is kept that wide, or it would break into dashes.
   float px = pixelAt(c);
   float rr = max(r, 0.6 * px);
+#ifdef FRACTURED_BARK
+  rr = mix(rr, r, smoothstep(0.87, 1.0, cap));
+#endif
   vec3 radial = N1 * cos(a) + N2 * sin(a);
   vec3 p = c + radial * rr;
   vWorld = p;
   vNormal = normalize(radial - T * 0.5 * cap);
+#ifdef COLONY_BARK
+  vec3 tangent = -N1 * sin(a) + N2 * cos(a);
+  vNormal = normalize(radial - tangent * saltSlope.x - T * (saltSlope.y + 0.5 * cap));
+#ifdef FRACTURED_BARK
+  vec3 bevelN = normalize(T + 0.67 * vec3(toward.x, 0.0, toward.y) + tangent * (teeth + 0.3 * scars));
+  vec3 innerN = normalize(-radial + (0.16 + 0.36 * (splinter - 0.5)) * T + 0.14 * tangent * sin(8.0 * a));
+  vec3 sectionN = mix(bevelN, innerN, smoothstep(0.15, 0.47, cap));
+  sectionN = mix(sectionN, T, smoothstep(0.83, 0.99, cap));
+  vNormal = normalize(mix(vNormal, sectionN, smoothstep(0.0, 0.13, cap)));
+#endif
+  vGrip0 = aGrip0;
+  vGrip1 = aGrip1;
+  vGrip2 = aGrip2;
+#endif
   vUv = vec4(barkUv, cap, t);
+#ifdef FRACTURED_BARK
+  vKind = vec4(aKind.x, h, clamp(r / max(rr, 1e-5), 0.0, 1.0), seed);
+#else
   vKind = vec4(aKind.x, h, clamp(r / rr, 0.0, 1.0), seed);
+#endif
   vLook = vec4(aLook.x, aLook.y, ledge, max(aBase.y + 0.05, 0.0) + aFork.y * (h / aBase.w));
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
@@ -163,6 +264,16 @@ uniform float uLedgeF;
 ${NOISE_GLSL}
 ${RIG_GLSL}
 ${KEY_GLSL}
+#ifdef COLONY_BARK
+${COLONY_SALT_GLSL}
+flat varying vec4 vGrip0;
+flat varying vec4 vGrip1;
+flat varying vec4 vGrip2;
+float gripShade(vec4 grip) {
+  vec3 d = (vWorld - grip.xyz) * vec3(1.0, 0.67, 1.0) / max(grip.w, 1e-5);
+  return step(0.001, grip.w) * (1.0 - smoothstep(0.14, 1.0, dot(d, d)));
+}
+#endif
 void main() {
   float seed = vKind.w;
   vec2 uv = vUv.xy;
@@ -213,13 +324,23 @@ void main() {
   float byLens = step(1.5, uLedgeF) * (1.0 - deadStem);
   float ringA = vUv.x * 6.28318;
   float ringQ = vUv.y * (4.6 + 4.4 * fract(seed * 37.7)) + 0.3 * sin(vUv.y * 4.3 + seed * 17.0) + 0.06 * sin(ringA + vUv.y * 3.0) + 0.035 * sin(ringA * 3.0 + seed * 23.0);
+#ifdef COLONY_BARK
+  ringQ = colonyRing(vec2(vUv.x - seed * 3.1, vUv.y), seed);
+#endif
   float ringId = floor(ringQ);
   float ringF = ringQ - ringId;
   float ringK = (0.3 + 0.7 * step(0.33, fract(sin(ringId * 12.9898 + seed * 78.233) * 43758.5453))) * byLens;
   float side = smoothstep(0.25, 0.65, fbm(vec2(vUv.x * 3.0 + seed * 3.0, vUv.y * 0.8)));
+#ifdef COLONY_BARK
+  ringK *= 0.28 + 0.53 * side;
+#endif
   float ran = smoothstep(0.2 + 0.5 * (1.0 - side), 0.85, ringF + 0.5 * (tongue - 0.5));
   albedo *= mix(vec3(1.0), vec3(0.95, 0.87, 0.73), byLens);
-  albedo = mix(albedo, mix(vec3(0.2, 0.062, 0.01), vec3(0.085, 0.026, 0.007), tongue) * (0.7 + 0.6 * luma), clamp(1.5 * ran, 0.0, 1.0) * (0.65 + 0.35 * side) * max(ringK, 0.6 * byLens));
+  float stainRing = max(ringK, 0.6 * byLens);
+#ifdef COLONY_BARK
+  stainRing = (0.28 + 0.35 * side) * byLens;
+#endif
+  albedo = mix(albedo, mix(vec3(0.2, 0.062, 0.01), vec3(0.085, 0.026, 0.007), tongue) * (0.7 + 0.6 * luma), clamp(1.5 * ran, 0.0, 1.0) * (0.65 + 0.35 * side) * stainRing);
   albedo *= mix(vec3(1.0), vec3(0.22, 0.09, 0.04), smoothstep(0.72, 0.9, ringF) * ringK * (0.7 + 0.3 * tongue));
   albedo = mix(albedo, vec3(0.68, 0.65, 0.62) * (0.9 + 0.2 * grain), 0.75 * (1.0 - smoothstep(0.06, 0.2, ringF)) * ringK * smoothstep(0.3, 0.5, patchy));
   float streak = smoothstep(0.25, 0.7, fbm(vec2(vUv.x * 5.5 + seed * 60.0, vUv.y * 0.3))) * min(age, 1.0);
@@ -236,11 +357,27 @@ void main() {
   vec3 pale = vec3(0.6, 0.5, 0.455) * (0.8 + 0.3 * fract(seed * 17.3)) * mix(vec3(1.0), vec3(0.88, 0.66, 0.6), smoothstep(0.3, 0.75, rusty) * (0.5 + 0.5 * fract(seed * 61.3)));
   pale *= 1.0 - segK * (0.42 * smoothstep(0.8, 0.93, segF) - 0.1 * (1.0 - smoothstep(0.0, 0.2, segF)));
   albedo = mix(albedo, pale, 0.8 * smoothstep(8.0, 26.0, distance(cameraPosition, vWorld)) * (1.0 - step(1.5, uLedgeF)));
+#ifdef WIDE_STANDS
+  // The frost of silica builds up on mature stems, but leaves young horn and thin, stained spans showing through.
+  float oldGlass = smoothstep(0.18, 0.72, 0.62 * age + 0.58 * fract(seed * 73.7));
+  float film = smoothstep(0.31, 0.76, 0.6 * patchy + 0.4 * zone + 0.43 * (oldGlass - 0.5));
+  vec3 hornDry = mix(vec3(0.26, 0.17, 0.13), vec3(0.45, 0.35, 0.29), film);
+  vec3 silver = mix(vec3(0.36, 0.34, 0.33), vec3(0.63, 0.61, 0.59), film);
+  albedo = mix(albedo, mix(hornDry, silver, oldGlass), (0.55 + 0.21 * film) * (1.0 - deadStem));
+#endif
   albedo = mix(albedo, albedo * vec3(0.5, 0.42, 0.37) + vec3(0.012, 0.008, 0.006), deadStem);
   // By the lens the mouth of a living trunk is its husk: brown and fibrous, ragged where the crust begins under it.
   float under = (1.0 - vUv.w) * vKind.y;
   float mouth = step(1.5, uLedgeF) * (1.0 - deadStem) * (1.0 - smoothstep(0.07, 0.15, under + 0.12 * (patchy - 0.5) + 0.03 * sin(vUv.x * 44.0 + seed * 60.0)));
   albedo = mix(albedo, vec3(0.34, 0.17, 0.075) * (0.55 + 0.9 * grain) * (0.7 + 0.3 * sin(vUv.x * 150.0 + seed * 9.0)), 0.9 * mouth);
+#ifdef COLONY_BARK
+  float saltFace = smoothstep(0.19, 0.71, vLook.z + 0.13 * (grain - 0.5));
+  float fibre = vnoise(vec2(56.0 * vUv.x + 0.6 * sin(vUv.y * 5.8 + seed * 3.0), vUv.y * 6.2));
+  float soaked = (1.0 - saltFace) * smoothstep(0.41, 0.72, 0.41 * fibre + 0.34 * tongue + 0.25 * ran);
+  vec3 mineral = mix(vec3(0.46, 0.31, 0.22), vec3(0.64, 0.59, 0.53), smoothstep(0.35, 0.66, grain));
+  albedo = mix(albedo * (0.92 + 0.14 * fibre), mineral, saltFace * 0.74);
+  albedo = mix(albedo, albedo * vec3(0.75, 0.57, 0.48), 0.65 * soaked);
+#endif
   float above = vWorld.y - vLook.w;
   // The foot stands in red brine and mud, and the stain of it climbs the foot, higher on one than on the next, and ragged.
   float wet = 1.0 - smoothstep(0.03, 0.03 + vLook.y, above + 0.09 * sin(vUv.x * 9.5 + seed * 30.0) + 0.05 * sin(vWorld.y * 31.0 + seed * 11.0));
@@ -264,9 +401,45 @@ void main() {
   // the flat thing the lens sees, and keeps its own colour.
   float thin = smoothstep(6.0, 22.0, distance(cameraPosition, vWorld)) * (1.0 - step(1.5, uLedgeF));
   vec3 nl = normalize(mix(n, v + vec3(0.0, 0.35, 0.0), 0.75 * thin));
-  vec3 c = rigShade(vWorld, nl, v, albedo * keyLight(n), mix(mix(0.96, 0.45, shine), 0.97, thin), occ);
+  float rough = mix(mix(0.96, 0.45, shine), 0.97, thin);
+#ifdef COLONY_BARK
+  rough = mix(rough, 0.82, soaked * (1.0 - shine));
+  occ *= 1.0 - 0.20 * (1.0 - saltFace) * smoothstep(0.08, 0.42, ledgeOver - nh.b);
+  if (vGrip0.w > 0.0) occ *= 1.0 - 0.43 * max(gripShade(vGrip0), max(gripShade(vGrip1), gripShade(vGrip2)));
+#endif
+#ifdef FRACTURED_BARK
+  // Dry checks cross exposed pith between chips. The enclosed wall darkens with depth.
+  vec2 edgeRay = vec2(cos(ringA), sin(ringA));
+  float flakes = vnoise3(vec3(edgeRay * 4.3 + seed * 2.3, vUv.y * 4.7 + 0.8 * vUv.z));
+  float knots = vnoise3(vec3(edgeRay * 8.9 + seed * 2.6 + flakes * 1.2, vUv.y * 7.8 + vUv.z * 8.9));
+  float checks = vnoise3(vec3(edgeRay * 12.7 + seed * 5.0 + knots * 1.3, vUv.y * 8.3 + vUv.z * 19.6));
+  float flutes = vnoise3(vec3(edgeRay * 15.0 + seed + checks * 0.9, vUv.y * 5.9 + vUv.z * 9.4));
+  float grit = vnoise3(vWorld * 213.0 + seed * 51.0);
+  float exposed = smoothstep(0.008, 0.11, vUv.z);
+  float inside = smoothstep(0.057, 0.202, vUv.z + 0.063 * (knots - 0.5));
+  float deep = smoothstep(0.15, 0.82, vUv.z);
+  float grainCut = smoothstep(0.23, 0.77, 0.14 * flutes + 0.19 * flakes + 0.19 * knots + 0.38 * checks + 0.10 * grit);
+  float splits = (1.0 - smoothstep(0.015, 0.093, abs(flutes - 0.46 + 0.08 * (knots - 0.5)))) * smoothstep(0.38, 0.74, 0.73 * checks + 0.27 * flakes);
+  float peeled = smoothstep(0.29, 0.72, 0.43 * flakes + 0.37 * knots + 0.20 * tongue);
+  float paleMineral = smoothstep(0.34, 0.75, 0.39 * flakes + 0.30 * saltFace + 0.23 * grain + 0.08 * grit);
+  vec3 ochre = albedo * vec3(0.65, 0.77, 0.72) + vec3(0.020, 0.015, 0.008);
+  vec3 powder = mix(vec3(0.33, 0.29, 0.25), vec3(0.54, 0.49, 0.44), grain);
+  albedo = mix(mix(albedo, ochre, 0.51 * peeled * (1.0 - saltFace)), powder, 0.61 * paleMineral);
+  vec3 fracture = mix(vec3(0.089, 0.062, 0.045), vec3(0.31, 0.26, 0.215), grainCut);
+  vec3 wetPith = mix(vec3(0.012, 0.008, 0.006), vec3(0.062, 0.044, 0.029), grainCut);
+  vec3 scuffed = mix(fracture, wetPith, inside) * (0.77 + 0.43 * grit) * (1.0 - 0.59 * splits);
+  albedo = mix(albedo, scuffed, exposed);
+  occ = mix(occ, mix(0.85, 0.15, deep) * (1.0 - 0.30 * splits), exposed);
+  rough = mix(rough, mix(0.94, 0.80, deep), exposed);
+  nl = normalize(mix(nl, normalize(vNormal + 0.33 * (flutes - 0.5) * tx + 0.51 * (checks - 0.5) * bx), exposed));
+#endif
+  vec3 c = rigShade(vWorld, nl, v, albedo * keyLight(n), rough, occ);
   // The hollow of the mouth is dark.
+#ifdef FRACTURED_BARK
+  c *= 1.0 - 0.80 * deep;
+#else
   c *= 1.0 - 0.85 * smoothstep(0.2, 0.9, vUv.z);
+#endif
   gl_FragColor = vec4(rigOut(c), 1.0);
 }`;
 
@@ -287,6 +460,12 @@ attribute vec4 aAim;
 attribute vec4 aFr;
 attribute vec4 aFr2;
 attribute vec4 aFr3;
+#ifdef FILAMENT
+attribute vec4 aFibre;
+#endif
+#if defined(DROP) && defined(WET_CROWN)
+attribute vec4 aDew;
+#endif
 uniform vec2 uGrove;
 uniform float uHead;
 uniform float uDry;
@@ -304,16 +483,26 @@ void main() {
   float up = aRoot.w > 1.5 ? 1.0 : 0.0;
   float g = mix(1.0, uGrove.x, low);
   float h = aTop.w * g;
-  vec3 sway = swayOf(aRoot.xz, h, 1.0, aFr3.z, aFr3.w, aAim.w);
-  vec3 top = aRoot.xyz + (aTop.xyz - aRoot.xyz) * g + sway;
+  vec3 top = aRoot.xyz + (aTop.xyz - aRoot.xyz) * g;
+#if !defined(FILAMENT) && !defined(STILL_CANOPY)
+  top += swayOf(aRoot.xz, h, 1.0, aFr3.z, aFr3.w, aAim.w);
+#endif
   vec3 T = normalize(mix(aAim.xyz, UP, 0.55 * up));
   float seed = aFr2.x;
   float spent = fract(aFr2.z) / 0.99;
   float from = floor(aFr2.z) * 0.001;
   // What is spent hangs and stays: it does not draw in with the living head.
   // A head opens strap by strap: half open, some of its straps are out and the rest still stand shut in the bundle.
+#ifdef STILL_CANOPY
+  float open = 1.0;
+#else
+#ifdef FILAMENT
+  float head = aFr3.x < 0.5 ? 1.0 : aFr3.x > 2.5 ? 0.55 : 0.0;
+#else
   float head = plumeOpen(aFr3.x, aAim.w, aFr3.y);
+#endif
   float open = mix(clamp((head * 1.3 - fract(seed * 5.3) - 0.15) / 0.15, 0.0, 1.0), 1.0, step(0.5, spent));
+#endif
   float len = aFr.z * uHead * (low > 0.5 && uGrove.y > 1.01 ? 0.5 : 1.0) * mix(0.42, 1.0, open);
   float half0 = aFr.w * mix(2.4, 1.0, open);
   // Far off a strap is thinner than a pixel. It is drawn a pixel wide and the head keeps fewer of them, in the measure that each is wider.
@@ -334,18 +523,34 @@ void main() {
   O1 = normalize(O1 - A1 * dot(O1, A1) + vec3(1e-4, 0.0, 0.0));
   float bend0 = mix(e0, acos(clamp(d0.y, -1.0, 1.0)), open);
   // A strand of a mop (its fall is given past ten) goes over early and hangs by most of its length, each at its own place along it.
+#ifdef STILL_CANOPY
+  // A young mop can have a negative fall; ground leaves still occupy the unmarked range below eight.
+  float mop = step(8.0, aFr2.y);
+#else
   float mop = step(10.0, aFr2.y);
+#endif
   float heart = step(30.0, aFr2.y);
   float fall = mix(-3.0 * e1, aFr2.y - 10.0 * mop - 20.0 * heart, open);
+#if !defined(FILAMENT) && !defined(STILL_CANOPY)
   // The air is still, but nothing thin and wet holds still: every strap gives slowly on its own time, and the whole head with it on its plant's.
   float headTime = uSeconds * (0.5 + 0.45 * fract(aFr3.y * 5.1)) + aAim.w;
   float slow = sin(uSeconds * (0.8 + 0.7 * fract(seed * 7.7)) + seed * 40.0) + 0.7 * sin(headTime);
   fall += 0.2 * aFr3.z * slow * open;
   bend0 += 0.045 * aFr3.z * sin(headTime + 1.3) * open;
+#endif
 #ifdef DROP
-  float s = 0.97;
+#ifdef WET_CROWN
+  float strandS = aDew.x;
 #else
-  float s = position.y;
+  float strandS = 0.975;
+#endif
+#else
+  float strandS = position.y;
+#endif
+  float s = strandS;
+#ifdef FILAMENT
+  s = aFibre.x + aFibre.y * strandS;
+  float forked = step(0.01, aFibre.x);
 #endif
   // The strap's line is the sum of its directions from its root: three places along it are enough to take the sum.
   // A strap of a plume the lens stands by is told how late along its length it turns (aFr2.w, below zero), and may hook back under itself.
@@ -366,6 +571,23 @@ void main() {
   vec3 p = top + out0 * (0.02 * len + from * mix(0.55, 1.0, open)) - T * (0.03 * len) + acc * len;
   // A strand of a mop is no drawn line: it wanders to the side and in and out along its length, each its own way.
   p += (mop * open * len * s) * (b * (0.09 * sin(s * (3.0 + 4.0 * fract(seed * 3.1)) + seed * 50.0)) + n * (0.06 * sin(s * (4.0 + 5.0 * fract(seed * 9.7)) + seed * 23.0)));
+#ifdef FILAMENT
+  // A split begins on its parent curve. The crown itself is loaded by gravity, not pushed by the air.
+  p += len * open * (b * (0.013 * sin(s * (14.0 + 9.0 * fract(seed * 9.1)) + seed * 43.0) * s * s)
+    + b * (aFibre.z * strandS * strandS)
+    - UP * (aFibre.w * strandS * strandS));
+#ifdef WET_CROWN
+  // A wet fork pulls away in the middle and curls back at the broken end, not along a second full arc.
+  float curl = forked * smoothstep(0.26, 1.0, strandS);
+  float spur = forked * (1.0 - smoothstep(0.095, 0.21, aFibre.y));
+  p += len * open * curl * curl * (-mix(0.48, 0.26, spur) * b * aFibre.z + n * mix(0.022 + 0.025 * fract(seed * 13.7), 0.018, spur));
+  // Root and heel stay put. The wet ends bend a fraction later than the wind arrives at the plant.
+  float tip = smoothstep(0.48, 1.0, s);
+  float breath = airAt(aRoot.xz, uSeconds - 0.26 * s);
+  float loose = 0.65 + 0.35 * fract(aFr3.y * 61.7 + seed * 17.4);
+  p += len * open * tip * tip * loose * (b * (0.010 * breath + 0.004 * sin(3.9 * uSeconds - 2.3 * s + seed * 41.0)) + n * (0.004 * breath));
+#endif
+#elif !defined(STILL_CANOPY)
   // The air leans on it, most at its end; each strap also swings by itself, slowly, because it is wet, and the swing runs out along it to the end.
   float own = seed * 40.0;
   float rate = 1.5 + 1.7 * fract(seed * 7.7);
@@ -378,16 +600,26 @@ void main() {
     p += b * (give * 0.035 * sin(uSeconds * rate * 0.83 + own * 1.7 - 2.5 * s));
     p += n * (give * (0.03 * sin(uSeconds * rate + own - 3.0 * s) + 0.05 * max(air, 0.0) * sin(uSeconds * (7.0 + 5.0 * fract(seed * 3.3)) + own - 5.0 * s)));
   }
+#endif
 #ifdef DROP
   // A bead gathers at the end of a strap, swells, lets go and falls; the next gathers. Most only hang.
   float period = 4.0 + 7.0 * fract(seed * 3.1);
   float cyc = fract(uSeconds / period + seed * 7.0);
-  float falls = step(fract(seed * 11.0), 0.55);
-  float grown = mix(1.0, smoothstep(0.0, 0.5, cyc), falls);
-  float since = max(cyc - 0.88, 0.0) * period * falls;
-  float size = (0.0016 + 0.0019 * fract(seed * 17.0)) * grown * step(0.5, kept) * smoothstep(0.55, 0.9, open);
+  float falls = step(fract(seed * 11.0 + 2.7 * aFibre.x), 0.48);
+#ifdef WET_CROWN
+  falls *= aDew.w;
+  float shoulder = (0.43 + 0.57 * smoothstep(0.0, 0.23, s)) * (1.0 - pow(clamp(s, 0.0, 1.0), 2.6));
+  p += side * (half0 * aDew.y * shoulder);
+#endif
+  float grown = mix(1.0, smoothstep(0.03, 0.67, cyc), falls);
+  float since = max(cyc - 0.80, 0.0) * period * falls;
+  float size = (0.0011 + 0.0015 * fract(seed * 17.0)) * grown * step(0.5, kept) * smoothstep(0.55, 0.94, open);
+#ifdef WET_CROWN
+  size *= aDew.z;
+#endif
+  size *= 1.0 - smoothstep(0.34, 0.52, since);
   vec3 ball = position;
-  ball.y = ball.y > 0.0 ? ball.y * 1.45 : ball.y;
+  ball.y *= mix(ball.y > 0.0 ? 1.75 : 1.1, 1.0, smoothstep(0.0, 0.12, since));
   p += vec3(0.0, -0.75 * size - 4.9 * since * since, 0.0) + ball * size;
   vWorld = p;
   vNormal = normalize(position * vec3(1.0, 0.8, 1.0));
@@ -397,8 +629,39 @@ void main() {
 #else
   // A strap: narrow where it leaves the sheath, widest a fifth of the way out, and drawn out to a point.
   float shape = (0.35 + 0.65 * smoothstep(0.0, 0.2, s)) * (1.0 - pow(s, 2.6));
+#ifdef FILAMENT
+  float taper = 1.0 - smoothstep(0.16, 1.0, strandS);
+  float splitWidth = taper * (0.55 + 0.45 * smoothstep(0.0, 0.17, strandS)) * 0.44;
+  float ragged = 0.76 + 0.24 * sin(s * (26.0 + 15.0 * fract(seed * 19.5)) + seed * 60.0);
+  shape = mix(shape * (0.64 + 0.36 * ragged) * (1.0 - 0.22 * smoothstep(0.33, 0.67, s) * (1.0 - spent)), splitWidth, forked);
+#ifdef WET_CROWN
+  float torn = 0.56 + 0.44 * sin(strandS * (27.0 + 16.0 * fract(seed * 21.7)) + seed * 38.0);
+  float notch = 1.0 - (0.21 + 0.25 * smoothstep(0.43, 0.93, fract(seed * 12.67))) * pow(max(0.0, torn), 5.0);
+  float swollen = smoothstep(0.02, 0.16, strandS) * (1.0 - smoothstep(0.35, 0.86, strandS));
+  shape *= 1.0 + forked * swollen * (0.32 + 0.46 * fract(seed * 27.7));
+  shape *= mix(1.0, 0.53 + 0.47 * smoothstep(0.0, 0.25, strandS), spur);
+  shape *= mix(1.0, notch, smoothstep(0.21, 0.53, s) * (1.0 - spent));
+  float halfW = max(half0 * shape, 0.25 * px * (1.0 - pow(strandS, 5.0)));
+  // Uneven torn edges share the same centre line; the bays in the two sides need not match.
+  float odd = 0.53 + 0.47 * sin(strandS * 39.0 + seed * 42.0 + position.x * 1.3);
+  float edge = 1.0 - abs(position.x) * (1.0 - spent) * smoothstep(0.28, 0.63, s) * 0.23 * pow(odd, 4.0);
+#else
+  float halfW = max(half0 * shape, 0.35 * px * (1.0 - pow(strandS, 6.0)));
+  float edge = 1.0;
+#endif
+#ifdef CROWN_LOCK
+  // A real lenticular section catches light across its wet keel even where it turns edge-on.
+  float belly = mix(0.12, 0.26, 0.5 + 0.5 * sin(11.0 * s + seed * 46.0));
+  p += halfW * (side * (position.x * edge) + nn * (position.z * belly + 0.16 * (1.0 - position.x * position.x)));
+  nn = normalize(nn * position.z + side * (position.x * belly));
+#else
+  float rib = 1.0 - abs(position.x);
+  p += side * (position.x * halfW * edge) + nn * (halfW * rib * mix(0.32, 0.64, forked));
+#endif
+#else
   float halfW = max(half0 * shape, 0.55 * px * (1.0 - pow(s, 6.0))) * step(0.001, kept);
   p += side * (position.x * halfW);
+#endif
   vWorld = p;
   vNormal = nn;
   vSide = side;
@@ -422,6 +685,9 @@ uniform float uWet;
 uniform float uLowly;
 ${RIG_GLSL}
 ${KEY_GLSL}
+#ifdef WET_CROWN
+${NOISE_GLSL}
+#endif
 void main() {
   if (uMirror > 0.5 && vWorld.y < -0.015) discard;
   vec3 v = normalize(cameraPosition - vWorld);
@@ -448,7 +714,11 @@ void main() {
   float seed = vF.z;
   float spent = vF.w;
   // Folded along its rib: the two halves take the light differently.
+#ifdef CROWN_LOCK
+  vec3 n = normalize(vNormal);
+#else
   vec3 n = normalize(vNormal + vSide * (0.55 * u));
+#endif
   if (dot(n, v) < 0.0) n = -n;
   // Wine red, each strap and each plant its own; paler and drier toward the end, tan where it leaves the sheath.
   float own = fract(seed * 13.3);
@@ -474,14 +744,48 @@ void main() {
   vec3 tan_ = mix(vec3(0.1, 0.05, 0.026), vec3(0.26, 0.15, 0.07), own) * (0.8 + 0.2 * sin(u * 9.0 + seed * 70.0)) * mix(0.5, 1.0, smoothstep(0.0, 0.5, s));
   albedo = mix(albedo, mix(tan_, tan_ * vec3(1.0, 0.5, 0.4), 0.5 * smoothstep(0.5, 1.0, s) * step(0.5, own)), husk);
   // Salt has dried on them in grains: along the edges and toward the ends, more on one blade than on the next.
+#ifdef WET_CROWN
+  float dampFace = vnoise3(vec3(u * 1.8 + seed * 18.0, s * 15.0, vG.y * 19.0));
+  float stria = vnoise3(vec3(u * 7.0 + 0.7 * dampFace, s * 9.0 + seed * 19.0, seed * 24.0));
+  float salted = (1.0 - spent) * smoothstep(0.58, 0.82, dampFace) * smoothstep(0.45, 0.77, stria) * smoothstep(0.22, 0.74, s);
+  albedo = mix(albedo * (0.73 + 0.41 * stria), vec3(0.44, 0.29, 0.22), 0.37 * salted);
+#else
   float grainAt = floor(s * 330.0) + floor(u * 2.0 + 2.0) * 17.0;
   float grain = fract(sin(grainAt * 12.9898 + seed * 78.233) * 43758.5453);
   float salted = uWet * step(0.5, uWet) * smoothstep(0.25, 0.9, s) * smoothstep(0.3, 0.9, abs(u)) * step(1.0 - 0.14 * own, grain);
+#ifdef FILAMENT
+  salted *= 0.30;
+#endif
   albedo = mix(albedo, vec3(0.5, 0.46, 0.45), 0.45 * salted);
+#endif
   // Dark at the heart of the head, where the straps stand close, and under it.
   float occ = mix(0.3, 1.0, smoothstep(0.0, 0.75, vG.x)) * mix(1.0, 0.8, smoothstep(1.2, 2.4, vG.w));
   // Near the lens the straps are seen to be wet: the white sky lies along them.
   float rough = mix(mix(0.8, 0.9, step(0.5, uWet)), 0.95, spent);
+#ifdef FILAMENT
+#ifdef WET_CROWN
+  float damp = (1.0 - spent) * smoothstep(0.38, 0.75, 0.58 * dampFace + 0.42 * stria);
+  albedo *= mix(1.0, 0.67, damp);
+  rough = mix(rough, 0.49, damp * (0.61 + 0.26 * stria));
+  n = normalize(n + vSide * (0.22 * (stria - 0.5) + 0.14 * (dampFace - 0.5)) * (1.0 - spent));
+#else
+  float fibres = 0.5 + 0.5 * sin(u * (14.0 + 8.0 * own) + 0.8 * sin(15.0 * s + seed * 31.0) + seed * 49.0);
+  float damp = (1.0 - spent) * smoothstep(0.24, 0.80, fibres * 0.50 + 0.50 * sin(s * 29.0 + seed * 31.0));
+  albedo *= (0.72 + 0.28 * fibres) * mix(1.0, 0.76, damp);
+  rough = mix(rough, 0.59, damp * 0.83);
+#endif
+  vec3 c = rigShade(vWorld, n, v, albedo * keyLight(n), rough, occ);
+  vec3 r = reflect(-v, n);
+  float line = pow(clamp(dot(r, KEY), 0.0, 1.0), 44.0);
+  float thickness = (1.0 - 0.65 * abs(u)) * (1.0 - 0.64 * s) * mix(0.65, 1.0, vG.z) + 0.55 * spent;
+  vec3 transmitted = albedo * vec3(1.7, 0.58, 0.65) * exp2(-2.7 * thickness);
+  float sheen = 0.40 * damp * line;
+#ifdef WET_CROWN
+  sheen += 0.26 * salted * pow(clamp(r.y, 0.0, 1.0), 8.0);
+#endif
+  c += (0.52 * transmitted * skyIrradiance(-n) / 3.14159
+    + sheen * skyRadiance(vec3(r.x, abs(r.y), r.z))) * occ * skyOpen(vWorld);
+#else
   vec3 c = rigShade(vWorld, n, v, albedo * keyLight(n), rough, occ);
   // Wet, the film of brine on a blade is a mirror only where its fold turns the bright part of the sky to the lens: a thin line down its length.
   vec3 r = reflect(-v, n);
@@ -489,6 +793,7 @@ void main() {
   c += step(0.5, uWet) * (1.0 - spent) * (1.0 - husk) * (0.3 + 0.7 * own) * 0.9 * line * skyRadiance(vec3(r.x, abs(r.y), r.z)) * occ * skyOpen(vWorld);
   // A strap is thin: the sky behind it comes through.
   c += (1.0 - 0.6 * spent) * albedo * vec3(1.2, 0.6, 0.7) * skyIrradiance(-n) / 3.14159 * 0.35 * occ * skyOpen(vWorld);
+#endif
   // One that is drawn wider than it is carries less of the picture's pixel: it is mixed toward what stands behind a head, which is more head.
   c *= mix(0.8, 1.0, vG.z);
   gl_FragColor = vec4(rigOut(c), 1.0);
@@ -503,16 +808,25 @@ export class Fronds {
   readonly fr: number[] = [];
   readonly fr2: number[] = [];
   readonly fr3: number[] = [];
+  readonly fibre: number[] | null;
+  readonly dew: number[] | null;
   count = 0;
 
+  constructor(filament = false, beaded = false) {
+    this.fibre = filament ? [] : null;
+    this.dew = beaded ? [] : null;
+  }
+
   /** One strap at the end of the line `w`. */
-  add(w: Wild, end: [number, number, number], aim: [number, number, number], turn: number, leave: number, length: number, half: number, seed: number, fall: number, spent: number, rank: number, up: boolean, plantSeed: number, from = 0): void {
+  add(w: Wild, end: [number, number, number], aim: [number, number, number], turn: number, leave: number, length: number, half: number, seed: number, fall: number, spent: number, rank: number, up: boolean, plantSeed: number, from = 0, split?: readonly [number, number, number, number], dew?: readonly [number, number, number, number]): void {
     this.top.push(end[0], end[1], end[2], w.h);
     this.root.push(w.x, w.y, w.z, w.low + (up ? 2 : 0));
     this.aim.push(aim[0], aim[1], aim[2], w.phase);
     this.fr.push(turn, leave, length, half);
     this.fr2.push(seed, fall, Math.min(spent, 1) * 0.99 + Math.floor(from * 1000), rank);
     this.fr3.push(w.kind, plantSeed, w.quiver, w.rate);
+    this.fibre?.push(split?.[0] ?? 0, split?.[1] ?? 1, split?.[2] ?? 0, split?.[3] ?? 0);
+    this.dew?.push(dew?.[0] ?? 0.975, dew?.[1] ?? 0, dew?.[2] ?? 1, dew?.[3] ?? 1);
     this.count++;
   }
 }
@@ -546,7 +860,7 @@ export function trunkOf(w: Wild): number {
  * with (index.ts and stands.ts) say which way the fan is swept, how big it is, and how much of it is ragged or spent.
  * `hung` is the old leaf that hangs down a stem. `fine` is how many straps a card is worth, by how near a lens ever comes.
  */
-export function crownOf(list: Fronds, w: Wild, rng: Rng, fine: number, broad: number, hung: boolean, swept = 0): void {
+export function crownOf(list: Fronds, w: Wild, rng: Rng, fine: number, broad: number, hung: boolean, swept = 0, staged = false): void {
   if (w.cards.length === 0) return;
   const { end, aim } = endOf(w);
   if (!hung) {
@@ -580,16 +894,65 @@ export function crownOf(list: Fronds, w: Wild, rng: Rng, fine: number, broad: nu
       locks.push([az, 0.25 + 0.7 * Math.pow(rng.next(), 1.2), rng.range(0.6, 1.1) * (with_ ? 1 : 0.62)]);
     }
     const heart = 0.18 + 0.5 * u * u;
+    const habit = w.crown ?? (w.kind === 1 ? 4 : spent > 0.57 ? 2 : w.h < 1.45 && w.age < 0.27 ? 3 : ragged > 0.58 || q < 0.28 ? 1 : 0);
     for (let k = 0; k < strands; k++) {
       const sp = k > 0 && rng.next() < skirt ? 1 : 0;
       const up = !sp && rng.next() < heart;
       const lock = locks[rng.int(locks.length)] as [number, number, number];
-      const az = up ? rng.range(0, TAU) : lock[0] + rng.normal() * 0.3;
-      const leave = sp ? rng.range(1.5, 2.4) : up ? 0.04 + 0.5 * Math.pow(rng.next(), 1.4) : Math.max(0.1, lock[1] + rng.normal() * 0.14);
-      const fall = sp ? rng.range(0.4, 1.2) : up ? 20 + rng.range(0.5, 1.7) : 2.75 - leave + rng.range(-0.3, 0.3);
-      const length = long * (sp ? rng.range(0.4, 0.9) : up ? rng.range(0.28, 0.5 + 0.3 * u) : lock[2] * (rng.next() < 0.18 ? rng.range(0.15, 0.45) : rng.range(0.45, 1.2))) * (1 - ragged * rng.range(0, 0.5));
+      let az = up ? rng.range(0, TAU) : lock[0] + rng.normal() * 0.3;
+      let leave = sp ? rng.range(1.5, 2.4) : up ? 0.04 + 0.5 * Math.pow(rng.next(), 1.4) : Math.max(0.1, lock[1] + rng.normal() * 0.14);
+      let fall = sp ? rng.range(0.4, 1.2) : up ? 20 + rng.range(0.5, 1.7) : 2.75 - leave + rng.range(-0.3, 0.3);
+      let length = long * (sp ? rng.range(0.4, 0.9) : up ? rng.range(0.28, 0.5 + 0.3 * u) : lock[2] * (rng.next() < 0.18 ? rng.range(0.15, 0.45) : rng.range(0.45, 1.2))) * (1 - ragged * rng.range(0, 0.5));
+      let half = Math.min(0.03, Math.max(0.005, length * rng.range(0.012, 0.04))) * broad * (fine >= 5 ? 1 : fine >= 3 ? 1.15 : 1.3);
+      const strand = rng.next();
       // The first strand of a head is the last to go when the head is thinned for distance: no head thins to nothing.
-      list.add(w, end, aim, az, leave, length, Math.min(0.03, Math.max(0.005, length * rng.range(0.012, 0.04))) * broad * (fine >= 5 ? 1 : fine >= 3 ? 1.15 : 1.3), rng.next(), fall + 10, sp, k === 0 ? 0 : 0.75 * rng.next(), !w.bare, w.seed);
+      const rank = k === 0 ? 0 : 0.75 * rng.next();
+      let spentStrand = sp;
+      if (staged) {
+        // Keep the draws above in their old order. The habit changes the architecture, not its neighbours or the stand's count.
+        const turn = c0[0] as number;
+        const side = Math.atan2(Math.sin(az - turn), Math.cos(az - turn));
+        if (habit === 0 && !sp) {
+          // Mature: a short heart, two heavy locks with room to see between them, and a few long, loose strands.
+          const heavy = k % 7 < 5;
+          az = turn + (heavy ? (u - 0.5) * 1.2 + (k % 2 ? -0.55 : 0.74) + side * 0.16 : side * 0.83);
+          leave = heavy ? 0.41 + 0.74 * strand : leave;
+          fall = heavy ? 2.30 - 0.6 * strand : fall;
+          length = heavy ? Math.max(length, long * (0.53 + 0.40 * strand)) : length * 1.02;
+          half *= heavy ? 1.12 : 0.98;
+        } else if (habit === 1 && !sp) {
+          // Ragged: two unequal pieces of head, one torn short; the longer piece sags well to the side.
+          const short = k % 5 < 2;
+          az = turn + (short ? -0.7 - 0.5 * v : 0.42 + 0.65 * v) + side * 0.20;
+          leave = short ? 0.25 + 0.7 * strand : 0.83 + 0.46 * strand;
+          fall = short ? 1.5 + 0.4 * strand : 1.7 + 0.65 * strand;
+          length = short ? long * (0.15 + 0.28 * strand) : Math.max(length * 0.94, long * (0.42 + 0.29 * strand));
+          half *= 0.90;
+        } else if (habit === 2) {
+          // Spent: the broken cap is knots of old strand hanging low, interrupted by a few living red fibres.
+          spentStrand = k % 9 < 8 ? 1 : 0;
+          az = turn + side * 0.75;
+          leave = 1.62 + 0.65 * strand;
+          fall = 0.75 + 0.42 * (1 - strand);
+          length = Math.min(long * (0.54 + 0.18 * strand), 0.19 + 0.17 * w.h);
+          half *= 0.86;
+        } else if (habit === 5 && k % 5 < 2 && !sp) {
+          // Half out: the sheath still stands while one lock has worked its way loose.
+          az = turn + 0.45 * side;
+          leave = 0.27 + 0.4 * strand;
+          fall = 1.81 + 0.34 * strand;
+          length = long * (0.55 + 0.26 * strand);
+        } else if (habit >= 3) {
+          // New: tight sheaths at two sizes, curved in toward the tip rather than radiating in spikes.
+          az = turn + side;
+          spentStrand = 0;
+          leave = 0.18 + 0.42 * strand;
+          fall = -0.74 + 0.26 * strand;
+          length = long * (habit === 4 ? 0.31 + 0.12 * strand : 0.38 + 0.22 * strand);
+          half *= habit === 4 ? 1.44 : 1.22;
+        }
+      }
+      list.add(w, end, aim, az, leave, length, half, strand, fall + 10, spentStrand, rank, !w.bare, w.seed);
     }
     return;
   }
@@ -665,21 +1028,20 @@ export function matOf(list: Fronds, rng: Rng, ground: (x: number, z: number) => 
 
 /**
  * The plume of a stalk the lens stands among: some hundreds of narrow wet blades from the mouth of the trunk, combed toward `comb`, that rise,
- * arch over and weep, the short broad leaves of the sheath round their roots, and the beads of water at the ends of some. A bud is the same
- * blades shut: the shader lays them on each other.
+ * arch over and weep, the short broad leaves of the sheath round their roots, and water caught on some of their edges. In a lens crown,
+ * the heavy locks have their own solid section; the smaller threads occupy the spaces they leave.
  */
-export function plumeOf(list: Fronds, drops: Fronds, w: Wild, rng: Rng, length: number, comb: number): void {
+export function plumeOf(list: Fronds, drops: Fronds, w: Wild, rng: Rng, length: number, comb: number, ribs?: Fronds): void {
   const { end, aim } = endOf(w);
-  const bud = w.kind === 1;
   // No two heads by the lens of one make: each has its own fullness, and hangs its locks its own way.
   const full = 0.6 + 0.6 * ((w.seed * 47.3) % 1);
   const hang = 0.65 + 0.8 * ((w.seed * 23.7) % 1);
-  const n = Math.round((bud ? 240 : w.kind === 3 ? 380 : 500) * full);
+  const n = Math.round((w.kind === 3 ? 380 : 500) * full);
   // Wet filaments hold to each other: the plume is some tens of locks. A lock leaves the mouth close to the trunk's own line, stands for most of
   // its length, then arches over and hangs or hooks at its end: how late it turns (the fourth number) is the lock's, so its filaments stay
   // together. The locks on the side the air has combed them to leave wider and fall further; a few on the other side stand and hook back.
   const locks: [number, number, number, number, number][] = [];
-  const lockCount = Math.round((bud ? 14 : w.kind === 3 ? 22 : 34) * full);
+  const lockCount = Math.round((w.kind === 3 ? 22 : 34) * full);
   for (let k = 0; k < lockCount; k++) {
     const az = comb + rng.normal() * 1.25;
     const toward = Math.max(0, Math.cos(az - comb));
@@ -700,15 +1062,57 @@ export function plumeOf(list: Fronds, drops: Fronds, w: Wild, rng: Rng, length: 
     // A lock thins to its end: its filaments are of unlike length, and a few are short and young.
     const len = length * own[2] * (core ? 1 : (stray ? rng.range(0.5, 1.2) : 1 - 0.55 * Math.pow(rng.next(), 1.6)) * (rng.next() < 0.07 ? rng.range(0.3, 0.6) : 1));
     const fall = own[3] + (core ? 0 : rng.normal() * (stray ? 0.5 : 0.06));
-    const half = bud ? rng.range(0.006, 0.011) : core ? rng.range(0.008, 0.013) : rng.range(0.003, 0.0065);
+    const half = core ? rng.range(0.008, 0.013) : rng.range(0.003, 0.0065);
     const seed = rng.next();
     const from = w.R * 0.7 * Math.sqrt(rng.next());
     const late = -(own[4] + (core ? 0 : stray ? rng.range(-0.5, 0.5) : rng.range(-0.05, 0.05)));
-    list.add(w, end, aim, az, leave, len, half, seed, fall, 0, late, false, w.seed, from);
-    if (!bud && rng.next() < (core ? 0.6 : 0.07)) drops.add(w, end, aim, az, leave, len, half, seed, fall, 0, late, false, w.seed, from);
+    const wideLock = ribs && core ? 1.17 + 0.34 * ((seed * 37.1) % 1) : 1;
+    // Leave gaps between locks rather than filling them with uniform fine wires.
+    const carrier = !ribs || core || (seed * 73.19) % 1 > (stray ? 0.44 : 0.22);
+    if (carrier) (core && ribs ? ribs : list).add(w, end, aim, az, leave, len, half * wideLock, seed, fall, 0, late, false, w.seed, from);
+    const drop = rng.next();
+    if (!carrier) continue;
+    if (core || (stray && seed < 0.55)) {
+      const splits = core ? (ribs && seed > 0.86 ? 3 : seed > (ribs ? 0.47 : 0.56) ? 2 : 1) : 1;
+      for (let j = 0; j < splits; j++) {
+        const forkSeed = (seed * 31.71 + j * 0.47) % 1;
+        const reach = (seed * 18.7 + j * 0.31) % 1;
+        const forkFall = (seed * 41.7 + j * 0.51) % 1;
+        const turn = ((seed * 53.1 + j * 0.5) % 1) < 0.50 ? -1 : 1;
+        const start = ribs ? 0.23 + 0.56 * forkSeed : 0.32 + 0.43 * forkSeed;
+        const long = ribs && core && j === 0 && reach > 0.52;
+        const span = (1 - start) * (ribs ? (long ? 0.68 + 0.33 * reach : 0.19 + 0.63 * reach) : 0.50 + 0.60 * reach);
+        const rake = (ribs ? (0.032 + 0.17 * forkSeed) * (0.38 + 0.62 * Math.sqrt(reach)) : 0.09 + 0.19 * forkSeed) * turn;
+        const split = [start, span, rake, ribs ? 0.036 + 0.28 * forkFall * reach : 0.07 + 0.14 * forkFall] as const;
+        const forkHalf = ribs && core ? half * (long ? 1.22 + 0.72 * reach : 0.74 + 1.04 * forkFall) : half;
+        (long && ribs ? ribs : list).add(w, end, aim, az, leave, len, forkHalf, seed, fall, 0, late, false, w.seed, from, split);
+        if (j === 0 && drop < (ribs ? 0.23 : 0.16)) {
+          const dew = ribs ? [0.61 + 0.375 * forkSeed, 0.18 * turn, 0.62 + 0.98 * reach, Number(forkFall > 0.68)] as const : undefined;
+          drops.add(w, end, aim, az, leave, len, forkHalf, seed, fall, 0, late, false, w.seed, from, split, dew);
+        }
+      }
+    }
+    if (ribs ? drop < (core ? 0.18 : 0.011) && seed > 0.43 : !core && !(stray && seed < 0.55) && drop < 0.018) {
+      const seat = 0.49 + 0.495 * ((seed * 23.67) % 1);
+      const dew = ribs ? [seat, ((seed * 17.4) % 1 < 0.5 ? -1 : 1) * 0.78, 0.45 + 0.85 * ((seed * 47.21) % 1), Number(seat > 0.92)] as const : undefined;
+      drops.add(w, end, aim, az, leave, len, half * wideLock, seed, fall, 0, late, false, w.seed, from, undefined, dew);
+    }
+    if (ribs && core && seed > 0.23) {
+      // A few short teeth are remnants of a split sheath, unequal and all attached to the lock.
+      const sprout = (seed * 29.32) % 1;
+      const nicks = sprout > 0.58 ? 3 : sprout > 0.24 ? 2 : 1;
+      const side = (seed * 47.5) % 1 < 0.5 ? -1 : 1;
+      for (let j = 0; j < nicks; j++) {
+        const shape = (seed * 62.7 + j * 0.381) % 1;
+        const seat = 0.32 + 0.31 * sprout + (0.065 + 0.06 * sprout) * j;
+        const width = half * (0.83 + 0.43 * shape);
+        const fork = [seat, (1 - seat) * (0.12 + 0.14 * shape), side * (0.016 + 0.035 * shape), 0.014 + 0.046 * shape] as const;
+        list.add(w, end, aim, az, leave, len, width, seed, fall, 0, late, false, w.seed, from, fork);
+      }
+    }
   }
   // The husks of the mouth: short dry tan straps round the roots of the filaments, that lean out and curl at their ends.
-  const husks = bud ? 12 : 19;
+  const husks = 19;
   for (let k = 0; k < husks; k++) {
     list.add(w, end, aim, (k / husks) * TAU + rng.range(-0.3, 0.3), rng.range(0.15, 0.65), w.R * rng.range(0.9, 2.6), w.R * rng.range(0.13, 0.24), rng.next(), rng.range(0.6, 2.6), HUSK, -rng.range(1.2, 2.4), false, w.seed, w.R * 0.95);
   }
@@ -754,34 +1158,61 @@ export interface GrowthUniforms {
   uViewH: THREE.IUniform<number>;
 }
 
-function strip(segments: number): THREE.BufferGeometry {
+function strip(segments: number, folded: boolean): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   const p: number[] = [];
   const index: number[] = [];
-  for (let j = 0; j <= segments; j++) p.push(-1, j / segments, 0, 1, j / segments, 0);
+  const across = folded ? 3 : 2;
+  for (let j = 0; j <= segments; j++) {
+    for (let k = 0; k < across; k++) p.push(2 * k / (across - 1) - 1, j / segments, 0);
+  }
   for (let j = 0; j < segments; j++) {
-    const a = j * 2;
-    index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    for (let k = 0; k < across - 1; k++) {
+      const a = j * across + k;
+      index.push(a, a + 1, a + across, a + 1, a + across + 1, a + across);
+    }
   }
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
   g.setIndex(index);
   return g;
 }
 
-function tube(rings: number, sides: number): THREE.BufferGeometry {
+function lockSection(rings: number): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  const sides = 6;
+  const p: number[] = [];
+  const ix: number[] = [];
+  for (let row = 0; row <= rings; row++) {
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * TAU;
+      p.push(Math.cos(a), row / rings, Math.sin(a));
+      if (row === rings) continue;
+      const a0 = row * sides + i;
+      const b0 = row * sides + ((i + 1) % sides);
+      ix.push(a0, a0 + sides, b0, b0, a0 + sides, b0 + sides);
+    }
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setIndex(ix);
+  return g;
+}
+
+function tube(rings: number, sides: number, fractured = false): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   const p: number[] = [];
   const index: number[] = [];
   const rows: number[] = [];
   for (let i = 0; i <= rings; i++) rows.push(i / rings);
-  rows.push(1.5, 2);
+  if (fractured) rows.push(1.075, 1.17, 1.30, 1.43, 1.59, 1.74, 1.88, 1.96, 2);
+  else rows.push(1.5, 2);
   rows.forEach((v) => {
     for (let j = 0; j <= sides; j++) p.push((j / sides) * TAU, v, 0);
   });
   for (let i = 0; i < rows.length - 1; i++) {
     for (let j = 0; j < sides; j++) {
       const a = i * (sides + 1) + j;
-      index.push(a, a + sides + 1, a + 1, a + 1, a + sides + 1, a + sides + 2);
+      if (fractured) index.push(a, a + 1, a + sides + 1, a + 1, a + sides + 2, a + sides + 1);
+      else index.push(a, a + sides + 1, a + 1, a + 1, a + sides + 1, a + sides + 2);
     }
   }
   g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
@@ -808,25 +1239,32 @@ export interface FrondLook {
   wet?: number;
   small?: boolean;
   low?: boolean;
+  still?: boolean;
+  wetCrown?: boolean;
+  keel?: boolean;
 }
 
 function frondGeometry(base: THREE.BufferGeometry, list: Fronds): THREE.InstancedBufferGeometry {
-  return instanced(base, list.count, {
+  const attrs: Record<string, Float32Array> = {
     aTop: new Float32Array(list.top), aRoot: new Float32Array(list.root), aAim: new Float32Array(list.aim),
     aFr: new Float32Array(list.fr), aFr2: new Float32Array(list.fr2), aFr3: new Float32Array(list.fr3),
-  });
+  };
+  if (list.fibre) attrs.aFibre = new Float32Array(list.fibre);
+  if (list.dew) attrs.aDew = new Float32Array(list.dew);
+  return instanced(base, list.count, attrs);
 }
 
 /** The meshes of the straps: `segments` pieces along each. */
 export function frondMesh(ctx: Context, u: GrowthUniforms, list: Fronds, segments: number, look: FrondLook = {}): THREE.Mesh {
   const material = new THREE.ShaderMaterial({
     uniforms: { ...ctx.rig.uniforms, ...u, uDry: { value: look.dry ? 1 : 0 }, uWet: { value: look.wet ?? 0 }, uLowly: { value: look.low ? 1 : 0 } },
+    defines: list.fibre ? { FILAMENT: 1, ...(look.wetCrown ? { WET_CROWN: 1 } : {}), ...(look.keel ? { CROWN_LOCK: 1 } : {}) } : look.still ? { STILL_CANOPY: 1 } : {},
     vertexShader: FROND_VERTEX,
     fragmentShader: FROND_FRAGMENT,
     side: THREE.DoubleSide,
   });
   if (!look.small) material.userData.depthFragment = PLAIN_DEPTH;
-  const mesh = new THREE.Mesh(frondGeometry(strip(segments), list), material);
+  const mesh = new THREE.Mesh(frondGeometry(look.keel ? lockSection(segments) : strip(segments, list.fibre !== null), list), material);
   mesh.frustumCulled = false;
   return mesh;
 }
@@ -835,7 +1273,7 @@ export function frondMesh(ctx: Context, u: GrowthUniforms, list: Fronds, segment
 export function dropMesh(ctx: Context, u: GrowthUniforms, list: Fronds): THREE.Mesh {
   const material = new THREE.ShaderMaterial({
     uniforms: { ...ctx.rig.uniforms, ...u, uDry: { value: 1 }, uWet: { value: 1 } },
-    defines: { DROP: 1 },
+    defines: { DROP: 1, FILAMENT: 1, ...(list.dew ? { WET_CROWN: 1 } : {}) },
     vertexShader: FROND_VERTEX,
     fragmentShader: FROND_FRAGMENT,
   });
@@ -853,18 +1291,19 @@ export function dropMesh(ctx: Context, u: GrowthUniforms, list: Fronds): THREE.M
  * The tubes of the stems: `lines` is what index.ts gives every line. `ledges` is 1 where the mesh is fine enough to carry the ledges of the nodes,
  * and 2 by the lens, where it carries the relief of the crust as well.
  */
-export function stemMesh(ctx: Context, u: GrowthUniforms, count: number, lines: Record<string, Float32Array>, rings: number, sides: number, ledges: number, small = false): THREE.Mesh {
+export function stemMesh(ctx: Context, u: GrowthUniforms, count: number, lines: Record<string, Float32Array>, rings: number, sides: number, ledges: number, small = false, skin: 'stock' | 'colony' | 'fracture' | 'wide' = 'stock'): THREE.Mesh {
   const material = new THREE.ShaderMaterial({
     uniforms: {
       ...ctx.rig.uniforms, ...u, uLedge: { value: ledges }, uLedgeF: { value: ledges }, uCrowned: { value: 1 },
       tBark: { value: ctx.assets.texture('growth/stalk.jpg', { kind: 'colour', anisotropy: 4 }) },
       tBarkNh: { value: ctx.assets.texture('growth/stalk-nh.jpg', { kind: 'data', anisotropy: 4 }) },
     },
+    defines: skin === 'fracture' ? { COLONY_BARK: 1, FRACTURED_BARK: 1 } : skin === 'colony' ? { COLONY_BARK: 1 } : skin === 'wide' ? { WIDE_STANDS: 1 } : {},
     vertexShader: STEM_VERTEX,
     fragmentShader: STEM_FRAGMENT,
   });
   if (!small) material.userData.depthFragment = PLAIN_DEPTH;
-  const mesh = new THREE.Mesh(instanced(tube(rings, sides), count, lines), material);
+  const mesh = new THREE.Mesh(instanced(tube(rings, sides, skin === 'fracture'), count, lines), material);
   mesh.frustumCulled = false;
   return mesh;
 }

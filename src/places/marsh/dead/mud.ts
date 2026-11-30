@@ -1,7 +1,11 @@
 // The grey mud the stuck one has churned up through the broken crust: wet, slow, and moved by every heave.
 import * as THREE from 'three';
+import { secondsInPlace, shotById } from '../../../film/cut';
+import { smooth, UNIT } from '../shared/anchors';
 import type { Context } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
+
+const THIN_CRUST_START = secondsInPlace(UNIT, shotById('marsh-05').first);
 
 /** Where the stuck one is in its heave, 0 to 1: it gathers, strains up, holds and sinks back, once in 5.2 seconds. */
 export function heavePhase(seconds: number): number {
@@ -34,13 +38,27 @@ uniform vec3 uHeave;
 ${HEAVE_GLSL}
 varying vec3 vWorld;
 varying float vEdge;
+#ifdef PAD_BRACE
+attribute vec3 aBrace;
+varying vec3 vBrace;
+uniform vec3 uBracePhase;
+#endif
 void main() {
   // Clods: the mud picture's own height lifts it, least at the edge where it runs out over the crust.
   float clod = 1.5 * textureLod(tMudNh, position.xz / 2.0, 2.0).b;
   vWorld = position + vec3(0.0, (clod - 0.6) * 0.06 * smoothstep(0.0, 0.35, aEdge), 0.0);
   // The heave: the mud at the body comes up with it, and the swell lifts every clod it passes under.
   float rr = (1.0 - aEdge) * 2.2;
-  vWorld.y += heaveSwell(rr, uHeave.z).x + 0.03 * uHeave.x * exp(-rr * rr / 0.6) * step(0.0, uHeave.z);
+  float heave = heaveSwell(rr, uHeave.z).x + 0.03 * uHeave.x * exp(-rr * rr / 0.6) * step(0.0, uHeave.z);
+#ifdef PAD_BRACE
+  // The outer crust takes the load while the inside seats and rolls a little wet mud against it.
+  float land = vWorld.y + 0.019 * aBrace.x * uBracePhase.x;
+  float press = uBracePhase.y + 0.36 * uBracePhase.z;
+  heave *= 1.0 - aBrace.x * uBracePhase.x;
+  vWorld.y = land + press * (0.036 * aBrace.z - 0.018 * aBrace.y);
+  vBrace = aBrace;
+#endif
+  vWorld.y += heave;
   vEdge = aEdge;
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }`;
@@ -55,6 +73,10 @@ uniform vec3 uMud;
 uniform float uWetness;
 uniform sampler2D tMud;
 uniform sampler2D tMudNh;
+#ifdef PAD_BRACE
+varying vec3 vBrace;
+uniform vec3 uBracePhase;
+#endif
 ${NOISE_GLSL}
 ${RIG_GLSL}
 ${HEAVE_GLSL}
@@ -69,6 +91,9 @@ void main() {
   vec2 p = vWorld.xz;
   vec2 gx = dFdx(p);
   vec2 gy = dFdy(p);
+#ifdef PAD_BRACE
+  vec3 face = cross(dFdx(vWorld), dFdy(vWorld));
+#endif
   vec2 q = p - uAt.xy;
   float r = length(q);
   // Mud a live one treads (wetness 1) is drawn clod by clod; mud round the dead keeps its slower look.
@@ -134,7 +159,23 @@ void main() {
   // The wall of a pit is dark down to the brine in it.
   occ = mix(occ, mix(0.3 + 0.7 * smoothstep(0.42, 0.62, h0), 1.0, pool), live);
   // (Told the view is square on where a live one treads, as the land's trodden mud is: the wet is given below, clod by clod.)
-  vec3 c = rigShade(vWorld, n, normalize(mix(v, n, mix(0.75, 0.9, live))), albedo, rough, occ);
+  vec3 lightView = normalize(mix(v, n, mix(0.75, 0.9, live)));
+#ifdef PAD_BRACE
+  float load = uBracePhase.y + 0.36 * uBracePhase.z;
+  float shoulder = vBrace.x * uBracePhase.x;
+  float seated = vBrace.y * load;
+  float rolled = vBrace.z * load;
+  if (shoulder + seated + rolled > 0.001) {
+    // Exchange some clod grain for the real slope of the wet roll. The mud's albedo is still the same.
+    vec3 slopeN = face * (face.y < 0.0 ? -1.0 : 1.0) + vec3(0.0, 0.000001, 0.0);
+    n = normalize(mix(n, normalize(slopeN), clamp(0.18 * shoulder + 0.34 * (seated + rolled), 0.0, 0.55)));
+    lightView = normalize(mix(lightView, v, 0.48 * rolled));
+    rough = mix(rough, 0.58, rolled);
+    occ *= 1.0 - 0.18 * seated;
+    isle = max(isle, 0.84 * max(shoulder, 0.92 * rolled));
+  }
+#endif
+  vec3 c = rigShade(vWorld, n, lightView, albedo, rough, occ);
   // (The stuck one's clods are wet too: a duller, broader glint.)
   c += skyRadiance(vec3(-0.6, 0.63, 0.35)) * vec3(1.0, 0.9, 0.85) * (1.0 - live) * occ * (0.22 + 0.5 * swell.z) * pow(max(dot(n, normalize(v + normalize(vec3(-0.86, 0.9, 0.5)))), 0.0), 40.0);
   if (live > 0.0) {
@@ -152,6 +193,15 @@ void main() {
   gl_FragColor = vec4(rigOut(c) * (1.0 - uSolo), a);
 }`;
 
+/** Local metres from the tucked body's origin. The forepad stays at (0.83, -0.68); only its outboard margin loads. */
+function braceMasks(along: number, across: number): [shoulder: number, seat: number, roll: number] {
+  const a = along - 0.83;
+  const span = smooth(0.48, 0.16, Math.abs(a));
+  const k = across + 0.033 * Math.sin(a * 13 + 0.6) + 0.012 * Math.cos(a * 31 - 0.8);
+  const strip = (middle: number, width: number): number => span * smooth(width, width * 0.26, Math.abs(k - middle));
+  return [strip(-1.025, 0.132), strip(-0.754, 0.117), strip(-0.891, 0.122)];
+}
+
 export function mudWallow(ctx: Context, x: number, z: number, dir: [number, number], size = 1, tone: [number, number, number] = [0.1, 0.072, 0.054], name = 'dead-mud', wetness = 0, hollow = 0, fine = true): { mesh: THREE.Mesh; set(heave: number, seconds: number, phase?: number): void; dispose(): void } {
   const rng = ctx.rng(name);
   // A stain round one of the dead is a low dark patch: it wants a tenth of the points the mud a live one treads does.
@@ -160,6 +210,7 @@ export function mudWallow(ctx: Context, x: number, z: number, dir: [number, numb
   const position: number[] = [];
   const edge: number[] = [];
   const index: number[] = [];
+  const brace = name === 'dead-mud' ? [] as number[] : null;
   const wobble = Array.from({ length: 9 }, () => [rng.range(0.03, 0.12), rng.range(0, Math.PI * 2)] as [number, number]);
   for (let i = 0; i <= RINGS; i++) {
     const u = i / RINGS;
@@ -182,6 +233,7 @@ export function mudWallow(ctx: Context, x: number, z: number, dir: [number, numb
       const drop = hollow * far * far * (3 - 2 * far);
       position.push(px, ctx.rig.land.height(px, pz) - drop + lift * Math.min(1, size) * (1 - 0.5 * wetness), pz);
       edge.push(1 - u);
+      if (brace) brace.push(...braceMasks(along, across));
     }
   }
   for (let i = 0; i < RINGS; i++) {
@@ -193,12 +245,15 @@ export function mudWallow(ctx: Context, x: number, z: number, dir: [number, numb
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
   geometry.setAttribute('aEdge', new THREE.Float32BufferAttribute(edge, 1));
+  if (brace) geometry.setAttribute('aBrace', new THREE.Float32BufferAttribute(brace, 3));
   geometry.setIndex(index);
   const uHeave = { value: new THREE.Vector3(0, 0, -1) };
+  const uBracePhase = { value: new THREE.Vector3() };
   const material = new THREE.ShaderMaterial({
-    uniforms: { ...ctx.rig.uniforms, uAt: { value: new THREE.Vector4(x, z, 3.0 * size, 0) }, uHeave, uMud: { value: new THREE.Vector3(tone[0], tone[1], tone[2]) }, uWetness: { value: wetness }, tMud: { value: ctx.assets.texture('mat/mud.jpg', { kind: 'colour', anisotropy: 4 }) }, tMudNh: { value: ctx.assets.texture('mat/mud-nh.png', { kind: 'data', anisotropy: 4 }) } },
+    uniforms: { ...ctx.rig.uniforms, uAt: { value: new THREE.Vector4(x, z, 3.0 * size, 0) }, uHeave, uBracePhase, uMud: { value: new THREE.Vector3(tone[0], tone[1], tone[2]) }, uWetness: { value: wetness }, tMud: { value: ctx.assets.texture('mat/mud.jpg', { kind: 'colour', anisotropy: 4 }) }, tMudNh: { value: ctx.assets.texture('mat/mud-nh.png', { kind: 'data', anisotropy: 4 }) } },
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
+    defines: brace ? { PAD_BRACE: 1 } : {},
     side: THREE.DoubleSide,
     transparent: true,
     depthWrite: false,
@@ -210,6 +265,13 @@ export function mudWallow(ctx: Context, x: number, z: number, dir: [number, numb
     mesh,
     set: (heave, seconds, phase = -1) => {
       uHeave.value.set(heave, seconds * 1.6, phase);
+      if (brace) {
+        // Only the late shot sees this brace. Give the fixed pad weight before the existing rise, and a lesser push on seating.
+        const show = smooth(THIN_CRUST_START + 0.05, THIN_CRUST_START + 0.32, seconds);
+        const press = smooth(0.045, 0.134, phase) * smooth(0.30, 0.20, phase);
+        const returnPress = smooth(0.596, 0.669, phase) * smooth(0.795, 0.722, phase);
+        uBracePhase.value.set(show, show * press, show * returnPress);
+      }
     },
     dispose: () => {
       geometry.dispose();

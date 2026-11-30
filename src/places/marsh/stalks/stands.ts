@@ -4,9 +4,12 @@
 // in place of stems. All of it follows the water, and the flat between is bare.
 // STAGED by shot: it is drawn in the wide shot only (index.ts), so the keys of the other shots keep what their approved pictures have.
 import * as THREE from 'three';
-import { BEASTS, DEAD, TAU, distToSegment, rel } from '../shared/anchors';
+import { BEASTS, DEAD, K2_DIR, K2_RIGHT, TAU, distToSegment, rel } from '../shared/anchors';
 import type { Context } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
+
+/** Full, ragged, spent, tight, bud, and half out. */
+export type CrownHabit = 0 | 1 | 2 | 3 | 4 | 5;
 
 /** One stalk that no lens stands among, as its shaders are given it (palms.ts). */
 export interface Wild {
@@ -21,6 +24,7 @@ export interface Wild {
   quiver: number;
   fork: [number, number, number]; collar: number; bare?: boolean;
   cards: number[][];
+  crown?: CrownHabit;
   foot: boolean;
 }
 
@@ -296,6 +300,10 @@ interface Stand {
   kin?: boolean;
 }
 
+// The long, faint part of the contact goes away from the bright quarter of the sky.
+const SHADE_DIR = [0.75 * K2_RIGHT[0] + 0.3 * K2_DIR[0], 0.75 * K2_RIGHT[1] + 0.3 * K2_DIR[1]] as const;
+const SHADE_TURN = Math.atan2(-SHADE_DIR[1], SHADE_DIR[0]);
+
 export function growStands(ctx: Context, standing: Wild[], uSeconds: THREE.IUniform<number>): Stands {
   const rng = ctx.rng('stalks-stands');
   const more = ctx.rng('stalks-stands-more');
@@ -385,8 +393,9 @@ export function growStands(ctx: Context, standing: Wild[], uSeconds: THREE.IUnif
     for (let n = 0; n < 50 && (s * 13.7) % 1 < 0.36; n++) s = rng.next();
     return s;
   };
-  const dress = (w: Wild, style: number, scale: number, few: boolean): void => {
+  const dress = (w: Wild, style: CrownHabit, scale: number, few: boolean): void => {
     // style: 0 a full mop, 1 ragged, 2 spent and hanging, 3 young and tight, 4 a bud.
+    w.crown = style;
     const turn = rng.range(0, TAU);
     const card = (k: number, n: number, droop: number, size: number, lock: number, ragged: number, spent: number): void => {
       w.cards.push([turn + ((k + rng.range(-0.3, 0.3)) / n) * TAU, droop, size * scale, lock + rng.range(0, 0.45), rng.next(), ragged, spent, rng.range(-0.035, 0.035)]);
@@ -461,7 +470,7 @@ export function growStands(ctx: Context, standing: Wild[], uSeconds: THREE.IUnif
 
   for (const s of stands) {
     // The shade a stand lays on its ground is seen as far as the stand is seen as stems: beyond that the brush is its own dark.
-    if (s.far < 90) shades.push([s.x, s.z, s.r * 1.25, 0.5, 1, 0]);
+    if (s.far < 90) shades.push([s.x + 0.21 * s.r * SHADE_DIR[0], s.z + 0.21 * s.r * SHADE_DIR[1], s.r * 0.96, 0.46, 1.34, SHADE_TURN]);
     // Stems, where a stem can still be told from the next: tens in a near stand, a few in one far off, none beyond that.
     // No two stands are grown to one pattern: each has its habit, and its own measure of every part of it.
     const habit = HABITS[s.tall ? 0 : rng.int(HABITS.length)] as Habit;
@@ -537,7 +546,10 @@ export function growStands(ctx: Context, standing: Wild[], uSeconds: THREE.IUnif
         }
       }
       (s.far < 48 ? stems : farStems).push(w);
-      if (s.far < 40) shades.push([x, z, Math.max(0.14, R * 6.5), 0.7, 1, 0]);
+      if (s.far < 40) {
+        const r = Math.max(0.14, R * 5.4);
+        shades.push([x + 0.24 * r * SHADE_DIR[0], z + 0.24 * r * SHADE_DIR[1], r, 0.72, 1.12 + 0.14 * Math.min(h, 3.2), SHADE_TURN]);
+      }
       if (dead) continue;
       const roll = rng.next() * allStyles;
       const style = roll < (styles[0] as number) ? 0 : roll < (styles[0] as number) + (styles[1] as number) ? 1 : roll < (styles[0] as number) + (styles[1] as number) + (styles[2] as number) ? 2 : 3;
