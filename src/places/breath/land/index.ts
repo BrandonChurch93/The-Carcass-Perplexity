@@ -11,7 +11,7 @@ import { createRock, type Surface } from './rock';
 import { block } from './ribs';
 import { FACE, archTop } from './arches';
 import { buildWall } from './wall';
-import { collar, heap, mergeGeometries, open, talusHeight } from './shapes';
+import { collar, heap, mergeGeometries, open, talusHeight, talusSurface } from './shapes';
 import { farSheet, midSheet } from './sheets';
 import { scatter } from './stones';
 
@@ -121,6 +121,7 @@ export function create(ctx: Context): Piece {
   const slabs = new THREE.Group();
   const rs = ctx.rng('land/slabs');
   const blocks: THREE.BufferGeometry[] = [];
+  let shaleSlab: THREE.BufferGeometry | undefined;
   // On the rubble: each lies on the slope where it stopped, long side across the fall.
   for (let i = 0; i < 28; i++) {
     const k = rs.next();
@@ -133,7 +134,20 @@ export function create(ctx: Context): Piece {
     const h = lerp(0.8, 4.4, big) * rs.range(0.8, 1.2);
     const y = (r > rimRadius(b) ? ground(x, z) : talusHeight(x, z)) - h * 0.2;
     const slope = r > rimRadius(b) - 1 ? 0.12 : 0.62;
-    blocks.push(block(i + 1, [lerp(1.6, 11, big) * rs.range(0.8, 1.25), h, lerp(1.2, 6.5, big) * rs.range(0.8, 1.2)], [x, y, z], [slope + rs.range(-0.25, 0.35), -b + rs.range(-0.9, 0.9), rs.range(-0.3, 0.3)], 34));
+    const size: [number, number, number] = [lerp(1.6, 11, big) * rs.range(0.8, 1.25), h, lerp(1.2, 6.5, big) * rs.range(0.8, 1.2)];
+    const turn: [number, number, number] = [slope + rs.range(-0.25, 0.35), -b + rs.range(-0.9, 0.9), rs.range(-0.3, 0.3)];
+    if (i === 1) {
+      // The exposed slab that stopped on the lower fan. Its shape follows the fall crosswise: the head is backed onto the hollow's
+      // slope, the nearer split end still shows its thickness. Seat against the lumpy fan, not its underlying slope.
+      const sx = x + 0.26;
+      const sz = z + 1.35;
+      const rim = rimRadius(bearingOf(sx, sz));
+      const run = (rim - 0.2 - Math.hypot(sx, sz)) / (rim - 5.2);
+      const sy = talusSurface(sx, sz, run).height;
+      shaleSlab = block(188, [8.45, 1.48, 4.1], [sx, sy + 0.63, sz], [-0.14, 0.12, 0.88], 58);
+    } else {
+      blocks.push(block(i + 1, size, [x, y, z], turn, 34));
+    }
   }
   // On the ledge in the rubble: three great blocks side by side where the band stopped them, each leaning on the slope behind it.
   for (const [bearing, long, tall, deep, yaw] of [
@@ -177,6 +191,10 @@ export function create(ctx: Context): Piece {
   // tiers' bedded sheet they were striped like a sweet.
   const fallen = rock.bone(0.72, [0.56, 0.51, 0.43], [0.26, 0.225, 0.18], { ...tile('crust', [0.307, 0.255, 0.218], 5.5) }, THREE.FrontSide);
   slabs.add(mesh(mergeGeometries(blocks), fallen));
+  if (shaleSlab) {
+    const cleft = rock.bone(0.70, [0.575, 0.535, 0.469], [0.245, 0.220, 0.188], tile('crust', [0.307, 0.255, 0.218], 3.6));
+    slabs.add(mesh(shaleSlab, cleft));
+  }
   slabs.add(mesh(heap(), rubble));
 
   ctx.scene.add(ctx.parts.built('slabs', slabs));
