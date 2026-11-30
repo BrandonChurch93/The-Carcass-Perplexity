@@ -83,6 +83,12 @@ ${AIR_GLSL}
 #ifdef COLONY_BARK
 ${NOISE_GLSL}
 ${COLONY_SALT_GLSL}
+attribute vec4 aGrip0;
+attribute vec4 aGrip1;
+attribute vec4 aGrip2;
+flat varying vec4 vGrip0;
+flat varying vec4 vGrip1;
+flat varying vec4 vGrip2;
 #endif
 varying vec3 vWorld;
 varying vec3 vNormal;
@@ -197,6 +203,9 @@ void main() {
 #ifdef COLONY_BARK
   vec3 tangent = -N1 * sin(a) + N2 * cos(a);
   vNormal = normalize(radial - tangent * saltSlope.x - T * (saltSlope.y + 0.5 * cap));
+  vGrip0 = aGrip0;
+  vGrip1 = aGrip1;
+  vGrip2 = aGrip2;
 #endif
   vUv = vec4(barkUv, cap, t);
   vKind = vec4(aKind.x, h, clamp(r / rr, 0.0, 1.0), seed);
@@ -220,6 +229,13 @@ ${RIG_GLSL}
 ${KEY_GLSL}
 #ifdef COLONY_BARK
 ${COLONY_SALT_GLSL}
+flat varying vec4 vGrip0;
+flat varying vec4 vGrip1;
+flat varying vec4 vGrip2;
+float gripShade(vec4 grip) {
+  vec3 d = (vWorld - grip.xyz) * vec3(1.0, 0.67, 1.0) / max(grip.w, 1e-5);
+  return step(0.001, grip.w) * (1.0 - smoothstep(0.14, 1.0, dot(d, d)));
+}
 #endif
 void main() {
   float seed = vKind.w;
@@ -352,6 +368,7 @@ void main() {
 #ifdef COLONY_BARK
   rough = mix(rough, 0.82, soaked * (1.0 - shine));
   occ *= 1.0 - 0.20 * (1.0 - saltFace) * smoothstep(0.08, 0.42, ledgeOver - nh.b);
+  if (vGrip0.w > 0.0) occ *= 1.0 - 0.43 * max(gripShade(vGrip0), max(gripShade(vGrip1), gripShade(vGrip2)));
 #endif
   vec3 c = rigShade(vWorld, nl, v, albedo * keyLight(n), rough, occ);
   // The hollow of the mouth is dark.
