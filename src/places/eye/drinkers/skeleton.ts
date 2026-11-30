@@ -89,6 +89,8 @@ export interface Pose {
   yaw: number;
   /** The fore end and the hind end bent against the middle: to the left, and down. */
   chest: [number, number];
+  /** The rib cage carried over a bearing limb before the hips follow. */
+  chestCarry?: V3;
   pelvis: [number, number];
   /** The four joints of the neck and the head: 0 as it stands with its head up, 1 with its mouth at the ground. May pass either end. */
   neck: [number, number, number, number, number];
@@ -169,7 +171,8 @@ export function solve(b: Build, p: Pose, out: Float32Array): Solved {
   const pelvisTurn = mul(rootTurn, mul(rotY(p.pelvis[0]), rotX(p.pelvis[1])));
   const pelvis = mul(pelvisTurn, trunkShape);
   put(1, pelvis, pelvisAt, J('pelvis'));
-  const chestAt = add(root, apply(trunk, sub(J('chest'), J('root'))));
+  const ribs = add(root, apply(trunk, sub(J('chest'), J('root'))));
+  const chestAt = p.chestCarry ? add(ribs, p.chestCarry) : ribs;
   const chestTurn = mul(rootTurn, mul(rotY(p.chest[0]), rotX(p.chest[1])));
   const chest = mul(chestTurn, trunkShape);
   put(2, chest, chestAt, J('chest'));
@@ -260,6 +263,40 @@ export function solve(b: Build, p: Pose, out: Float32Array): Solved {
   });
 
   return { matrices: out, muzzle: toWorld(muzzle), hooves: hooves as [V3, V3, V3, V3] };
+}
+
+/** Let the neck give from the chest to the planted muzzle, keeping the moving cap and the lip contact intact. */
+export function keepMuzzle(live: Solved, held: Solved): Solved {
+  const upright = [0, 0.16, 0.42, 0.72, 1] as const;
+  const point = (bones: Float32Array, i: number): V3 => {
+    const rest = J(NECK[i] as string);
+    const b = 12 * (3 + i);
+    const row = (r: number): number => (bones[b + r] as number) * rest[0] + (bones[b + r + 1] as number) * rest[1]
+      + (bones[b + r + 2] as number) * rest[2] + (bones[b + r + 3] as number);
+    return [row(0), row(4), row(8)];
+  };
+  const bones = live.matrices;
+  const give = sub(point(held.matrices, 4), point(bones, 4));
+  const stations = upright.map((u, i) => add(point(bones, i), mulS(give, u)));
+  for (let i = 0; i < 4; i++) {
+    const b = 12 * (3 + i);
+    const rest = J(NECK[i] as string);
+    const to = J(NECK[i + 1] as string);
+    const old = [0, 1, 2, 4, 5, 6, 8, 9, 10].map((r) => bones[b + r] as number) as M3;
+    const from = stations[i] as V3;
+    const was = apply(old, sub(to, rest));
+    const goes = sub(stations[i + 1] as V3, from);
+    const aim = unit(was);
+    const shape = mul(arc(aim, unit(goes)), stretch(aim, len(goes) / len(was)));
+    const basis = mul(shape, old);
+    const offset = sub(from, apply(basis, rest));
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) bones[b + 4 * row + col] = basis[3 * row + col] as number;
+      bones[b + 4 * row + 3] = offset[row] as number;
+    }
+  }
+  bones.set(held.matrices.subarray(7 * 12, 8 * 12), 7 * 12);
+  return { ...live, muzzle: held.muzzle };
 }
 
 /** Where a hoof stands at rest, in the animal's frame, for its build. */

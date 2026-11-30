@@ -12,9 +12,10 @@ import { FAR_DATA, LEVELS, MID_DATA } from './body.data';
 import { createCards } from './cards';
 import { createDrips, fallen } from './drips';
 import { CLOSE_COUNT, footfalls, herd, standPose, wadeOf, type Drinker } from './herd';
-import { leadHock } from './leadHock';
+import { hindFlex, leadHock } from './leadHock';
 import { neckFlex, shoreNeck } from './neckMesh';
 import { rearMesh } from './rearMesh';
+import { poseFor as reachedPose, solvePose } from './shorePose';
 import { bakeShoreContacts, makeLipSlice, MUZZLE, shinAtSurface, shoreContactStrength, shoreLipStrength } from './shoreWater';
 import { BONES, solve, standing, type Pose, type Solved } from './skeleton';
 import { seatSoles, soleFloor, soleFootprints, solePoints, wideFitted } from './wideContact';
@@ -74,7 +75,11 @@ void main() {
   vWorld = world;
   vNormal = normalize(n);
   vRest = position;
+#ifdef LEAD_HOCK
+  vRestNormal = normal + aHockTurn;
+#else
   vRestNormal = normal;
+#endif
   vShade = aShade;
   gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
 }`;
@@ -87,6 +92,10 @@ uniform vec3 uPose;
 #if defined(SHORE_HIDE) || defined(BACK)
 // Each component is the bend between the live neck joints.
 uniform vec4 uFlex;
+#endif
+#ifdef LEAD_HOCK
+// Flexion and water access for the positive and negative hind legs, respectively.
+uniform vec4 uHind;
 #endif
 // The tone of its hide: the herd is of three.
 uniform vec3 uTone;
@@ -269,20 +278,30 @@ void main() {
   float joint = exp(-pow((vRest.y - 0.78) / 0.17, 2.0)) + exp(-pow((vRest.y - 0.14) / 0.09, 2.0)) + 0.6 * exp(-pow((vRest.y - 1.36) / 0.14, 2.0));
   float legRings = crease(vRest.y * 46.0 + 3.0 * w1 + 1.2 * w2, 46.0 * px);
 #ifdef LEAD_HOCK
-  // The loose skin gathers on the inside of each bend; two shallower folds peter out into the tendon.
-  float drySide = step(0.0, cameraPosition.y) * smoothstep(0.10, 0.24, vWorld.y);
-  float hock = drySide * (1.0 - smoothstep(-0.86, -0.58, vRest.z))
-    * smoothstep(0.32, 0.55, vRest.y) * (1.0 - smoothstep(0.95, 1.33, vRest.y + 0.06 * (w1 - 0.5)));
+  vec2 hind = mix(uHind.yw, uHind.xz, step(0.0, vRest.x));
+  float hock = smoothstep(0.10, 0.155, abs(vRest.x)) * (1.0 - smoothstep(-0.76, -0.63, vRest.z))
+    * smoothstep(0.17, 0.29, vRest.y) * (1.0 - smoothstep(1.03, 1.24, vRest.y + 0.04 * (w1 - 0.5)));
+  // The diagonal pockets gather as the joint closes. The lengthwise cord takes the load as the shank opens again.
   float outer = rn.x * sign(vRest.x);
-  float way = vRest.y + 0.42 * (vRest.z + 1.08) + 0.027 * (w1 - 0.5);
-  float crease0 = shallowFold((way - 0.800 + 0.032 * outer) / 0.013) * smoothstep(-0.33, 0.43, outer);
-  float crease1 = shallowFold((way - 0.856 - 0.039 * outer) / 0.017) * smoothstep(-0.52, 0.22, outer) * (1.0 - smoothstep(0.66, 0.98, outer));
-  float crease2 = shallowFold((way - 0.939 - 0.021 * outer) / 0.020) * smoothstep(-0.18, 0.65, outer);
-  float wrap = 0.72 * crease0 + 0.61 * crease1 + 0.50 * crease2;
-  float cordWay = vRest.z + 1.059 + 0.15 * (vRest.y - 0.72) + 0.014 * (w1 - 0.5);
-  float cord = shallowFold(cordWay / 0.026) * shallowFold((vRest.y - 0.72) / 0.22) * smoothstep(0.1, 0.58, outer);
-  float hockHeight = hock * (0.008 * cord - 0.009 * wrap + 0.003 * (w2 - 0.5));
-  float hockResolve = 1.0 - smoothstep(0.008, 0.024, px);
+  float way = vRest.y + 0.39 * (vRest.z + 1.08) + 0.030 * (w1 - 0.5);
+  float crease0 = shallowFold((way - mix(0.770, 0.821, hind.x) + 0.032 * outer) / mix(0.024, 0.012, hind.x))
+    * smoothstep(-0.62, 0.42, outer + 0.36 * rn.z);
+  float crease1 = shallowFold((way - mix(0.876, 0.869, hind.x) - 0.039 * outer) / mix(0.025, 0.016, hind.x))
+    * smoothstep(-0.31, 0.39, outer + 0.25 * rn.z) * (1.0 - smoothstep(0.67, 1.02, outer));
+  float crease2 = shallowFold((way - mix(0.968, 0.929, hind.x) - 0.021 * outer) / 0.023) * smoothstep(-0.2, 0.67, outer);
+  float wrap = mix(0.46, 1.0, hind.x) * (0.77 * crease0 + 0.63 * crease1 + 0.44 * crease2);
+  float shaftY = vRest.y - 0.44;
+  float cordWay = vRest.z + 1.056 + 0.19 * shaftY + 0.018 * (w1 - 0.5) - 0.013 * hind.x;
+  float cordSpan = smoothstep(0.19, 0.36, vRest.y) * (1.0 - smoothstep(0.79, 1.04, vRest.y));
+  float cord = cordSpan * (shallowFold(cordWay / 0.021) * smoothstep(-0.20, 0.62, outer)
+    + 0.43 * shallowFold((cordWay - 0.047 + 0.025 * shaftY) / 0.019) * smoothstep(-0.66, 0.50, outer));
+  float hockHeight = hock * (mix(0.0085, 0.0048, hind.x) * cord - 0.0125 * wrap + 0.0045 * (w2 - 0.5));
+  float hockResolve = 1.0 - smoothstep(0.007, 0.024, px);
+  // Silt keeps its place in the skin; free water is confined to the actual surface and the skin it can reach.
+  float waterY = vWorld.y / uOwn.y;
+  float hockWet = hind.y * (1.0 - smoothstep(0.016, 0.118, waterY + 0.022 * (w2 - 0.5)));
+  float tideRim = hockWet * shallowFold((waterY - 0.011) / 0.022);
+  float wick = hind.y * (1.0 - smoothstep(0.27, 0.72, vRest.y + 0.16 * (w2 - 0.5)));
 #endif
   float ribs = (1.0 - step(0.01, uOwn.w)) * flank * smoothstep(-0.12, 0.05, vRest.z) * smoothstep(0.6, 0.42, vRest.z) * smoothstep(1.42, 1.62, vRest.y) * smoothstep(2.16, 1.86, vRest.y);
   // The hide hangs loose where the body bends: at the root of the neck, behind the shoulder, in front of the stifle, under the belly. Over the
@@ -484,18 +503,24 @@ void main() {
   skin *= 1.0 - 0.3 * knee * (0.4 + 0.6 * ragged);
 #ifdef LEAD_HOCK
   if (hock > 0.0) {
-    // Streaked old silt lies in the coat instead of breaking into bright beads.
-    float strands = n3(at * vec3(25.0, 7.0, 25.0) + vec3(1.3, 0.1, -2.6));
-    float silt = smoothstep(0.45, 0.74, 0.58 * w2 + 0.42 * strands);
+    float strands = n3(at * vec3(28.0, 13.0, 29.0) + vec3(1.3, 0.1, -2.6));
+    float silt = smoothstep(0.47, 0.72, 0.56 * w2 + 0.44 * strands + 0.09 * wick);
+    float shank = 1.0 - smoothstep(0.45, 0.87, vRest.y + 0.09 * (w1 - 0.5));
+    float clots = smoothstep(0.40, 0.68, w2) * smoothstep(0.49, 0.70, strands + 0.17 * (w1 - 0.5));
     float neutral = dot(skin, vec3(0.29, 0.53, 0.18));
-    skin = mix(skin, neutral * vec3(1.04, 1.0, 0.96), 0.27 * hock);
-    skin *= 1.0 + hock * (0.13 * cord - 0.15 * wrap * hockResolve - 0.27 * silt + 0.16 * (strands - 0.5) * hockResolve);
+    skin = mix(skin, neutral * vec3(1.013, 1.0, 0.978), hock * (0.48 + 0.12 * shank - 0.14 * silt));
+    skin *= 1.0 + hock * (0.13 * cord - 0.26 * wrap * hockResolve - 0.38 * silt
+      + (0.22 * (strands - 0.5) - 0.42 * clots) * hockResolve - shank * (0.12 + 0.12 * wick));
   }
 #endif
   // Wet and dark where it has stood in the lake, and flecked with the mud it kicked up, thinning to the knee; dry above. The horn of the hoof is dark.
   float wet = 1.0 - smoothstep(0.14 + 0.16 * near, 0.4 + 0.4 * near, above + 0.2 * ragged);
   // Where the leg goes into the lake the water climbs it a finger's width and is dark with the leg's own shade.
   float waterline = (1.0 - smoothstep(0.0, 0.06, above + 0.03 * ragged)) * step(uOwn.z, -0.02);
+#ifdef LEAD_HOCK
+  wet = mix(wet, 0.67 * hockWet + 0.12 * wick, hock);
+  waterline = mix(waterline, 0.70 * tideRim, hock);
+#endif
   float muddy = (1.0 - smoothstep(0.2, 1.25, above + 0.5 * ragged)) * leg;
   skin *= mix(vec3(1.0), vec3(0.5, 0.44, 0.39), 0.85 * muddy * (0.55 + 0.9 * ragged));
 #ifdef WIDE_HIDE
@@ -538,6 +563,10 @@ void main() {
     spatter = leg * smoothstep(0.6, 0.72, n3(at * vec3(37.0, 23.0, 37.0)) * (0.75 + 0.5 * n3(at * 5.0))) * (1.0 - smoothstep(0.35, 1.3, above + 0.5 * ragged));
 #endif
   }
+#ifdef LEAD_HOCK
+  damp = mix(damp, 0.25 * wick + 0.35 * hockWet, hock);
+  drop *= 1.0 - 0.92 * hock;
+#endif
   vec3 albedo = mix(skin * mix(vec3(1.0), mix(vec3(0.17, 0.15, 0.14), vec3(0.2, 0.175, 0.17), near), wet) * (1.0 - 0.78 * waterline) * mix(vec3(1.0), vec3(0.45, 0.4, 0.4), damp * (1.0 - wet)), vec3(0.13, 0.1, 0.08), max(0.55 * fleck, 0.6 * spatter));
   albedo = mix(albedo, vec3(0.05, 0.045, 0.04), horn);
   float occ = mix(0.48, 1.0, vShade.x) * (1.0 - 0.35 * groove);
@@ -546,7 +575,7 @@ void main() {
   // The damp hide scatters broadly. Only the water gathered in a drop makes a sharp light.
   float roughness = mix(mix(0.83, 0.65, wet), 0.32, max(damp * (0.36 + 0.18 * ragged), drop));
 #ifdef LEAD_HOCK
-  roughness = mix(roughness, 0.86, 0.89 * hock);
+  roughness = mix(roughness, 0.91 - 0.13 * hockWet - 0.12 * tideRim, hock);
 #endif
 #elif defined(BACK)
   float roughness = mix(0.96, 0.68, max(capWet, max(0.62 * damp, wet)));
@@ -586,7 +615,8 @@ void main() {
   c += albedo * uSunColour * vec3(1.0, 0.7, 0.52) * (0.4 * (1.0 - 0.6 * near) * turned * sunHere * lit * (0.4 + 0.6 * occ) / 3.14159);
   // The wet of the leg takes the sun as a film of water does.
 #ifdef LEAD_HOCK
-  c += (1.0 - 0.84 * hock) * ((0.25 + 0.35 * near) * wet + 0.24 * damp * (1.0 - wet) + 0.5 * drop) * lit * rigGlint(p, n, v, 0.16);
+  float legFilm = (0.25 + 0.35 * near) * wet + 0.24 * damp * (1.0 - wet) + 0.5 * drop;
+  c += mix(legFilm, 0.075 * hockWet + 0.16 * tideRim, hock) * lit * rigGlint(p, n, v, 0.16);
 #else
   c += ((0.25 + 0.35 * near) * wet + 0.24 * damp * (1.0 - wet) + 0.5 * drop) * lit * rigGlint(p, n, v, 0.16);
 #endif
@@ -660,6 +690,7 @@ interface Drawn {
   own: THREE.Vector4;
   pose: THREE.Vector3;
   flex: THREE.Vector4;
+  hind: THREE.Vector4;
   near: THREE.Vector2;
   solved: Solved;
 }
@@ -702,13 +733,14 @@ export function create(ctx: Context): Piece {
     // z: the four of the shore shot, the first four of the list, are seen long and near: they carry the marks of their years.
     const pose = new THREE.Vector3(0, index < CLOSE ? 0 : 0.45, index < 4 ? 1 : 0);
     const flex = new THREE.Vector4(0, 0, 0, 0);
+    const hind = new THREE.Vector4(0, 0, 0, 0);
     // Three hides in the herd: pale cream, sand going to rust, and a grey dun. Together they are as light as the one hide was.
     const kindOf = (animal.own * 37.7) % 1;
     const tone = animal.level !== undefined ? new THREE.Vector3(1.02, 1.04, 1.02) : index < CLOSE ? new THREE.Vector3(1, 1, 1) : kindOf < 0.4 ? new THREE.Vector3(1.1, 1.08, 1.04) : kindOf < 0.75 ? new THREE.Vector3(1.0, 0.95, 0.88) : new THREE.Vector3(0.86, 0.87, 0.9);
     const near = new THREE.Vector2(index < CLOSE ? 1 : 0, 0);
     const lead = animal.shoreBeat === 'near';
     const material = new THREE.ShaderMaterial({
-      uniforms: { ...ctx.rig.uniforms, uBones: { value: bones }, uOwn: { value: own }, uPose: { value: pose }, uFlex: { value: flex }, uTone: { value: tone }, uKin: { value: near }, tHide, tFolds, tSlope },
+      uniforms: { ...ctx.rig.uniforms, uBones: { value: bones }, uOwn: { value: own }, uPose: { value: pose }, uFlex: { value: flex }, uHind: { value: hind }, uTone: { value: tone }, uKin: { value: near }, tHide, tFolds, tSlope },
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
       defines: lead ? leadHide : index < 4 ? shoreHide : animal.level !== undefined
@@ -730,7 +762,7 @@ export function create(ctx: Context): Piece {
     ctx.scene.add(mesh);
     // The two under the last camera stand at the frame's foot: what the lake would show of them lies under the frame, and is not drawn.
     if (animal.level === undefined) ctx.reflected.push(mesh);
-    return { animal, index, wide, mesh, material, bones, own, pose, flex, near, solved: solve(animal.build, standPose(animal, 0, () => 0, 1), bones) };
+    return { animal, index, wide, mesh, material, bones, own, pose, flex, hind, near, solved: solve(animal.build, standPose(animal, 0, () => 0, 1), bones) };
   });
   // Each body darkens the ground it stands on, as its card did.
   const shade = ctx.rig.contactDiscs(drawn.length);
@@ -746,26 +778,12 @@ export function create(ctx: Context): Piece {
   };
   for (let i = 0; i < 22; i++) ctx.laps.push({ x: 0, z: 0, strength: 0, offset: i * 0.37 });
   const scratch = new Float32Array(BONES * 12);
+  const mouthAnchor = new Float32Array(BONES * 12);
   const ground = (x: number, z: number): number => landHeight(x, z);
   const wetAt = (x: number, z: number): boolean => Math.hypot(x, z) < shoreOf(x, z) - 0.2;
 
-  // The pose at t: one that drinks has its neck let down just as far as brings its mouth to the water where it stands.
-  const poseFor = (d: Drinker, t: number, into: Float32Array): Pose => {
-    const low = d.down(t);
-    if (low < 0.3 || d.level !== undefined) return standPose(d, t, ground, 1);
-    let lo = 0.6;
-    let hi = 1.3;
-    for (let i = 0; i < 12; i++) {
-      const mid = 0.5 * (lo + hi);
-      const muzzle = solve(d.build, { ...standPose(d, t, ground, mid), neck: [mid, mid, mid, mid, mid] }, into).muzzle;
-      if (muzzle[1] > Math.max(0, ground(muzzle[0], muzzle[2])) - 0.04 * d.build.size) lo = mid;
-      else hi = mid;
-    }
-    // The reach comes on as the neck goes down, so a head on its way to the water or up from it never jumps.
-    const on = Math.min(1, Math.max(0, (low - 0.3) / 0.4));
-    return standPose(d, t, ground, 1 + (0.5 * (lo + hi) - 1) * on * on * (3 - 2 * on));
-  };
-  const poseAt = (d: Drinker, t: number, into: Float32Array): Solved => solve(d.build, poseFor(d, t, into), into);
+  const poseFor = (d: Drinker, t: number, into: Float32Array): Pose => reachedPose(d, t, ground, into);
+  const poseAt = (d: Drinker, t: number, into: Float32Array): Solved => solvePose(d, t, ground, into, mouthAnchor);
   // This slice is on the fully head-weighted cap. The shore-only shaft treatment ends before the cap.
   const lipAt = makeLipSlice(mid);
   const taps = bakeShoreContacts(animals.slice(0, 4), SHORE_START - 2.8, SHORE_END + 6, lipAt, (d, t) => poseAt(d, t, scratch), ground, wetAt);
@@ -829,6 +847,13 @@ export function create(ctx: Context): Piece {
         }
         if (mats) matsRelease(d, t, g.bones);
         if (g.index < 4 || unseen) g.flex.set(...neckFlex(g.bones));
+        if (d.shoreBeat === 'near') {
+          const inWater = ([x, y, z]: readonly [number, number, number]): number => {
+            const access = Math.min(1, Math.max(0, (shoreOf(x, z) - Math.hypot(x, z) - 0.05) / 0.22));
+            return access * Math.min(1, Math.max(0, -y / (0.075 * size)));
+          };
+          g.hind.set(hindFlex(g.bones, 0), hindFlex(g.bones, 1), inWater(solved.hooves[0]), inWater(solved.hooves[1]));
+        }
         if (unseen) g.pose.z = wetAt(solved.muzzle[0], solved.muzzle[2]) ? 1 : 0;
         g.pose.x = Math.min(1, Math.max(0, 1 - d.down(t)));
         g.near.y = t;
