@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { keySeconds, STRIKES } from '../shared/anchors';
 import type { Context } from '../shared/context';
+import { closeContact, CONTACT_GLSL } from '../strikes/contact';
 import { bakeHeaps } from './heaps';
 
 const TELE_ROLL_FROM = (keySeconds('spine-3') + 10 / 60).toFixed(8);
@@ -18,11 +19,14 @@ const LEE_SHELF_OUT = ((STRIKES[2] as number) - 1 / 60).toFixed(8);
 /** The pictures the sea is read from. The air folder lays them among the volume's uniforms and disposes of them with it. */
 export function seaUniforms(ctx: Context): { uniforms: Record<string, THREE.IUniform>; dispose(): void } {
   const heaps = bakeHeaps(ctx.rng('air/heaps'));
+  const contact = closeContact(ctx);
   return {
     uniforms: {
       tDeck: { value: ctx.assets.texture('mat/cloudsea.jpg') },
       tSeaNh: { value: ctx.assets.texture('mat/cloudsea-nh.png', { kind: 'data' }) },
       tHeaps: { value: heaps },
+      uCloseContact: contact.at,
+      uCloseContactAge: contact.age,
     },
     dispose: () => heaps.dispose(),
   };
@@ -33,6 +37,7 @@ export const SEA_GLSL = /* glsl */ `
 uniform sampler2D tDeck;
 uniform sampler2D tSeaNh;
 uniform sampler2D tHeaps;
+${CONTACT_GLSL}
 // Nothing of the cloud under the crest stands higher than this.
 const float BANK_TOP = 240.0;
 // On the storm's side the deck climbs into the storm: by so much, kilometres out, and to so much over the height the dusk side stops at.
@@ -395,6 +400,11 @@ vec4 teleSeaBanks(vec3 ro, vec3 rd, float end_) {
 export const SEA_MARCH_GLSL = /* glsl */ `
   bool walkSea = true;
 #if PLATE == 1
+  if (uShow.x > 0.0 && uCloseContact.w > 0.015 && uCloseContactAge > 0.0) {
+    vec4 fume = contactFume(ro, rd, far);
+    light += through * fume.rgb;
+    through *= 1.0 - fume.a;
+  }
   // Leave both keyed flashes and the sky above the sea untouched.
   float teleSea = 0.0;
   if (uShow.y > 0.0 && through > 0.01 && uTime > ${TELE_ROLL_FROM} && uTime < ${TELE_ROLL_OUT} && rd.y < 0.0 && far > 2140.0) {
