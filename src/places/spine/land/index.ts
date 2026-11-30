@@ -184,7 +184,17 @@ export function create(ctx: Context): Piece {
   add(icicles(ctx.rng('land/icicles')), icicleMaterial);
   // Staged by shot: the crag that stands near the long lens of the strike (spine-04), a rock of the first spire's lee edge. It is on the set
   // for that shot alone.
-  const cragMaterial = new THREE.ShaderMaterial({ vertexShader: CRAG_VERTEX, fragmentShader: CRAG_FRAGMENT, uniforms: { ...ctx.rig.uniforms }, toneMapped: false });
+  const cragMaterial = new THREE.ShaderMaterial({
+    vertexShader: CRAG_VERTEX,
+    fragmentShader: CRAG_FRAGMENT,
+    uniforms: {
+      ...ctx.rig.uniforms,
+      uCrag: { value: new THREE.Vector3(...strikeCrag) },
+      tGran: pictures.tGran,
+      tGranNh: pictures.tGranNh,
+    },
+    toneMapped: false,
+  });
   const cragGeometry = crag(ctx.rng('land/crag'), strikeCrag, 5.2, 13);
   made.push(cragGeometry);
   const cragMesh = new THREE.Mesh(cragGeometry, cragMaterial);
