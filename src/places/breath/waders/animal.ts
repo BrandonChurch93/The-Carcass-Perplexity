@@ -3,6 +3,7 @@
 // bear it, the legs from hip to foot, the neck from the shoulders to the water or up, and the tendrils that hang from its end.
 import { BONES, FETLOCK, HIP_DROP, NECK_BONES, buildBody, type Body, type TrunkContour } from './body';
 import { feedingAct, type FeedingRole } from './feeding';
+import { lockGuide } from './locks';
 import type { Skin, Tube } from './skin';
 
 export type V3 = [number, number, number];
@@ -385,7 +386,7 @@ export class Wader {
   private readonly legAlong: number[] = [];
   private readonly bodyT: number[] = [];
   private neckPoints = new Float32Array(0);
-  private readonly strands: { parent: number; branchAt: number; type: number; angle: number; out: number; len: number; stiff: number; phase: number; lock: number; root: number; thick: number }[] = [];
+  private readonly strands: { parent: number; branchAt: number; type: number; angle: number; out: number; len: number; stiff: number; phase: number; lock: number; root: number; thick: number; flare: number }[] = [];
   /** Where each ring of each root is, and which way it runs there: the fine ends leave it from these. */
   private rootPath = new Float32Array(0);
   readonly tips: Float32Array;
@@ -537,12 +538,14 @@ export class Wader {
       this.tendrilLocal[s * 2 + 1] = Math.sin(phi);
     }
     const roots = far ? b.tendrils : ROOTS;
+    const locks = !far && plan.feeding !== undefined;
     this.rootPath = new Float32Array(roots * tRings * 6);
     for (let n = 0; n < b.tendrils; n++) {
       const root = n < roots;
+      const guide = root && locks ? lockGuide(seed, n, CORE) : undefined;
       // A fine end belongs to a root and leaves it somewhere along its middle; one in six of them is weed.
       const parent = root ? -1 : Math.floor(hash(seed * 2.1 + n * 5.9) * roots);
-      const weed = !root && hash(seed + n * 3.3) < 0.17;
+      const weed = !root && hash(seed + n * 3.3) < (locks ? 0.085 : 0.17);
       const of = root ? null : (this.strands[parent] as (typeof this.strands)[number]);
       const rings = root ? tRings : FINE_RINGS;
       const tube = skin.tube(rings, tSides);
@@ -553,19 +556,21 @@ export class Wader {
         parent,
         branchAt,
         type: root ? 0 : weed ? 2 : 1,
-        angle: root ? ((n + 0.5 * (clump % 2)) / roots) * Math.PI * 2 + (hash(seed + n * 1.7) - 0.5) * 0.5 : (of as { angle: number }).angle + (hash(seed + n * 1.7) - 0.5) * 2.4,
+        angle: guide?.angle ?? (root ? ((n + 0.5 * (clump % 2)) / roots) * Math.PI * 2 + (hash(seed + n * 1.7) - 0.5) * 0.5
+          : of!.angle + (hash(seed + n * 1.7) - 0.5) * (locks ? (weed ? 1.2 : 0.79) : 2.4)),
         // Where round the end of the neck it roots: the long ones at its very middle, the short ones round them.
         // The first few roots are the heart of the mop: thick, short, close together, matted into one wet mass the others hang round.
-        out: root ? (!far && n < CORE ? 0.12 + 0.05 * n : 0.3 + 0.7 * hash(seed + n * 2.9)) : 0.4 + 0.6 * hash(seed + n * 2.9),
+        out: guide?.out ?? (root ? (!far && n < CORE ? 0.12 + 0.05 * n : 0.3 + 0.7 * hash(seed + n * 2.9)) : 0.4 + 0.6 * hash(seed + n * 2.9)),
         len: root
-          ? b.tendrilLen * (!far && n < CORE ? 0.5 + 0.07 * n : 0.55 + 0.6 * hash(seed * 1.3 + n * 5.1) ** 1.3)
-          : (of as { len: number }).len * (1 - branchAt) * (weed ? 0.9 + 0.5 * hash(seed * 2.3 + n * 1.9) : 0.55 + 0.6 * hash(seed * 2.3 + n * 1.9)),
-        stiff: 0.2 + 0.6 * hash(seed + n * 9.7),
+          ? b.tendrilLen * (guide?.length ?? (!far && n < CORE ? 0.5 + 0.07 * n : 0.55 + 0.6 * hash(seed * 1.3 + n * 5.1) ** 1.3))
+          : of!.len * (1 - branchAt) * (weed ? 0.9 + 0.5 * hash(seed * 2.3 + n * 1.9) : 0.55 + 0.6 * hash(seed * 2.3 + n * 1.9)),
+        stiff: guide?.weight ?? (locks && of ? 0.8 * of.stiff + 0.16 * hash(seed + n * 9.7) : 0.2 + 0.6 * hash(seed + n * 9.7)),
         phase: hash(seed + n * 4.3) * 6.28,
-        lock: root ? hash(seed * 1.9 + n * 7.7) * 6.28 : (of as { lock: number }).lock + (hash(seed + n * 8.1) - 0.5) * 0.9,
+        lock: guide?.phase ?? (root ? hash(seed * 1.9 + n * 7.7) * 6.28 : of!.lock + (hash(seed + n * 8.1) - 0.5) * (locks ? 0.2 : 0.9)),
         // Most root at the very end of the neck, the rest a little way back up it, so the neck frays into them.
         root: 1 - 0.1 * hash(seed * 1.7 + n * 8.9) ** 1.6,
-        thick: far ? 0.014 * k : root ? (n < CORE ? 0.03 - 0.002 * n : 0.014 + 0.01 * hash(seed + n * 12.7) ** 1.4) * k : weed ? 0.0034 * k : (0.008 + 0.005 * hash(seed + n * 12.7)) * k,
+        thick: far ? 0.014 * k : root ? (guide?.thickness ?? (n < CORE ? 0.03 - 0.002 * n : 0.014 + 0.01 * hash(seed + n * 12.7) ** 1.4)) * k : weed ? 0.0034 * k : (0.008 + 0.005 * hash(seed + n * 12.7)) * k,
+        flare: guide?.flare ?? of?.flare ?? 1,
       };
       this.strands.push(strand);
       for (let i = 0; i < rings; i++) {
@@ -1180,6 +1185,8 @@ export class Wader {
     const lagZ = (swept + trailing) * sy - 0.4 * going * fhz;
     const floorY = env.ground(ex, ez);
     const wet = floorY < env.sea;
+    const locks = !b.far && plan.feeding !== undefined;
+    const draining = locks && wet && neckState.since < 9 ? 0.74 * Math.exp(-neckState.since / 3.6) : 0;
     // A frame across the end of the neck.
     let ux = Rh[0];
     let uy = 0;
@@ -1226,7 +1233,7 @@ export class Wader {
         y = (pts[r0 * 3 + 1] as number) * (1 - rf) + (pts[r0 * 3 + 4] as number) * rf + oy * rad;
         z = (pts[r0 * 3 + 2] as number) * (1 - rf) + (pts[r0 * 3 + 5] as number) * rf + oz * rad;
         // Let down into the water the roots stand off the end of the neck and arch over into it; carried, they hang as a tassel.
-        const splay = (0.3 + 0.75 * down * (wet ? 1 : 0.35)) * st.out;
+        const splay = (0.3 + 0.75 * down * (wet ? 1 : 0.35)) * st.out * (locks ? 0.51 + 0.27 * st.flare : 1);
         sx = tx + ox * splay;
         sy0 = ty + oy * splay;
         sz = tz + oz * splay;
@@ -1238,28 +1245,42 @@ export class Wader {
         x = (path[o] as number) * (1 - f) + (path[o + 6] as number) * f;
         y = (path[o + 1] as number) * (1 - f) + (path[o + 7] as number) * f;
         z = (path[o + 2] as number) * (1 - f) + (path[o + 8] as number) * f;
-        sx = (path[o + 3] as number) + ox * 0.55;
-        sy0 = (path[o + 4] as number) + oy * 0.55;
-        sz = (path[o + 5] as number) + oz * 0.55;
+        const stray = locks && st.type !== 2 ? 0.26 : 0.55;
+        sx = (path[o + 3] as number) + ox * stray;
+        sy0 = (path[o + 4] as number) + oy * stray;
+        sz = (path[o + 5] as number) + oz * stray;
       }
       const each = st.len / (tube.rings - 1);
       // Most of what reaches the water does not sink: it lies in the surface and trails there.
       const afloat = wet && st.stiff < 0.7;
       const lieY = afloat ? env.sea + 0.003 : rest;
       // How far a strand stands off before it falls: thick roots hold their line longer than threads do.
-      const hold = isRoot ? 0.16 + 0.3 * st.stiff + 0.3 * down * (wet ? 1 : 0.2) : 0.3 + 0.3 * st.stiff;
+      const hold = locks
+        ? (isRoot ? 0.12 + 0.25 * st.stiff + 0.17 * down * (wet ? 1 : 0.2) : 0.23 + 0.28 * st.stiff)
+        : (isRoot ? 0.16 + 0.3 * st.stiff + 0.3 * down * (wet ? 1 : 0.2) : 0.3 + 0.3 * st.stiff);
       // Lifted, the mop swings on from the lift and comes to rest, every strand at the beat of its own length; so the mop spreads and gathers.
       let swing = 0;
-      const beat = Math.sqrt(9.8 / (0.55 * (isRoot ? st.len : st.len + (this.strands[st.parent] as (typeof this.strands)[number]).len * st.branchAt) + 0.3)) * (0.92 + 0.16 * st.stiff);
+      let delayed = 0;
+      const length = locks ? b.tendrilLen * (0.71 + 0.23 * st.flare)
+        : isRoot ? st.len : st.len + (this.strands[st.parent] as (typeof this.strands)[number]).len * st.branchAt;
+      const beat = Math.sqrt(9.8 / (0.55 * length + 0.3)) * (0.92 + 0.16 * st.stiff);
       for (const [from] of plan.up) {
         const since = seconds - from - 0.15;
-        if (since > 0 && since < 16) swing += 0.36 * smooth(0, 1.1, since) * Math.exp(-since / 2.6) * Math.cos(beat * since + 0.5 * Math.sin(st.lock));
+        if (since > 0 && since < 16) {
+          const amplitude = 0.36 * smooth(0, 1.1, since) * Math.exp(-since / 2.6);
+          const phase = beat * since + 0.5 * Math.sin(st.lock);
+          swing += amplitude * Math.cos(phase);
+          // A down-lock displacement is a delayed evaluation of the same pendulum, not an unrelated swing on each strand.
+          if (locks) delayed += amplitude * Math.cos(phase - beat * 0.2);
+        }
       }
       swing *= 1 - 0.85 * down;
+      delayed *= 1 - 0.85 * down;
       const stir = air * (1 - down) * (isRoot ? 0.7 : 1.5) * (0.6 + 0.8 * st.stiff);
       const swX = (swing + stir) * fhx + (0.35 * swing * Math.sin(st.lock) + 0.6 * stir) * cyw;
       const swZ = (swing + stir) * fhz + (0.35 * swing * Math.sin(st.lock) + 0.6 * stir) * sy;
-      const flare = isRoot ? (0.2 + 0.4 * (1 - down)) * st.out : 0.36 * st.out;
+      const flare = locks && st.type !== 2 ? (isRoot ? (0.11 + 0.33 * (1 - down)) * st.flare * st.out : 0.18 * st.flare * st.out)
+        : isRoot ? (0.2 + 0.4 * (1 - down)) * st.out : 0.36 * st.out;
       let px = x;
       let py = y;
       let pz = z;
@@ -1280,6 +1301,16 @@ export class Wader {
         let dx = sx * (1 - g) + (lagX + swX * way + ox * (flare + drift)) * g;
         let dy = sy0 * (1 - g) - g * (1 - 0.55 * under);
         let dz = sz * (1 - g) + (lagZ + swZ * way + oz * (flare + drift)) * g;
+        if (locks) {
+          const follow = (delayed - swing) * (1 - under) * g * u * u;
+          dx += follow * (fhx + 0.22 * cyw * sa);
+          dz += follow * (fhz + 0.22 * sy * sa);
+          // The suspended outer locks peel away near the ends, each with the curvature of its own root group.
+          const peel = (isRoot ? 0.26 : 0.16) * (1 - 0.55 * down) * (1 - under) * smooth(0.27, 0.94, u) * st.flare;
+          const angle = st.lock - 3.4 * u;
+          dx += peel * (0.44 * ox + Math.cos(angle));
+          dz += peel * (0.44 * oz + Math.sin(angle));
+        }
         // On the water, the bed or the rock it lies along it, fanned. It comes to lie on the water by degrees as it nears it, and wavers there.
         const lying = afloat ? smooth(lieY + 0.07, lieY + 0.015, y) : y < lieY + 0.025 ? 1 : 0;
         if (lying > 0) {
@@ -1291,8 +1322,8 @@ export class Wader {
         }
         // No strand hangs straight: a root is kinked a little, a fine end curls, more toward its tip.
         const kink = isRoot ? 0.5 : st.type === 2 ? 1.5 : 1.1;
-        const curl = kink * (0.12 + 0.5 * u) * (0.42 * Math.sin(u * 4.4 + st.lock * 5) + 0.3 * Math.sin(u * 9 + st.lock * 11 + st.phase));
-        const own = kink * (0.3 - 0.2 * u) * (0.12 * Math.sin(u * 11 + st.phase * 11) + 0.05 * Math.sin(u * 23 + st.phase * 17));
+        const curl = kink * (0.12 + 0.5 * u) * (0.42 * Math.sin(u * 4.4 + st.lock * 5) + (locks ? 0.13 : 0.3) * Math.sin(u * 9 + st.lock * 11 + st.phase));
+        const own = kink * (0.3 - 0.2 * u) * (0.12 * Math.sin(u * 11 + st.phase * 11) + 0.05 * Math.sin(u * 23 + st.phase * 17)) * (locks ? 0.55 + 0.45 * u : 1);
         dx += Math.cos(st.lock * 3) * curl + Math.cos(st.phase * 3) * own;
         dz += Math.sin(st.lock * 3) * curl + Math.sin(st.phase * 3) * own;
         dy += 0.3 * curl * Math.sin(st.lock * 7);
@@ -1335,9 +1366,11 @@ export class Wader {
         qx = nx;
         qy = ny;
         qz = nz;
-        skin.ring(tube, i, x, y, z, nx, ny, nz, bx, by, bz, this.tendrilLocal, 0, st.thick * taper(st.type, u));
+        const ribbon = locks && st.type !== 2 ? 1 - 0.32 * smooth(0.12, 0.72, u) : 1;
+        skin.ring(tube, i, x, y, z, nx * ribbon, ny * ribbon, nz * ribbon, bx, by, bz, this.tendrilLocal, 0, st.thick * taper(st.type, u));
         // How wet: what has been in the water is dark and shines.
-        skin.setHeat(tube, i, wet ? 0.5 + 0.5 * smooth(env.sea + 0.35, env.sea, y) : 0);
+        skin.setHeat(tube, i, locks ? Math.max(draining * (0.58 + 0.42 * u), wet ? smooth(env.sea + 0.32, env.sea - 0.04, y) : 0)
+          : wet ? 0.5 + 0.5 * smooth(env.sea + 0.35, env.sea, y) : 0);
         px = x;
         py = y;
         pz = z;

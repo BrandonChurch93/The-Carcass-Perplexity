@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { volumeUniforms } from '../../../core/engine';
 import { QUAD_VERTEX } from '../../../core/post';
 import { smooth } from '../land';
-import { EXHALE, SMALLER } from '../shared/anchors';
+import { EXHALE, SMALLER, WIND } from '../shared/anchors';
 import type { Context, Piece } from '../shared/context';
 import { bakeNoise } from './noise';
 import { createSky } from './sky';
@@ -31,6 +31,7 @@ interface Body {
   /** Metres a second its lumps climb, and how much of the sun it takes. */
   climb?: number;
   sun?: number;
+  shelf?: boolean;
 }
 
 /** How the breath goes, from `u` seconds after the shaft starts to breathe out: the level in the shaft (metres), how far it stands over the lip,
@@ -101,6 +102,13 @@ export function create(ctx: Context): Piece {
   ] as const) {
     bodies.push({ part: 'fog', at: [x, 26, z], size: [rx, ry, rz], turn, dense: 0.0016, repeat: 460, open: 0.62, climb: 0.5, sun: 0.9 });
   }
+  // The tidal shelf feeds three shallow banks at different depths. The vapour shears through these footprints.
+  const downwind = Math.atan2(WIND[1], WIND[0]);
+  bodies.push(
+    { part: 'fog', shelf: true, at: [-54, 0.42, -39], size: [13, 1.58, 4.8], turn: downwind - 0.34, lean: WIND, dense: 0.103, repeat: 24, open: 0.37, climb: 0.15, sun: 1.17 },
+    { part: 'fog', shelf: true, at: [-27, 1.05, -69], size: [18, 2.25, 8.5], turn: downwind + 0.13, lean: WIND, dense: 0.083, repeat: 29, open: 0.46, climb: 0.19, sun: 0.95 },
+    { part: 'fog', shelf: true, at: [40, 1.85, -156], size: [41, 3.8, 16], turn: downwind + 0.21, lean: WIND, dense: 0.019, repeat: 61, open: 0.63, climb: 0.24, sun: 0.53 },
+  );
 
   const vec4s = (): THREE.Vector4[] => Array.from({ length: MAX_BODIES }, () => new THREE.Vector4());
   const bodyA = vec4s();
@@ -178,7 +186,7 @@ export function create(ctx: Context): Piece {
         (bodyA[i] as THREE.Vector4).set(b.at[0], b.at[1], b.at[2], b.turn ?? 0);
         (bodyB[i] as THREE.Vector4).set(b.size[0], b.size[1], b.size[2], b.dense);
         (bodyC[i] as THREE.Vector4).set(b.lean?.[0] ?? 0, b.lean?.[1] ?? 0, b.repeat, b.open ?? 0.35);
-        (bodyD[i] as THREE.Vector4).set(b.part === 'fog' ? 1 : b.part === 'exhale' ? 2 : 0, bodySeed[index % MAX_BODIES] as number, b.sun ?? 1, b.climb ?? 0);
+        (bodyD[i] as THREE.Vector4).set(b.shelf ? 1.25 : b.part === 'fog' ? 1 : b.part === 'exhale' ? 2 : 0, bodySeed[index % MAX_BODIES] as number, b.sun ?? 1, b.climb ?? 0);
       });
       count.value = order.length;
     },
