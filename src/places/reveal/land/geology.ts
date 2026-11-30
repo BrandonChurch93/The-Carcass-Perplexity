@@ -30,7 +30,7 @@ vec3 collapseField(vec2 xz, float pixelKm) {
   return vec3(floorMask, lipMask, 41.0 * d);
 }
 
-void weatheredRock(vec2 xz, float pixelKm, float elevation, float broad, vec2 mapSlope, vec2 massSlope, float weight, float coal,
+void weatheredRock(vec2 xz, float pixelKm, float elevation, float broad, vec2 mapSlope, vec2 massSlope, vec2 landformSlope, float weight, float coal,
                    inout vec2 slope, inout vec3 ground) {
   vec3 facies = rockField(xz / 31.0 + 6.2);
   vec3 fault = rockField(xz / 16.0 - 4.7);
@@ -57,7 +57,7 @@ void weatheredRock(vec2 xz, float pixelKm, float elevation, float broad, vec2 ma
 
   // Keep crests; slump the thin mapped flutings where bedrock shoulders fall into broken scree.
   float slumped = (0.13 + 0.50 * slab + 0.22 * fan) * (1.0 - 0.73 * crown) * weight;
-  slope = mix(slope, 1.85 * massSlope, slumped);
+  slope = mix(slope, 1.85 * landformSlope, slumped);
   vec2 heightGrad = 2.9 * mapSlope + 0.012 * dip + 0.094 * fault.yz;
   slope += weight * (0.24 + 0.76 * roughness) *
     (slab * (0.20 * (0.1 * acrossGrad * thickBed.y + 0.86 * heightGrad * thickBed.z) +
