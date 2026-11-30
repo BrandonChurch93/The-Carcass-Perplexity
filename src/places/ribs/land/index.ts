@@ -15,7 +15,7 @@ import { bed } from './height';
 import { fbm3, noise3, smooth } from './noise';
 import { bladeShape, worldSpace, roundSpace } from './blade';
 import { BOULDER_FRAGMENT, COBBLE_FRAGMENT, COLONY_FRAGMENT, GROUND_FRAGMENT, MIRROR_FRAGMENT, MIRROR_LOOP_FRAGMENT, MIRROR_VERTEX, ROCK_FRAGMENT, ROCK_VERTEX, SANDBAR_FRAGMENT, SHORE_VERTEX, UV_VERTEX, WEED_FRAGMENT, WEED_VERTEX, WRACK_FRAGMENT } from './shaders';
-import { FIN_FRAGMENT, FIN_VERTEX, STACK_FRAGMENT, TUSK_FRAGMENT } from './fin';
+import { FIN_FRAGMENT, FIN_VERTEX, STACK_FRAGMENT, TUSK_FRAGMENT, TUSK_WEATHERED_FRAGMENT } from './fin';
 import { CURTAIN_FRAGMENT, CURTAIN_VERTEX, curtainShape } from './curtain';
 import { archShape, boulderShape, floorShape, lathe, lines, relief, skirtShape, turns, weedLump, weedTier, weedTop } from './shapes';
 import { castWrack, type WrackFoot } from './wrack';
@@ -441,6 +441,8 @@ export function create(ctx: Context): Piece {
 
   const blades = new THREE.Group();
   const skirts = new THREE.Group();
+  const weatheredFinMats = new Map<THREE.ShaderMaterial, THREE.ShaderMaterial>();
+  const finDraws: { mesh: THREE.Mesh; plain: THREE.ShaderMaterial; worn: THREE.ShaderMaterial }[] = [];
   const add = (group: THREE.Group, geometry: THREE.BufferGeometry, stuff: THREE.Material): THREE.Mesh => {
     const mesh = new THREE.Mesh(geometry, stuff);
     group.add(mesh);
@@ -448,7 +450,16 @@ export function create(ctx: Context): Piece {
   };
   for (const rib of RIBS as Rib[]) {
     const cut = BLADE[rib.name] ?? { around: 128, fine: 2.5, grain: 30 };
-    add(blades, bladeShape(rib, cut), stoneOf(cut.grain, rib.name === 'L1' ? 4 : Math.round(Math.min(14, Math.max(4, 0.1 * rib.a)))));
+    const plain = stoneOf(cut.grain, rib.name === 'L1' ? 4 : Math.round(Math.min(14, Math.max(4, 0.1 * rib.a))));
+    const mesh = add(blades, bladeShape(rib, cut), plain);
+    if (plain.fragmentShader === TUSK_FRAGMENT) {
+      let worn = weatheredFinMats.get(plain);
+      if (!worn) {
+        worn = material(FIN_VERTEX, TUSK_WEATHERED_FRAGMENT, plain.uniforms);
+        weatheredFinMats.set(plain, worn);
+      }
+      finDraws.push({ mesh, plain, worn });
+    }
     const phis = rib.name === 'L1' ? turns(200, { from: -0.3, to: 1.3, count: 640 }) : turns(160);
     add(skirts, skirtShape(rib, { phis, rows: rib.name === 'L1' ? 84 : 40, broken: rib.name !== 'L1' && rib.name !== 'OR', ...(rib.name === DROWNED.rib ? { calm: [DROWNED.phi, DROWNED.height] as [number, number] } : {}) }), rib.name === 'L1' ? weedNear : weed);
   }
@@ -962,6 +973,9 @@ export function create(ctx: Context): Piece {
   return {
     setTime: () => {
       const staged = stagedSeconds();
+      // Keep the approved approach and card programs intact. After the film cut only the rock's finish changes, not its faces or rim.
+      const weathered = loopPhase() === null && staged >= wideShot.from && staged <= gateShot.to;
+      for (const { mesh, plain, worn } of finDraws) mesh.material = weathered ? worn : plain;
       const atGate = staged >= gateShot.from && staged <= gateShot.to;
       for (const m of gateStacks) m.visible = atGate;
       shallows.visible = staged >= feedShot.from && staged <= feedShot.to;
@@ -974,6 +988,7 @@ export function create(ctx: Context): Piece {
       floor.geometry.dispose();
       ledges.geometry.dispose();
       for (const m of new Set([ground, roostRock, weed, weedNear, fronds, boulder, kelpRock, pebble, cobble, glass, glassLoop, ...stones.values()])) m.dispose();
+      for (const m of weatheredFinMats.values()) m.dispose();
       for (const m of wetStones) m.dispose();
       sandbar.dispose();
       gravel.dispose();

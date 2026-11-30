@@ -208,7 +208,7 @@ void main() {
 // The stone of a tusk blade (every blade but the near cliff). One generated sheet of pale fractured limestone whose seams run along its
 // x (land/tusk.jpg, with its slopes) is laid by the blade's own metres, seams along the spine, at two sizes turned against each other;
 // lichen is a second sheet (land/lichen.jpg) whose crusts cut the edge of every patch. The mesh carries the plates and the keel.
-export const TUSK_FRAGMENT = /* glsl */ `
+const tuskFragment = (weathered: boolean): string => /* glsl */ `
 precision highp float;
 varying vec3 vWorld;
 varying vec3 vNormal;
@@ -233,7 +233,7 @@ void laid(vec2 at, float size, float lod, out vec3 colour, out vec3 slopes) {
   vec2 uc = vec2(at.x / size, at.y / (size * 0.6667));
   colour = textureLod(tTusk, uc, lod).rgb;
   // Filter the packed gradients independently of the colour. Their steepest texel-scale turns otherwise print the normal sheet twice.
-  vec3 nh = textureLod(tTuskN, uc, lod + 0.82).rgb;
+  vec3 nh = textureLod(tTuskN, uc, lod + ${weathered ? '1.07' : '0.82'}).rgb;
   slopes = vec3(nh.xy - 0.5, nh.z);
 }
 // Small pits on a spalled face: an oblique, jittered field with compact support, so neighbouring cells don't draw a border.
@@ -317,7 +317,7 @@ void main() {
   alongW *= inversesqrt(max(dot(alongW, alongW), 1e-6));
   vec3 acrossW = dv - n0 * dot(dv, n0);
   acrossW *= inversesqrt(max(dot(acrossW, acrossW), 1e-6));
-  vec2 g = sW.xy * 2.3 + sF.xy * 1.55 * nearF + mat2(0.82, -0.57, 0.57, 0.82) * pitting.xy * 0.25;
+  vec2 g = sW.xy * ${weathered ? '1.94' : '2.3'} + sF.xy * ${weathered ? '0.91' : '1.55'} * nearF + mat2(0.82, -0.57, 0.57, 0.82) * pitting.xy * 0.25;
   vec3 lean = alongW * (g.x - 1.45 * sX.y) - acrossW * (g.y - 1.45 * sX.x + 0.45 * ledge - 0.27 * lip);
   lean -= n0 * dot(lean, n0);
   vec3 n = normalize(n0 + lean);
@@ -362,7 +362,20 @@ void main() {
   albedo *= mix(1.0, 0.5, min(damp, 1.2)) * mix(1.0, 0.14, band);
   albedo = mix(albedo, textureLod(tWeed, fall / 7.0, log2(max(foot * 1024.0 / 7.0, 1.0))).rgb * 0.9, weed);
   float rough = mix(0.9, 0.45, max(weed, band));
-  float hollow = smoothstep(0.25, 0.55, sW.z) * mix(1.0, smoothstep(0.2, 0.5, sF.z), 0.6 * nearF);
+${weathered ? /* glsl */ `  // The strait's exposed ribs have two distinct skins: spalled chalk and old mineral rind. Seep follows uneven faults and then fans out.
+  float flank = fall.x + 0.14 * y;
+  float drift = 7.8 * (vnoise(vec2(flank * 0.036, y * 0.019) + 6.2) - 0.5);
+  float waterway = vnoise(vec2((flank + drift) * 0.076 + 3.1, y * 0.011));
+  float washed = smoothstep(0.31, 0.73, 0.62 * vnoise(vec2(flank * 0.039, y * 0.025) - 5.7) + 0.38 * field);
+  float runout = smoothstep(0.43, 0.70, waterway) * (0.22 + 0.78 * washed);
+  float open = smoothstep(0.36, 0.69, 0.62 * (1.0 - waterway) + 0.38 * macro);
+  vec3 rind = mix(vec3(0.59, 0.62, 0.59), vec3(0.91, 0.87, 0.81), open);
+  albedo *= mix(rind, vec3(0.56, 0.44, 0.31), 0.48 * runout) * (1.0 - 0.17 * pitting.z * open);
+  float wetLimit = tide + 8.0 + 39.0 * waterway + 10.0 * (field - 0.51);
+  float holdfast = (1.0 - smoothstep(wetLimit - 8.0, wetLimit + 7.0, y)) * (0.22 + 0.50 * runout);
+  albedo *= mix(vec3(1.0), vec3(0.40, 0.49, 0.40), holdfast);
+  rough = max(rough, mix(0.64, 0.90, open) * holdfast);
+` : ''}  float hollow = smoothstep(0.25, 0.55, sW.z) * mix(1.0, smoothstep(0.2, 0.5, sF.z), 0.6 * nearF);
   float occ = (0.8 + 0.2 * hollow) * mix(1.0, 0.45, weed);
   occ *= (1.0 - 0.2 * crack * crack) * (1.0 - 0.3 * deep * deep) * (0.62 + 0.38 * smoothstep(-0.55, 0.25, n0.y));
   vec3 lit = rigShade(vWorld, n, v, albedo, rough, occ);
@@ -372,6 +385,9 @@ void main() {
   if (back * rim > 0.2) lit += albedo * uSunColour * (0.3 * rim * rim * rim * back * back * (sunBaked(vWorld, landAt(vWorld.xz)) * rigGap) * occ);
   gl_FragColor = vec4(rigOut(lit), 1.0);
 }`;
+
+export const TUSK_FRAGMENT = tuskFragment(false);
+export const TUSK_WEATHERED_FRAGMENT = tuskFragment(true);
 
 // A stack of the gate, drawn from the Builder's own stack (land/stack-a.jpg, stack-b.jpg: 70 m of dark wet rock, its lower half hung with
 // olive weed), laid round the pillar by (way round, height), mirrored where it meets itself; its seam is turned from the lens. Above the
