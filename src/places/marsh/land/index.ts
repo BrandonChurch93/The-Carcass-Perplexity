@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { F, K1_AT, K1_DIR, R, STUCK, TAU, rel, smooth } from '../shared/anchors';
 import type { Context, Piece } from '../shared/context';
-import { ROCK, createField, fbm, vnoise, type Field } from './field';
+import { ROCK, WIDE_MOUND, createField, fbm, vnoise, type Field } from './field';
 import { heavePhase } from '../dead/mud';
 import { patchGeometry, ringsGeometry } from './mesh';
 import { LAND_FRAGMENT, LAND_VERTEX, RELIEF } from './shaders';
@@ -71,6 +71,7 @@ export function create(ctx: Context): Piece {
 
   const centre = rel(PATCH.at[0], PATCH.at[1]);
   const rockCentre = rel(ROCK.at[0], ROCK.at[1]);
+  const moundCentre = rel(...WIDE_MOUND.at);
   const bankCentre: [number, number] = [K1_AT[0] + K1_DIR[0] * BANK.ahead, K1_AT[1] + K1_DIR[1] * BANK.ahead];
   // Where a point is in a fine patch: metres inside its edge, negative outside.
   const inside = (x: number, z: number, c: [number, number], half: [number, number], along: [number, number] = F): number => {
@@ -102,7 +103,8 @@ export function create(ctx: Context): Piece {
   };
   // The land's own mesh lies a little under the fine patch, so the patch is what is seen there.
   const landHeight = (x: number, z: number): number =>
-    field.height(x, z) - 0.3 * smooth(0.3, 0.7, Math.max(inPatch(x, z), inside(x, z, bankCentre, BANK.half, K1_DIR))) - 1.1 * smooth(0.3, 0.9, inside(x, z, rockCentre, ROCK.half));
+    field.height(x, z) - 0.3 * smooth(0.3, 0.7, Math.max(inPatch(x, z), inside(x, z, bankCentre, BANK.half, K1_DIR)))
+    - 1.1 * smooth(0.3, 0.9, inside(x, z, rockCentre, ROCK.half)) - 0.36 * smooth(0.9, 3.0, inside(x, z, moundCentre, WIDE_MOUND.half));
   // How deep a point sits among its neighbours, near and wide: clefts are dark because the sky does not reach into them.
   // (The neighbours are taken along the patch's own rows, whole cells away, and every height is kept once it is worked out: a neighbour
   // is then a vertex the patch has already asked for.)
@@ -182,7 +184,8 @@ export function create(ctx: Context): Piece {
   const foot = new THREE.Mesh(patchGeometry(rockHeight, rockCentre, F, ROCK.half[0] * 2, ROCK.half[1] * 2, ROCK.cell, hollow), footMaterial);
   const bankMaterial = raised(bankCentre, BANK.half, BANK.cell, K1_DIR);
   const bank = new THREE.Mesh(patchGeometry(field.height, bankCentre, K1_DIR, BANK.half[0] * 2, BANK.half[1] * 2, BANK.cell, () => [0, 0]), bankMaterial);
-  land.add(foot, bank);
+  const mound = new THREE.Mesh(patchGeometry(field.height, moundCentre, F, WIDE_MOUND.half[0] * 2, WIDE_MOUND.half[1] * 2, WIDE_MOUND.cell, () => [0, 0]), material);
+  land.add(foot, bank, mound);
   ctx.scene.add(ctx.parts.built('land', land));
 
   const crustMaterial = raised(centre, PATCH.half, PATCH.cell);
@@ -198,6 +201,7 @@ export function create(ctx: Context): Piece {
       far.geometry.dispose();
       foot.geometry.dispose();
       bank.geometry.dispose();
+      mound.geometry.dispose();
       patch.geometry.dispose();
       material.dispose();
       footMaterial.dispose();
