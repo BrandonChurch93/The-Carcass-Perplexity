@@ -32,6 +32,19 @@ interface Body {
   climb?: number;
   sun?: number;
   shelf?: boolean;
+  wake?: boolean;
+  cavity?: boolean;
+}
+
+/** Bounds in world metres for a turned and leaning ellipsoid. */
+function bodyBounds(b: Body): THREE.Box3 {
+  const [rx, ry, rz] = b.size;
+  const cy = Math.cos(b.turn ?? 0);
+  const sy = Math.sin(b.turn ?? 0);
+  const ex = Math.hypot(cy * rx, sy * rz, (b.lean?.[0] ?? 0) * ry);
+  const ez = Math.hypot(sy * rx, cy * rz, (b.lean?.[1] ?? 0) * ry);
+  const [x, y, z] = b.at;
+  return new THREE.Box3(new THREE.Vector3(x - ex, y - ry, z - ez), new THREE.Vector3(x + ex, y + ry, z + ez));
 }
 
 /** How the breath goes, from `u` seconds after the shaft starts to breathe out: the level in the shaft (metres), how far it stands over the lip,
@@ -117,6 +130,16 @@ export function create(ctx: Context): Piece {
     { part: 'fog', shelf: true, at: [-27, 1.05, -69], size: [18, 2.25, 8.5], turn: downwind + 0.13, lean: WIND, dense: 0.083, repeat: 29, open: 0.46, climb: 0.19, sun: 0.95 },
     { part: 'fog', shelf: true, at: [40, 1.85, -156], size: [41, 3.8, 16], turn: downwind + 0.21, lean: WIND, dense: 0.019, repeat: 61, open: 0.63, climb: 0.24, sun: 0.53 },
   );
+  // Leave open water and bare rock between the banks. The wakes sit at different distances, not in one line below the cliff.
+  const wakes: Body[] = [
+    { part: 'fog', wake: true, at: [72, 1.95, -120], size: [23, 4.2, 9.6], turn: downwind + 0.27, lean: WIND, dense: 0.075, repeat: 24, open: 0.49, climb: 0.18, sun: 0.65 },
+    { part: 'fog', wake: true, at: [193, 3.0, -233], size: [41, 6.45, 24], turn: downwind - 0.24, lean: WIND, dense: 0.047, repeat: 43, open: 0.57, climb: 0.27, sun: 0.46 },
+    { part: 'fog', wake: true, at: [142, 3.85, -443], size: [56, 7.9, 30], turn: downwind + 0.37, lean: WIND, dense: 0.031, repeat: 56, open: 0.67, climb: 0.28, sun: 0.34 },
+    { part: 'vapour', cavity: true, at: [4.9, -12.7, -14], size: [4.7, 1.65, 2.25], turn: downwind + 0.18, lean: [-0.68, 0.25], dense: 0.178, repeat: 9.5, open: 0.43, climb: 0.26, sun: 0 },
+  ];
+  const bounded = wakes.map((body, i) => ({ body, index: bodies.length + i, bounds: bodyBounds(body) }));
+  const frustum = new THREE.Frustum();
+  const viewProjection = new THREE.Matrix4();
 
   const vec4s = (): THREE.Vector4[] => Array.from({ length: MAX_BODIES }, () => new THREE.Vector4());
   const bodyA = vec4s();
@@ -181,6 +204,14 @@ export function create(ctx: Context): Piece {
       // The bodies are read every sample, since a folder may push its own sources, and laid nearest first.
       order.length = 0;
       bodies.forEach((body, index) => order.push({ body, index, far: Math.hypot(body.at[0] - camera.position.x, body.at[1] - camera.position.y, body.at[2] - camera.position.z) }));
+      frustum.setFromProjectionMatrix(viewProjection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      // During the breath the small shadowed fold is taken up into the main wake. It returns as the pool settles.
+      const calm = (1 - smooth(breath.y / 0.15)) * (1 - smooth(spent.value / 0.20));
+      for (const { body, index, bounds } of bounded) {
+        if ((!body.cavity || calm > 1e-4) && frustum.intersectsBox(bounds)) {
+          order.push({ body, index, far: Math.hypot(body.at[0] - camera.position.x, body.at[1] - camera.position.y, body.at[2] - camera.position.z) });
+        }
+      }
       breathing.forEach((body, i) => order.push({ body, index: 40 + i, far: Math.hypot(body.at[0] - camera.position.x, body.at[1] - camera.position.y, body.at[2] - camera.position.z) }));
       ctx.sources.steam.forEach((s, i) => {
         if (s.strength <= 0 || s.rise <= 0) return;
@@ -205,9 +236,9 @@ export function create(ctx: Context): Piece {
       order.length = Math.min(MAX_BODIES, order.length);
       order.forEach(({ body: b, index }, i) => {
         (bodyA[i] as THREE.Vector4).set(b.at[0], b.at[1], b.at[2], b.turn ?? 0);
-        (bodyB[i] as THREE.Vector4).set(b.size[0], b.size[1], b.size[2], b.dense);
+        (bodyB[i] as THREE.Vector4).set(b.size[0], b.size[1], b.size[2], b.dense * (b.cavity ? calm : 1));
         (bodyC[i] as THREE.Vector4).set(b.lean?.[0] ?? 0, b.lean?.[1] ?? 0, b.repeat, b.open ?? 0.35);
-        (bodyD[i] as THREE.Vector4).set(b.shelf ? 1.25 : b.part === 'fog' ? 1 : b.part === 'exhale' ? 2 : 0, bodySeed[index % MAX_BODIES] as number, b.sun ?? 1, b.climb ?? 0);
+        (bodyD[i] as THREE.Vector4).set(b.cavity ? 0.25 : b.wake ? 1.375 : b.shelf ? 1.25 : b.part === 'fog' ? 1 : b.part === 'exhale' ? 2 : 0, bodySeed[index % MAX_BODIES] as number, b.sun ?? 1, b.climb ?? 0);
       });
       count.value = order.length;
     },
