@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lipAt } from '../land/height';
+import { during } from '../shared/anchors';
 import { vnoise } from '../shared/noise';
 import type { Context, Piece } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
@@ -407,6 +408,12 @@ export function create(ctx: Context): Piece {
     ctx.rig.setDisc(shade, i, x + (along.x * u + toCamera.x * w) * SCALE - ctx.rig.sun.direction.x * off, z + (along.z * u + toCamera.z * w) * SCALE - ctx.rig.sun.direction.z * off, radius * SCALE, strength, thrown, ctx.rig.sun.shadowYaw);
   });
   return {
+    setTime: () => {
+      const seen = during('eye-03');
+      mesh.visible = seen;
+      sheet.visible = seen;
+      shade.visible = seen;
+    },
     dispose: () => {
       geometry.dispose();
       material.dispose();
