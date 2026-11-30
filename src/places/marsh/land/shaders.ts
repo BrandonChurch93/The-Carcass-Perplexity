@@ -271,6 +271,8 @@ uniform sampler2D tRockN;
 uniform sampler2D tRockS;
 uniform sampler2D tRockSN;
 uniform sampler2D tRiseM;
+uniform sampler2D tFractures;
+uniform sampler2D tPits;
 uniform sampler2D tSilt;
 uniform sampler2D tSiltN;
 uniform sampler2D tPan;
@@ -305,6 +307,21 @@ float levelSkim(sampler2D t, vec2 gx, vec2 gy, float most) {
   float a = dot(gx, gx);
   float b = dot(gy, gy);
   return max(0.5 * log2(max(min(max(a, b), min(a, b) * most * most), 1e-12)), 0.0);
+}
+
+// Intersect two independently baked scales in the wall's plane; return the recess and the gradient in the plane's axes.
+vec4 fractureSection(vec2 q, vec2 gx, vec2 gy, vec2 off, out float grain) {
+  const mat2 splay = mat2(0.956, -0.293, 0.293, 0.956);
+  const mat2 socket = mat2(0.832, 0.555, -0.555, 0.832);
+  const vec2 a = vec2(2.26, 1.72);
+  const vec2 b = vec2(0.84, 0.68);
+  vec4 broad = textureLod(tFractures, splay * q / a + off, levelOf(tFractures, splay * gx / a, splay * gy / a));
+  vec4 small = textureLod(tPits, socket * q / b + off.yx, levelOf(tPits, socket * gx / b, socket * gy / b));
+  vec2 gritUv = splay * q / 0.77 + off.yx + vec2(0.23, 0.39);
+  vec4 grit = textureLod(tRockN, gritUv, levelOf(tRockN, splay * gx / 0.77, splay * gy / 0.77));
+  vec2 slope = transpose(splay) * ((broad.ba - 0.5) * 2.17 - (grit.rg - 0.5) * 1.57) + transpose(socket) * (small.ba - 0.5) * 1.89;
+  grain = grit.b;
+  return vec4(0.54 * broad.r + 0.24 * small.r + 0.22 * grit.b, max(broad.g, 0.71 * small.g), slope);
 }
 
 void main() {
@@ -603,13 +620,25 @@ void main() {
     float onR = riseOn(ru, vBase);
     float onRise = smoothstep(0.0, 0.04, riseInset(ru));
     float dryCrown = onR * smoothstep(0.6, 1.3, vBase);
-    float slopeGrain = onR * (1.0 - smoothstep(0.37, 0.8, faceUp));
     float riseLevel = levelOf(tRiseN, rux, ruy);
-    vec2 lie = (textureLod(tRiseN, ru, max(riseLevel, 2.3 * slopeGrain)).rg - 0.5) * 2.0;
+    vec2 baseSlope = rockN.xz / max(rockN.y, 0.2);
+    vec2 broadSlope = baseSlope;
+    float section = 0.0;
+    if (onR > 0.0 && dist < 82.0) {
+      vec2 lieCoarse = (textureLod(tRiseN, ru, max(riseLevel, 4.9)).rg - 0.5) * 2.0;
+      lieCoarse *= onR / sqrt(max(1.0 - dot(lieCoarse, lieCoarse), 0.03));
+      broadSlope += RISE_F * lieCoarse.x + RISE_S * lieCoarse.y;
+      float wallUp = inversesqrt(1.0 + dot(broadSlope, broadSlope));
+      float localWall = 1.0 - smoothstep(0.47, 0.93, faceUp);
+      float broadWall = 1.0 - smoothstep(0.61, 0.97, wallUp);
+      section = onR * min(1.0, 0.78 * localWall + 0.61 * broadWall) * smoothstep(82.0, 35.0, dist);
+    }
+    // Broad lean samples the ledge, not the individual mesh triangle. The overhead bake still supplies large pockets and drains.
+    vec2 lie = (textureLod(tRiseN, ru, max(riseLevel, 4.2 * section)).rg - 0.5) * 2.0;
     lie *= onR / sqrt(max(1.0 - dot(lie, lie), 0.03));
-    vec3 rm = mix(vec3(1.0, 0.0, 0.0), textureLod(tRiseM, ru, levelOf(tRiseM, rux, ruy)).rgb, onR);
-    vec2 fall = RISE_F * lie.x + RISE_S * lie.y;
-    rockN = normalize(vec3(rockN.x / max(rockN.y, 0.2) + fall.x, 1.0, rockN.z / max(rockN.y, 0.2) + fall.y));
+    vec3 rm = mix(vec3(1.0, 0.0, 0.0), textureLod(tRiseM, ru, max(levelOf(tRiseM, rux, ruy), 2.75 * section)).rgb, onR);
+    vec2 fall = mix(baseSlope + RISE_F * lie.x + RISE_S * lie.y, broadSlope, 0.7 * section);
+    rockN = normalize(vec3(fall.x, 1.0, fall.y));
     vec3 gN = rockN;
     float up = smoothstep(0.55, 0.8, gN.y);
     float seen = smoothstep(120.0, 40.0, dist);
@@ -638,7 +667,7 @@ void main() {
     vec3 patS = pat;
     vec3 bendS = vec3(0.0);
     float pitS = 0.5;
-    if (up < 1.0) {
+    if (up < 1.0 && section < 0.995) {
       float ax = gN.x * gN.x / max(gN.x * gN.x + gN.z * gN.z, 1e-4);
       vec2 uX = vec2(p.z, p.y) / 1.7 + 0.11;
       vec2 uZ = vec2(p.x, p.y) / 1.7 + 0.53;
@@ -656,13 +685,6 @@ void main() {
       float broken = onRise * smoothstep(0.275, 0.685, ru.y) * (1.0 - smoothstep(2.08, 4.85, vBase));
       bendS *= 1.0 - 0.48 * broken;
       patS = mix(patS, vec3(0.31), 0.27 * broken);
-      float grains = slopeGrain * close;
-      if (grains > 0.0) {
-        vec4 gX = textureLod(tKnobN, uX * 7.2 + 0.19, levelSkim(tKnobN, uXx * 7.2, uXy * 7.2, 2.0));
-        vec4 gZ = textureLod(tKnobN, uZ * 7.2 + 0.61, levelSkim(tKnobN, uZx * 7.2, uZy * 7.2, 2.0));
-        bendS += mix(vec3(gZ.r - 0.5, gZ.g - 0.5, 0.0), vec3(0.0, gX.g - 0.5, gX.r - 0.5), ax) * 1.64 * grains;
-        patS *= mix(1.0, 0.77 + 0.46 * mix(gZ.b, gX.b, ax), grains);
-      }
     }
     // The stone: grey, tan and ochre by its beds (a bed keeps its tone as far as it runs), mottled wide, and the grain of the two tiled
     // sheets on it as light and dark only.
@@ -685,13 +707,36 @@ void main() {
       (1.0 - smoothstep(0.035, 0.225, p.y + 0.069 * (fine.g - 0.5))) * (0.72 + 0.28 * run), onRise);
     vec3 wetStone = mix(vec3(0.5, 0.3, 0.26), vec3(0.48, 0.34, 0.29), onRise);
     stone = mix(stone, stone * wetStone, wick * mix(0.7, 0.73, onRise));
+    float facePit = 0.0;
+    if (section > 0.0) {
+      // Both charts are fixed in world metres. Favor the chart the slope faces so its grazing partner cannot drag out a fracture.
+      vec2 support = gN.xz * gN.xz;
+      support *= support;
+      float xFace = (support.x + 1e-6) / (support.x + support.y + 2e-6);
+      float gritX, gritZ;
+      vec4 cutX = fractureSection(p.zy, px3.zy, py3.zy, vec2(0.13, 0.58), gritX);
+      vec4 cutZ = fractureSection(p.xy, px3.xy, py3.xy, vec2(0.67, 0.31), gritZ);
+      vec2 cut = mix(cutZ.rg, cutX.rg, xFace);
+      float grit = mix(gritZ, gritX, xFace);
+      vec3 slope = mix(vec3(cutZ.b, cutZ.a, 0.0), vec3(0.0, cutX.a, cutX.b), xFace);
+      rockBend = mix(rockBend, gN * dot(slope, gN) - slope, section);
+      facePit = smoothstep(0.14, 0.68, cut.g);
+      float plane = smoothstep(0.31, 0.75, cut.r + (grit - 0.5) * 0.16);
+      vec3 rind = mix(vec3(0.17, 0.136, 0.121), vec3(0.38, 0.338, 0.296), plane);
+      float oxide = smoothstep(0.31, 0.79, 0.72 * run + 0.29 * facePit + 0.12 * grit);
+      rind = mix(rind, vec3(0.236, 0.108, 0.063) * (0.71 + 0.52 * plane), oxide * (0.58 + 0.24 * facePit));
+      rind *= (0.55 + 0.52 * smoothstep(0.2, 0.86, rm.r)) * (0.64 + 0.71 * grit) * (1.0 - 0.23 * facePit);
+      rind = mix(rind, rind * wetStone, wick * 0.68);
+      stone = mix(stone, rind, section);
+    }
     vec2 tm = p.xz - vec2(${rel(...WIDE_MOUND.at).map((q) => q.toFixed(3)).join(', ')});
     float onMound = smoothstep(1.09, 0.81, length(vec2(dot(tm, RISE_F) / 20.0, dot(tm, RISE_S) / 15.0)));
     float skirt = onMound * smoothstep(1.66, 0.46, vBase + (mid.b - 0.5) * 1.1) * smoothstep(0.18, 0.7, fine.r * 0.76 + mid.g * 0.24);
     stone = mix(stone, vec3(0.282, 0.106, 0.066) * (0.6 + 0.48 * grainL), skirt * 0.9);
     colour = mix(colour, stone, rock);
-    occ = mix(occ, mix(0.31 - 0.18 * dryCrown, 1.0, rm.r) * (1.0 - (0.24 + 0.16 * dryCrown) * smoothstep(0.48, 0.17, pit) * seen), rock);
-    rough = mix(rough, 0.97 - 0.28 * max(run, wick * 0.72), rock);
+    float pocket = mix(smoothstep(0.48, 0.17, pit) * seen, facePit, section);
+    occ = mix(occ, mix(0.31 - 0.18 * dryCrown, 1.0, rm.r) * (1.0 - (0.24 + 0.16 * dryCrown) * pocket), rock);
+    rough = mix(rough, mix(0.97 - 0.28 * max(run, wick * 0.72), 0.96 - 0.16 * max(facePit, wick), section), rock);
     bend *= 1.0 - rock;
     hgt = mix(hgt, 1.0, rock);
   }
