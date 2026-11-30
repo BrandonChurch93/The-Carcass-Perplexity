@@ -1,88 +1,105 @@
-# Hand-over of the Reveal after Brandon's note of 27 November (unit `reveal`, film frames 9541 to 11860)
+# Reveal handover, fourth wave
 
-Written anew by the lead of the unit (`reveal_lead_n30`) at the end of round 30. Branch `agent/p10-reveal-note30` from `origin/main` (`19cbefe`), last merge `407f0bd` (this file is the one commit after it). The hand-over of the third wave is this file as it stands at `origin/main` `19cbefe`: its sections on the join, the comb and the chest glow still hold and are not repeated in full here.
+## Latest independent native findings
 
-The note, word for word: "The reveal scene could use a little bit more wow factor. The planet itself is a bit boring. The best thing about it is the hurricane, but there's no other landmasses or anything. It just looks like a blue marble. Also, you can see space in the background, but you don't actually see any stars or anything cool out there. Also the landmass is still pretty ugly. I'm not sure if there's anything we could do about that though, besides making the scene overall look better."
+# EYE reveal 3
 
-Keys: reveal-1 at 9621, reveal-2 at 9675, reveal-3 at 9739, reveal-4 (the titan frame) at 10027. Against the approved pictures at the end: 9621 nearer by the lead's look (the east coves smaller; mean change 0.78 of 255 at draft preview); 9675 and 9739 the same (a few pools changed, mean under 0.05); 10027 changed as the note asks (other land, a sea of more than one blue, ice, stars, a moon, the body as country) and, in what the note does not name, the same: the cloud is the start's.
+Judged head: `65b768959c6df3ec2ee4f7a1b76d23b0695c8eb6` (`agent/p14-reveal-polish`). Final UHD, 3840 × 2160, Chrome for Testing 147.0.7727.15. Comparisons use the corrected EYE reveal 2 ledger, the same crops on `4278135d51953dd5d373d5a35ed830e3474f6b0d`, and the approved plates. Brandon's continent-first direction governs: keep the land between the bones and make its relief, rivers, coasts and weather read at real scale. Do not replace continental terrain with open water to match the plates.
 
-Numbers at the end.
-- Guards, drawn on `407f0bd` at draft preview and compared byte for byte with the start: 1241, 4409, 7234, 9221, 9336, 9540 equal.
-- Cut 9540 to 9541: mean 6.3507 (start 6.3519, must not be higher).
-- Three draws of 10027 on `407f0bd`: equal. `--diag invalid` at 10027 and 11386: 0 and 0. G8 pass. G12, G15 pass and `determinism: pass` on `407f0bd`. Nothing outside the unit's three folders.
-- Keys against the start at draft preview, mean change of 255: 9541 0.0122 (one level at most), 9621 0.7762, 9675 0.0451, 9739 0.0061, 10027 11.32.
-- Measures: 10027 M1, M3 green, fine detail 1.7211 (floor 0.75); 9621 M1, M3 green, 1.9391.
-- Cost at 9541, 9756, 10027, best of three. The last pair back to back, on `0581336`: start 14.53, 12.62, 11.69 s; unit 14.47, 13.02, 11.56 (minus 0.4, plus 3.2, minus 1.1 percent; cap 6). On `407f0bd`, 20 minutes later and not beside the start: 14.57, 12.65, 11.34.
-- Size: 230,018,606 bytes in `public/assets/reveal` and `assets-src/reveal` before this file, 5.64 MB added of 12.
-- Proof pictures (not in the repo): `out/work/proof4/` on the lead's machine; they went to `/root` with report 4.
+The cutoff checkout matches the head already drawn for LOOK before 11:08 UTC. The sandbox resumed and re-fetched the branch at 11:43 UTC; the hash was unchanged. Verified renderer times on this exact head: f10027 45.6 s; f9739 56.7 s; f9581 68.7 s; f9621 63.1 s; f9675 63.2 s. Zero `ERROR` lines in the draws used for judgment.
 
-## 1. Done, part by part, with the commit of each merge
+## Ranked work still open
 
-List of the takes: `git log --first-parent --merges --reverse --format='%h %s' origin/main..HEAD`. Two reverts are in the history (section 5).
+1. f10027 box 1030,550,1840,1030 job 1: near-equal-width white ranges repeat the same short, dark side gullies over broad shelves of one brown, so the chest and hips look embossed on a relief map instead of eroded at planetary scale | approved: ridges break up into branching, irregular erosion; its open-water gaps are not the target | thing: mountain chains and intervening continental terrain across the rib cage, torso and pelvis
+2. f9621 box 2510,1410,1050,750 job 1: pale saddles drop into rows of similar steep, ink-dark teeth, like combed clay | approved: low ridges break into branching erosion fans with finer gullies flowing to the water | thing: Eye basin southeast slopes
+3. f9621 box 0,1350,1200,810 job 1: gray and beige camouflage patches of similar size cover the crests and valley bottoms instead of following the breaks in the stone | approved: fine tributaries split and join across darker rock, with pale material collecting in the gullies | thing: Eye basin southwest rock surface
+4. f9581 box 3130,42,705,545 job 1: dozens of equally spaced dark lines bend together over a pale shelf like a corduroy stamp | approved: in the next key, similar slopes split into wider and narrower gullies that branch, merge and change direction | thing: east rim escarpment visible through the climb clouds
+5. f10027 box 0,0,800,750 job 2: a prominent gray moon and a spray of large colored star points pull attention off the limb, above cracked pale terrain that touches the horizon | approved: black space over a thin blue limb and dark ocean with cloud streaks below | thing: upper-left orbital backdrop
+6. f9739 box 3060,690,750,730 job 1: a bright rim traces the dark turquoise channels almost everywhere, and short branches stay similarly wide, making the drainage look cut out of the relief | approved: branching shorelines alternate between dark recessed cuts and lighter eroded fingers; open water between the ribs is not the target | thing: channel edges and drainage junctions between the upper ribs at head-and-shoulders scale
+7. f9621 box 900,720,760,950 job 3: a smooth ochre wash hugs a hard scalloped cutout, with the delta's pale branches looking laid on top of the water | approved: sediment fans, small dark gaps and thin muddy fingers intertwine with the nearshore water | thing: Eye lake west bank and inlet
+8. f10027 box 785,1160,630,530 job 3: pale haze loops trace the drowned shelf and wrap individual islands like contour lines drawn on the sea | approved: separate cloud groups and thin broken streaks cross the water without drawing rings around land | thing: southwest coastal haze at orbital scale; the nearer f9675 and f9739 boxes are mended, but the orbital manifestation is not
+9. f10027 box 2280,830,770,650 job 1: a sharply edged red splash sits on a pale slab and a wide rusty strip runs over the adjacent ridges | approved: salt breaks up into the rock and layered rusty plumes feather out through dark water | thing: pelvis salt basin and outflow
+10. f9581 box 1050,75,670,610 job 3: the dark main inlet follows a nearly straight slot with a pale, hard lip that separates it from the slopes | approved: the same inlet at the next key threads through braided pale ravines and widens into a fan at the lake | thing: north inlet and crater-rim crossing
+11. f9675 box 3075,155,725,570 job 1: foothill pools are outlined in a near-uniform bright mustard ring, with a neighboring dry hollow showing nested contour steps | approved: dark pools have subdued, uneven stains that dissolve into the red-gray rock | thing: eastern small-lake group
+12. f9581 box 1730,1050,260,290 job 3: a soft gray tuft ends in a straight, pointed wedge over the dark lake, like a blurred cutout with one sharp side | approved: next-key wisps thin away without a hard edge; no exact f9581 plate | thing: remaining low cloud edge over the Eye; keep the larger new opening
+13. f10027 box 1660,915,620,315 job 2: a single flat brushstroke of white sits over the spine, without separate rising cores | approved: distinct bright cloud towers sit inside an elongated bed of diffuse mist | thing: spine cloud band
 
-Ocean (`land/ocean.ts`, `public/assets/reveal/land/ocean-bed.jpg`, `ocean-land.jpg`, `assets-src/reveal/land/ocean/`; its blocks in `land/index.ts`):
-- V1 `883cb88`, merged as `4386b26`: a sea bed, an island arc at the lower left, a far coast and ice under the edge at the upper left, read from two baked maps.
-- V2 `073bcaa`, merged as `7729782`: land amount D, fat shelves and lit strands, an ice sheet over the far land, silt of three rivers through one current field (the old silt block of `land/index.ts` is gone), moonlit shelves.
-- V3 `0110c9b`, merged as `6aa0419`: land amount E by `/root`'s ruling, a land at the top edge right of centre, a land below the storm from 11100, pack ice with a hard edge and leads, other land greener than the body's country.
-- V4 `02776a5`, merged as `c84891b`: other land takes relief from the moon by night, the pack ice is rafts with open water, the top land 90 master px further into 10027.
+## Verdicts against corrected EYE reveal 2
 
-Space (`sky/space.ts`, `sky/space-band.ts`, `public/assets/reveal/sky/space-band.jpg`, `space-moon.png`, `assets-src/reveal/space/`; the edge's block in `sky/index.ts`):
-- V1 `58834f4`, merged as `80ccc0d`: stars as points, a moon of its own (not the rig's), a galaxy band, the edge line unbroken.
-- V2 `03989e7`, merged as `3dbe7bc`: the band long across the corner, cooler, with lanes; stars of unlike size and colour.
-- V3 `8a364c1`, merged as `a65e2d3`: the moon one size, 140 px at uhd, in frame from 10027 to 11743, its dark side faintly lit by the planet; the band kept to the end.
-- V4 `a2fc07e`, merged as `0581336`: one even soft arc of airglow in place of the aurora (the green line in two pieces that `/root` saw at 11743 is gone), fewer stars of more unlike brightness.
+| Old rank | Frame | Verdict | What is visible now |
+| --- | --- | --- | --- |
+| 1 | f10027 | same | Even-width ranges and uniform inter-range shelves still read like embossed relief. |
+| 2 | f9739 | mended | Closed fingerprint rings are gone; shaded foothills have irregular gullies and no replacement seams. |
+| 3 | f9581 | same, substantially improved | The bright sheet no longer hides the basin, but a remaining cloud edge still gives away the compositing; re-ranked only for its localized residual, not for coverage. |
+| 4 | f9621 | same | The dark repeated teeth still dominate the southeast saddles. |
+| 5 | f9621 | same | Flat mottling still crosses troughs and crests without following the stone. |
+| 6 | f9581 | same | The east rim shelf retains parallel corduroy. |
+| 7 | f9675 | mended | The tight west saddle hatching is gone; the wide benches and depth survive. |
+| 8 | f10027 | same | The gray moon and star points are still prominent. |
+| 9 | f9739 | same | A thin bright line still runs around the turquoise drainage branches. |
+| 10 | f9675 | mended | The east bay's inward headlands and water remain visible through broken haze. |
+| 11 | f9621 | same | A pale, sharply bounded ochre shelf still wraps the inlet. |
+| 12 | f9675, f9739 | mended | Contour-following haze cords are gone from both original southwest shelf boxes. Water and cloud read separately. The corresponding orbital box is separately ranked above. |
+| 13 | f10027 | same | The red stain and rusty strip retain abrupt borders. |
+| 14 | f9581 | same | The north inlet still cuts a straight, clean-sided slot. |
+| 15 | f9621 | mended | The foam patch has become transparent strands that peel off the dark bank and taper away. |
+| 16 | f9675 | same | Mustard shore rings and the stepped dry hollow remain. |
+| 17 | f10027 | same | The light band still lacks separate rising cores. |
 
-Body (`land/body.ts`, `public/assets/reveal/land/body-colour.jpg`, `body-light.jpg`, `body-relief.jpg`, `assets-src/reveal/land/body/make_body.py`; the rest of `land/index.ts`):
-- V1b `da60db2` was merged as `3374e04` and taken off again as `815f124` on `/root`'s word (bones narrower than the start's at 960, the country near the sea's value, the hips a round disc). `e4f0b10`'s first parent undoes that revert.
-- V2 `442778e`, merged as `e4f0b10`: each bone pale across its whole old breadth and ridged by an eroded height field, the country earth brown and as light against the sea as the start's, the hips a worn basin.
-- `a77aa71`, merged as `e5388f6`: one range a rib (so five or six a side count at a glance), the hips plate uneven with a thinner red mark, vents light the rock round them, the crossing from the near land to the orbit land stretched (about 9790 to 9995), a coastal plain, surf. The lake's east coves are 13 and 8: this is what changes 9621.
-- V3 `5a1cb88`, merged as `1bcbbb1` (rows `3cafdcb` as `d3c534b`): by night each bone is one broad pale band under the moon, limbs and ribs; shelves under the water off low shores.
-- V4 `16015d3`, merged as `407f0bd` on a draft look, not measured: night rib edges smooth, lanes of deeper water across the shelves.
+## Estimates and what to protect
 
-Weather (`shared/weather.ts`, the rest of `sky/index.ts`): nothing of it is in the film. See section 3.
+- f9621: 4/10. Protect the ink-dark basin, west ochre curl, and the restored transparent strands on the north rim.
+- f9675: 5/10. Protect the open east bay and its broken haze, and the west saddle depth that survived removal of the hairlines.
+- f10027: 5/10. Protect the blue diagonal limb, the cyclone, and the continent-first land coverage.
+- f9739: 5/10. Protect the Eye as an anchor at this scale, the cleared southwest shelf, and the absence of stamped bedding rings.
+- f9581: 5/10. Keep the new opening above the basin; the remaining defect is a cloud edge, not the amount of open water.
 
-Last versions (due minute 220): body V4 `16015d3` came at minute 205 and was merged on a draft look; the guards and gates above were run on it afterwards, but nobody judged it on a full sheet. Weather V4 `9960849` came at minute 210 and was held back for cost (section 3).
+All five requested frames were judged. The f9739–f9741 stability strip on the baseline showed static rings, not visible flicker in the sampled boxes; the rings are absent at f9739 on the judged head. No claim about motion elsewhere.
 
-## 2. Still wrong, worst first
+The independent judgement above is for the 11:35 cutoff tree, not the later three draft-look merges. The protected landmarks, weather and terrain choices stand; the lead's notes below name the unscored changes separately.
 
-1. The cloud, every frame of the hold. It is the start's: soft grey patches and one family of small cumulus where reveal-4 has fine white cloud over the whole sea, and the cyclone is the only system. Brandon named the storm as the best thing in the frame, and `/root` asked for a second system as crisp as the cyclone at 11100 at 960 wide. Four weather versions were held back (section 3); the last had the picture right and cost a fifth more than the cap allows.
-2. The ice at the upper left. It reads as ice now (rafts, leads, a rock shore), but the rafts are one size of polygon, at 11100 it is near the bones' value (p99 162 against 164, the ocean builder's count) and it is the largest pale field in the frame after the body. At 10027 half of it lies under cloud.
-3. The crossing, 9790 to 9930. The near land (levels a to c) and the orbit land (the body's new maps) are two pictures and the film dissolves from one to the other. The body builder judged the cure (carry the body into levels a and b) at an hour or more with 9675 and 9739 at risk; not started.
-4. The night side, 11386 to 11743. The body reads as a body at a glance and the bones are broad bands, but the sea is near empty of cloud forms, the other lands are dim flat shapes, and the airglow arc is all but gone at 11743.
-5. Space by day. At 10027 space is a wedge of 2.6 percent of the frame; it holds the moon and few stars. By 11743 it is a fifth of the frame: stars, the band and a crescent moon. The brightest stars are discs of 5 to 6 px at uhd.
-6. The frames are lighter than the start (10027 mean 70.4 to about 75.9 of 255 at draft preview, the ocean builder's count): teal shelves and paler land. reveal-4's sea is deep navy. The note outranks the picture here, but nobody chose the amount.
-7. Seen by `/root` on the last look (minute 222), listed and not changed, no hand was free to prove a change: at 11100 the stars are many round dots of near-equal size and brightness and read as snow at 960 (a few bright, many dim, fewer in all); at 11743 the dust band is a column of grain (softer, the grain under the glow); the raft field is a net of lines at 11743; at 9675 the ridges round the lake run out evenly like a comb where reveal-2 has branching valleys; at 9621 a soft dark arc lies under the lake that reveal-1 does not have. The arc is in the start's frame too (`19cbefe`), so it is not of this round; what casts it is not known.
-8. From the third wave, untouched: the comb at 9675 and 9739, the join 9500 to 9548, old creeks as thin lines in the body's lowlands, the dull skirt of the sun's glare.
+## Done
 
-## 3. Versions held back
+Unit `reveal`, f9541–11860, lead branch `agent/p14-reveal-polish`, starting tree `367c08611132e0f745bc0a84f26548d8ee83baa0`. Climb f9337–9841; preserve its height curve (`e07e4fe`, merged by `9bb605c)). Titan f10027. Ending f10881–11743, the last lit frame.
 
-- `agent/p10-reveal-weather` `8fb3d5a` (V1): fine white flecks over the whole sea. Merged as `e01f6ec`, taken off as `9b07406` on `/root`'s look: at 960 wide an even speckle, rain on glass.
-- `agent/p10-reveal-weather` `2bf0b83` (V2): a baked systems map (`sky/weather.png`, one sampler `uWeather` added to the list in `shared/rig.ts`), a far low with a front, a small third storm, banks on the far coast, moonlit forms by night. Held back: at 10027 at 960 the large patches are dim grey translucent smudges, smoke and not cloud.
-- `agent/p10-reveal-weather` `be022a4` (V3, first push): patch bodies with white tops. Held back: the second storm was the cyclone's twin and lay against the skull, where it reads as an ear.
-- `agent/p10-reveal-weather` `be223ac` (V3): the second storm a comma low in open sea south of the ribs, whole in frame from 10027 to 11743; a white-topped bank at the lower left. Held back: the sea at 9675 and 9739 is bare where reveal-2 and reveal-3 have white cloud over it (two keys further), and at 10027 the open sea is barer than reveal-4's. The cost of the first push `be022a4` on the lead's machine, on scratch `c032053`: 14.55, 12.38, 11.28 s against the unit's 14.54, 12.95, 11.42.
-- `agent/p10-reveal-body` `2f1d1fb` (V1): bones as thin etched lines by night, the tan country as light as bone, a red province at the foot.
-- `agent/p10-reveal-body` `da60db2` (V1b): see section 1; off by `815f124`.
-- Choices seen and not taken: ocean land amounts A, B, C, D (E is in); moon 64 and 96 px (140 is in); stars many and even with an aurora (fewer with one arc is in); body palette B green slate and relief 2.4 (A brown, 1.6 are in); coast A without shelves.
-- `agent/p10-reveal-weather` `9960849` (V4, the last): below about 9800 the start's cloud code runs as it was (9621, 9675, 9739 byte equal to the unit's branch on the lead's look), from orbit white-topped banks over open sea on every side, none on other land, a comma low south of the ribs, clear water round the hurricane. On the lead's draft look at 960 (scratch `22a1fdc`, the unit's `407f0bd` with it): keys equal, the body not dimmed (pixels over 140 in the body's field 9.66 percent against 9.62 at 10027), the comma clear of the skull. Held back for cost alone: 17.41 s at 9541 against the unit's 14.57 back to back on the lead's machine, plus 19.5 percent where the cap is 6 over the start; the builder read 17.57, 15.61, 13.90 s against 14.54, 12.97, 11.66. The builder's own guard run on it: three draws equal, invalid 0, guards equal, cut 6.3507, G8 and determinism pass. Not looked at: the dissolve between the two cloud fields, 9762 to 9903.
+Brandon: “It should read as a continent first: mountain ranges, coasts, rivers, cloud at several heights, real scale. More land around the bones, less bare figure on open water.” The approved plates guide light, texture and branching erosion, not the amount of land between the ribs or over the hips. In the last lit frame it must still read as a body. Other land, Moon, stars, multiblue sea, exposed hurricane, and ending chest glow are protected.
 
-## 4. What to try next for the worst three
+- **Land:** `104cbee` adds drainage-aware terrain and depth-dependent sediment; `930d279` gives the orbit ranges elevation-derived shading and keeps surf out of enclosed drainage; `2970ba2` adds local geology to landmark provinces. `6a71bea` repairs the first basin normals pass, retaining cliff grade and confining runoff to headwaters; it does not resolve the eye's southeast or southwest findings by itself. `ea29b2e` replaces the varying rotation of absolute coordinates in `land/geology.ts` by a bounded phase displacement with its analytic gradient. It removes repeating rings and hairlines without regrading the terrain. The exact integrated round-three head retested green visually on findings 2 and 7.
+- **Weather:** `b29a94e` adds orbital cloud-front relief and paired ground shadows; `fcac524` replaces the throat pass responsible for a two-pixel native grid with anchored streamers. `34d60e0` replaces brushed parallel orbital streaks with curved inflow and patches of volumetric buildup, wakes and clearings. A fresh blind reviewer preferred the weather, with a slightly slower skull read after dusk. `56c62b4` keeps the regional weather correction but restores the accepted rim instead of the broad trial ribbon. `5832588` quiets detached mid-climb banks. `7ed8bb7` opens the east bay through the ridge-held bank but leaves trace haze. `f93de89` breaks the southwest stratus tracing the drowned relief into thin patchy haze. `65b7689` turns the north bank's foam-like wisp into thin anchored strands. Eye independently verified findings 10, 12 and 15 on that head.
+- **Climb:** `7430733` replaces the early opacity change with an optical mass handoff. At draft f9503→9504 RGB step fell from 13.59 to 7.52 codes, and both f9540 and f9541 stayed exact. `7606a59` removes the f9561 step-count seam using continuous quadrature. `4278135` adds coherent bank folds and retires detached low puffs before f9621. `b84bb0b` makes a soft world-fixed opening in the bank. The f9581 matched ROI drops from 50.70% to 11.20% bright pixels and the dark Eye leads at phone size; some straight-edged cloud tips still show at UHD. Camera, height curve, Eye files and hand-off timing did not move.
+- **Climb last version:** `ed650c8` merged as `8568a1b`, merged on a draft look, not measured. Reveal's upper lid reconstructs magnified density cubically instead of bilinearly, so the straight wedge edge softens while the world-fixed bank opening and cadence hold. The builder's exact native box shows the pointed edge round off. The independent cutoff does not certify finding 3 on this merge.
+- **Sky last version:** `39af74d` merged as `1ad5c57`, merged on a draft look, not measured. The spine band has separate rising heads in a diffuse bed. Chest and near arm stay legible at 400 px; the lead's f11743 draft is byte-exact. The independent cutoff does not certify finding 17 on this merge.
+- **Land last version:** `c7280c3` merged as `5e0c441`, merged on a draft look, not measured. Mapped elevation controls southeast fan normals while keeping real walls; the southwest photo-height layer casts contact shade only on coherent hard rock. The fan reads more coherently at 960 and 400 px, but some artificial beige texture remains. The independent cutoff does not certify findings 4 or 5 on this merge.
 
-1. The cloud. Start from `9960849`: its picture was accepted on a look and only its cost keeps it out. V3 `be223ac` was level with its base (the builder: 14.84, 12.69, 11.20 against 14.75, 12.69, 11.52), so the fifth came when the start's cloud code was put back beside the new one. The builder's guess, unproven: both fields are compiled into and paid at every frame, not only in the cross-over 9762 to 9903. Cost follows the shader code compiled, so a uniform that switches one field off will not cure it; try two programs split by lens height as the land's are (the start's cloud alone below about 9800, the new field alone above about 9900, both only between), and count the texture reads in `WEATHER_GLSL`, each is paid twice. Time it against `origin/main` back to back before any look. Then, in the picture: look at the dissolve 9762 to 9903 on a sheet, make the comma larger (30 px at 960), add cloud shadow on the sea beside each bank, pull the banks off the island coasts, thin the night banks. The mask of other land is `assets-src/reveal/land/ocean/ocean-mask.png` (red other land, green ice); it changed four times in this round, so make the map again from the unit's branch. Judge at 960 wide at 9739, 10027, 11100 and 11743 beside reveal-3 and reveal-4.
-2. The ice. Rafts of unlike size (three scales), the sheet a value under the bones at 11100, a blue shadow side on the pressure ridges. If it still pulls the eye from the skull at 400 px, make the sheet smaller, not vaguer (`/root`'s word).
-3. The crossing. The cheap step is done (the dissolve is long and low). The real cure is one land from 9739 up: carry the body's eroded field into levels b and c with the skull kept old inside level c's footprint, and check 9675 and 9739 beside their pictures at each step. It is an hour or more; do it first in a round, not last.
+### Round-three proof and budgets
 
-## 5. What a newcomer would trip over
+- `65b7689`, Chrome for Testing 147.0.7727.15. Draft guard frames f1241, f4409, f7234, f9221 and f9336 are all byte-exact to stock. Three draft f10027 draws exact, final UHD diagnostic 0 invalid, G8 passed. Last compared cut frames f9540/41 are both exact to accepted Climb V1. No edits outside the Reveal folders; `public/assets/reveal/mat/` stayed untouched.
+- At f9621 the water and steam are nearer their plate, but the hard basin relief makes the whole view farther than at the start. f9675 and f9739 are nearer through haze and bedding, f10027 through weather and scale under continent-first. At f11743 the body still reads, with a dimmer skull than stock; its chest glow and hurricane still anchor the shot.
+- Cost start at f9541/f9756/f10027: 15.31/13.43/11.71 s per sample; 30% caps 19.90/17.46/15.22 s. Round-two merged branch 15.14/14.13/10.94 s; round three 14.98/13.58/11.02 s. Round-three asset byte total 236,252,484 versus 230,017,268 at start, +6.235 MB of 8 MB; no last version added an asset. Round-three f9621/f9675/f9739/f10027 measures: M1 zero, M3 1.1340/1.6065/2.6759/1.0362, all green. No last-merge key or cost is measured by the lead.
 
-- Judge at 960 wide (the preview's own size) as well as at 400 px and on a native crop. Brandon watches at 960. Three first versions of this round were careful at 960 where he asks for more, and `/root` sent them back.
-- The pictures rule: a version that brings 10027 nearer in one thing and takes the body's mass away is not a gain. The branch must at every moment be only better than its start. The lead merged body V1b and weather V1 on a look at 400 px and both came off again.
-- After a revert of a merge, a later merge of the same branch brings nothing back of the reverted commits. Revert the revert first (`e4f0b10^` does this for the body). Weather: `9b07406` reverts `e01f6ec`, but the builder's branch later merged the unit's branch (the revert with it) and kept its own `weather.ts`, so a plain merge of the branch gave the builder's files (checked each time by `git diff` of the merge against the builder's head).
-- `land/index.ts` is shared by the ocean and the body. The one hand settlement of this round: the two import lines (`./ocean` and `./body`) were kept both, at `2a7dafd`.
-- The still tool draws from its own built site. Check out the branch, build, then render. One render at a time, never a build while one runs.
-- Cost: `origin/main` and the head back to back in one session, best of three. Single runs drift by 0.3 to 0.7 s; the same code read 11.96 to 12.76 s on one builder's machine. Cost follows the shader code compiled, not what runs.
-- The camera is nobody's: `rise.json`, `handoff.json`, `join/`, lines 52 to 91 of `shared/anchors.ts`, any Eye file. In the hold it drifts so that space grows from 2.6 percent of the frame at 10027 to a fifth at 11743; the storm stays 60 px from the right edge, so land beyond it can only show below it.
-- Other land must never read as a second body, touch the titan's outline or continue it. The land below the storm lies on the lower foot's line, 1000 master px out, with the storm between: do not let it grow toward the foot.
-- A second storm beside the skull reads as an ear. Keep weather systems off the body's outline.
-- 9541 differs from the start by one level in 19,026 pixels at draft preview (the body's maps); the cut mean 9540 to 9541 fell from 6.3519 to 6.3507.
-- `measure` exits 0 even when red: read its lines.
-- No em dashes and no exclamation points in any text; every commit ends with the one trailer.
-- All else in section 5 of the third wave's hand-over still holds (the Eye's lid, `relief-a.png` read by the sky, the tests of the rise).
+## Still wrong, worst first
+
+1. f10027: regular white rib widths and short repeating dark bites still emboss the land across the ribs and pelvis. Baked horizon and surface colour can be isolated independently. Removing either globally fails: pale width or hard shadow remains, or the geography loses depth. Do not flood the inter-rib terrain to match the plate. The red salt mark and rusty outflow below the spine also retain abrupt edges.
+2. f9621 and f9581: near-equal ridge pitch and cold basin shade, plus southwest rock mottling. The plate wants warm pale eroded fans, lighter shadows, finer branching tributaries and varied widths. The last mapped-grade change helps the central southeast comb and southwest patches, but broad marks persist away from the strongest fixes. The f9581 east shelf and north inlet still read as corduroy and a straight incision. The f9621 ochre lake cutout, f9675 foothill pond rims and terraced dry hollow, and f9739 hard channel rims remain.
+3. f9581: the clear lake now leads, and the last version softens the singled-out tip. The broader layer still looks like a scattering of similarly sized cotton puffs; do not call the entire bank cured on the strength of one edge. Layer toggles put that tip in upper lid extinction; it survives with banks off and vanishes with lid off. Lighting is not its cause.
+4. f10027–outro: the last spine crowns are still softer than approved. The coast behind the skull is busy and the near-view haze repair misses orbital southwest loops (new finding 8 in the cutoff list). The day glare stays broad at the far edge, and the night skull takes slightly longer to read at f11743. Do not remove the protected Moon or stars to answer the backdrop finding.
+
+## Versions held back
+
+- `agent/p14-reveal-land` `9eaf5a3`: near-camera native terrain turned into beige and gray terrazzo. Its corrected descendant, with preserved cliff depth, was accepted as `6a71bea`.
+- `agent/p14-reveal-sky` `d9a5eb9`: broad silky lake rim ribbon moved away from transparent steam. A descendant restoring the rim passed as `56c62b4`; a narrower separate wisp replacement eventually passed as `65b7689`.
+- Detached relief and weather diagnostics are not film versions. The global talus bypass flattened real walls, the first bright north-rim strand over-regularized the shape, and the dark-flank-only orbital test did not fix the repeated dark bites.
+- Land's detached orbital prototype `e87d3af005dc6217d133543c9403a5b9519f55da` is held, not a release. A draft plus one matched final f10027 UHD show several groups of dark notches break when the shader tests the mapped horizon toward the sun at 9, 20 and 46 km; equal-width pale ribs and some repeated dark cuts remain. No integrated motion, later frame, budget or release proof. The lead has its patch as a handoff attachment, not in the film tree.
+
+## What to try next
+
+1. Orbit terrain f10027: alter the sources of repetition separately. Branch shelf material by the eroded drainage and coherent rock so the pale ridges stop being equal-width ribbons. Split coherent deep horizon cuts from short-scale baked bites and preserve the former. Judge the exact eye ROI, near-arm/chest/cyclone protection and f11743 in native and 400 px before accepting. No change to continent footprint.
+2. Basin f9621/f9581: let mapped elevation and drainage dictate where light cuts, rather than a synthetic exaggeration on every talus flank. Suppress contact shade from photographic relief on sediment, not on hard outcrops. Judge southeast and southwest apart; do not smooth the west hook or the outer escarpment to fix a local crop. If the east shelf stays corduroy, trace the coherent drainage vector and ridge scales before changing color.
+3. Lake exit f9581: keep the soft world-fixed bank opening. Reconstruct magnified upper lid density without bilinear tent edges rather than erasing more cloud. Check native f9581 and a broad consecutive sheet through f9561 and f9621; confirm byte-exact f9540/41 and the original height curve. If the approved plate is needed, f9621 is the nearest cloud-language reference, not an exact f9581 composition or timing match.
+
+## What a newcomer would trip over
+
+- A Reveal source change changes late Eye footage f9490–9533 even when no Eye file changes. The Eye unit hash does not capture that dependency. Force both cached Eye chunks 9405–9524 and 9525–9540 if reusing footage. Guard f9221 and f9336 as well as f1241, f4409 and f7234. The actual cut f9540→9541 is the old join; compare consecutive sides rather than restaging it.
+- Sky and Land both read `public/assets/reveal/mat/`; neither edits it. A lead takes complete builder branches, not a hand-picked good subset. Build from the merged branch, no builds during renders and one render at a time. Use matched 960 and 400 px whole views plus the independent exact native crop; a lower detail numerator can be an improvement without counting as a fix.
+- Pinned repeat and invalid diagnostics are separate from appearance. `measure` can exit 0 for a red key. Use M1 and M3, not M2. Time a cap suspect back to back on the same machine, then report it; do not compare seconds across builders.
+- If the ordinary push fails, hand over a verified full-branch bundle. A GitHub judgement only describes the commit it actually drew. Do not silently carry a visual fix onto another tree without checking what that tree includes. Round-three proofs belong to `65b7689`; the film Builder will measure the last merges together.
