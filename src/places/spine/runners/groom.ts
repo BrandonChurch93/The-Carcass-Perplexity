@@ -50,6 +50,9 @@ varying vec3 vLight;
 varying vec4 vFiber;
 varying vec4 vPelt;
 varying float vLobe;
+#ifdef CAVE_NEAR_FEET
+varying float vDryTone;
+#endif
 
 vec3 unitOr(vec3 v, vec3 fallback) {
   float lenSq = dot(v, v);
@@ -135,6 +138,9 @@ void main() {
   vLobe = pow(max(0.0, 1.0 - halfAngle * halfAngle), 12.0) * (0.32 + 0.68 * max(dot(n, KEY_DIR), 0.0));
   vFiber = vec4(arc, h, visibleFace * (crystal ? 1.0 : min(1.0, ownRadius / radius)), dot(radial, toLens));
   vPelt = vec4(crust, aCard.w, weather, aStrand.w);
+#ifdef CAVE_NEAR_FEET
+  vDryTone = (1.0 - step(4.5, aLockBones.w)) * smoothstep(0.07, 0.26, aRoot.y);
+#endif
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 
@@ -146,6 +152,9 @@ varying vec3 vLight;
 varying vec4 vFiber;
 varying vec4 vPelt;
 varying float vLobe;
+#ifdef CAVE_NEAR_FEET
+varying float vDryTone;
+#endif
 void main() {
   float arc = vFiber.x;
   float j = vFiber.y;
@@ -161,7 +170,19 @@ void main() {
   frost = max(frost, smoothstep(0.43, 0.88, vPelt.x + 0.26 * (salt - 0.5)) * (0.45 + 0.55 * wool)
                    * smoothstep(0.08, 0.23, arc) * (1.0 - smoothstep(0.48, 0.89, arc)));
   hair *= (0.75 + 0.37 * j) * (0.77 + 0.25 * vPelt.z + 0.18 * salt) * mix(1.0, 0.90, wool);
+#ifdef CAVE_NEAR_FEET
+  // Bring back the prone animal's dry cream-to-taupe fiber tone without lifting its wet paws or ice grains.
+  // The mat uses a darker base dye and root cavity term than the soft ribbons it replaced.
+  float dryEnd = smoothstep(0.02, 0.85, arc);
+  vec3 dryDye = uTone.rgb * mix(vec3(0.76, 0.66, 0.58), vec3(1.0, 0.95, 0.88), dryEnd);
+  dryDye *= (1.15 + 0.56 * j) * mix(0.83, 1.0, dryEnd);
+  hair = mix(hair, min(dryDye, vec3(0.96, 0.93, 0.91)), vDryTone);
+#endif
   hair = mix(hair, vec3(0.058, 0.044, 0.036), smoothstep(0.10, 0.83, 1.0 - vPelt.y) * (0.49 + 0.30 * salt));
+#ifdef CAVE_NEAR_FEET
+  // Dry wool scatters between fibers; recover the old ribbon's diffuse return, not its frosted lobe.
+  hair *= mix(vec3(1.0), vec3(1.36, 1.44, 1.48), vDryTone);
+#endif
   vec3 ice = mix(vec3(0.48, 0.54, 0.63), vec3(0.89, 0.92, 0.95), 0.14 + 0.68 * salt);
   vec3 base = mix(hair, ice, max(frost, nodule));
   float gleam = vLobe * (0.037 + 0.047 * nodule * salt) * (0.48 + 0.52 * max(vFiber.w, 0.0));

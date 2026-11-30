@@ -263,6 +263,10 @@ void main() {
   const float footFur = 0.0;
 #endif
   if (vKind < 4.5) {
+#ifdef CAVE_NEAR_FEET
+    // The same pale dry undercoat between locks, fading out before the short wet pad coat.
+    albedo *= 1.0 + 1.28 * (1.0 - footFur) * (1.0 - pawCoat);
+#endif
     float crustSeed = vnoise3(vRest * vec3(7.0, 13.0, 9.0) + uTone.w * 13.0);
     float crest = smoothstep(0.35, 0.72, normalize(vRestNormal).y + 0.96 * (crustSeed - 0.5));
     float grainSize = length(qDx) + length(qDy);
