@@ -118,6 +118,7 @@ const v4 = (v: readonly number[]): string => `vec4(${v.map(f).join(', ')})`;
 // Round the new cut gates as the shader uniform does, including a draw at the exact first frame time.
 const cutAt = (seconds: number): string => Math.fround(seconds).toFixed(8);
 const DRY_FROM = (6586 - 5618) / 60;
+const seepShelfAt = (frame: number): string => cutAt((frame - 5618) / 60);
 
 // World footprints on opposite sides of open gaps, each behind the subjects the lens holds.
 const BANK_FOOTPRINTS = {
@@ -821,6 +822,21 @@ ${BANKS.shots.map((shot) => `  weather = mix(weather, vec3(${f(shot.amount)}, ${
   // So is the slow shade of the cloud that crosses the flats.
   // (And the far flats stand in the same lit and shaded stretches as the air over them: a white flat in shade is grey, and has distance.)
   if (open < 0.5) trans *= closedIn(2 * here) * mix(rigCloud((ro + rd * far).xz), 1.0, smoothstep(2000.0, 6000.0, far)) * mix(1.0, 0.52 + 0.6 * lightField, farShare) * mix(1.0, 0.64 + 0.62 * strata, first * smoothstep(100.0, 400.0, far)) * (1.0 - 0.35 * foldShade);
+  // A little light reaches the raised shelf beyond the seep's right shore. It falls away before the lens reaches the dome:
+  // the intervening bank, the wader and the brine all keep their own darks.
+  if (uShotTime > ${seepShelfAt(6064)} && uShotTime < ${seepShelfAt(6152)} && show > 0.5 && open < 0.5 && far > 65.0 && far < 123.0) {
+    vec3 p = ro + rd * far;
+    vec2 shelf = (p.xz - vec2(49.0, -72.0)) / vec2(16.0, 22.0);
+    float ground = smoothstep(0.12, 0.58, p.y) * (1.0 - smoothstep(2.6, 4.6, p.y));
+    float footprint = (1.0 - smoothstep(0.25, 1.12, dot(shelf, shelf))) * (0.86 + 0.14 * shelf.x);
+    float reachShelf = smoothstep(65.0, 78.0, far) * (1.0 - smoothstep(103.0, 123.0, far));
+    float visit = smoothstep(${seepShelfAt(6064)}, ${seepShelfAt(6090)}, uShotTime) * (1.0 - smoothstep(${seepShelfAt(6115)}, ${seepShelfAt(6152)}, uShotTime));
+    float veil = 0.32 * footprint * ground * reachShelf * visit;
+    if (veil > 0.0) {
+      sum += trans * veil * mix(vec3(0.387, 0.346, 0.325), airLight, 0.18);
+      trans *= 1.0 - veil;
+    }
+  }
   // Past the last stalks of the thin crust view, pale light comes back off shallow, staggered reaches of the north flat.
   // This is receiver light, not opacity: the upper escarpment, brine before the flat and all near silhouettes keep their air.
   if (uShotTime >= ${cutAt(DRY_FROM)} && show > 0.5 && open < 0.5 && far > 145.0 && far < 480.0) {
