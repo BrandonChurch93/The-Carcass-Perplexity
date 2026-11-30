@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { NEAR_WADERS, RIM_WADER, SEA_LEVEL, footing, keySeconds, shotSpan } from '../shared/anchors';
 import { stagedSeconds } from '../shared/stage';
 import type { Context, Piece } from '../shared/context';
-import { Wader, shuffle, type Env } from './animal';
+import { Wader, raisedTuft, shuffle, type Env } from './animal';
 import { makeHerd } from './herd';
 import { DEPTH_FRAGMENT, FRAGMENT, VERTEX } from './material';
 import { makeDrips } from './drips';
@@ -42,6 +42,7 @@ export function create(ctx: Context): Piece {
   const veiled = { value: new THREE.Vector4(0, 0, 0, NEAR_WADERS.length) };
   // Live upper hide in the two close views: channel trio, then the rim animal. The water's mirror keeps its original material response.
   const hideFinish = { value: new THREE.Vector2() };
+  const tuftsUp = { value: 0 };
   const pictures = {
     tHide: { value: ctx.assets.texture('waders/hide.jpg') },
     tHideNh: { value: ctx.assets.texture('waders/hide-nh.png', { kind: 'data' }) },
@@ -52,7 +53,7 @@ export function create(ctx: Context): Piece {
   const material = new THREE.ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
-    uniforms: { ...rig.uniforms, ...pictures, uPixel: pixel, uSea: { value: SEA_LEVEL }, uDead: { value: 0 }, uMirror: { value: 0 }, uVeiled: veiled, uHideFinish: hideFinish },
+    uniforms: { ...rig.uniforms, ...pictures, uPixel: pixel, uSea: { value: SEA_LEVEL }, uDead: { value: 0 }, uMirror: { value: 0 }, uVeiled: veiled, uHideFinish: hideFinish, uRaisedTuft: tuftsUp },
   });
   material.userData.depthFragment = DEPTH_FRAGMENT;
   const mesh = new THREE.Mesh(geometry, material);
@@ -72,7 +73,7 @@ export function create(ctx: Context): Piece {
   const mirrored = new THREE.ShaderMaterial({
     vertexShader: VERTEX,
     fragmentShader: FRAGMENT,
-    uniforms: { ...rig.uniforms, ...pictures, uPixel: pixel, uSea: { value: SEA_LEVEL }, uDead: { value: 0 }, uMirror: { value: 1 }, uVeiled: veiled, uHideFinish: { value: new THREE.Vector2() } },
+    uniforms: { ...rig.uniforms, ...pictures, uPixel: pixel, uSea: { value: SEA_LEVEL }, uDead: { value: 0 }, uMirror: { value: 1 }, uVeiled: veiled, uHideFinish: { value: new THREE.Vector2() }, uRaisedTuft: { value: 0 } },
     side: THREE.DoubleSide,
   });
   const image = new THREE.Mesh(geometry, mirrored);
@@ -177,8 +178,10 @@ export function create(ctx: Context): Piece {
       });
       ripples.begin();
       drips.begin();
+      tuftsUp.value = 0;
       herd.forEach((animal, i) => {
         const stood = animal.pose(seconds, inChannel);
+        if (inChannel && animal.plan.feeding === 'survey') tuftsUp.value = raisedTuft(stood.down, stood.tuft.y, SEA_LEVEL, animal.b.k);
         if (wading.includes(i)) {
           const seed = animal.b.seed;
           stood.feet.forEach((foot, j) => {
