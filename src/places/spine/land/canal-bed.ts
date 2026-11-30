@@ -70,3 +70,42 @@ export function canalBed(d: number, l: number, w: number, rise: number): readonl
   const r = bank * bedEase(0.0, 0.32, 1 - Math.abs(l) / w);
   return [r * (pack + stone - 0.062 * pocket), r * exposed, r * Math.max(pocket, lee * 0.43)];
 }
+
+// Short ledges sloughed out of the left wall, embedded in its apron of snow.
+const TOE_CHIPS: ReadonlyArray<readonly [number, number, number, number, number, number]> = [
+  [204.42, 3.08, 0.25, 0.11, 0.064, -0.63],
+  [205.22, 3.17, 0.29, 0.11, 0.073, 0.27],
+  [205.91, 2.98, 0.20, 0.09, 0.055, -0.47],
+  [206.44, 3.24, 0.37, 0.16, 0.095, 0.61],
+  [207.48, 3.09, 0.27, 0.15, 0.086, 1.04],
+  [209.31, 3.71, 0.56, 0.22, 0.125, -0.44],
+];
+
+/** A draw-only snow apron: its lift, exposed stone and self-shadow in metres of canal coordinates. */
+export function canalToe(d: number, l: number, w: number): readonly [number, number, number] {
+  const gate = bedEase(202.5, 204.45, d) * (1 - bedEase(209.8, 214.25, d));
+  if (l >= -2.32 || gate === 0) return [0, 0, 0];
+  const side = -l;
+  const shuffled = vnoise(d * 1.36 + 1.83, side * 0.82 + 6.7);
+  const edge = 2.41 + 0.23 * vnoise(d * 0.81 + 27.3, 19.1) + 0.17 * vnoise(d * 2.88 + 10.7, 3.2);
+  const foot = bedEase(edge, edge + 0.46, side);
+  const deposits = bedEase(0.22, 0.83, vnoise(d * 1.8 - 4.9, side * 3.4 + 2.61));
+  const crumble = vnoise(d * 6.8 + 7.4, side * 9.1 - 8.3);
+  const wall = 0.78 * w + 0.09 + (shuffled - 0.5) * 0.17;
+  const toeShade = bedEase(wall - 0.14, wall + 0.14, side) * (0.55 + 0.38 * shuffled);
+  let stone = 0, rock = 0, shadow = 0;
+  for (const [ad, al, a, b, h, az] of TOE_CHIPS) {
+    if (Math.abs(d - ad) > a + b || Math.abs(side - al) > a + b) continue;
+    const x = d - ad, y = side - al, ca = Math.cos(az), sa = Math.sin(az);
+    const u = (x * ca + y * sa) / a, v = (y * ca - x * sa) / b;
+    const cut = Math.max(Math.abs(v + 0.12 * u), Math.abs(u - 0.23 * v), 0.71 * u + 0.79 * v);
+    const lump = (1 - bedEase(0.41, 1.0, cut)) * h * Math.max(0, 0.78 + 0.27 * u + 0.16 * v);
+    if (lump > stone) {
+      stone = lump;
+      rock = (1 - bedEase(0.48 + 0.09 * crumble, 0.79, cut)) * bedEase(0.012, 0.046, lump);
+    }
+    shadow = Math.max(shadow, bedEase(0.58, 0.91, cut) * (1 - bedEase(0.92, 1.21, cut)) * (0.37 - 0.18 * v));
+  }
+  const drift = 0.050 + 0.073 * shuffled + 0.060 * deposits + 0.024 * (crumble - 0.5);
+  return [gate * (foot * drift + stone), gate * rock, gate * Math.max(toeShade, shadow)];
+}
