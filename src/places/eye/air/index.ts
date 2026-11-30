@@ -15,6 +15,7 @@ import { COAST_MIST_GLSL } from './coastWeather';
 import { MIST_SUN_GLSL, mistSunTexture } from './light';
 import { mistNoise } from './noise';
 import { PLATES, plateFor } from './plates';
+import { SHORE_DEPTH_GLSL } from './shoreDepth';
 import { WIDE_CIRRUS_GLSL, WIDE_MIST_GLSL } from './wideWeather';
 import { WIDE_RELIEF_GLSL } from './wideRelief';
 import type { Context, Piece } from '../shared/context';
@@ -283,6 +284,7 @@ float mistAt(vec3 q, out float h) {
 ${MIST_SUN_GLSL}
 ${WIDE_MIST_GLSL}
 ${COAST_MIST_GLSL}
+${SHORE_DEPTH_GLSL}
 
 void main() {
   ivec2 pixel = 2 * ivec2(gl_FragCoord.xy);
@@ -324,6 +326,12 @@ void main() {
   }
   vec3 light = (low * vec3(0.8, 0.8, 0.84) + uSunColour * (0.016 + 0.03 * toSun * toSun + 0.05 * pow(max(toSun, 0.0), 6.0)) * inSun) * (1.0 - through);
 
+#if EYE_SHORE_DEPTH
+  // From the mats, integrate the direct bank independently of the shore held in the water.
+  vec4 bank = shoreMist(ro, rd, far, wall, shore, low, toSun);
+  light = light * bank.a + bank.rgb;
+  through *= bank.a;
+#else
   // The mist, marched through the ring of water it lies on.
 #if EYE_WIDE_WEATHER
   vec4 mist = wideMist(ro, rd, far, shore, vec3(qa, qb, qc), jitter, low, toSun);
@@ -438,6 +446,7 @@ void main() {
     light = mix(light, clearLight * bank.a + bank.rgb, coastWeight);
     through = mix(through, clearThrough * bank.a, coastWeight);
   }
+#endif
 #endif
 #endif
   // The lid of cloud over the socket, once the lens has climbed into it: it is nearer than everything else in the air.
@@ -573,6 +582,7 @@ export function create(ctx: Context): Piece {
         EYE_MIST_TONGUES: on((rig.uMistD as THREE.IUniform<THREE.Vector4>).value.x),
         EYE_WIDE_WEATHER: wideWeather ? 1 : 0,
         EYE_COAST_WEATHER: edgeWeather ? 1 : 0,
+        EYE_SHORE_DEPTH: during('eye-02') ? 1 : 0,
         EYE_LID: on(lidState.x),
         EYE_TALL: tone.w > 1.5 ? 1 : 0,
         ...far,
