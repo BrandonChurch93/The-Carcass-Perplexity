@@ -1,0 +1,1963 @@
+{
+  "schema": "the-carcass/desktop-finish-inputs/v1",
+  "lockedCommit": "79a62f6ffce4922fc880ca0f30668e6e8b6b436a",
+  "captureManifestSha256": "232581864468c59f99d25cc80ed26c78cf6a25d576d83c7f56dc09934e401dc3",
+  "frameCount": 11861,
+  "fps": 60,
+  "identity": {
+    "engine": "10ef2df13d6e1058",
+    "units": {
+      "heart": "45229c736911dcd4",
+      "ribs": "a47e1bb458475047",
+      "breath": "a50bc51f294f7a1c",
+      "marsh": "21a5beac24efc1b3",
+      "spine": "13d6af953b6ec3cb",
+      "eye": "29bc6d19859873e9",
+      "reveal": "05069ab891b92f17",
+      "film": "a811eb13089eda90"
+    }
+  },
+  "release": {
+    "repo": "BrandonChurch93/The-Carcass-Private",
+    "tag": "finish-inputs-1"
+  },
+  "encoder": {
+    "master": [
+      "-c:v",
+      "libx264",
+      "-preset",
+      "medium",
+      "-pix_fmt",
+      "yuv420p",
+      "-crf",
+      "15",
+      "-g",
+      "60",
+      "-flags:v",
+      "+cgop+bitexact",
+      "-colorspace",
+      "bt709",
+      "-color_primaries",
+      "bt709",
+      "-color_trc",
+      "bt709",
+      "-color_range",
+      "tv"
+    ],
+    "hd": [
+      "-c:v",
+      "libx264",
+      "-preset",
+      "medium",
+      "-pix_fmt",
+      "yuv420p",
+      "-crf",
+      "16",
+      "-g",
+      "60",
+      "-flags:v",
+      "+cgop+bitexact",
+      "-colorspace",
+      "bt709",
+      "-color_primaries",
+      "bt709",
+      "-color_trc",
+      "bt709",
+      "-color_range",
+      "tv"
+    ]
+  },
+  "cueFingerprint": "4cf57c8db6f5845e",
+  "sourceSha256": {
+    "assets-src/subs/subs.py": "b21001e8fcbaa68df59d88eb62f564827b8c313c37251901fcc7fc1dd92cfaf3",
+    "assets-src/subs/Lato-Medium.ttf": "be8bbf7105500e8fc1f9429307fb396905a0e6cff63fe1eb751bb319d0f1b0db",
+    "cut/CAPTIONS.json": "45772965436a0f903174bf541af3ea81d4895194cfef46a311e2274cd15d83c0",
+    "cut/CUTLIST.json": "8fe3fa6191f623328f8c0178f59426efe7aa5b1b1d07bf82edb263cd8d818830"
+  },
+  "cueFirstFrames": [
+    84,
+    1074,
+    1188,
+    2550,
+    2658,
+    2964,
+    4257,
+    4374,
+    5655,
+    5832,
+    6288,
+    7035,
+    7137,
+    7500,
+    8337,
+    8478,
+    9630,
+    10620
+  ],
+  "production": {
+    "first": 0,
+    "last": 11860,
+    "frames": 11861,
+    "band": {
+      "x": 0,
+      "y": 1358,
+      "width": 3840,
+      "height": 802,
+      "pixelFormat": "yuv420p",
+      "composite": "maskedmerge",
+      "opacity": "full-range-per-plane"
+    },
+    "assets": {
+      "colour": {
+        "name": "Carcass-Final-Caption-Strip-Colour.mp4",
+        "bytes": 79719653,
+        "sha256": "9d85e2ba6d7dfd95e00a3fe088633e3ca93b2257460275c9ccc059342f8989ed"
+      },
+      "alpha": {
+        "name": "Carcass-Final-Caption-Strip-Alpha.mp4",
+        "bytes": 178939511,
+        "sha256": "572ab6e3bc34f852011ec6a63ad1231c5fc2f03a7a4b851966a52e284587b297"
+      },
+      "aac": {
+        "name": "Carcass-Final-R2-AAC-320.m4a",
+        "bytes": 7698146,
+        "sha256": "407db22639b838df8b2ce704ad8e8a2b347fc245498ac1a8df2092300ac404ee"
+      }
+    }
+  },
+  "rehearsals": [
+    {
+      "first": 88,
+      "last": 112,
+      "frames": 25,
+      "band": {
+        "x": 0,
+        "y": 338,
+        "width": 960,
+        "height": 202,
+        "pixelFormat": "yuv420p",
+        "composite": "maskedmerge",
+        "opacity": "full-range-per-plane"
+      },
+      "assets": {
+        "colour": {
+          "name": "Rehearsal-88-112-Colour.mp4",
+          "bytes": 46860,
+          "sha256": "a34cb2eab6b84f39ddf9991ad9296a7609376b4d16c2c1e6f6054613143b103a"
+        },
+        "alpha": {
+          "name": "Rehearsal-88-112-Alpha.mp4",
+          "bytes": 104092,
+          "sha256": "41a5548b279a862c5e132a38a30b7a98b261984df5f894ba67cfed1fc03c416c"
+        },
+        "aac": {
+          "name": "Rehearsal-88-112-Audio.m4a",
+          "bytes": 17092,
+          "sha256": "618a2cfa7fc0dabe72da40baf1786737511c532e71056aa922170d873f5bbfbd"
+        }
+      }
+    },
+    {
+      "first": 11739,
+      "last": 11747,
+      "frames": 9,
+      "band": {
+        "x": 0,
+        "y": 338,
+        "width": 960,
+        "height": 202,
+        "pixelFormat": "yuv420p",
+        "composite": "maskedmerge",
+        "opacity": "full-range-per-plane"
+      },
+      "assets": {
+        "colour": {
+          "name": "Rehearsal-11739-11747-Colour.mp4",
+          "bytes": 2089,
+          "sha256": "04c7d987f407b1037cd5531b3f21b072986b9e2540d621356198610e540e94a6"
+        },
+        "alpha": {
+          "name": "Rehearsal-11739-11747-Alpha.mp4",
+          "bytes": 2338,
+          "sha256": "838c347045b70773b15d3ee98b6e086dc5cce2ccb2168c9f7c41decc5360f774"
+        },
+        "aac": {
+          "name": "Rehearsal-11739-11747-Audio.m4a",
+          "bytes": 6444,
+          "sha256": "ccdf065099c1ea2e0d687dac909940715d42ba5a24749e072ce54585d6b57c93"
+        }
+      }
+    }
+  ],
+  "calibration": {
+    "engine": "10ef2df13d6e1058",
+    "captureManifestSha256": "232581864468c59f99d25cc80ed26c78cf6a25d576d83c7f56dc09934e401dc3",
+    "backend": "Cloud SwiftShader, frozen-picture short native captures, private production strip",
+    "windowsVerified": false,
+    "master": {
+      "width": 3840,
+      "height": 2160,
+      "crf": 15
+    },
+    "hd": {
+      "width": 1920,
+      "height": 1080,
+      "crf": 16
+    },
+    "windows": [
+      [
+        93,
+        100
+      ],
+      [
+        1438,
+        1441
+      ]
+    ],
+    "minimumOutside": {
+      "master": {
+        "frame": 1440,
+        "psnrDb": 44.22917573105602
+      },
+      "hd": {
+        "frame": 1440,
+        "psnrDb": 41.489987771159164
+      }
+    },
+    "floorDb": 37.489,
+    "runs": [
+      {
+        "first": 93,
+        "last": 100,
+        "nativeIdentity": {
+          "engine": "10ef2df13d6e1058",
+          "units": {
+            "heart": "45229c736911dcd4",
+            "ribs": "a47e1bb458475047",
+            "breath": "a50bc51f294f7a1c",
+            "marsh": "21a5beac24efc1b3",
+            "spine": "13d6af953b6ec3cb",
+            "eye": "29bc6d19859873e9",
+            "reveal": "05069ab891b92f17",
+            "film": "a811eb13089eda90"
+          }
+        },
+        "frozenProductionManifestSha256": "232581864468c59f99d25cc80ed26c78cf6a25d576d83c7f56dc09934e401dc3",
+        "labGateManifestSha256": "f41e38471896ace06e780c09133ecc8bc6cc4efeefb7a5ae7d72eda7c534d13a",
+        "labGateReportSha256": "5bf77b5772472c99656cfeb49095ee4830663f1f5a08d529ecf6fd23c8acf95c",
+        "captureReceiptSha256": {
+          "capture-run.json": "1b74190936621999ccc120089ab7ad267968f3f02dc20a49964cf0c10712cdd7",
+          "inventory.json": "8567d63c814fb8a575b21344784b40fba849c7963bb536008bf72e78f77e4feb",
+          "capture-report.json": "dae2f1d728aed2c5478f9cdfabbe0530141b5e6edbba5e400c3de7bc58f652ca"
+        },
+        "captured": [
+          {
+            "first": 93,
+            "last": 100,
+            "bytes": 2670817,
+            "sha256": "4599a2f1ce8381acb58d91a1d6335751b69641268f96f9106e96489dbc8e551e"
+          }
+        ],
+        "outputMaster": {
+          "bytes": 1370999,
+          "sha256": "04366cf7ab07ae668770190b709b23651c2eea593215364a279f343d8cf6fdf9"
+        },
+        "outputHd": {
+          "bytes": 348939,
+          "sha256": "e10380df7782a4e96ebc729667666b82547e8dbae4af7c47f46cf89e68aa24d8"
+        },
+        "indexedSilentSourceSha256": "11efa03a2e22db0be708ba29ddf82afa872f1af41af0fa349707e35e59710b74",
+        "stripGlobalFrameYuvSha256": {
+          "colour": [
+            "7369eb003bf102e0a0160f4c26be11d5cb423895defb14208882de793e0ebb92",
+            "f0909e95f5cc9fb7d0c48657a6ed6569379e7b2395dfcbf77a2c2dfaec64dcca",
+            "307dd79b1f66818b3a0e359c18c08eb3aa9a316f823b73503f8e7392c773bfbc",
+            "6bddf18a83f92dd0dca7bd2700b9ab71c645d29d30d917a34574684e2974db9c",
+            "811f4e0b69c9b56573ec86210e988d3f9a88560dfd367f7d0efd6f063d80bd61",
+            "befb75b4fe18e10be6717d433fc99e01510e3c96de0bc7527618ab06b682aa2b",
+            "186e8269bace6df4ecfc66530d3e3bd5907ca7f8ef11b0a0d9cb9eff97a85b05",
+            "f1dc8b0f988446a09866d53e9d03b1050c1902aadcf6dc9b216e570ca27a17ac"
+          ],
+          "alpha": [
+            "0823486fd919d983344f76d585c6c9b79e0ffc68b050cc6d1c43d9e65e60f5fa",
+            "3e3d7903784d22e772c5be244535cdcb008fa50faf05fbffba1d41907f4fbe96",
+            "427bae73a9b7e3a836cd84daaea6e37b3dd499632e50566962ffc6093d573485",
+            "5490fb20df2bd3d95d2d5e8c9a941d3e50de07d972d78cb188feeca9d6b7bf13",
+            "4bb6a736c951deac6ee706cef02579b57b64f42c5b351c5667c036ebdf72bb1d",
+            "3b6b6110f3dc58afe4ebe6be140b7c5c20a8184e816e77c9c94a9ee5f6aabe36",
+            "bf53e7005b8c64a339f101b078e76269c1bf3d7b58b48a69ca382a486a8bb15a",
+            "a0da66ac0a5d07ea83d6fb797486281c8a1c700cfbbd9ba2dc16b77814ab3a74"
+          ]
+        },
+        "aacLabClockPacketSha256": "e632998b860efaa8675c3f2dbd7490a9a243a50328c5fea83ce2e0bab772b492",
+        "rows4k": [
+          {
+            "frame": 93,
+            "outside": {
+              "yuvSamples": 7822080,
+              "squaredError": 5147087,
+              "psnrDb": 49.94841105145995,
+              "exact": false,
+              "ssim8x8": 0.9944621002795442
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 4619520,
+              "squaredError": 219313787,
+              "psnrDb": 31.36611278436229,
+              "exact": false,
+              "ssim8x8": 0.9875399833911533
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 4619520,
+              "squaredError": 3316612,
+              "psnrDb": 49.56982544828822,
+              "exact": false,
+              "ssim8x8": 0.9930941040105634
+            },
+            "neighbours": [
+              {
+                "frame": 94,
+                "yuvSamples": 7822080,
+                "squaredError": 293991992,
+                "psnrDb": 32.38067113339015,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 288844905,
+                "marginDb": 17.567739918069805
+              }
+            ]
+          },
+          {
+            "frame": 94,
+            "outside": {
+              "yuvSamples": 7822080,
+              "squaredError": 6888752,
+              "psnrDb": 48.682620641140595,
+              "exact": false,
+              "ssim8x8": 0.9929439113217128
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 4619520,
+              "squaredError": 224641590,
+              "psnrDb": 31.26187048203822,
+              "exact": false,
+              "ssim8x8": 0.9856686039995263
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 4619520,
+              "squaredError": 4299643,
+              "psnrDb": 48.44244815034418,
+              "exact": false,
+              "ssim8x8": 0.9912221842201544
+            },
+            "neighbours": [
+              {
+                "frame": 93,
+                "yuvSamples": 7822080,
+                "squaredError": 292327077,
+                "psnrDb": 32.40533570184844,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 285438325,
+                "marginDb": 16.27728493929215
+              },
+              {
+                "frame": 95,
+                "yuvSamples": 7822080,
+                "squaredError": 307775849,
+                "psnrDb": 32.18168076250024,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 300887097,
+                "marginDb": 16.500939878640352
+              }
+            ]
+          },
+          {
+            "frame": 95,
+            "outside": {
+              "yuvSamples": 7822080,
+              "squaredError": 6677501,
+              "psnrDb": 48.81788652503715,
+              "exact": false,
+              "ssim8x8": 0.9929750081303779
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 4619520,
+              "squaredError": 229988740,
+              "psnrDb": 31.159706386254,
+              "exact": false,
+              "ssim8x8": 0.9856927232641507
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 4619520,
+              "squaredError": 4264946,
+              "psnrDb": 48.47763675794016,
+              "exact": false,
+              "ssim8x8": 0.9912480148678554
+            },
+            "neighbours": [
+              {
+                "frame": 94,
+                "yuvSamples": 7822080,
+                "squaredError": 307613420,
+                "psnrDb": 32.183973360814605,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 300935919,
+                "marginDb": 16.633913164222545
+              },
+              {
+                "frame": 96,
+                "yuvSamples": 7822080,
+                "squaredError": 305196306,
+                "psnrDb": 32.21823341484627,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 298518805,
+                "marginDb": 16.599653110190882
+              }
+            ]
+          },
+          {
+            "frame": 96,
+            "outside": {
+              "yuvSamples": 7822080,
+              "squaredError": 7170285,
+              "psnrDb": 48.50866196159512,
+              "exact": false,
+              "ssim8x8": 0.992609913800628
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 4619520,
+              "squaredError": 230166443,
+              "psnrDb": 31.15635206410333,
+              "exact": false,
+              "ssim8x8": 0.9852490279151488
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 4619520,
+              "squaredError": 4517961,
+              "psnrDb": 48.227347348970724,
+              "exact": false,
+              "ssim8x8": 0.9908035958605229
+            },
+            "neighbours": [
+              {
+                "frame": 95,
+                "yuvSamples": 7822080,
+                "squaredError": 305241642,
+                "psnrDb": 32.21758833127201,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 298071357,
+                "marginDb": 16.2910736303231
+              },
+              {
+                "frame": 97,
+                "yuvSamples": 7822080,
+                "squaredError": 304279641,
+                "psnrDb": 32.231297190484796,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 297109356,
+                "marginDb": 16.27736477111032
+              }
+            ]
+          },
+          {
+            "frame": 97,
+            "outside": {
+              "yuvSamples": 7822080,
+              "squaredError": 6462622,
+              "psnrDb": 48.959938595376016,
+              "exact": false,
+              "ssim8x8": 0.9930753531487512
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 4619520,
+              "squaredError": 229834793,
+              "psnrDb": 31.162614385967167,
+              "exact": false,
+              "ssim8x8": 0.9859807874922158
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 4619520,
+              "squaredError": 4111353,
+              "psnrDb": 48.63692445751027,
+              "exact": false,
+              "ssim8x8": 0.9915376251104486
+            },
+            "neighbours": [
+              {
+                "frame": 96,
+                "yuvSamples": 7822080,
+                "squaredError": 305010742,
+                "psnrDb": 32.22087479448907,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 298548120,
+                "marginDb": 16.73906380088695
+              },
+              {
+                "frame": 98,
+                "yuvSamples": 7822080,
+                "squaredError": 309540555,
+                "psnrDb": 32.15685057296669,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 303077933,
+                "marginDb": 16.803088022409327
+              }
+            ]
+          },
+          {
+            "frame": 98,
+            "outside": {
+              "yuvSamples": 7822080,
+              "squaredError": 7295700,
+              "psnrDb": 48.4333564678576,
+              "exact": false,
+              "ssim8x8": 0.9923142845473704
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 4619520,
+              "squaredError": 230421473,
+              "psnrDb": 31.151542639922134,
+              "exact": false,
+              "ssim8x8": 0.984984410345306
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 4619520,
+              "squaredError": 4614043,
+              "psnrDb": 48.135955750179306,
+              "exact": false,
+              "ssim8x8": 0.9905215025203885
+            },
+            "neighbours": [
+              {
+                "frame": 97,
+                "yuvSamples": 7822080,
+                "squaredError": 309182639,
+                "psnrDb": 32.161875144944304,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 301886939,
+                "marginDb": 16.271481322913292
+              },
+              {
+                "frame": 99,
+                "yuvSamples": 7822080,
+                "squaredError": 319243535,
+                "psnrDb": 32.022805031075286,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 311947835,
+                "marginDb": 16.41055143678231
+              }
+            ]
+          },
+          {
+            "frame": 99,
+            "outside": {
+              "yuvSamples": 7822080,
+              "squaredError": 7882350,
+              "psnrDb": 48.097468992992816,
+              "exact": false,
+              "ssim8x8": 0.9918875321566698
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 4619520,
+              "squaredError": 230608568,
+              "psnrDb": 31.148017735975483,
+              "exact": false,
+              "ssim8x8": 0.9847450276714299
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 4619520,
+              "squaredError": 4753987,
+              "psnrDb": 48.00619222780092,
+              "exact": false,
+              "ssim8x8": 0.9902633491693581
+            },
+            "neighbours": [
+              {
+                "frame": 98,
+                "yuvSamples": 7822080,
+                "squaredError": 318940711,
+                "psnrDb": 32.02692656189911,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 311058361,
+                "marginDb": 16.070542431093706
+              },
+              {
+                "frame": 100,
+                "yuvSamples": 7822080,
+                "squaredError": 334234707,
+                "psnrDb": 31.823510691092274,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 326352357,
+                "marginDb": 16.273958301900542
+              }
+            ]
+          },
+          {
+            "frame": 100,
+            "outside": {
+              "yuvSamples": 7822080,
+              "squaredError": 8022325,
+              "psnrDb": 48.021023621188306,
+              "exact": false,
+              "ssim8x8": 0.9918878967590253
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 4619520,
+              "squaredError": 231438402,
+              "psnrDb": 31.1324179057422,
+              "exact": false,
+              "ssim8x8": 0.9845991179901545
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 4619520,
+              "squaredError": 4883966,
+              "psnrDb": 47.88904580657024,
+              "exact": false,
+              "ssim8x8": 0.9901549326977005
+            },
+            "neighbours": [
+              {
+                "frame": 99,
+                "yuvSamples": 7822080,
+                "squaredError": 335562476,
+                "psnrDb": 31.806292239897722,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 327540151,
+                "marginDb": 16.214731381290584
+              }
+            ]
+          }
+        ],
+        "rowsHd": [
+          {
+            "frame": 93,
+            "outside": {
+              "yuvSamples": 1943040,
+              "squaredError": 2150616,
+              "psnrDb": 47.689992295626105,
+              "exact": false,
+              "ssim8x8": 0.9909113723372414
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 1153920,
+              "squaredError": 54810841,
+              "psnrDb": 31.363895957753584,
+              "exact": false,
+              "ssim8x8": 0.9812505712726547
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 1153920,
+              "squaredError": 1406805,
+              "psnrDb": 47.27022158377581,
+              "exact": false,
+              "ssim8x8": 0.9892247492957862
+            },
+            "neighbours": [
+              {
+                "frame": 94,
+                "yuvSamples": 1943040,
+                "squaredError": 65269509,
+                "psnrDb": 32.86851756414543,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 63118893,
+                "marginDb": 14.821474731480679
+              }
+            ]
+          },
+          {
+            "frame": 94,
+            "outside": {
+              "yuvSamples": 1943040,
+              "squaredError": 2816274,
+              "psnrDb": 46.51887196314271,
+              "exact": false,
+              "ssim8x8": 0.9891580988214335
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 1153920,
+              "squaredError": 55867789,
+              "psnrDb": 31.28094577328765,
+              "exact": false,
+              "ssim8x8": 0.978614834195429
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 1153920,
+              "squaredError": 1852305,
+              "psnrDb": 46.07543562537687,
+              "exact": false,
+              "ssim8x8": 0.9866106843498742
+            },
+            "neighbours": [
+              {
+                "frame": 93,
+                "yuvSamples": 1943040,
+                "squaredError": 63833121,
+                "psnrDb": 32.96516023117128,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 61016847,
+                "marginDb": 13.553711731971422
+              },
+              {
+                "frame": 95,
+                "yuvSamples": 1943040,
+                "squaredError": 68228883,
+                "psnrDb": 32.675938407309516,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 65412609,
+                "marginDb": 13.842933555833188
+              }
+            ]
+          },
+          {
+            "frame": 95,
+            "outside": {
+              "yuvSamples": 1943040,
+              "squaredError": 2787009,
+              "psnrDb": 46.5642373090624,
+              "exact": false,
+              "ssim8x8": 0.9891399971387739
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 1153920,
+              "squaredError": 56749102,
+              "psnrDb": 31.2129706794746,
+              "exact": false,
+              "ssim8x8": 0.9787771388651557
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 1153920,
+              "squaredError": 1808587,
+              "psnrDb": 46.179166567369194,
+              "exact": false,
+              "ssim8x8": 0.9867869148843769
+            },
+            "neighbours": [
+              {
+                "frame": 94,
+                "yuvSamples": 1943040,
+                "squaredError": 68291834,
+                "psnrDb": 32.671933260769315,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 65504825,
+                "marginDb": 13.892304048293083
+              },
+              {
+                "frame": 96,
+                "yuvSamples": 1943040,
+                "squaredError": 67845031,
+                "psnrDb": 32.7004405683417,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 65058022,
+                "marginDb": 13.863796740720694
+              }
+            ]
+          },
+          {
+            "frame": 96,
+            "outside": {
+              "yuvSamples": 1943040,
+              "squaredError": 2945459,
+              "psnrDb": 46.32409120223967,
+              "exact": false,
+              "ssim8x8": 0.9886455178656346
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 1153920,
+              "squaredError": 56921017,
+              "psnrDb": 31.19983410612719,
+              "exact": false,
+              "ssim8x8": 0.9779273742940292
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 1153920,
+              "squaredError": 1962401,
+              "psnrDb": 45.82468305068098,
+              "exact": false,
+              "ssim8x8": 0.985937126744446
+            },
+            "neighbours": [
+              {
+                "frame": 95,
+                "yuvSamples": 1943040,
+                "squaredError": 67907453,
+                "psnrDb": 32.696446603552076,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 64961994,
+                "marginDb": 13.627644598687592
+              },
+              {
+                "frame": 97,
+                "yuvSamples": 1943040,
+                "squaredError": 67148945,
+                "psnrDb": 32.74522908365781,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 64203486,
+                "marginDb": 13.578862118581858
+              }
+            ]
+          },
+          {
+            "frame": 97,
+            "outside": {
+              "yuvSamples": 1943040,
+              "squaredError": 2727767,
+              "psnrDb": 46.65754831008652,
+              "exact": false,
+              "ssim8x8": 0.9890681640658869
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 1153920,
+              "squaredError": 56684615,
+              "psnrDb": 31.217908603050116,
+              "exact": false,
+              "ssim8x8": 0.9789722177845442
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 1153920,
+              "squaredError": 1760508,
+              "psnrDb": 46.29618058667308,
+              "exact": false,
+              "ssim8x8": 0.9869645586189368
+            },
+            "neighbours": [
+              {
+                "frame": 96,
+                "yuvSamples": 1943040,
+                "squaredError": 67788903,
+                "psnrDb": 32.704034961183204,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 65061136,
+                "marginDb": 13.953513348903318
+              },
+              {
+                "frame": 98,
+                "yuvSamples": 1943040,
+                "squaredError": 68580902,
+                "psnrDb": 32.6535890926589,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 65853135,
+                "marginDb": 14.00395921742762
+              }
+            ]
+          },
+          {
+            "frame": 98,
+            "outside": {
+              "yuvSamples": 1943040,
+              "squaredError": 3027967,
+              "psnrDb": 46.20410964337033,
+              "exact": false,
+              "ssim8x8": 0.9883182932450603
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 1153920,
+              "squaredError": 57012723,
+              "psnrDb": 31.192842776191302,
+              "exact": false,
+              "ssim8x8": 0.9776279247210605
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 1153920,
+              "squaredError": 1977466,
+              "psnrDb": 45.79147036478734,
+              "exact": false,
+              "ssim8x8": 0.9856552837741078
+            },
+            "neighbours": [
+              {
+                "frame": 97,
+                "yuvSamples": 1943040,
+                "squaredError": 68419930,
+                "psnrDb": 32.66379476549922,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 65391963,
+                "marginDb": 13.540314877871111
+              },
+              {
+                "frame": 99,
+                "yuvSamples": 1943040,
+                "squaredError": 70654001,
+                "psnrDb": 32.524253419342244,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 67626034,
+                "marginDb": 13.679856224028084
+              }
+            ]
+          },
+          {
+            "frame": 99,
+            "outside": {
+              "yuvSamples": 1943040,
+              "squaredError": 3249856,
+              "psnrDb": 45.89697984108951,
+              "exact": false,
+              "ssim8x8": 0.9876642678415043
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 1153920,
+              "squaredError": 57087002,
+              "psnrDb": 31.187188255222313,
+              "exact": false,
+              "ssim8x8": 0.9767662180958913
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 1153920,
+              "squaredError": 2121326,
+              "psnrDb": 45.48648646654189,
+              "exact": false,
+              "ssim8x8": 0.9848073203953639
+            },
+            "neighbours": [
+              {
+                "frame": 98,
+                "yuvSamples": 1943040,
+                "squaredError": 70402216,
+                "psnrDb": 32.53975772742426,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 67152360,
+                "marginDb": 13.357222113665246
+              },
+              {
+                "frame": 100,
+                "yuvSamples": 1943040,
+                "squaredError": 74182593,
+                "psnrDb": 32.31260092361297,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 70932737,
+                "marginDb": 13.584378917476538
+              }
+            ]
+          },
+          {
+            "frame": 100,
+            "outside": {
+              "yuvSamples": 1943040,
+              "squaredError": 3344109,
+              "psnrDb": 45.77281677409029,
+              "exact": false,
+              "ssim8x8": 0.9873856145497104
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 1153920,
+              "squaredError": 57302479,
+              "psnrDb": 31.170826509029315,
+              "exact": false,
+              "ssim8x8": 0.9763297003605118
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 1153920,
+              "squaredError": 2177339,
+              "psnrDb": 45.373300099480645,
+              "exact": false,
+              "ssim8x8": 0.9844000092381213
+            },
+            "neighbours": [
+              {
+                "frame": 99,
+                "yuvSamples": 1943040,
+                "squaredError": 75046550,
+                "psnrDb": 32.26231370191513,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 71702441,
+                "marginDb": 13.510503072175155
+              }
+            ]
+          }
+        ],
+        "captions": [
+          {
+            "cue": "n1-1",
+            "phase": "fade-in",
+            "frame": 96,
+            "compositedBandSSE": 227324104,
+            "outsideBitExact": true
+          }
+        ],
+        "explicitCuts": [],
+        "stripIndexProof": [
+          {
+            "sourceFrame": 93,
+            "colourIndex": 0,
+            "opacityIndex": 0,
+            "packedBlendExact": true
+          },
+          {
+            "sourceFrame": 94,
+            "colourIndex": 1,
+            "opacityIndex": 1,
+            "packedBlendExact": true
+          },
+          {
+            "sourceFrame": 95,
+            "colourIndex": 2,
+            "opacityIndex": 2,
+            "packedBlendExact": true
+          },
+          {
+            "sourceFrame": 96,
+            "colourIndex": 3,
+            "opacityIndex": 3,
+            "packedBlendExact": true
+          },
+          {
+            "sourceFrame": 97,
+            "colourIndex": 4,
+            "opacityIndex": 4,
+            "packedBlendExact": true
+          },
+          {
+            "sourceFrame": 98,
+            "colourIndex": 5,
+            "opacityIndex": 5,
+            "packedBlendExact": true
+          },
+          {
+            "sourceFrame": 99,
+            "colourIndex": 6,
+            "opacityIndex": 6,
+            "packedBlendExact": true
+          },
+          {
+            "sourceFrame": 100,
+            "colourIndex": 7,
+            "opacityIndex": 7,
+            "packedBlendExact": true
+          }
+        ],
+        "absoluteFloor": null,
+        "minimumOutside": {
+          "master": {
+            "frame": 100,
+            "psnrDb": 48.021023621188306
+          },
+          "hd": {
+            "frame": 100,
+            "psnrDb": 45.77281677409029
+          }
+        },
+        "hdLanczosGuardRows": 4,
+        "preEncodeOutsideBandBitExact": 8,
+        "relativeFailures": [],
+        "seconds": 12.347052554
+      },
+      {
+        "first": 1438,
+        "last": 1441,
+        "nativeIdentity": {
+          "engine": "10ef2df13d6e1058",
+          "units": {
+            "heart": "45229c736911dcd4",
+            "ribs": "a47e1bb458475047",
+            "breath": "a50bc51f294f7a1c",
+            "marsh": "21a5beac24efc1b3",
+            "spine": "13d6af953b6ec3cb",
+            "eye": "29bc6d19859873e9",
+            "reveal": "05069ab891b92f17",
+            "film": "a811eb13089eda90"
+          }
+        },
+        "frozenProductionManifestSha256": "232581864468c59f99d25cc80ed26c78cf6a25d576d83c7f56dc09934e401dc3",
+        "labGateManifestSha256": "f41e38471896ace06e780c09133ecc8bc6cc4efeefb7a5ae7d72eda7c534d13a",
+        "labGateReportSha256": "5bf77b5772472c99656cfeb49095ee4830663f1f5a08d529ecf6fd23c8acf95c",
+        "captureReceiptSha256": {
+          "capture-run.json": "09ad8ea878cb37a520fcbd22d7d797f7fe778d61a8edf446e492ef2cd8b18010",
+          "inventory.json": "816f905f3e172617d9dbcb47fb69afb762a44b3ba62df141a15d230d4d175423",
+          "capture-report.json": "5629c629f1ec7a78b304c537784c0c811b4893837bbebd6885490e9ed99cf825"
+        },
+        "captured": [
+          {
+            "first": 1438,
+            "last": 1439,
+            "bytes": 1673511,
+            "sha256": "a31d1304349ecbba9945100b4a3d0b60c9d4a6b9232dbc52a4542efc64a46f2b"
+          },
+          {
+            "first": 1440,
+            "last": 1441,
+            "bytes": 1672330,
+            "sha256": "ac456445ed9105c261f8f5a783faabc6deca0ce10a2ebf8c4a99569135ca8853"
+          }
+        ],
+        "outputMaster": {
+          "bytes": 1664484,
+          "sha256": "55d7a1fc4b643d455277b632110cb184ae1ef23a4a8f886e6fe352ee14b47467"
+        },
+        "outputHd": {
+          "bytes": 499549,
+          "sha256": "ff092e0d80fab3ab61cd5149b4d5521208ad4c438f1f1b00c97c541fdabb35ed"
+        },
+        "indexedSilentSourceSha256": "0ecc2f327d89728b07180b5cc49a079f77ada28bda7db36e29703685bfc71eaf",
+        "stripGlobalFrameYuvSha256": {
+          "colour": [
+            "36c35acc32461597e9cc8cef4663a1a02c3114f93ac2f87215f4cac8cab9a06b",
+            "47e3d313a610a712fbdd5f6425651af74d88cee715add7aa533f7cc309b71b4e",
+            "91213ebfe4441c9cd103fcc1ac9a7767f41c7ec67baad34ee8c1e8eec1f069f3",
+            "71f5af1dbd64bb85cbd92bb275e8f043b4dbcc2a87f2136aa215af0fbd77e778"
+          ],
+          "alpha": [
+            "9b81a68d95dd7bba1c31ed5a144e9e16960f8dd63912e3400c2788196e349e45",
+            "2664679aeafb22e9a19a861c5fc756069ed59b463dd41eac12d422eb7e013fbe",
+            "95a5374a69534ea9ad384fe8519dacac39acf7bbbca5c87238bf7f8b80866fb5",
+            "177a6a220e1b7187c518f67186f6a6711af4175763e975aaa32b3d49950d2892"
+          ]
+        },
+        "aacLabClockPacketSha256": "de1eda34ea24a3dd367a682ffc16b5b2815b0c7d71482f10370244af4589e339",
+        "rows4k": [
+          {
+            "frame": 1438,
+            "outside": {
+              "yuvSamples": 7822080,
+              "squaredError": 13161300,
+              "psnrDb": 45.87103825645937,
+              "exact": false,
+              "ssim8x8": 0.9890499745578475
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 4619520,
+              "squaredError": 2417857922,
+              "psnrDb": 20.942464352830715,
+              "exact": false,
+              "ssim8x8": 0.9264539847166096
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 4619520,
+              "squaredError": 10981861,
+              "psnrDb": 44.370012701346376,
+              "exact": false,
+              "ssim8x8": 0.9862980011636816
+            },
+            "neighbours": [
+              {
+                "frame": 1439,
+                "yuvSamples": 7822080,
+                "squaredError": 1179012982,
+                "psnrDb": 26.34884027138884,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 1165851682,
+                "marginDb": 19.522197985070534
+              }
+            ]
+          },
+          {
+            "frame": 1439,
+            "outside": {
+              "yuvSamples": 7822080,
+              "squaredError": 15862880,
+              "psnrDb": 45.06020575354977,
+              "exact": false,
+              "ssim8x8": 0.9875085497922317
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 4619520,
+              "squaredError": 2447234659,
+              "psnrDb": 20.89001597852562,
+              "exact": false,
+              "ssim8x8": 0.9236987001168933
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 4619520,
+              "squaredError": 13671459,
+              "psnrDb": 43.418623482022326,
+              "exact": false,
+              "ssim8x8": 0.9827336135928457
+            },
+            "neighbours": [
+              {
+                "frame": 1438,
+                "yuvSamples": 7822080,
+                "squaredError": 1175681548,
+                "psnrDb": 26.361129121173377,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 1159818668,
+                "marginDb": 18.699076632376393
+              },
+              {
+                "frame": 1440,
+                "yuvSamples": 7822080,
+                "squaredError": 11553251314,
+                "psnrDb": 16.43698393728291,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 11537388434,
+                "marginDb": 28.62322181626686
+              }
+            ]
+          },
+          {
+            "frame": 1440,
+            "outside": {
+              "yuvSamples": 7822080,
+              "squaredError": 19208128,
+              "psnrDb": 44.22917573105602,
+              "exact": false,
+              "ssim8x8": 0.9838481496818272
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 4619520,
+              "squaredError": 1423081354,
+              "psnrDb": 23.24447484252525,
+              "exact": false,
+              "ssim8x8": 0.9203206652144582
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 4619520,
+              "squaredError": 19777084,
+              "psnrDb": 41.815149544377846,
+              "exact": false,
+              "ssim8x8": 0.9734840473009336
+            },
+            "neighbours": [
+              {
+                "frame": 1439,
+                "yuvSamples": 7822080,
+                "squaredError": 11483876824,
+                "psnrDb": 16.463140886263922,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 11464668696,
+                "marginDb": 27.766034844792102
+              },
+              {
+                "frame": 1441,
+                "yuvSamples": 7822080,
+                "squaredError": 627917888,
+                "psnrDb": 29.08499758906138,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 608709760,
+                "marginDb": 15.144178141994644
+              }
+            ]
+          },
+          {
+            "frame": 1441,
+            "outside": {
+              "yuvSamples": 7822080,
+              "squaredError": 16310938,
+              "psnrDb": 44.93923677320992,
+              "exact": false,
+              "ssim8x8": 0.9855614948844987
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 4619520,
+              "squaredError": 1381270204,
+              "psnrDb": 23.373985690237188,
+              "exact": false,
+              "ssim8x8": 0.9244855199171553
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 4619520,
+              "squaredError": 16840911,
+              "psnrDb": 42.51311631850385,
+              "exact": false,
+              "ssim8x8": 0.9770064069738582
+            },
+            "neighbours": [
+              {
+                "frame": 1440,
+                "yuvSamples": 7822080,
+                "squaredError": 632898858,
+                "psnrDb": 29.05068302199463,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 616587920,
+                "marginDb": 15.88855375121529
+              }
+            ]
+          }
+        ],
+        "rowsHd": [
+          {
+            "frame": 1438,
+            "outside": {
+              "yuvSamples": 1943040,
+              "squaredError": 5494504,
+              "psnrDb": 43.616336081884306,
+              "exact": false,
+              "ssim8x8": 0.9831734543079006
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 1153920,
+              "squaredError": 598626858,
+              "psnrDb": 20.9809986357132,
+              "exact": false,
+              "ssim8x8": 0.908803495139679
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 1153920,
+              "squaredError": 4423881,
+              "psnrDb": 42.29452625406499,
+              "exact": false,
+              "ssim8x8": 0.9790758622695989
+            },
+            "neighbours": [
+              {
+                "frame": 1439,
+                "yuvSamples": 1943040,
+                "squaredError": 273820671,
+                "psnrDb": 26.640958717090655,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 268326167,
+                "marginDb": 16.975377364793648
+              }
+            ]
+          },
+          {
+            "frame": 1439,
+            "outside": {
+              "yuvSamples": 1943040,
+              "squaredError": 6731521,
+              "psnrDb": 42.734488970973636,
+              "exact": false,
+              "ssim8x8": 0.9807705478938371
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 1153920,
+              "squaredError": 608020219,
+              "psnrDb": 20.913380401071766,
+              "exact": false,
+              "ssim8x8": 0.902782187024251
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 1153920,
+              "squaredError": 5999317,
+              "psnrDb": 40.97154251193093,
+              "exact": false,
+              "ssim8x8": 0.97272603369307
+            },
+            "neighbours": [
+              {
+                "frame": 1438,
+                "yuvSamples": 1943040,
+                "squaredError": 271865380,
+                "psnrDb": 26.6720819508442,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 265133859,
+                "marginDb": 16.062407020129445
+              },
+              {
+                "frame": 1440,
+                "yuvSamples": 1943040,
+                "squaredError": 2842883211,
+                "psnrDb": 16.478030833485928,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 2836151690,
+                "marginDb": 26.256458137487712
+              }
+            ]
+          },
+          {
+            "frame": 1440,
+            "outside": {
+              "yuvSamples": 1943040,
+              "squaredError": 8965269,
+              "psnrDb": 41.489987771159164,
+              "exact": false,
+              "ssim8x8": 0.9742263563096679
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 1153920,
+              "squaredError": 352378089,
+              "psnrDb": 23.282471655862768,
+              "exact": false,
+              "ssim8x8": 0.8975612806819513
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 1153920,
+              "squaredError": 8230210,
+              "psnrDb": 39.598451448701134,
+              "exact": false,
+              "ssim8x8": 0.961248562170243
+            },
+            "neighbours": [
+              {
+                "frame": 1439,
+                "yuvSamples": 1943040,
+                "squaredError": 2818756371,
+                "psnrDb": 16.515045612524887,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 2809791102,
+                "marginDb": 24.97494215863427
+              },
+              {
+                "frame": 1441,
+                "yuvSamples": 1943040,
+                "squaredError": 142580040,
+                "psnrDb": 29.475033698594643,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 133614771,
+                "marginDb": 12.01495407256452
+              }
+            ]
+          },
+          {
+            "frame": 1441,
+            "outside": {
+              "yuvSamples": 1943040,
+              "squaredError": 8046328,
+              "psnrDb": 41.95964369926669,
+              "exact": false,
+              "ssim8x8": 0.9757519209740068
+            },
+            "captionBandAgainstSilent": {
+              "yuvSamples": 1153920,
+              "squaredError": 343717916,
+              "psnrDb": 23.390538916215824,
+              "exact": false,
+              "ssim8x8": 0.9014202441917916
+            },
+            "captionBandAgainstComposited": {
+              "yuvSamples": 1153920,
+              "squaredError": 7363151,
+              "psnrDb": 40.08192354701418,
+              "exact": false,
+              "ssim8x8": 0.9640915543903318
+            },
+            "neighbours": [
+              {
+                "frame": 1440,
+                "yuvSamples": 1943040,
+                "squaredError": 145313701,
+                "psnrDb": 29.392555380994814,
+                "exact": false,
+                "identicalCapture": false,
+                "marginSse": 137267373,
+                "marginDb": 12.567088318271875
+              }
+            ]
+          }
+        ],
+        "captions": [],
+        "explicitCuts": [
+          {
+            "firstOfNewShot": 1440,
+            "oppositeNeighbourStrictlyWorse": true
+          }
+        ],
+        "stripIndexProof": [
+          {
+            "sourceFrame": 1438,
+            "colourIndex": 0,
+            "opacityIndex": 0,
+            "packedBlendExact": true
+          },
+          {
+            "sourceFrame": 1439,
+            "colourIndex": 1,
+            "opacityIndex": 1,
+            "packedBlendExact": true
+          },
+          {
+            "sourceFrame": 1440,
+            "colourIndex": 2,
+            "opacityIndex": 2,
+            "packedBlendExact": true
+          },
+          {
+            "sourceFrame": 1441,
+            "colourIndex": 3,
+            "opacityIndex": 3,
+            "packedBlendExact": true
+          }
+        ],
+        "absoluteFloor": null,
+        "minimumOutside": {
+          "master": {
+            "frame": 1440,
+            "psnrDb": 44.22917573105602
+          },
+          "hd": {
+            "frame": 1440,
+            "psnrDb": 41.489987771159164
+          }
+        },
+        "hdLanczosGuardRows": 4,
+        "preEncodeOutsideBandBitExact": 4,
+        "relativeFailures": [],
+        "seconds": 5.825177520999998
+      }
+    ]
+  },
+  "cloudProof": {
+    "engine": "10ef2df13d6e1058",
+    "reference": "Stock Renderer.over with direct RGB comparison on one repeated native frame from the frozen build",
+    "nativeReferenceDecodedYuvSha256": "f38debd2c6d346bead46aacfaab2a3af41b100cca1cf333de89a096f8d896113",
+    "capturedRgbaSha256": "4e397d8dd4dfe283c1890d3f7f02c76d1d217685d57b24a999a40837c0a6caa1",
+    "nativeReference": "film-uhd-final-f000096-lossless-reference.mp4",
+    "nativeReferenceFrame": 96,
+    "sourceCaptureSha256": "4599a2f1ce8381acb58d91a1d6335751b69641268f96f9106e96489dbc8e551e",
+    "fullBand": [
+      0,
+      1358,
+      3840,
+      802
+    ],
+    "rows": [
+      {
+        "cue": "n1-1",
+        "phase": "fade-in",
+        "frame": 96,
+        "psnrRgbSame420": 57.2,
+        "psnrRgbDirect": 57.6049,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n1-1",
+        "phase": "hold",
+        "frame": 353,
+        "psnrRgbSame420": 52.099,
+        "psnrRgbDirect": 52.3038,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n1-1",
+        "phase": "fade-out",
+        "frame": 371,
+        "psnrRgbSame420": 53.0221,
+        "psnrRgbDirect": 53.6074,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n2-1",
+        "phase": "fade-in",
+        "frame": 1086,
+        "psnrRgbSame420": 55.4151,
+        "psnrRgbDirect": 55.9023,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n2-1",
+        "phase": "hold",
+        "frame": 1175,
+        "psnrRgbSame420": 55.0087,
+        "psnrRgbDirect": 55.3311,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n2-1",
+        "phase": "fade-out",
+        "frame": 1182,
+        "psnrRgbSame420": 55.0856,
+        "psnrRgbDirect": 55.6522,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n2-2",
+        "phase": "fade-in",
+        "frame": 1200,
+        "psnrRgbSame420": 57.5647,
+        "psnrRgbDirect": 57.8924,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n2-2",
+        "phase": "hold",
+        "frame": 1436,
+        "psnrRgbSame420": 52.6807,
+        "psnrRgbDirect": 52.7755,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n2-2",
+        "phase": "fade-out",
+        "frame": 1454,
+        "psnrRgbSame420": 53.6635,
+        "psnrRgbDirect": 54.2001,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n3-1",
+        "phase": "fade-in",
+        "frame": 2562,
+        "psnrRgbSame420": 56.3619,
+        "psnrRgbDirect": 56.7156,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n3-1",
+        "phase": "hold",
+        "frame": 2645,
+        "psnrRgbSame420": 55.3118,
+        "psnrRgbDirect": 55.5554,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n3-1",
+        "phase": "fade-out",
+        "frame": 2652,
+        "psnrRgbSame420": 56.332,
+        "psnrRgbDirect": 56.6758,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n3-2",
+        "phase": "fade-in",
+        "frame": 2670,
+        "psnrRgbSame420": 59.5063,
+        "psnrRgbDirect": 59.8945,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n3-2",
+        "phase": "hold",
+        "frame": 2884,
+        "psnrRgbSame420": 53.6477,
+        "psnrRgbDirect": 53.9007,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n3-2",
+        "phase": "fade-out",
+        "frame": 2902,
+        "psnrRgbSame420": 54.6738,
+        "psnrRgbDirect": 55.183,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n3-3",
+        "phase": "fade-in",
+        "frame": 2976,
+        "psnrRgbSame420": 56.5272,
+        "psnrRgbDirect": 56.9785,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n3-3",
+        "phase": "hold",
+        "frame": 3258,
+        "psnrRgbSame420": 52.5938,
+        "psnrRgbDirect": 52.7439,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n3-3",
+        "phase": "fade-out",
+        "frame": 3276,
+        "psnrRgbSame420": 53.4929,
+        "psnrRgbDirect": 53.9415,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n4-1",
+        "phase": "fade-in",
+        "frame": 4269,
+        "psnrRgbSame420": 56.6476,
+        "psnrRgbDirect": 57.0895,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n4-1",
+        "phase": "hold",
+        "frame": 4361,
+        "psnrRgbSame420": 55.1504,
+        "psnrRgbDirect": 55.5504,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n4-1",
+        "phase": "fade-out",
+        "frame": 4368,
+        "psnrRgbSame420": 55.7116,
+        "psnrRgbDirect": 56.2622,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n4-2",
+        "phase": "fade-in",
+        "frame": 4386,
+        "psnrRgbSame420": 56.0425,
+        "psnrRgbDirect": 56.6539,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n4-2",
+        "phase": "hold",
+        "frame": 4734,
+        "psnrRgbSame420": 52.5562,
+        "psnrRgbDirect": 52.6078,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n4-2",
+        "phase": "fade-out",
+        "frame": 4752,
+        "psnrRgbSame420": 53.345,
+        "psnrRgbDirect": 53.8612,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n5-1",
+        "phase": "fade-in",
+        "frame": 5667,
+        "psnrRgbSame420": 56.1158,
+        "psnrRgbDirect": 56.5364,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n5-1",
+        "phase": "hold",
+        "frame": 5794,
+        "psnrRgbSame420": 54.1111,
+        "psnrRgbDirect": 54.5284,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n5-1",
+        "phase": "fade-out",
+        "frame": 5812,
+        "psnrRgbSame420": 55.4355,
+        "psnrRgbDirect": 55.8004,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n5-2",
+        "phase": "fade-in",
+        "frame": 5844,
+        "psnrRgbSame420": 58.3301,
+        "psnrRgbDirect": 58.6699,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n5-2",
+        "phase": "hold",
+        "frame": 6165,
+        "psnrRgbSame420": 53.0416,
+        "psnrRgbDirect": 53.1045,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n5-2",
+        "phase": "fade-out",
+        "frame": 6183,
+        "psnrRgbSame420": 53.8087,
+        "psnrRgbDirect": 54.2819,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n5-3",
+        "phase": "fade-in",
+        "frame": 6300,
+        "psnrRgbSame420": 56.6987,
+        "psnrRgbDirect": 57.1245,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n5-3",
+        "phase": "hold",
+        "frame": 6530,
+        "psnrRgbSame420": 52.3954,
+        "psnrRgbDirect": 52.5986,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n5-3",
+        "phase": "fade-out",
+        "frame": 6548,
+        "psnrRgbSame420": 53.1902,
+        "psnrRgbDirect": 53.6351,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n6-1",
+        "phase": "fade-in",
+        "frame": 7047,
+        "psnrRgbSame420": 55.6929,
+        "psnrRgbDirect": 56.1401,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n6-1",
+        "phase": "hold",
+        "frame": 7124,
+        "psnrRgbSame420": 55.1524,
+        "psnrRgbDirect": 55.4442,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n6-1",
+        "phase": "fade-out",
+        "frame": 7131,
+        "psnrRgbSame420": 55.6822,
+        "psnrRgbDirect": 56.2974,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n6-2",
+        "phase": "fade-in",
+        "frame": 7149,
+        "psnrRgbSame420": 58.1271,
+        "psnrRgbDirect": 58.4354,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n6-2",
+        "phase": "hold",
+        "frame": 7370,
+        "psnrRgbSame420": 52.8529,
+        "psnrRgbDirect": 53.0371,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n6-2",
+        "phase": "fade-out",
+        "frame": 7388,
+        "psnrRgbSame420": 53.9867,
+        "psnrRgbDirect": 54.4873,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n6-3",
+        "phase": "fade-in",
+        "frame": 7512,
+        "psnrRgbSame420": 55.9095,
+        "psnrRgbDirect": 56.3862,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n6-3",
+        "phase": "hold",
+        "frame": 7801,
+        "psnrRgbSame420": 52.4017,
+        "psnrRgbDirect": 52.4915,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n6-3",
+        "phase": "fade-out",
+        "frame": 7819,
+        "psnrRgbSame420": 53.2136,
+        "psnrRgbDirect": 53.7567,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n7-1",
+        "phase": "fade-in",
+        "frame": 8349,
+        "psnrRgbSame420": 55.2689,
+        "psnrRgbDirect": 55.7116,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n7-1",
+        "phase": "hold",
+        "frame": 8438,
+        "psnrRgbSame420": 54.8428,
+        "psnrRgbDirect": 55.1649,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n7-1",
+        "phase": "fade-out",
+        "frame": 8456,
+        "psnrRgbSame420": 56.0101,
+        "psnrRgbDirect": 56.5658,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n7-2",
+        "phase": "fade-in",
+        "frame": 8490,
+        "psnrRgbSame420": 57.8883,
+        "psnrRgbDirect": 58.3477,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n7-2",
+        "phase": "hold",
+        "frame": 8812,
+        "psnrRgbSame420": 52.2058,
+        "psnrRgbDirect": 52.3922,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n7-2",
+        "phase": "fade-out",
+        "frame": 8830,
+        "psnrRgbSame420": 53.0433,
+        "psnrRgbDirect": 53.5692,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n8-1",
+        "phase": "fade-in",
+        "frame": 9642,
+        "psnrRgbSame420": 57.0079,
+        "psnrRgbDirect": 57.4874,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n8-1",
+        "phase": "hold",
+        "frame": 9807,
+        "psnrRgbSame420": 53.868,
+        "psnrRgbDirect": 54.08,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n8-1",
+        "phase": "fade-out",
+        "frame": 9825,
+        "psnrRgbSame420": 54.9188,
+        "psnrRgbDirect": 55.4821,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n8-4",
+        "phase": "fade-in",
+        "frame": 10632,
+        "psnrRgbSame420": 57.0071,
+        "psnrRgbDirect": 57.2046,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n8-4",
+        "phase": "hold",
+        "frame": 10781,
+        "psnrRgbSame420": 53.6377,
+        "psnrRgbDirect": 53.8057,
+        "outsideYuvExact": true
+      },
+      {
+        "cue": "n8-4",
+        "phase": "fade-out",
+        "frame": 10799,
+        "psnrRgbSame420": 54.5849,
+        "psnrRgbDirect": 55.1103,
+        "outsideYuvExact": true
+      }
+    ]
+  }
+}
