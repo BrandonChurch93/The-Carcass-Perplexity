@@ -1,0 +1,25 @@
+START-21:44:15
+
+> the-carcass@0.1.0 measure
+> node tools/measure.mjs --unit heart
+
+measure: heart, final tier in uhd
+measure: M1 pass  heart-0, frame 2722: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  heart-1, frame 3477: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  heart-2, frame 3685: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  heart-3, frame 3156: 0 of 8294400 pixels hold an invalid value
+measure: M1 pass  heart-4, frame 4006: 0 of 8294400 pixels hold an invalid value
+measure: M2 pass  heart-0, frame 2722: 20.10% of the picture moves, the floor is 8.00%
+measure: M2 pass  heart-1, frame 3477: 35.72% of the picture moves, the floor is 8.00%
+measure: M2 pass  heart-2, frame 3685: 33.13% of the picture moves, the floor is 8.00%
+measure: M2 pass  heart-3, frame 3156: 47.81% of the picture moves, the floor is 8.00%
+measure: M2 pass  heart-4, frame 4006: 24.24% of the picture moves, the floor is 8.00%
+measure: M3 pass  heart-0, frame 2722: fine detail is 0.9081 of the approved picture, the floor is 0.75
+measure: M3 pass  heart-1, frame 3477: fine detail is 1.1704 of the approved picture, the floor is 0.75
+measure: M3 pass  heart-2, frame 3685: fine detail is 1.1578 of the approved picture, the floor is 0.75
+measure: M3 pass  heart-3, frame 3156: fine detail is 1.1652 of the approved picture, the floor is 0.75
+measure: M3 pass  heart-4, frame 4006: fine detail is 1.2852 of the approved picture, the floor is 0.75
+measure: M1 green, M2 green, M3 green
+measure: out/work/measure/heart.json
+ENDED-heart 0
+END-22:22:56

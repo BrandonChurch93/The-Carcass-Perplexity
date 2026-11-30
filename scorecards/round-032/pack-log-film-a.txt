@@ -1,0 +1,11 @@
+START-22:16:35
+
+> the-carcass@0.1.0 pack
+> node tools/pack.mjs --round 32 --unit film --critic R4 --record
+
+pack: R4-1: 10 files in out/work/packs/round-32/film/R4-1
+pack: R4-2: 4 files in out/work/packs/round-32/film/R4-2
+pack: R4: rendered at the review tier in preview
+pack: out/work/packs/round-32/film/manifest.json
+ENDED-film 0
+END-22:24:39
