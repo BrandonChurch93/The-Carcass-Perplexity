@@ -72,6 +72,8 @@ export interface Hoof {
   fold: number;
   /** The cannon leant from how it stands at rest, radians: forward at its top where the hoof is behind the leg. */
   lean?: number;
+  /** Pitch and roll of the cleft sole when it bears on an incline. */
+  seat?: [number, number];
 }
 
 export interface Pose {
@@ -252,7 +254,8 @@ export function solve(b: Build, p: Pose, out: Float32Array): Solved {
     put(leg.bones + 1, limb(r2, joint, upper), joint, r[1] as V3);
     put(leg.bones + 2, limb(r3, upper, foot), upper, r[2] as V3);
     // The toes hang as the hoof comes up.
-    put(leg.bones + 3, mul(rotX(hoof.fold * 0.7), diag(s, s, s)), foot, r[3] as V3);
+    const turn = hoof.seat ? mul(rotZ(hoof.seat[1]), rotX(hoof.fold * 0.7 + hoof.seat[0])) : rotX(hoof.fold * 0.7);
+    put(leg.bones + 3, mul(turn, diag(s, s, s)), foot, r[3] as V3);
     hooves.push(toWorld([hoof.at[0], hoof.at[1], hoof.at[2]]));
   });
 
