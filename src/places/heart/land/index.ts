@@ -8,6 +8,7 @@ import type { HeartContext, HeartPiece } from '../shared/context';
 import { stagedSeconds } from '../shared/stage';
 import { BUTTE, SPUR, buttressHeight, crackDip, crustAt, flowDip, inArch, landHeight, landHeightUncut, lineChannelDistance, lineChannelRoom, nearCrack, noise, rubbleAt, setCracks, stagedButteHeight, wallHeight, widePath, type Crack } from './height';
 import { fracture, type Joints } from './fracture';
+import { splitExterior } from './exterior';
 import { ribs, sheet, shoreLip, wallRibs, type Rib } from './meshes';
 import { scatterRocks } from './rocks';
 import { FEET, FEET_FADE, GROUND_FRAGMENT, GROUND_VERTEX, LIP_FRAGMENT } from './shaders';
@@ -161,6 +162,20 @@ export function create(ctx: HeartContext): HeartPiece {
   };
   const wallFaces = byFace(wallAll, { FAR_LIGHT: '' });
   const wall = wallFaces[0] as THREE.Mesh;
+  const fallShot = shotById('heart-05');
+  const fallFrom = secondsInPlace(UNIT, fallShot.first) - 0.3 / 60;
+  const fallTo = secondsInPlace(UNIT, fallShot.last) + 0.7 / 60;
+  const cutback = splitExterior(wallFaces);
+  const blankWall = new THREE.BufferGeometry();
+  geometries.push(blankWall);
+  const fallWall = wallFaces.flatMap((source, i) => {
+    const { body, relief } = cutback[i]!;
+    geometries.push(body, relief);
+    if (!relief.getIndex()?.count) return [];
+    const material = ground({ ...(source.material as THREE.ShaderMaterial).defines, EXTERIOR: '' });
+    materials.push(material);
+    return [{ source, original: source.geometry, body, relief, mesh: new THREE.Mesh(blankWall, material) }];
+  });
 
   // The buttress: ribs across it, so its sheer faces get rows all the way up. The wall's ring is drawn without it, and it sinks under the ring where the wall is the higher.
   const [rx, rz] = BUTTRESS.root;
@@ -423,7 +438,7 @@ export function create(ctx: HeartContext): HeartPiece {
   const butteShot = shotById('heart-02');
   const butteFrom = secondsInPlace(UNIT, butteShot.first) - 0.3 / 60;
   const butteTo = secondsInPlace(UNIT, butteShot.last) + 0.7 / 60;
-  const wallParts = [...wallFaces.slice(1), ...buttressFaces];
+  const wallParts = [...wallFaces.slice(1), ...fallWall.map((entry) => entry.mesh), ...buttressFaces];
   ctx.scene.add(ctx.parts.built('land', wall, ...wallParts, butte, ...rocks.land), ...wallParts, butte, ...rocks.land);
   // The shore of the line view, 80 m of it: where the lens stands on the last rocks, the bench ends in an undercut lip of spatter.
   const lip = mesh(shoreLip(landHeight, benchDistance, noise, [-493.5, 176], 80, (x, z) => inPatch(x, z) > 0.6), lipMaterial);
@@ -473,6 +488,11 @@ export function create(ctx: HeartContext): HeartPiece {
     setTime: () => {
       const staged = stagedSeconds();
       butte.visible = staged >= butteFrom && staged <= butteTo;
+      const atFall = staged >= fallFrom && staged <= fallTo;
+      for (const entry of fallWall) {
+        entry.source.geometry = atFall ? entry.body : entry.original;
+        entry.mesh.geometry = atFall ? entry.relief : blankWall;
+      }
     },
     dispose: () => {
       for (const g of geometries) g.dispose();
