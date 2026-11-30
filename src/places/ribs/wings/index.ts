@@ -11,7 +11,7 @@ import { BORE, COLONY, LEVELS, RIBS, STATIONS, T0, UNIT, WIND, keySeconds, shotS
 import { CRAG } from '../shared/crag';
 import type { Context, Piece } from '../shared/context';
 import { FLOCK, OPENING_END, inOpening } from '../shared/opening';
-import { gone, leaving, type Leaver } from './leaving';
+import { gone, launchLegs, launchPrints, launchSails, leaving, type Leaver } from './leaving';
 import { loopPhase, stagedSeconds } from '../shared/stage';
 import { variant } from '../shared/variant';
 import { partAtHeight, ribByName, surface } from '../layout';
@@ -1732,7 +1732,7 @@ export function create(ctx: Context): Piece {
     out.z = b.z + b.dz * gone + b.pz * aside;
   };
   // ---- Those that leave the flats before the wall: each stands, dips, pushes off and gathers way, one after another about the bore ----
-  // Every one of the six is off the ground by the bore's event, the last of them a tenth of a second before it.
+  // Every one of the staged six starts its push before the bore; the last starts a tenth of a second before it.
   const LEFT = [-1.25, -0.35, -0.8, -0.1, -0.55, -0.22, -1.7, -0.95, -0.3];
   const fleet = new Flight(airBodies, FLEEING, true);
   const leavers: Leaver[] = Array.from({ length: FLEEING }, (_, i) => {
@@ -1754,6 +1754,7 @@ export function create(ctx: Context): Piece {
       t: BORE + (LEFT[i] as number),
       size: staged ? 0.82 + 0.3 * hash(i, 5) : 0.6 + 0.4 * hash(i, 5),
       seed: hash(i, 7),
+      sailSettle: i === 6 ? 0.64 : i === 7 ? 1.12 : 0,
     };
     const back = gone(l, Math.max(0, -(LEFT[i] as number)));
     l.x -= (vx / speed) * back;
@@ -1761,6 +1762,7 @@ export function create(ctx: Context): Piece {
     l.bed = ground(l.x, l.z);
     return l;
   });
+  const launches = leavers.map((l) => launchPrints(l, (x, z) => rig.land.height(x, z)));
 
   const was: Spot = { x: 0, y: 0, z: 0, yaw: 0, roll: 0 };
   const next: Spot = { x: 0, y: 0, z: 0, yaw: 0, roll: 0 };
@@ -2117,8 +2119,10 @@ export function create(ctx: Context): Piece {
         if (lp === null) {
           if (lead < -2.4) fleet.hide(i);
           else {
-            leaving(leavers[i] as Leaver, seconds, F);
-            fleet.put(i, F);
+            const bird = leavers[i] as Leaver;
+            const tau = leaving(bird, seconds, F);
+            const feet = launches[i];
+            fleet.put(i, F, 0, launchSails(bird, tau), feet ? launchLegs(bird, tau, F.legs, feet) : undefined);
           }
           skeinFigures.hide(SKEIN + PASSERS + i);
           continue;
