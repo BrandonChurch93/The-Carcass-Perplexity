@@ -6,6 +6,7 @@ import type { Rng } from '../../../core/rng';
 import { PLATE, PLATE_TURN, SEA } from '../land';
 import { RIG_GLSL } from '../shared/glsl';
 import { BAND_GLSL } from './arches';
+import { BENCH_GLSL } from './bench';
 import type { NearMap } from './field';
 
 const SIZE = 512;
@@ -169,6 +170,7 @@ vec3 raised(vec3 p, vec3 n, float h) {
 // in the plate's hollows and mirrors the sky.
 export const SHELF_FRAGMENT = /* glsl */ `
 ${COMMON}
+${BENCH_GLSL}
 uniform sampler2D tMat;
 uniform sampler2D tMatN;
 uniform vec3 uMean;
@@ -205,7 +207,7 @@ float rimBump(float b, float centre, float width) {
 // The shelf's light: the rig's, from the functions under rigShade. The sun stands 8.5 degrees up in a wet haze over a bright sea: half of
 // what it gives the shelf comes straight (and is cut by every edge), the other half comes round from the glowing haze about it and from
 // the lit rock and water beside, and fills the shade. So a plate in shade is half as bright as one in the sun, not a fifth.
-vec3 shelfShade(vec4 land, vec3 p, vec3 n, vec3 v, vec3 albedo, float rough, float occ) {
+vec3 shelfShade(vec4 land, vec3 p, vec3 n, vec3 v, vec3 albedo, float rough, float occ, float mica) {
   float above = p.y - land.r;
   float contact = contactDrawn(p) * smoothstep(5.0, 0.0, above);
   float open = mix(land.g, 1.0, clamp(above / 30.0, 0.0, 1.0)) * (1.0 - 0.85 * contact) * occ;
@@ -219,7 +221,7 @@ vec3 shelfShade(vec4 land, vec3 p, vec3 n, vec3 v, vec3 albedo, float rough, flo
   vec3 e = (sky + around) * open + uSunColour * (3.14159 * nl * sun);
   vec3 c = albedo * e / 3.14159;
   float nv = clamp(dot(n, v), 0.0, 1.0);
-  float f = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * (1.0 - 0.8 * rough);
+  float f = mica * (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * (1.0 - 0.8 * rough);
   vec3 r = reflect(-v, n);
   r.y = abs(r.y);
   vec3 env = mix(skyRadiance(r), sky / 3.14159, rough * rough);
@@ -236,13 +238,17 @@ void main() {
   vec2 border = min(q, 1.0 - q);
   float inNear = smoothstep(0.0, 0.03, min(border.x, border.y));
   vec4 field = mix(vec4(p.y, land.b, 0.5, 0.0), texture2D(tNear, q), inNear);
-  vec3 slope = texture2D(tNearS, q).rgb * inNear;
+  vec4 slopeData = texture2D(tNearS, q) * inNear;
+  vec3 slope = slopeData.rgb;
   // The brim's own face hangs inside the rim, where the map holds no cliff: there the mesh's normal is the true one.
   // Only there: the riser of a plate out on the shelf is steep too, and the map does hold it.
   float bearing = atan(p.x, -p.z);
   float rimHere = 30.0 + 7.0 * rimBump(bearing, 1.9548, 0.733) + 2.2 * rimBump(bearing, 3.7525, 0.5236) + sin(5.0 * bearing + 1.0) + 0.5 * sin(11.0 * bearing + 0.5) + 0.4 * sin(29.0 * bearing + 2.0);
   float hang = smoothstep(0.35, 0.1, gn.y) * smoothstep(rimHere + 0.5, rimHere + 0.1, length(p.xz));
   vec3 n = normalize(mix(mix(gn, normalize(vec3(-slope.x, 1.0, -slope.y)), inNear), normalize(vec3(-p.x, 0.25 * length(p.xz), -p.z)), hang));
+  float over = field.r - (${SEA.toFixed(3)});
+  float porous = slopeData.a * (1.0 - hang) * (1.0 - slope.b) * smoothstep(0.14, 0.38, over) * smoothstep(28.0, 14.0, dist);
+  if (porous > 0.0) n = normalize(mix(n, gn, 0.33 * porous));
 
   // The plate, and near the lens the grain of wet rock too fine for the plate to hold (mat/wetrock, 1.5 m).
   vec2 pt = vec2(${PLATE_TURN.cos.toFixed(6)} * p.x + ${PLATE_TURN.sin.toFixed(6)} * p.z, ${PLATE_TURN.cos.toFixed(6)} * p.z - ${PLATE_TURN.sin.toFixed(6)} * p.x);
@@ -279,13 +285,16 @@ void main() {
   // down into the crust's relief until it meets the stone (so a plate hides the crack behind it and its edge slides over the grit as the
   // lens moves), and from there a line is walked toward the sun to find whether a higher plate shades the place. A picture of grain on a
   // level face, which this ground was for many rounds, cannot do either.
-  float hand = smoothstep(15.0, 7.0, dist) * (1.0 - hang);
+  float stockHand = smoothstep(15.0, 7.0, dist) * (1.0 - hang);
+  float hand = max(stockHand, porous);
   vec3 crust = uCrustMean;
   vec2 crustLean = vec2(0.0);
   float crustLit = 1.0;
   float crustHigh = 0.5;
   float loose = 0.0;
-  if (hand > 0.0) {
+  vec3 benchColour = vec3(0.0);
+  float benchDustMask = 0.0;
+  if (stockHand * (1.0 - porous) > 0.0) {
     vec2 cq = vec2(0.86 * p.x + 0.51 * p.z, -0.51 * p.x + 0.86 * p.z) / CRUST;
     vec2 cgx = vec2(0.86 * dpx.x + 0.51 * dpx.y, -0.51 * dpx.x + 0.86 * dpx.y) / CRUST;
     vec2 cgy = vec2(0.86 * dpy.x + 0.51 * dpy.y, -0.51 * dpy.x + 0.86 * dpy.y) / CRUST;
@@ -331,6 +340,40 @@ void main() {
       crustHigh = mix(crustHigh, gv.b, loose);
     }
   }
+  if (porous > 0.0) {
+    // The same warped projections that displaced the triangles, read at the footprint of the pixel.
+    // The skewed footprints stay anisotropic on the low camera, rather than smearing the bench with a coarse mip.
+    vec2 cq = benchCrust(p.xz);
+    vec2 gq = benchGravel(p.xz);
+    mat2 ct = mat2(0.86, -0.51, 0.51, 0.86);
+    mat2 gt = mat2(0.48, 0.877, -0.877, 0.48);
+    vec2 cdx = ct * dpx / 2.3;
+    vec2 cdy = ct * dpy / 2.3;
+    vec2 gdx = gt * dpx / 1.35;
+    vec2 gdy = gt * dpy / 1.35;
+    float cs = max(1.0, 2.8 / (1024.0 * max(max(length(cdx), length(cdy)), 1e-5)));
+    float gs = max(1.0, 2.1 / (1024.0 * max(max(length(gdx), length(gdy)), 1e-5)));
+    vec3 cn = textureGrad(tCrustN, cq, cdx * cs, cdy * cs).rgb;
+    vec3 gv = textureGrad(tGravelN, gq, gdx * gs, gdy * gs).rgb;
+    float sediment = benchDust(p.xz, cn.b) + 0.36 * max(0.0, 0.5 - field.b);
+    benchDustMask = smoothstep(0.17, 0.77, sediment + 0.58 * (gv.b - cn.b));
+    vec3 ca = textureGrad(tCrust, cq, cdx, cdy).rgb;
+    vec3 ga = textureGrad(tGravel, gq, gdx, gdy).rgb;
+    benchColour = mix(ca, ga * vec3(0.94, 0.9, 0.86), benchDustMask);
+    benchColour *= mix(vec3(0.91, 1.04, 1.12), vec3(1.04, 1.09, 1.1), benchDustMask);
+    float grains = clamp(dot(mix(m0, m1, close) / uMean, vec3(0.3333)), 0.6, 1.5);
+    benchColour *= mix(1.0, grains, 0.51 * mix(near, 1.0, close));
+    vec2 cLean = transpose(ct) * vec2(0.5 - cn.r, cn.g - 0.5);
+    vec2 gLean = transpose(gt) * vec2(0.5 - gv.r, gv.g - 0.5);
+    crust = mix(crust, benchColour, porous);
+    crustLean = mix(crustLean, mix(0.65 * cLean, 0.86 * gLean, benchDustMask), porous);
+    crustHigh = mix(crustHigh, mix(cn.b, gv.b, benchDustMask), porous);
+    // Coarse cast shadows are from the displaced height sweep; only the thin lips of pores need a short sunward tap.
+    vec2 ray = ct * uSunDir.xz * 0.017 / max(0.11, uSunDir.y) / 2.3;
+    float micro = max(textureGrad(tCrustN, cq + 0.45 * ray, cdx * cs, cdy * cs).b - cn.b - 0.10,
+      textureGrad(tCrustN, cq + ray, cdx * cs, cdy * cs).b - cn.b - 0.22);
+    crustLit = mix(crustLit, 1.0 - 0.43 * smoothstep(0.0, 0.22, micro) * (1.0 - 0.65 * benchDustMask), porous);
+  }
   float pit = (1.0 - hand) * smoothstep(0.75, 0.4, dot(m1 / uMean, vec3(0.3333))) * smoothstep(0.45, 0.7, a.g + 0.3 * (m0.g / uMean.g - 1.0));
   float tone = mix(1.0, clamp(1.0 + 1.5 * (dot(m0 / uMean, vec3(0.3333)) - 1.0), 0.45, 1.7), near) * mix(1.0, clamp(dot(m1 / uMean, vec3(0.3333)), 0.5, 1.5) * (1.0 - 0.55 * pit), close);
   tone = mix(tone, clamp(dot(crust / uCrustMean, vec3(0.3333)), 0.45, 1.7), hand);
@@ -346,9 +389,9 @@ void main() {
   float stone = smoothstep(0.02, 0.2, field.a);
   float hollow = smoothstep(0.5, 0.3, field.b);
   // Wet: everything near the tide and the foot of every edge near it; the pool, and a margin round it.
-  float over = field.r - (${SEA.toFixed(3)});
   float film = slope.b;
   float damp = clamp(1.0 - smoothstep(0.06, 0.55, over + 0.3 * (a.a - 0.5)) + 0.5 * hollow * smoothstep(0.5, 0.75, a.r) + film, 0.0, 1.0);
+  damp *= 1.0 - porous * mix(0.60, 0.83, benchDustMask);
   // The dry ground where the dead one lies: one picture of warm gritty rock with its own relief, laid once, its stain under the body.
   // It stands clear of the tide and has dried in the wind: no damp, no sheen. Its border is ragged, and shingle lies along it.
   vec2 pu = (p.xz - vec2(-27.0, 23.3)) / PAD_SIDE + 0.5;
@@ -389,6 +432,7 @@ void main() {
   // nowhere near the tide. Past thirty metres it is not read.
   float ring = 0.0;
   float shingle = max(ring * smoothstep(0.4, 0.6, a.a), smoothstep(0.61, 0.71, a.r + 0.15 * hollow) * (1.0 - 0.4 * smoothstep(0.0, 0.1, sq))) * smoothstep(0.3, 0.55, over) * (1.0 - steep) * (1.0 - film) * max(smoothstep(34.0, 20.0, dist), smoothstep(11.0, 7.0, length(p.xz - vec2(-27.3, 22.6))));
+  shingle *= 1.0 - porous;
   vec3 pebColour = vec3(0.0);
   if (shingle > 0.0) {
     vec4 pn = textureGrad(tPebN, p.xz / 1.5 + 0.21, dpx / 1.5, dpy / 1.5);
@@ -403,7 +447,7 @@ void main() {
   // edge is rounded down into its crack.
   float slabCrack = 0.0;
   float slabOwn = 0.5;
-  float slabbed = hand * smoothstep(8.5, 5.0, length(p.xz - vec2(-27.3, 22.6))) * smoothstep(0.2, 0.4, over) * (1.0 - shingle);
+  float slabbed = stockHand * smoothstep(8.5, 5.0, length(p.xz - vec2(-27.3, 22.6))) * smoothstep(0.2, 0.4, over) * (1.0 - shingle) * (1.0 - porous);
   if (slabbed > 0.0) {
     vec2 slabWarp = textureLod(tRock, p.xz / 5.3 + 0.61, 0.0).rg - 0.5;
     vec2 sq = (p.xz + 1.3 * slabWarp) / 1.7 + 7.3;
@@ -495,6 +539,7 @@ void main() {
   rock = mix(rock, vec3(0.045, 0.05, 0.028) * (0.6 + 0.8 * tone), 0.7 * clamp(tide, 0.0, 1.0) * mix(1.0, smoothstep(0.3, 0.05, over), steep));
   // The plates of the lip stand high and dry: weathered grey, not the cream of a fresh break.
   rock *= mix(1.0, 0.66, smoothstep(0.9, 2.2, over) * (1.0 - dryPad) * (1.0 - hand));
+  rock = mix(rock, benchColour * (0.89 + 0.19 * broadStain) * (1.0 - 0.25 * bedFoot), porous * (1.0 - 0.35 * steep));
   vec3 albedo = rock * mix(1.0, mix(0.68, 0.74, steep), damp);
   // Where the water meets the rock the rock is wet through: a dark band a hand high along every waterline.
   albedo *= mix(1.0, 0.42, smoothstep(0.2 + 0.16 * a.a, 0.03, over) * smoothstep(-0.06, 0.0, over));
@@ -504,7 +549,7 @@ void main() {
   albedo = mix(albedo, albedo * vec3(0.3, 0.33, 0.3), 0.85 * bar);
   // Where the dead one lies its stain has run into the rock: dark, a little red, in the lows of the grain.
   // Pale dust lies in the hollows of the dry plate's grain.
-  albedo = mix(albedo, vec3(0.5, 0.47, 0.42), 0.55 * dryPad * smoothstep(0.5, 0.22, mn.b) * near);
+  albedo = mix(albedo, vec3(0.5, 0.47, 0.42), 0.55 * dryPad * smoothstep(0.5, 0.22, mn.b) * near * (1.0 - porous));
   // It has run down the shelf from it and lies in the lows of the crust, darkest under the trunk.
   // It lies along the body on the side of the rim's lens, from under the neck to the folded legs, and is soaked through under the chest.
   vec2 fromBody = fromPad - vec2(-1.09, 0.33);
@@ -533,14 +578,15 @@ void main() {
   // The pool is a hand deep over slime: dark, green, and a mirror.
   albedo = mix(albedo, vec3(0.035, 0.045, 0.03), 0.85 * film);
   float rough = mix(mix(mix(0.9, 0.36, damp), 0.04, film), 0.95, under);
+  rough = mix(rough, mix(0.81, 0.98, max(benchDustMask, 1.0 - damp)), porous);
   // The shade of a hollow, of the gap between two plates, of the gap between two stones.
-  float occ = mix(0.4, 1.0, smoothstep(0.2, 0.52, field.b)) * vOcc * mix(1.0, 0.55 + 0.45 * smoothstep(0.1, 0.55, padHigh), inPad) * mix(1.0, 0.62 + 0.55 * crustHigh, hand) * (1.0 - 0.45 * slabCrack);
+  float occ = mix(mix(0.4, 0.65, porous), 1.0, smoothstep(0.2, 0.52, field.b)) * vOcc * mix(1.0, 0.55 + 0.45 * smoothstep(0.1, 0.55, padHigh), inPad) * mix(1.0, 0.62 + 0.55 * crustHigh, hand) * (1.0 - 0.45 * slabCrack);
   // The sun: every edge and every stone throws its own shadow down the shelf, baked in the map at its own fineness.
   float lit = mix(1.0, smoothstep(-0.07, -0.006, field.r - field.g), inNear) * sunSeen(land, p.y) * mix(1.0, crustLit, hand);
   // The shade of the drifting fog banks dims the sun and its glare; it is not the land's shadow and does not move the shadow's height.
   float cloud = sunCloud(p.xz);
   land.b = p.y + mix(0.35, 0.03, lit);
-  vec3 colour = shelfShade(land, p, n, v, albedo, rough, occ);
+  vec3 colour = shelfShade(land, p, n, v, albedo, rough, occ, 1.0 - 0.67 * porous);
   // A broken edge in its own shade is lit by the wet rock and the water at its foot.
   colour += albedo * (uSkyHorizon * uFill + 0.25 * uGlowColour) * (0.3 * steep * vOcc);
   // Where it is wet the shelf mirrors the lit haze at the horizon, and in the glare path the wet grain throws the low sun back in points.
@@ -555,6 +601,7 @@ void main() {
   // Under the tide the water has the sheen and the glare, not the bed.
   float sheen = (1.0 - under) * (1.0 - inPad * smoothstep(0.25, 0.5, padHigh) * (1.0 - padLow)) * (1.0 - shingle) * max(mix(0.42 * damp, 1.0, film), (1.0 - 0.8 * dry) * (0.1 + 0.4 * smoothstep(0.35, 0.75, a.r + 0.6 * (dot(m0 / uMean, vec3(0.3333)) - 1.0) * near)) * (1.0 - steep) * (1.0 - 0.6 * stone) * (1.0 - 0.7 * pit * close)) * (1.0 - 0.8 * steep);
   sheen *= 1.0 - 0.8 * stain;
+  sheen *= 1.0 - porous * (0.84 + 0.13 * benchDustMask);
   // Rock is rough even wet: it never mirrors the sky whole as the pool does, or wet rock near the lens would stand pale as sand.
   // Near the lens the sheen is not a sheet: it lies in the lows of the grain and breaks on its highs, so wet rock is dark with bright points.
   float gloss = mix(1.0, smoothstep(0.62, 0.3, mn.b) * (1.0 - 0.8 * pit * close), mix(near, 0.0, film));

@@ -65,17 +65,18 @@ export function create(ctx: Context): Piece {
   land.add(mesh(open(nearMap.mesh(512)), rock.shelf));
   // Loose chips of the crust where a lens comes near (land/stones.ts), each seated on the shelf as its mesh has it, each with its shadow.
   const cell = FINE.size / 512;
-  const drawn = (x: number, z: number): number => {
+  const stock = (x: number, z: number): number => {
     const gx = (x - FINE.minX) / cell;
     const gz = (z - FINE.minZ) / cell;
     const ix = Math.floor(gx);
     const iz = Math.floor(gz);
     const fx = gx - ix;
     const fz = gz - iz;
-    const h = (i: number, j: number): number => nearMap.heightAt(FINE.minX + i * cell, FINE.minZ + j * cell);
+    const h = (i: number, j: number): number => nearMap.stockAt(FINE.minX + i * cell, FINE.minZ + j * cell);
     return fx + fz <= 1 ? h(ix, iz) + fx * (h(ix + 1, iz) - h(ix, iz)) + fz * (h(ix, iz + 1) - h(ix, iz)) : h(ix + 1, iz + 1) + (1 - fx) * (h(ix, iz + 1) - h(ix + 1, iz + 1)) + (1 - fz) * (h(ix + 1, iz) - h(ix + 1, iz + 1));
   };
-  const loose = scatter(ctx.rng('land/stones'), drawn, [[DEAD_WADER.x, DEAD_WADER.z, 1.7]]);
+  const loose = scatter(ctx.rng('land/stones'), nearMap.drawnAt, stock, [[DEAD_WADER.x, DEAD_WADER.z, 1.7]]);
+  nearMap.releaseStock();
   const chips = rock.bone(1, [0.8, 0.76, 0.69], [0.56, 0.52, 0.45], { ...tile('crust', [0.307, 0.255, 0.218], 0.6) }, THREE.FrontSide);
   land.add(mesh(loose.geometry, chips));
   const thrown = ctx.rig.contactDiscs(loose.shades.length);
