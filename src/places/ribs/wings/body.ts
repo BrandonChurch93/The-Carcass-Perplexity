@@ -229,6 +229,8 @@ export interface Pose {
   neck: number;
   /** Each sail swung out from the flank about the ridge of the back, radians, left and right: 0 folded against it. */
   open: [number, number];
+  /** On a perch the long outer fingers knuckle down against the flank independently. */
+  tuck?: [number, number];
   /** How much of the picture's amber its sails keep, -0.4 (bleached) to 1: 0 as the feeder's. */
   warm: number;
   /** How thick the leg is at the hip, 1 as the feeder's: the thigh swells by it and the shank a little. */
@@ -358,7 +360,7 @@ const VERTEX = /* glsl */ `
 attribute vec2 aPx;
 attribute vec2 aHide;
 attribute vec3 aMix;
-#ifdef CONTACT_DETAIL
+#if defined(CONTACT_DETAIL) || defined(PERCH_DETAIL)
 attribute float aContact;
 varying float vContact;
 #endif
@@ -398,7 +400,7 @@ void main() {
   vPx = aPx;
   vHide = aHide;
   vMix = aMix;
-#ifdef CONTACT_DETAIL
+#if defined(CONTACT_DETAIL) || defined(PERCH_DETAIL)
   vContact = aContact;
 #endif
 #if !defined(POOL_MIRROR) && !defined(MIRROR_DEPTH)
@@ -452,7 +454,7 @@ varying vec2 vPx;
 varying vec2 vHide;
 varying vec3 vMix;
 varying float vUnder;
-#ifdef CONTACT_DETAIL
+#if defined(CONTACT_DETAIL) || defined(PERCH_DETAIL)
 varying float vContact;
 ${BODY_FOOTPRINT}
 #endif
@@ -480,7 +482,7 @@ vec3 lean(vec2 px, vec2 slope, vec3 n) {
 }
 void main() {
   vec2 uv = vec2(vPx.x / uSize.x, 1.0 - vPx.y / uSize.y);
-#ifdef CONTACT_DETAIL
+#if defined(CONTACT_DETAIL) || defined(PERCH_DETAIL)
   float picLod = pictureLod(dFdx(vPx), dFdy(vPx));
   float cover = textureLod(tCover, uv, picLod).r;
 #else
@@ -488,12 +490,12 @@ void main() {
 #endif
   bool sail = vMix.x > 1.5;
   // The established distant bodies retain their original material. The contact pass reads its footprints before any cut.
-#ifndef CONTACT_DETAIL
+#if !defined(CONTACT_DETAIL) && !defined(PERCH_DETAIL)
   if (sail && cover < 0.5) discard;
 #endif
 #if defined(FOLDED)
   // The lower edge of the folded sail, where the picture has the flank and the thigh in front of it: cut along its own line.
-#ifndef CONTACT_DETAIL
+#if !defined(CONTACT_DETAIL) && !defined(PERCH_DETAIL)
   float lower = vPx.x < 470.0 ? mix(374.0, 255.0, clamp((vPx.x - 240.0) / 230.0, 0.0, 1.0)) : mix(255.0, 193.0, clamp((vPx.x - 470.0) / 325.0, 0.0, 1.0));
   if (sail && vPx.x > 240.0 && vPx.y > lower + 5.0 * sin(vPx.x * 0.13)) discard;
 #endif
@@ -506,7 +508,7 @@ void main() {
   vec2 hq = abs(fract(vHide / (2.0 * uFlank.zw)) * 2.0 - 1.0);
   vec2 hpx = uFlank.xy + hq * uFlank.zw;
   vec2 huv = vec2(hpx.x / uSize.x, 1.0 - hpx.y / uSize.y);
-#ifdef CONTACT_DETAIL
+#if defined(CONTACT_DETAIL) || defined(PERCH_DETAIL)
   float hideLod = pictureLod(dFdx(vHide), dFdy(vHide));
   #define READ_PIC(t, u) textureLod(t, u, picLod)
   #define READ_HIDE(t, u) textureLod(t, u, hideLod)
@@ -544,6 +546,19 @@ void main() {
   // Wet where it stands in the pool, and a hand over it.
   float wet = 1.0 - smoothstep(uPool + 0.03, uPool + 0.45, vWorld.y);
   vec4 land = landAt(vWorld.xz);
+#ifdef PERCH_DETAIL
+  // Rain follows the membrane's own grain, while clay is left mostly in the
+  // lee at the ankle and along a folded sail. Fade the grains before sampling.
+  vec2 q = (sail ? vPx : vHide) * vec2(0.024, 0.048);
+  float run = q.x + 0.23 * sin(q.y * 0.69) + 0.11 * sin(2.3 * q.y);
+  float grain = (0.5 + 0.5 * sin(run * 4.8 + sin(q.y) * 0.44));
+  grain = mix(grain, 0.5, smoothstep(0.10, 0.45, fwidth(run)));
+  float ankle = smoothstep(0.4, 1.4, vContact) * (1.0 - smoothstep(2.25, 2.8, vContact));
+  float fold = skin * (0.22 + 0.50 * (1.0 - free));
+  float silt = (ankle * 0.5 + fold * 0.36) * (0.3 + 0.7 * grain * grain);
+  wet = max(wet, (ankle * 0.24 + fold * 0.31) * (0.25 + 0.75 * grain));
+  albedo *= mix(vec3(1.0), vec3(0.67, 0.54, 0.43), silt);
+#endif
 #ifdef CONTACT_DETAIL
   // Interlocking scutes run across the tarsus and along each toe. Break the film at the grooves and along the tuft, not at a flat paint line.
   float shank = smoothstep(0.0, 1.0, vContact) * (1.0 - step(1.5, vContact));
@@ -615,7 +630,7 @@ void main() {
   // And the low sun wraps a little way round what it lights: the edge turned to it is warm.
   col += albedo * uSunColour * (pow(clamp(dot(n, uSunDir) + 0.45, 0.0, 1.0), 2.0) * (0.12 + 0.5 * rim) * sun * vMix.y * (1.0 - skin)) / 3.14159;
   col *= 1.0 - 0.3 * far;
-#ifdef CONTACT_DETAIL
+#if defined(CONTACT_DETAIL) || defined(PERCH_DETAIL)
   if (cutSail(vPx, cover, sail)) discard;
 #endif
   gl_FragColor = vec4(rigOut(col), 1.0);
@@ -1137,14 +1152,32 @@ export class Bodies {
     for (let side = 0; side < 2; side++) {
       const sign = side === 0 ? 1 : -1;
       const open = p.open[side] as number;
+      const tuck = p.tuck?.[side] ?? 0;
       for (let k = 0; k < sail.count; k++) {
         const px = sail.points[k * 6] as number;
-        const x = (px - HIPS[0]) / PX - wx0;
+        let x = (px - HIPS[0]) / PX - wx0;
         let y = (HIPS[1] - (sail.points[k * 6 + 1] as number)) / PX - wy0;
         let z = (sail.points[k * 6 + 2] as number) * p.girth;
         let nx = sail.points[k * 6 + 3] as number;
         let ny = sail.points[k * 6 + 4] as number;
         let nz = sail.points[k * 6 + 5] as number;
+        if (tuck > 0) {
+          const ridge = (HIPS[1] - along(RIDGE, px)) / PX - wy0;
+          // The wrist and inner chord stay at the shoulder; the outer knuckle
+          // lowers the tips and stacks the distal web in pleats over the flank.
+          const outer = 1 - smooth(80, 620, px);
+          const edge = smooth(0.04, 0.80, ridge - y);
+          const bent = tuck * outer;
+          x += bent * (0.23 + 0.42 * edge);
+          y -= bent * (0.89 - 0.48 * edge);
+          z = z * (1 - 0.31 * bent) + 0.032 * bent * edge * Math.sin(px * 0.036 + z * 12);
+          const angle = bent * (0.56 - 0.3 * edge);
+          const ct = Math.cos(angle);
+          const st = Math.sin(angle);
+          const my = ny * ct + nz * st;
+          nz = nz * ct - ny * st;
+          ny = my;
+        }
         if (open !== 0) {
           // Swung out about the ridge of the back, where it hangs from: less at its far edge, which droops.
           const ridge = (HIPS[1] - along(RIDGE, px)) / PX - wy0;
