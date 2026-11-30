@@ -2,6 +2,7 @@
 // The pose is solved from nothing each call: where the gait has put each pad on the crust, where the body rides over them,
 // the legs from hip to pad, the neck from the shoulders to what it reaches for, and the tendrils that hang from its end.
 import type { Skin, Tube } from './skin';
+import { Crown, CROWN_NECK_TRIM, CROWN_ROOT_SIDES, crownAngles, rootAngle, rootCut, rootWeave } from './crown';
 
 export type V3 = [number, number, number];
 
@@ -208,6 +209,7 @@ export class Animal {
   private readonly bodyLocal: Float32Array;
   private readonly neck: Tube;
   private readonly neckLocal: Float32Array;
+  private readonly crown: Crown | null;
   private readonly legs: LegTable[] = [];
   private readonly tendrils: { tube: Tube; local: Float32Array; angle: number; out: number; length: number; phase: number; parent: number; at: number; turn: number; ring: number; deep: number; big: boolean }[] = [];
   /** Radius of the neck at each ring, and the frame of each ring at the last pose: two axes across it and the way it runs. */
@@ -336,9 +338,14 @@ export class Animal {
       this.shreds.push({ ...rag, leg: n >> 2, node });
     }
 
-    // The neck: thick where it leaves the shoulders, thin along its length, a ribbed crown where the tendrils start.
-    this.neck = skin.tube(NECK_RINGS, NECK_SIDES);
-    this.neckLocal = new Float32Array(NECK_RINGS * NECK_SIDES * 2);
+    const woven = skin.who === 1;
+    const stout = b.tendrils;
+    const rootAngles = Array.from({ length: stout }, (_, i) => rootAngle(i, stout, hash(i, seed)));
+    const neckAngles = woven ? crownAngles(rootAngles) : null;
+    const neckSides = neckAngles?.length ?? NECK_SIDES;
+    const neckRings = woven ? NECK_RINGS - CROWN_NECK_TRIM : NECK_RINGS;
+    this.neck = skin.tube(neckRings, neckSides);
+    this.neckLocal = new Float32Array(neckRings * neckSides * 2);
     for (let i = 0; i < NECK_RINGS; i++) {
       const s = i / (NECK_RINGS - 1);
       // It thickens again over its last quarter, to the crown the roots splay from.
@@ -353,22 +360,27 @@ export class Animal {
       // The crown ends blunt: the roots leave its end and its under side.
       if (i >= NECK_RINGS - 3) r *= i === NECK_RINGS - 1 ? 0.05 : i === NECK_RINGS - 2 ? 0.6 : 0.85;
       this.neckRad[i] = r;
+      if (i >= neckRings) continue;
+      if (woven) r *= 1 - 0.19 * smooth(0.77, 0.94, s);
       // It starts inside the shoulders, closed.
       if (i === 0) r *= 0.3;
-      for (let j = 0; j < NECK_SIDES; j++) {
-        const a = (j / NECK_SIDES) * Math.PI * 2;
+      for (let j = 0; j < neckSides; j++) {
+        const a = neckAngles ? neckAngles[j] as number : (j / neckSides) * Math.PI * 2;
         // Ribbed lengthwise, like sinew.
         // Toward the crown the cords stand out of it and wind round it a little: they are what the roots are the ends of.
         const cord = this.cordAt(a, s);
-        const m = 1 + 0.16 * (wrap(s * 16, a, 4, seed + 3) - 0.5) + 0.05 * Math.cos(a * 2 + s * 5) + 0.06 * Math.cos(a * 4 + s * 7 + seed) + 0.52 * smooth(0.6, 0.9, s) * (cord - 0.52);
-        this.neckLocal[(i * NECK_SIDES + j) * 2] = Math.cos(a) * r * m;
-        this.neckLocal[(i * NECK_SIDES + j) * 2 + 1] = Math.sin(a) * r * m * (1 - 0.12 * (1 - s));
+        let m = 1 + 0.16 * (wrap(s * 16, a, 4, seed + 3) - 0.5) + 0.05 * Math.cos(a * 2 + s * 5) + 0.06 * Math.cos(a * 4 + s * 7 + seed) + 0.52 * smooth(0.6, 0.9, s) * (cord - 0.52);
+        if (woven) m += smooth(0.74, 0.89, s) * (0.27 * (cord - 0.41) + 0.19 * (wrap(s * 41, a, 8, seed + 8) - 0.5));
+        this.neckLocal[(i * neckSides + j) * 2] = Math.cos(a) * r * m;
+        this.neckLocal[(i * neckSides + j) * 2 + 1] = Math.sin(a) * r * m * (1 - 0.12 * (1 - s));
       }
-      for (let j = 0; j <= NECK_SIDES; j++) {
-        const under = smooth(0.1, -0.8, Math.sin((j / NECK_SIDES) * Math.PI * 2));
+      for (let j = 0; j <= neckSides; j++) {
+        const a = neckAngles ? (neckAngles[j % neckSides] as number) + (j === neckSides ? Math.PI * 2 : 0) : (j / neckSides) * Math.PI * 2;
+        const under = smooth(0.1, -0.8, Math.sin(a));
         // Between the cords of the crown it is dark: the gaps go deep, and no light gets into them.
-        const gap = smooth(0.62, 0.9, s) * (1 - this.cordAt((j / NECK_SIDES) * Math.PI * 2, s));
-        skin.describe(this.neck, i, j, s * b.neckLen, (j / NECK_SIDES) * Math.PI * 2 * Math.max(r, 0.16 * k), lerp(0.32, 0.5, smooth(0, 0.2, s)) + 0.45 * Math.pow(s, 2.4) - 0.1 * under - 0.3 * gap, lerp(0.35, 1, smooth(0, 0.14, s)) * (1 - 0.8 * gap), r, seed, 1, s);
+        const gap = smooth(0.62, 0.9, s) * (1 - this.cordAt(a, s));
+        skin.describe(this.neck, i, j, s * b.neckLen, a * Math.max(r, 0.16 * k), lerp(0.32, 0.5, smooth(0, 0.2, s)) + 0.45 * Math.pow(s, 2.4) - 0.1 * under - 0.3 * gap, lerp(0.35, 1, smooth(0, 0.14, s)) * (1 - 0.8 * gap), r, seed, 1, s);
+        if (woven) skin.bake(this.neck, i, j, s * b.neckLen, a * 0.47, -smooth(0.7, 0.9, s));
       }
     }
 
@@ -406,7 +418,6 @@ export class Animal {
     // The tendrils: pale roots that start round the crown, and some that fork from those.
     // The crown divides into a few stout roots, as many as the build names, that stand together as the fingers of a hand;
     // each forks once on its way down, and every other one twice.
-    const stout = b.tendrils;
     const mains = stout;
     const coarse = stout + (stout >> 1);
     const forks = coarse + b.hairs;
@@ -416,8 +427,9 @@ export class Animal {
       const big = fork ? false : i < stout;
       // A hair is a root no thicker than a finger that leaves a stout one anywhere along it.
       const hair = i >= mains + coarse;
-      const tube = skin.tube(TENDRIL_RINGS, TENDRIL_SIDES);
-      const local = new Float32Array(TENDRIL_RINGS * TENDRIL_SIDES * 2);
+      const sides = woven && !hair ? CROWN_ROOT_SIDES : TENDRIL_SIDES;
+      const tube = skin.tube(TENDRIL_RINGS, sides, woven && big ? rootCut(i) : 0);
+      const local = new Float32Array(TENDRIL_RINGS * sides * 2);
       const inner = !fork && i % 3 === 2;
       const at = hair ? 2 + Math.floor(hash(i, seed + 6) * 7) : fork ? 3 + Math.floor(hash(i, seed + 6) * 5) : 0;
       // A brush of roots of every length: some reach the melt, some hang short of it.
@@ -429,13 +441,19 @@ export class Animal {
         // Round and fibrous: as thick as a wrist where it leaves the crown and half that at its end, knotted on the way. Slender: the gaps
         // between the roots are as wide as the roots.
         const rad = r === TENDRIL_RINGS - 1 ? 0.012 * k : thick * (1 - 0.5 * Math.pow(u, 1.1)) * (1 + 0.36 * (hash(i * 3 + r, seed + 9) - 0.4));
-        for (let side = 0; side < TENDRIL_SIDES; side++) {
-          const a = (side / TENDRIL_SIDES) * Math.PI * 2;
-          local[(r * TENDRIL_SIDES + side) * 2] = Math.cos(a) * rad;
-          local[(r * TENDRIL_SIDES + side) * 2 + 1] = Math.sin(a) * rad;
+        for (let side = 0; side < sides; side++) {
+          const a = (side / sides) * Math.PI * 2;
+          const bulb = woven && !hair ? 1 + smooth(0.84, 0.33, u) * (0.16 * gauss((u - 0.24) / 0.17) + 0.32 * (wrap(u * 10, a, 2, seed + i * 0.37) - 0.5)) : 1;
+          local[(r * sides + side) * 2] = Math.cos(a) * rad * bulb;
+          local[(r * sides + side) * 2 + 1] = Math.sin(a) * rad * bulb;
         }
-        for (let side = 0; side <= TENDRIL_SIDES; side++) {
-          skin.describe(tube, r, side, u * length + i * 0.37, (side / TENDRIL_SIDES) * 0.4, 0.86 + 0.14 * u, lerp(fork ? 0.8 : 0.5, 1, smooth(0, 0.3, u)), rad, seed, 2, u);
+        for (let side = 0; side <= sides; side++) {
+          skin.describe(tube, r, side, u * length + i * 0.37, (side / sides) * 0.4, 0.86 + 0.14 * u, lerp(fork ? 0.8 : 0.5, 1, smooth(0, 0.3, u)), rad, seed, 2, u);
+          if (woven) {
+            const theta = rootAngles[fork ? parent : i] as number;
+            const along = u + (fork ? 0.65 * at / (TENDRIL_RINGS - 1) : 0);
+            skin.bake(tube, r, side, b.neckLen + u * length + (fork ? 0.1 * at : 0), rootWeave(theta, side * CROWN_ROOT_SIDES / sides), -smooth(0.74, 0.34, along));
+          }
         }
       }
       this.tendrils.push({
@@ -443,7 +461,7 @@ export class Animal {
         local,
         // Where it leaves the crown: round its lower half (0 and pi are its two sides, half pi is straight under it), and how far back from its end.
         // A stout one leaves the end of the crown, anywhere round it.
-        angle: big ? ((i + 0.6 * hash(i, seed)) / stout) * Math.PI * 2 : Math.PI * (0.5 + 0.62 * (2 * (((fork ? parent : i) * 0.618034 + 0.3 * hash(fork ? parent : i, seed)) % 1) - 1)),
+        angle: big ? rootAngles[i] as number : Math.PI * (0.5 + 0.62 * (2 * (((fork ? parent : i) * 0.618034 + 0.3 * hash(fork ? parent : i, seed)) % 1) - 1)),
         ring: big ? NECK_RINGS - 2 - (i % 2) : NECK_RINGS - 3 - Math.floor(Math.pow(hash(fork ? parent : i, seed + 14), 1.4) * 3.99),
         deep: big ? 0.5 + 0.25 * hash(i, seed + 15) : 0.45 + 0.5 * hash(fork ? parent : i, seed + 15),
         // A few lean across the others.
@@ -457,6 +475,7 @@ export class Animal {
       });
     }
     this.roots = new Float32Array(mains * TENDRIL_RINGS * 6);
+    this.crown = neckAngles ? new Crown(skin, this.neck, neckAngles, this.tendrils.slice(0, mains), b.neckLen, (neckRings - 1) / (NECK_RINGS - 1), TENDRIL_RINGS - 1, k, seed) : null;
   }
 
   /** The cords of the crown: 1 on the back of a cord, 0 in the gap between two. Each cord is the upper end of one stout root; it comes
@@ -1455,7 +1474,7 @@ export class Animal {
           swell += 0.15 * Math.exp(-off * off) * smooth(-0.1, 0.1, at) * smooth(0.95, 0.8, at);
         }
       }
-      skin.ring(this.neck, i, c[i * 3] as number, c[i * 3 + 1] as number, c[i * 3 + 2] as number, nx, ny, nz, bx, by, bz, this.neckLocal, i * NECK_SIDES * 2, swell);
+      if (i < this.neck.rings) skin.ring(this.neck, i, c[i * 3] as number, c[i * 3 + 1] as number, c[i * 3 + 2] as number, nx, ny, nz, bx, by, bz, this.neckLocal, i * this.neck.sides * 2, swell);
       this.frames.set([nx, ny, nz, bx, by, bz, tx, ty, tz], i * 9);
     }
     skin.normals(this.neck);
@@ -1586,7 +1605,7 @@ export class Animal {
         const cx2 = dy * az - dz * ay;
         const cy2 = dz * ax - dx * az;
         const cz2 = dx * ay - dy * ax;
-        skin.ring(t.tube, i, px, py, pz, ax, ay, az, cx2, cy2, cz2, t.local, i * TENDRIL_SIDES * 2);
+        skin.ring(t.tube, i, px, py, pz, ax, ay, az, cx2, cy2, cz2, t.local, i * t.tube.sides * 2);
         // A root does not glow. Only a tip that is under the melt shows a faint heat: its end, a hand above the lake, over a seam.
         let heat = smooth(0.5, 0.95, uu) * smooth(0.25 * b.k, 0.0, py);
         if (heat > 0.01) {
@@ -1597,6 +1616,7 @@ export class Animal {
       }
       skin.normals(t.tube);
     });
+    this.crown?.pose();
     return [c[(NECK_RINGS - 1) * 3] as number, c[(NECK_RINGS - 1) * 3 + 1] as number, c[(NECK_RINGS - 1) * 3 + 2] as number];
   }
 }
