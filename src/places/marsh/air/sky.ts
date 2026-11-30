@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import type { Context } from '../shared/context';
 import { RIG_GLSL } from '../shared/glsl';
-import { DUSK_GLSL, RAIN_APART, RAIN_AT, RAIN_DECK_GLSL, RAIN_TURN, RAIN_WALK } from './volume';
+import { DUSK_GLSL, LAYERED_AIR_GLSL, RAIN_APART, RAIN_AT, RAIN_DECK_GLSL, RAIN_TURN, RAIN_WALK } from './volume';
 
 const VERTEX = /* glsl */ `
 varying vec3 vDir;
@@ -30,7 +30,28 @@ const float RAIN_AT = ${RAIN_AT.toFixed(1)};
 const float RAIN_APART = ${RAIN_APART.toFixed(4)};
 ${RIG_GLSL}
 ${DUSK_GLSL}
+${LAYERED_AIR_GLSL}
 ${RAIN_DECK_GLSL}
+
+// Read two undersides at world heights rather than strengthening the old angular mottle. The lower edge can sit in front of the
+// high white deck; near the horizon both give way to the existing distant escarpment picture and its own pale air.
+vec3 cloudDepth(vec3 d, float el) {
+  float yd = max(0.025, d.y);
+  vec2 base = cameraPosition.xz;
+  vec2 lowAt = base + d.xz * min((168.0 - cameraPosition.y) / yd, 6650.0);
+  vec2 highAt = base + d.xz * min((540.0 - cameraPosition.y) / yd, 11700.0);
+  vec2 lowUV = (lowAt + vec2(4.1, 1.9) * uTime) / vec2(3080.0, 3780.0);
+  vec2 highUV = (highAt + vec2(6.9, -2.6) * uTime) / vec2(5560.0, 4690.0);
+  vec4 lower = textureLod(tNoise, vec3(lowUV + vec2(0.24, 0.61), 0.39), 0.0);
+  vec4 upper = textureLod(tNoise, vec3(highUV + vec2(0.57, 0.18), 0.16), 0.0);
+  float bottom = 0.027 + 0.041 * lower.a - 0.018 * upper.g;
+  float cloud = smoothstep(0.35, 0.69, lower.g * 0.64 + lower.r * 0.36);
+  float rim = smoothstep(bottom, bottom + 0.067, el) * (1.0 - smoothstep(0.14, 0.32, el));
+  float above = smoothstep(0.035, 0.145, el) * (upper.a - 0.44 + 0.28 * (upper.r - 0.45));
+  float crown = smoothstep(0.28, 0.73, upper.g) * (1.0 - cloud);
+  vec3 underside = vec3(0.42, 0.391, 0.35) * rim * cloud;
+  return 1.0 - underside + vec3(0.46 * above + 0.09 * rim * crown);
+}
 
 void main() {
   vec3 d = normalize(vDir);
@@ -89,6 +110,7 @@ void main() {
   // lie over the far picture too, so that the sky is one sheet from the hills to overhead and not a card.
   float masses = smoothstep(0.36, 0.66, textureLod(tNoise, vec3(q * 0.085 + 0.2, 0.44), 0.0).g * 0.75 + mid * 0.25);
   c *= 1.0 + (0.42 - masses) * SKY_MASSES * smoothstep(0.02, 0.2, el);
+  if (layeredAirAt(uShotTime) && el > 0.025) c *= mix(vec3(1.0), cloudDepth(d, el), smoothstep(0.025, 0.047, el));
   // The raining cloud's belly lies over the far picture's own bellies too: the veil hangs from it.
   c *= 1.0 - 0.45 * belly;
   // The overcast thickens as the rain comes on (the air pass greys the far air with it).
