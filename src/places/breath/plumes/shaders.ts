@@ -1,5 +1,5 @@
 // The gill-plumes in the light of the rig: wet threads in pointed locks on limbs of pale flesh, near black in the heart of the bush, ruby
-// where the low sun comes through. A thread is a strip bent and turned to the lens here, and shaded as the round wet thing it is.
+// where the low sun comes through. Close hanging fronds have a closed section; the distant strips turn to the lens.
 // The sway is in the vertex shader and is a function of the time alone: gusts cross the shelf and pass through a bush from its windward
 // side to its lee, the limbs lean and spring back, each lock swings after its limb, and the breath of the shaft lifts it all.
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
@@ -106,6 +106,27 @@ void main() {
   tangent = normalize(tangent);
   vec3 toEye = cameraPosition - p;
   float far = length(toEye);
+#ifdef FROND_VOLUME
+  vec3 face = aFace.xyz;
+  vec3 broad = cross(tangent, face);
+  if (dot(broad, broad) < 1e-5) broad = cross(tangent, abs(tangent.y) > 0.8 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0));
+  broad = normalize(broad);
+  vec3 flat_ = cross(broad, tangent);
+  float phase = aC.w * 6.28319;
+  float twist = 0.38 * sin(phase + s * 5.0) + 0.58 * s * (2.0 * aC.w - 1.0);
+  broad = broad * cos(twist) + flat_ * sin(twist);
+  flat_ = cross(broad, tangent);
+  float roll = 1.0 + 0.18 * sin(phase + s * 15.0) * sin(s * 3.14159) + 0.1 * position.y * sin(phase * 2.1 + s * 6.5);
+  float taper = (0.37 + 0.63 * smoothstep(0.0, 0.27, s)) * (1.0 - 0.97 * pow(s, 1.65));
+  float least = 0.68 * uPixel * far;
+  float width = max(aA.w * taper * roll, least);
+  float depth = max(aA.w * aFace.w * taper, least * 0.8);
+  p += broad * (position.y * width) + flat_ * (position.z * depth);
+  vFace = vec4(normalize(broad * (position.y * depth) + flat_ * (position.z * width)), aFace.w);
+  vAlong = tangent;
+  vSide = broad;
+  vBead = clamp(length(aB.xyz) / max(aA.w, 0.001), 7.0, 36.0);
+#else
   vec3 side = normalize(cross(tangent, toEye));
   // It thins to a point. Far off it is thinner than a pixel and would break into dots: there it is drawn a pixel wide.
   float least = 0.55 * uPixel * far;
@@ -129,9 +150,10 @@ void main() {
   vec3 d = toEye / far;
   vFace = vec4(normalize(broad * (dot(d, broad) * k * k) + flat_ * dot(d, flat_) + d * 1e-3), k);
   vBead = wide / max(length(aB.xyz), 1e-4);
-  vWorld = p;
   vAlong = tangent;
   vSide = side;
+#endif
+  vWorld = p;
   vTint = aTint;
   // How far along, which edge, the spray's tone, its own number.
   vAt = vec4(s, position.y, aB.w, aC.w);
@@ -156,6 +178,48 @@ ${NOISE_GLSL}
 ${RIG_GLSL}
 void main() {
   vec3 v = normalize(cameraPosition - vWorld);
+#ifdef FROND_VOLUME
+  float s = vAt.x;
+  float footprint = fwidth(s);
+  float own = vAt.w;
+  float tone = clamp(vAt.z, 0.0, 1.0);
+  vec3 n = normalize(vFace.xyz);
+  vec3 side = normalize(vSide);
+  float across = vAt.y;
+  vec2 stria = vec2(across * 3.0 + sin(s * 5.4 + own * 9.0) * 0.52 + 31.0 * own, s * vBead * 0.62 + 47.0 * own);
+  float coarse = vnoise(stria);
+  float fibre = vnoise(vec2(stria.x * 3.4 + 11.0 * coarse, stria.y * 1.8));
+  float crisp = 1.0 - smoothstep(0.01, 0.08, footprint);
+  float rib = exp(-22.0 * across * across);
+  float film = smoothstep(0.32, 0.73, 0.67 * coarse + 0.33 * fibre + 0.16 * rib);
+  n = normalize(n + side * (0.32 * (coarse - 0.5) + 0.18 * crisp * (fibre - 0.5)));
+  float skyLeft = vTint.y;
+  float sunLeft = vTint.x;
+  float light = vLight.x;
+  float open = vLight.y;
+  float widthFade = 1.0 / max(1.0, vLight.z);
+  float wan = smoothstep(0.56, 1.0, s) * (0.48 + 0.52 * coarse);
+  float nl = dot(n, uSunDir);
+  float nv = clamp(dot(n, v), 0.02, 1.0);
+  vec3 wine = mix(vec3(0.09, 0.023, 0.029), vec3(0.24, 0.069, 0.062), tone * (0.52 + 0.48 * own));
+  vec3 albedo = wine * (0.65 + 0.48 * coarse + 0.19 * fibre * crisp + 0.12 * rib) * (0.78 + 0.22 * smoothstep(0.0, 0.3, s));
+  albedo = mix(albedo, vec3(0.28, 0.079, 0.075), 0.28 * wan);
+  vec3 air = skyIrradiance(n) * (open * (0.38 + 0.62 * skyLeft) / 3.14159);
+  vec3 colour = albedo * (air + uSunColour * light * (0.025 + 0.975 * sunLeft) * max(nl, 0.0));
+  float against = max(dot(v, -uSunDir), 0.0);
+  // Less flesh lies across the light through a fine edge or an end, and less sun reaches the bottom of a dense lock.
+  float section = vFace.w * (0.65 + 0.35 * rib) * (1.0 - 0.8 * wan);
+  float transmitted = exp(-3.1 * section * (0.75 + 0.5 * nv));
+  float back = (0.14 + 0.86 * against * against) * (0.25 + 0.75 * max(-nl, 0.0));
+  vec3 russet = mix(vec3(0.4, 0.065, 0.048), vec3(0.67, 0.19, 0.093), wan);
+  colour += russet * uSunColour * (light * back * transmitted * (0.12 + 0.88 * sunLeft) * uGlow * (0.42 + 0.58 * widthFade));
+  float rough = mix(0.53, 0.22, film);
+  float fresnel = 0.025 + 0.975 * pow(1.0 - nv, 4.0);
+  vec3 refl = reflect(-v, n);
+  vec3 hood = min(skyRadiance(normalize(refl + vec3(0.0, rough * 0.35, 0.0))), vec3(0.9));
+  colour += hood * (fresnel * (0.14 + 0.22 * film) * open * (0.29 + 0.71 * skyLeft) * (0.28 + 0.72 * widthFade));
+  colour += uSunColour * vec3(0.95, 0.82, 0.68) * (sunLobe(n, v, rough) * max(nl, 0.0) * light * sunLeft * widthFade * film * (0.13 + 0.18 * fresnel));
+#else
   vec3 t = normalize(vAlong);
   float across = vAt.y;
   // A thread is round: its normal turns from one edge to the other. A blade holds its face across its middle, is keeled along its
@@ -225,6 +289,7 @@ void main() {
   vec2 hot = q - vec2(0.25, -0.3);
   colour = mix(colour, colour * 0.7 + (uSkyHorizon + uGlowColour * (0.9 * against)) * (0.2 - 0.14 * q.y), bead);
   colour += uSunColour * vec3(1.0, 0.85, 0.6) * (bead * (0.15 + 1.3 * against * against * against) * lit * (0.25 + 0.75 * sunLeft) * smoothstep(0.35, 0.0, dot(hot, hot)));
+#endif
   gl_FragColor = vec4(rigOut(colour * uShade), 1.0);
 }`;
 
