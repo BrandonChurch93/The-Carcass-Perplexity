@@ -7,7 +7,7 @@ import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
 import { MID, type Build, type Drive, type Stood } from './animal';
 import { BELLY, BONES, CHEST, HEAD, LEG, NECK, PELVIS, wallowerBody, type Skeleton, type V3 } from './field';
 import { normals, shell } from './nets';
-import { SLICK_FRAGMENT } from './slick';
+import { FORELEG_COLLAR_GLSL, SLICK_FRAGMENT } from './slick';
 
 export interface Hide {
   geometry: THREE.BufferGeometry;
@@ -41,11 +41,18 @@ export function hideOf(young: number, seed: number, cell: number, closeBind = fa
     const y = s.position[v * 3 + 1] as number;
     const z = s.position[v * 3 + 2] as number;
     open[v] = body.open(x, y, z, s.normal[v * 3] as number, s.normal[v * 3 + 1] as number, s.normal[v * 3 + 2] as number);
-    // In the close herd shot only the underarm needs wide support. On the rising one it is the
-    // upper shoulder: belly, chest and neck hand the load over gradually, without pulling the pads.
-    const bind = !close ? 0 : stuckStrands
-      ? ease(1.16, 1.55, y) * ease(-0.14, 0.42, x) * (1 - ease(1.15, 1.50, x))
-      : ease(0.27, 0.46, y) * (1 - ease(0.92, 1.25, y)) * ease(-0.06, 0.24, x) * (1 - ease(1.24, 1.56, x));
+    // The close adult's socket shares the underarm's continuous bind, without pulling the low shin or the neck.
+    let bind = 0;
+    if (close) {
+      if (stuckStrands) {
+        bind = ease(1.16, 1.55, y) * ease(-0.14, 0.42, x) * (1 - ease(1.15, 1.50, x));
+      } else {
+        const socket = 0.56 * (1 - ease(0.30, 1.14,
+          ((x - 0.61) / 0.71) ** 2 + ((y - 1.05) / 0.52) ** 2 + ((Math.abs(z) - 0.66) / 0.52) ** 2));
+        const underarm = ease(0.27, 0.46, y) * (1 - ease(0.92, 1.25, y)) * ease(-0.06, 0.24, x) * (1 - ease(1.24, 1.56, x));
+        bind = underarm + (1 - underarm) * socket;
+      }
+    }
     body.weigh(x, y, z, out, bind > 0 ? close?.scratch : undefined);
     if (bind > 0 && close) {
       const { bones, weights } = close.scratch;
@@ -126,6 +133,9 @@ attribute vec4 aBindIdsB;
 attribute vec3 aBindWeightsA;
 attribute vec3 aBindWeightsB;
 uniform float uCloseBind;
+#endif
+#if defined(CLOSE_BIND) && !defined(STUCK_FRONT)
+${FORELEG_COLLAR_GLSL}
 #endif
 varying float vOpen;
 uniform mat4 uBones[${BONES}];
@@ -208,6 +218,13 @@ void main() {
   vec3 hind = plate(position.xy, vec2(uGirdle.y - 0.16, 1.0), vec2(uGirdle.y + 0.12, 1.6), (0.02 + 0.08 * loads.x) * flank);
   lift += fore.x + hind.x;
   vBlade = fore.yz + hind.yz;
+  #if defined(CLOSE_BIND) && !defined(STUCK_FRONT)
+  float collar = uCloseBind * forelegCollar(position) * (1.0 - aInfo.y);
+  float along = forelegAlong(position);
+  // A lip of slack hide rolls over the socket then passes into the foreleg, not out to the pad.
+  float roll = (along - 0.04 - 0.08 * (abs(position.z) - 0.63)) / 0.14;
+  lift += 0.030 * collar * exp(-roll * roll);
+  #endif
   vec3 rest = position + normal * (lift + uBreath * aInfo.w);
   #ifdef STUCK_FRONT
   if (uBrace > 0.0) {

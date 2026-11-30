@@ -4,6 +4,18 @@
 // as it is built, so nothing swims over the skin as it moves.
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
 
+/** The adult foreleg's axis and collar in rest space. Both the lip of hide and its coat follow the sleeve. */
+export const FORELEG_COLLAR_GLSL = /* glsl */ `
+float forelegAlong(vec3 p) {
+  vec3 q = vec3(p.x, p.y, abs(p.z)) - vec3(0.9, 0.98, 0.5);
+  return dot(q, vec3(-0.553, -0.789, 0.256));
+}
+float forelegCollar(vec3 p) {
+  vec3 q = (vec3(p.x, p.y, abs(p.z)) - vec3(0.76, 0.91, 0.64)) / vec3(0.54, 0.52, 0.47);
+  return 1.0 - smoothstep(0.39, 1.12, dot(q, q));
+}
+`;
+
 export const SLICK_FRAGMENT = /* glsl */ `
 precision highp float;
 varying vec3 vRest;
@@ -30,6 +42,9 @@ uniform vec4 uCoat;
 uniform float uStrand;
 uniform float uBank;
 uniform vec3 uShade;
+#if defined(CLOSE_BIND) && !defined(STUCK_FRONT)
+${FORELEG_COLLAR_GLSL}
+#endif
 ${NOISE_GLSL}
 ${RIG_GLSL}
 const vec3 HIDE_MEAN = vec3(0.163, 0.103, 0.075);
@@ -106,15 +121,27 @@ void main() {
   float runA = smoothstep(0.5, 0.78, vnoise(vec2(along * 43.0, uSeed * 6.0 + 1.0))) * (0.06 + 0.55 * vnoise(vec2(along * 11.0, uSeed * 8.0 + 2.0)));
   float runB = smoothstep(0.45, 0.8, vnoise(vec2(along * 15.0, uSeed * 3.0 + 5.0))) * (0.04 + 0.32 * vnoise(vec2(along * 4.0 + 3.0, uSeed * 9.0)));
   float tide = mix(uCoat.x + 0.3 * leg - 0.42 * snout + 0.3 * (patchy - 0.5) + 0.12 * (mid - 0.5) + 0.05 * (fine - 0.5) + 0.12 * lane + 0.22 * (1.0 - smoothstep(0.1, 0.7, fold)) + uStrand * (0.2 * strandA * (0.4 + 0.9 * patchy) + 0.09 * strandB) + (runA + runB) * (1.0 - 0.6 * leg), 9.0, uCoat.z);
-  float wet = uBank > 0.5 ? 1.0 - smoothstep(-0.16, 0.13, y - tide + 0.085 * (skinH - 0.5)) : 1.0 - smoothstep(-0.03, 0.03, y - tide);
+  float exposed = y - tide;
+  #if defined(CLOSE_BIND) && !defined(STUCK_FRONT)
+  if (uBank > 0.5) {
+    // The film runs off the whole overhang before collecting in the lower creases.
+    // Its skirt extends past the skinning patch and rejoins the old coat well above the pad.
+    vec3 skirt = (vec3(vRest.x, y, abs(vRest.z)) - vec3(0.57, 0.97, 0.66)) / vec3(0.76, 0.50, 0.56);
+    float shoulder = 1.0 - smoothstep(0.43, 1.10, dot(skirt, skirt));
+    float wick = 0.10 * (1.0 - smoothstep(0.10, 0.75, fold)) + 0.11 * (mid - 0.5) + 0.07 * (skinH - 0.5);
+    float sleeve = 0.79 * (0.38 - forelegAlong(vRest)) - wick;
+    exposed = mix(exposed, sleeve, shoulder * (1.0 - horn));
+  }
+  #endif
+  float wet = uBank > 0.5 ? 1.0 - smoothstep(-0.16, 0.13, exposed + 0.085 * (skinH - 0.5)) : 1.0 - smoothstep(-0.03, 0.03, exposed);
   // Thrown up the flank as it wades: clots, thick by the line and thinning to nothing a stride above it.
-  float above = clamp((y - tide) / 0.75, 0.0, 1.0);
+  float above = clamp(exposed / 0.75, 0.0, 1.0);
   float splatter = 0.6 * mid + 0.4 * fine + 0.3 * (1.0 - above) * (1.0 - above);
   float clot = (uBank > 0.5 ? 0.67 * smoothstep(0.55, 0.73, splatter) : smoothstep(0.6, 0.63, splatter)) * (1.0 - above);
   // (The horn at the lip roots in it all day and is never clean: a pale one on a dark muzzle reads as an eye.)
   float mud = max(max(wet, clot), horn * (1.0 - leg));
   // (It is wet from the line to the shoulder, and dries out only where the back turns to the sky.)
-  float damp = smoothstep(0.0, 0.6, 1.0 - (y - tide) / (1.1 + 0.6 * patchy + 0.25 * (mid - 0.5))) * (1.0 - mud);
+  float damp = smoothstep(0.0, 0.6, 1.0 - exposed / (1.1 + 0.6 * patchy + 0.25 * (mid - 0.5))) * (1.0 - mud);
   // The cake of other days lies on what looks at the sky, and breaks off at an edge.
   float up = smoothstep(uCoat.y - 0.45, uCoat.y + 0.45, y) + 0.5 * nr.y - 0.4 * leg;
   float lie = 0.5 * up + 0.3 * patchy + 0.3 * (cakeH - 0.5) + 0.14 * (mid - 0.5);
@@ -128,7 +155,7 @@ void main() {
   albedo *= mix(0.5, 1.06, smoothstep(0.05, 0.8, fold));
   // (The damp above the line is the red of the brine drawn up the hide.)
   // (A hand of it wicks up from the line and from every run, in the creases and not on the tops of the folds.)
-  float stain = (1.0 - smoothstep(0.0, 0.07 + 0.16 * patchy * mid, y - tide)) * mix(1.0, 0.45, smoothstep(0.4, 0.75, skinH));
+  float stain = (1.0 - smoothstep(0.0, 0.07 + 0.16 * patchy * mid, exposed)) * mix(1.0, 0.45, smoothstep(0.4, 0.75, skinH));
   if (uBank < 0.5) albedo = mix(albedo, albedo * mix(vec3(0.6, 0.55, 0.53), vec3(0.5, 0.17, 0.11), stain), damp);
   // The cake: pale and matt, each plate dark at the edge where it has lifted, and the salt has come out of it white on the spine.
   vec3 plate = vec3(0.1, 0.081, 0.062) * mix(vec3(dot(cake, LUMA) / dot(CAKE_MEAN, LUMA)), cake / CAKE_MEAN, 0.7);
@@ -138,7 +165,7 @@ void main() {
   plate = mix(plate, vec3(0.5, 0.48, 0.46), (uBank > 0.5 ? 0.65 : 0.8) * salt);
   albedo = mix(albedo, plate, dry);
   // The mud: blood red where it is thick and fresh, rust where it thins out toward the line.
-  float thick = 1.0 - smoothstep(-0.5, 0.0, y - tide);
+  float thick = 1.0 - smoothstep(-0.5, 0.0, exposed);
   vec3 red = mix(vec3(0.036, 0.0105, 0.0065), vec3(0.027, 0.0075, 0.0048), thick) * (0.55 + 0.9 * skinH);
   vec3 grey = mix(vec3(0.17, 0.125, 0.105), vec3(0.085, 0.06, 0.05), thick) * (0.55 + 0.9 * skinH);
   // One coated to the top of its back is wet hide under a wash of the brine: brown, the red only where it lies in it.
@@ -157,7 +184,7 @@ void main() {
   if (uBank > 0.5) {
     // Sediment sits in the grooves; the thin brine above it still shows the hide. Broken down-runs follow the coat, not world Y.
     float run = clamp(0.54 * strandA + 0.30 * strandB + 0.8 * runA, 0.0, 1.0);
-    float drying = smoothstep(0.06, 0.63, y - tide + 0.18 * mid - 0.1);
+    float drying = smoothstep(0.06, 0.63, exposed + 0.18 * mid - 0.1);
     float wash = smoothstep(0.35, 0.69, 0.57 * patchy + 0.23 * mid + 0.28 * run + 0.12 * (1.0 - skinH));
     float pools = mud * mix(0.5, 0.86, 0.55 * wash + 0.45 * (1.0 - crease));
     film = (1.0 - dry) * max(0.76 * deep, max(pools, damp * wash * mix(0.83, 0.42, drying)));
