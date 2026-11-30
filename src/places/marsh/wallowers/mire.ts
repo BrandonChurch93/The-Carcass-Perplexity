@@ -92,6 +92,7 @@ uniform vec4 uSnouts[2];
 uniform float uSeconds;
 uniform float uShown;
 uniform float uLevel;
+uniform vec4 uLipFrame;
 uniform sampler2D tChurn;
 uniform sampler2D tChurnNh;
 ${NOISE_GLSL}
@@ -124,8 +125,8 @@ void main() {
 
   // The height of the mud here against the line of the brine.
   // (The brine lies where the mesh is not lifted: the line is taken from the height the mesh read, with the fine height laid on it.)
-  float hMesh = textureLod(tChurnNh, ua, max(lodA, ${CLOD_LOD.toFixed(1)})).b;
-  float h = mix(hMesh, nhA.b, 0.4) + 0.12 * (nhB.b - 0.5) + churnCollar(p);
+  vec3 nhClods = textureLod(tChurnNh, ua, max(lodA, ${CLOD_LOD.toFixed(1)})).rgb;
+  float h = mix(nhClods.b, nhA.b, 0.4) + 0.12 * (nhB.b - 0.5) + churnCollar(p);
   float cut = churnCut(p, vEdge, vDepth);
   float over = h - cut;
   float liquid = 1.0 - smoothstep(-0.012, 0.012 + 2.0 * foot, over);
@@ -172,11 +173,24 @@ void main() {
   // (Down the fall it is wet from the brine it falls to: the brine stands at the world's 0.)
   float foot2 = 1.0 - smoothstep(0.03, 0.3, vWorld.y + 0.1 * (broad - 0.5));
   mud *= mix(1.0, 0.5, max(wetLine, 0.8 * foot2));
-  vec2 sa = (nhA.rg - 0.5) * 2.2;
-  vec2 sb = (nhB.rg - 0.5) * 1.3;
+  vec3 bankNormal = normalize(vNormal);
+  // Silt softens the fine grooves on the steep fall, in patches. Leave the crest, the feathered toe and the liquid line alone.
+  float fall = smoothstep(0.055, 0.105, vEdge) * (1.0 - smoothstep(0.21, 0.255, vEdge));
+  fall *= smoothstep(0.16, 0.43, length(bankNormal.xz));
+  fall *= smoothstep(0.014 + 2.0 * foot, 0.058 + 2.0 * foot, over);
+  // The cut bank between the two side returns, measured in the wallow's own frame.
+  vec2 lip = p - uLipFrame.xy;
+  vec2 lipAxis = uLipFrame.zw;
+  float alongLip = dot(lip, lipAxis);
+  float acrossLip = dot(lip, vec2(-lipAxis.y, lipAxis.x));
+  float face = smoothstep(-1.43, -1.15, alongLip) * (1.0 - smoothstep(1.43, 1.77, alongLip));
+  face *= smoothstep(-2.39, -2.14, acrossLip) * (1.0 - smoothstep(-0.98, -0.76, acrossLip));
+  float silt = face * fall * mix(0.40, 0.74, smoothstep(0.32, 0.68, mix(broad, mid, 0.64)));
+  vec2 sa = (mix(nhA.rg, nhClods.rg, silt) - 0.5) * 2.2;
+  vec2 sb = (nhB.rg - 0.5) * 1.3 * (1.0 - silt);
   // (The fine lay is turned: its slope is turned back.)
   vec2 slope = vec2(sa.x, -sa.y) + vec2(sb.x * 0.8253 + sb.y * 0.5646, -(-sb.x * 0.5646 + sb.y * 0.8253));
-  vec3 nMud = normalize(normalize(vNormal) + vec3(-slope.x, 0.0, -slope.y));
+  vec3 nMud = normalize(bankNormal + vec3(-slope.x, 0.0, -slope.y));
   float pit = smoothstep(-0.05, 0.3, over);
   // Wet mud is no mirror: it is lit as a rough thing, and what shines on it is the sky caught on the few faces turned to it.
   vec3 cMud = rigShade(vWorld, nMud, v, mud, 1.0, (0.4 + 0.6 * pit) * (1.0 - 0.35 * shade));
@@ -185,7 +199,7 @@ void main() {
   float catchSky = pow(clamp(dot(rMud, SKY_SIDE), 0.0, 1.0), 60.0);
   float open = skyOpen(vWorld);
   vec3 above = skyIrradiance(vec3(0.0, 1.0, 0.0)) * (open / 3.14159);
-  cMud += above * (0.16 * catchSky * wetMud);
+  cMud += above * (0.16 * catchSky * wetMud * (1.0 - 0.36 * silt));
 
   // The brine: level, dark with the mud stirred into it where a leg works, the bed showing through its first finger of depth.
   float depth = max(-over, 0.0);
@@ -276,6 +290,7 @@ export class Mire {
         uShown: this.uShown,
         uRelief: this.uRelief,
         uLevel: { value: level },
+        uLipFrame: { value: new THREE.Vector4(x, z, dir[0], dir[1]) },
         tChurn: {
           value: ctx.assets.texture('wallowers/churn.jpg', {
             kind: 'colour',
