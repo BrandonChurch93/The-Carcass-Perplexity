@@ -50,6 +50,9 @@ const HOLDFAST_FRAGMENT = /* glsl */ `
 precision highp float;
 varying vec3 vWorld;
 varying vec3 vNormal;
+#ifdef LIP_GUST
+uniform float uLipGust;
+#endif
 ${NOISE_GLSL}
 ${RIG_GLSL}
 void main() {
@@ -64,7 +67,12 @@ void main() {
   n = normalize(n + 1.6 * vec3(w0 - fbm(q + vec2(0.3, 0.0)), 0.0, w0 - fbm(q + vec2(0.0, 0.3))));
   float crease = smoothstep(0.3, 0.55, w0);
   vec3 albedo = mix(vec3(0.1, 0.03, 0.035), vec3(0.46, 0.2, 0.19), fold) * (0.8 + 0.4 * vnoise(vWorld.xz * 60.0 + vWorld.y * 40.0)) * (0.4 + 0.6 * crease);
+#ifdef LIP_GUST
+  albedo = mix(albedo, albedo * vec3(0.51, 0.43, 0.36), uLipGust);
+  vec3 colour = rigShade(vWorld, n, v, albedo, mix(0.28, 0.51, uLipGust * (1.0 - 0.42 * crease)), 0.3 + 0.7 * fold);
+#else
   vec3 colour = rigShade(vWorld, n, v, albedo, 0.28, 0.3 + 0.7 * fold);
+#endif
   // Under the bush the lit rock throws its warm light back up into it.
   colour += albedo * uSunColour * (0.07 * sunAt(vec3(vWorld.x, vWorld.y + 4.0, vWorld.z)) * (0.6 - 0.4 * n.y));
   gl_FragColor = vec4(rigOut(colour), 1.0);
@@ -176,6 +184,7 @@ export function create(ctx: Context): Piece {
   const lump = new THREE.IcosahedronGeometry(1, 4);
   const lumps: THREE.BufferGeometry[] = [];
   const holdfastMaterial = new THREE.ShaderMaterial({ vertexShader: RIG_VERTEX, fragmentShader: HOLDFAST_FRAGMENT, uniforms: { ...rig.uniforms } });
+  const lipHoldfastMaterial = new THREE.ShaderMaterial({ vertexShader: RIG_VERTEX, fragmentShader: HOLDFAST_FRAGMENT, uniforms: { ...rig.uniforms, uLipGust: lipGust }, defines: { LIP_GUST: 1 } });
   const group = new THREE.Group();
   const rimGroup = new THREE.Group();
   const hangGroup = new THREE.Group();
@@ -200,6 +209,7 @@ export function create(ctx: Context): Piece {
   for (const g of hangGrown) meshes(g, hangGroup, 0.6);
   group.add(rimGroup, hangGroup, heroGroup, domeGroup, southGroup, lipGroup, wideGroup);
   for (const b of [...bushes, ...rimBushes, ...hangBushes]) {
+    const grip = b.habit === 'sweep' && b.detail >= 1;
     const g = lump.clone();
     const at = g.getAttribute('position') as THREE.BufferAttribute;
     const seed = rng.range(0, 50);
@@ -215,13 +225,21 @@ export function create(ctx: Context): Piece {
       const swell = 0.8 + 0.6 * roots * (1 - 0.6 * Math.max(y, 0)) + 0.12 * Math.sin(y * 4 + x * 2 + seed * 2.1);
       const r = 0.075 * b.tall * swell;
       // A foot spread on the rock: wide, low, and set as low as the lowest rock under it, so that it never hangs over a hollow.
-      at.setXYZ(i, b.x + x * r * 1.9, low - 0.004 * b.tall + y * r * 0.75, b.z + z * r * 1.9);
+      const px = b.x + x * r * 1.9;
+      const pz = b.z + z * r * 1.9;
+      const rock = grip ? 0.76 * floor(px, pz) + 0.24 * low : low;
+      at.setXYZ(i, px, rock - 0.004 * b.tall + y * r * (grip ? 0.62 : 0.75), pz);
       // The lump is smooth: its normal is the ball's, flattened as the lump is.
-      const nl = Math.hypot(x / 1.7, y / 0.75, z / 1.7) || 1;
-      (g.getAttribute('normal') as THREE.BufferAttribute).setXYZ(i, x / 1.7 / nl, y / 0.75 / nl, z / 1.7 / nl);
+      const ny = y / (grip ? 0.62 : 0.75);
+      const dx = grip ? (floor(px + 0.045, pz) - floor(px - 0.045, pz)) / 0.09 : 0;
+      const dz = grip ? (floor(px, pz + 0.045) - floor(px, pz - 0.045)) / 0.09 : 0;
+      const nx = x / 1.7 - 0.76 * dx * ny;
+      const nz = z / 1.7 - 0.76 * dz * ny;
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      (g.getAttribute('normal') as THREE.BufferAttribute).setXYZ(i, nx / nl, ny / nl, nz / nl);
     }
     lumps.push(g);
-    const m = new THREE.Mesh(g, holdfastMaterial);
+    const m = new THREE.Mesh(g, grip ? lipHoldfastMaterial : holdfastMaterial);
     m.frustumCulled = false;
     (hangBushes.includes(b) ? hangGroup : rimBushes.includes(b) ? (rimBushes.indexOf(b) >= RIM_GROWTH.length ? domeGroup : rimGroup) : homeOf(bushes.indexOf(b))).add(m);
   }
@@ -319,6 +337,7 @@ export function create(ctx: Context): Piece {
   const hangDiscs = rig.contactDiscs(hangBushes.length);
   const hangSpan = shotSpan('breath-02');
   const heroSpan = shotSpan('breath-03');
+  const lipDiscs = rig.contactDiscs(4);
 
   let height = 0;
   const size = new THREE.Vector2();
@@ -354,8 +373,16 @@ export function create(ctx: Context): Piece {
       domeGroup.visible = shown;
       for (let i = 0; i < 2; i++) {
         const b = bushes[i] as Bush;
-        rig.setDisc(discs, i * 2, b.x + Math.sin(b.lean) * 0.2 * b.tall, b.z - Math.cos(b.lean) * 0.2 * b.tall, 0.42 * b.tall, low ? 0 : 0.7);
-        rig.setShadow(discs, i * 2 + 1, b.x, b.z, 0.35 * b.tall, 0.8 * b.tall, low ? 0 : 0.5);
+        const hero = lipGust.value > 0.5;
+        const forward = Math.sin(b.lean);
+        const across = -Math.cos(b.lean);
+        const x = b.x + forward * 0.2 * b.tall;
+        const z = b.z + across * 0.2 * b.tall;
+        rig.setDisc(discs, i * 2, x, z, 0.42 * b.tall, low ? 0 : hero ? 0.60 : 0.7);
+        rig.setShadow(discs, i * 2 + 1, b.x, b.z, 0.35 * b.tall, 0.8 * b.tall, low ? 0 : hero ? 0.44 : 0.5);
+        // A tight trapped shadow joins the foot to the rock, with a soft staggered echo beneath the first drooping tier.
+        rig.setDisc(lipDiscs, i * 2, b.x + forward * 0.045 * b.tall, b.z + across * 0.045 * b.tall, 0.165 * b.tall, hero ? 0.88 : 0, 1.42, Math.atan2(-across, forward));
+        rig.setDisc(lipDiscs, i * 2 + 1, x + forward * 0.24 * b.tall, z + across * 0.21 * b.tall, 0.28 * b.tall, hero ? 0.34 : 0, 1.32, Math.atan2(-across, forward) + 0.29);
       }
       const hung = at >= hangSpan[0] && at <= hangSpan[1];
       hangGroup.visible = hung;
@@ -382,6 +409,7 @@ export function create(ctx: Context): Piece {
       for (const g of dropGeometries) g.dispose();
       for (const m of dropMaterials) m.dispose();
       holdfastMaterial.dispose();
+      lipHoldfastMaterial.dispose();
       for (const g of lumps) g.dispose();
     },
   };
