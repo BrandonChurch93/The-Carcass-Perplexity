@@ -19,6 +19,8 @@ const LEE_SHELF_FROM = (keySeconds('spine-2') - 80 / 60).toFixed(8);
 const LEE_SHELF_DIM = ((STRIKES[2] as number) - 20 / 60).toFixed(8);
 const LEE_SHELF_OUT = ((STRIKES[2] as number) - 1 / 60).toFixed(8);
 const WIDE_UNTIL = secondsInPlace(UNIT, shotById('spine-02').first).toFixed(8);
+const WIDE_BANK_GROW_FROM = (keySeconds('spine-0') - 91 / 60).toFixed(8);
+const WIDE_BANK_GROW_ON = (keySeconds('spine-0') - 39 / 60).toFixed(8);
 
 /** The pictures the sea is read from. The air folder lays them among the volume's uniforms and disposes of them with it. */
 export function seaUniforms(ctx: Context): { uniforms: Record<string, THREE.IUniform>; dispose(): void } {
@@ -337,6 +339,56 @@ vec4 wideBankAir(vec3 ro, vec3 rd, float end_) {
     kept *= 1.0 - alpha;
   }
   return vec4(sum, 1.0 - kept);
+}
+
+// As the camera clears the shoulder, rays enter the rolling bank rather than ending at a heightfield.
+// The opaque deck is left underneath it; the body in front has receding layers and a self-shadowed interior.
+vec4 wideBankVolume(vec3 ro, vec3 rd, float end_) {
+  float kept = 1.0;
+  vec3 sum = vec3(0.0);
+  const vec3 scale = vec3(584.0, 239.0, 491.0);
+  const vec3 turnScale = vec3(1.91, 1.53, 1.93);
+  const vec3 dusk = vec3(0.67, 0.50, 0.56);
+  float t0 = 745.0;
+  for (int i = 0; i < 20; ++i) {
+    float ds = min(32.0 + 0.023 * t0, end_ - t0);
+    if (ds < 1.0 || kept < 0.018) break;
+    float t = t0 + 0.5 * ds;
+    vec3 p = ro + rd * t;
+    t0 += ds;
+    if (p.x <= 230.0 || p.x >= 1120.0 || p.z <= 365.0 || p.z >= 1010.0) continue;
+    float shoulder = wideBankMask(p);
+    float floor_ = -253.0 + 0.068 * (p.x - 470.0) + 0.125 * (p.z - 540.0);
+    float h = (p.y - floor_) / 202.0;
+    if (h < -0.12 || h > 1.42) continue;
+    vec3 at = p - vec3(9.0, 16.0, 32.0) * uTime;
+    vec3 q = at / scale + vec3(0.36, 0.54, 0.69);
+    vec4 body = noise(q);
+    vec3 turn = q * turnScale + 0.26 * (body.gba - 0.5) + vec3(0.32, 0.58 - 0.118 * uTime, 0.33 - 0.036 * uTime);
+    vec4 billow = noise(turn);
+    float raised = h - 0.65 - 0.92 * (body.a - 0.5) - 0.62 * (billow.g - 0.5);
+    float shape = 0.74 * body.r + 0.26 * billow.r + 0.30 * (billow.b - 0.5) - 0.359 - 0.82 * raised * raised;
+    float rim = smoothstep(-0.12, 0.20, h) * (1.0 - smoothstep(1.07, 1.42, h));
+    float density = shoulder * rim * smoothstep(-0.052, 0.178, shape) * smoothstep(745.0, 855.0, t);
+    if (density < 1e-4) continue;
+    float atLight = 43.0 + 19.0 * smoothstep(0.3, 1.0, h);
+    vec3 towardLight = dusk * atLight / scale;
+    vec4 toward = noise(q + towardLight);
+    vec4 curl = noise(turn + towardLight * turnScale);
+    float crown = smoothstep(0.28, 1.07, h);
+    float turnSun = raised + (dusk.y - 0.068 * dusk.x - 0.125 * dusk.z) * atLight / 202.0 + 0.92 * (body.a - toward.a) + 0.62 * (billow.g - curl.g);
+    float ahead = shape + 0.74 * (toward.r - body.r) + 0.26 * (curl.r - billow.r) + 0.30 * (curl.b - billow.b) + 0.82 * (raised * raised - turnSun * turnSun);
+    float edge = exp(-6.4 * max(ahead, 0.0)) * smoothstep(-0.018, 0.117, shape - ahead);
+    float hollow = smoothstep(0.35, 0.64, 0.78 * toward.g + 0.22 * curl.r);
+    float key = (0.39 + 0.86 * crown) * edge + (0.06 + 0.17 * crown) * (1.0 - 0.92 * hollow);
+    vec3 tone = mix(vec3(0.021, 0.033, 0.056), vec3(0.137, 0.150, 0.187), clamp(key, 0.0, 1.0))
+      + vec3(0.041, 0.018, 0.003) * edge * crown;
+    tone += STRIKE_COLOUR * min(uStrikeTop.w * (0.008 + 0.024 * edge * crown), 0.026);
+    float alpha = 1.0 - exp(-0.021 * ds * density);
+    sum += kept * alpha * tone;
+    kept *= 1.0 - alpha;
+  }
+  return 0.95 * vec4(sum, 1.0 - kept);
 }
 
 // Lee billows are bounded in world metres and turn over at several heights. Their skirts haze away before the old deck.
@@ -671,7 +723,13 @@ export const SEA_SHADE_GLSL = /* glsl */ `
 #endif
 #if PLATE == 0
   if (uShow.y > 0.0 && uTime < ${WIDE_UNTIL} && rd.y < -0.045 && rd.y > -0.34 && rd.x > 0.68 && rd.z > 0.045 && through > 0.01) {
-    vec4 shoulder = wideBankAir(ro, rd, min(min(far, 1750.0), seaAt > 0.0 ? seaAt : 1750.0));
+    float deeper = smoothstep(${WIDE_BANK_GROW_FROM}, ${WIDE_BANK_GROW_ON}, uTime);
+    float oldEnd = min(min(far, 1750.0), seaAt > 0.0 ? seaAt : 1750.0);
+    vec4 shoulder = wideBankAir(ro, rd, mix(oldEnd, min(oldEnd, 785.0), deeper));
+    if (deeper > 0.0) {
+      vec4 bank = wideBankVolume(ro, rd, min(far, 1750.0));
+      shoulder += (1.0 - shoulder.a) * deeper * bank;
+    }
     float spare = smoothstep(0.045, 0.062, -rd.y) * (1.0 - smoothstep(0.31, 0.34, -rd.y));
     light += through * spare * shoulder.rgb;
     through *= 1.0 - spare * shoulder.a;
