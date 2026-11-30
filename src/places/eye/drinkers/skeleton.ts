@@ -89,6 +89,8 @@ export interface Pose {
   yaw: number;
   /** The fore end and the hind end bent against the middle: to the left, and down. */
   chest: [number, number];
+  /** The rib cage carried over a bearing limb before the hips follow. */
+  chestCarry?: V3;
   pelvis: [number, number];
   /** The four joints of the neck and the head: 0 as it stands with its head up, 1 with its mouth at the ground. May pass either end. */
   neck: [number, number, number, number, number];
@@ -169,7 +171,8 @@ export function solve(b: Build, p: Pose, out: Float32Array): Solved {
   const pelvisTurn = mul(rootTurn, mul(rotY(p.pelvis[0]), rotX(p.pelvis[1])));
   const pelvis = mul(pelvisTurn, trunkShape);
   put(1, pelvis, pelvisAt, J('pelvis'));
-  const chestAt = add(root, apply(trunk, sub(J('chest'), J('root'))));
+  const ribs = add(root, apply(trunk, sub(J('chest'), J('root'))));
+  const chestAt = p.chestCarry ? add(ribs, p.chestCarry) : ribs;
   const chestTurn = mul(rootTurn, mul(rotY(p.chest[0]), rotX(p.chest[1])));
   const chest = mul(chestTurn, trunkShape);
   put(2, chest, chestAt, J('chest'));
