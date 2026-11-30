@@ -1,6 +1,7 @@
 // One mud-wallower as one skin: the surface of `field.ts`, taken once, carried by seventeen bones in the vertex shader and shaded with the
 // hide picture laid by position on three axes. A pose is written from a Drive (the gait's, or a still one's) as a pure function of it.
 import * as THREE from 'three';
+import { heavePhase } from '../dead/mud';
 import type { Context } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
 import { MID, type Build, type Drive, type Stood } from './animal';
@@ -150,6 +151,9 @@ uniform vec4 uRaise;
 uniform vec4 uBlade;
 uniform vec2 uGirdle;
 uniform float uSeed;
+#ifdef STUCK_FRONT
+uniform float uBrace;
+#endif
 ${NOISE_GLSL}
 // A bone that stands under the skin of the flank: a long plate from a up to b, wider at the top. Its height, and the slope of that height.
 vec3 plate(vec2 at, vec2 a, vec2 b, float amp) {
@@ -205,6 +209,17 @@ void main() {
   lift += fore.x + hind.x;
   vBlade = fore.yz + hind.yz;
   vec3 rest = position + normal * (lift + uBreath * aInfo.w);
+  #ifdef STUCK_FRONT
+  if (uBrace > 0.0) {
+    // Weight goes into the fixed near forepad. Only the hide over it bunches and flattens;
+    // the ankle, the muzzle and the opposite shoulder do not follow.
+    vec2 arch = (position.xy - vec2(0.79, 1.12)) / vec2(0.33, 0.37);
+    float side = (1.0 - smoothstep(-0.65, -0.38, position.z)) * smoothstep(0.10, 0.48, -normal.z);
+    float edge = side * smoothstep(0.59, 0.86, position.y) * (1.0 - smoothstep(1.21, 1.42, position.x));
+    float brace = uBrace * edge * exp(-dot(arch, arch)) * (1.0 - aInfo.y);
+    rest += brace * (vec3(-0.012, -0.037, 0.0) - 0.025 * normal);
+  }
+  #endif
   mat4 ma = uBones[int(aBones.x + 0.5)];
   mat4 mb = uBones[int(aBones.y + 0.5)];
   vec4 p = vec4(rest, 1.0);
@@ -613,6 +628,9 @@ uniform float uHang;
 uniform float uDroop;
 uniform float uTint;
 uniform float uTrail;
+#ifdef STUCK_FRONT
+uniform vec2 uTipCatch;
+#endif
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vLook;
@@ -647,6 +665,19 @@ void main() {
     tangent = normalize(tangent + 2.0 * s * give);
     n1 = normalize(n1 - tangent * dot(n1, tangent));
   }
+  #ifdef STUCK_FRONT
+  if ((gl_InstanceID == 5 && uTipCatch.x > 0.0) || (gl_InstanceID == 9 && uTipCatch.y > 0.0)) {
+    // Two low fingers meet the mire separately. The buried tips briefly lag the descending jaw;
+    // the curve gives only along its last third and the roots stay seated.
+    float caught = gl_InstanceID == 5 ? uTipCatch.x : uTipCatch.y;
+    float distal = smoothstep(0.49, 1.0, s);
+    vec3 give = caught * (-0.035 * down - 0.022 * dir);
+    centre += give * distal;
+    float tTip = clamp((s - 0.49) / 0.51, 0.0, 1.0);
+    tangent = normalize(tangent + (6.0 / 0.51) * tTip * (1.0 - tTip) * give / iShape.x);
+    n1 = normalize(n1 - tangent * dot(n1, tangent));
+  }
+  #endif
   vec3 n2 = cross(tangent, n1);
   // Thick where it leaves the lip, a long taper, a blunt tip.
   float knuckle = exp(-pow((s - 0.3) / 0.05, 2.0)) + 0.7 * exp(-pow((s - 0.58) / 0.045, 2.0));
@@ -830,6 +861,10 @@ export interface Look {
 }
 
 const m = new THREE.Matrix4();
+const phaseEase = (start: number, end: number, u: number): number => {
+  const t = Math.max(0, Math.min(1, (u - start) / (end - start)));
+  return t * t * (3 - 2 * t);
+};
 const t1 = new THREE.Matrix4();
 const t2 = new THREE.Matrix4();
 const q1 = new THREE.Quaternion();
@@ -902,6 +937,7 @@ export class Beast {
         uMudded: { value: look.mudded ?? 0 },
         uRaise: { value: new THREE.Vector4(0, 0, 0, 0) },
         uBlade: { value: this.padLoads },
+        ...(stuckStrands ? { uBrace: { value: 0 } } : {}),
         uGirdle: { value: new THREE.Vector2((this.skeleton.ankle[1] as V3)[0] - 0.03, (this.skeleton.ankle[0] as V3)[0] - 0.03) },
         uBank: { value: 0 },
         uTurned: { value: new THREE.Vector2(0, 0) },
@@ -977,6 +1013,7 @@ export class Beast {
       vertexShader: FEELER_VERTEX,
       fragmentShader: FEELER_FRAGMENT,
     });
+    if (stuckStrands) this.feelerMaterial.uniforms.uTipCatch = { value: new THREE.Vector2() };
     this.feelers = new THREE.Mesh(geometry, this.feelerMaterial);
     this.feelers.frustumCulled = false;
   }
@@ -1098,6 +1135,16 @@ export class Beast {
     (fu.uFloor as THREE.IUniform<number>).value = d.floor;
     (fu.uTrail as THREE.IUniform<number>).value = support?.trail ?? 0;
     (fu.uTrailMud as THREE.IUniform<number>).value = bank ? 1 : 0;
+    if (u.uBrace) {
+      const phase = heavePhase(seconds);
+      const gather = phaseEase(0.10, 0.18, phase) * (1 - phaseEase(0.23, 0.35, phase));
+      const settle = phaseEase(0.62, 0.71, phase) * (1 - phaseEase(0.73, 0.80, phase));
+      u.uBrace.value = gather + 0.42 * settle;
+      (fu.uTipCatch as THREE.IUniform<THREE.Vector2>).value.set(
+        phaseEase(0.64, 0.685, phase) * (1 - phaseEase(0.715, 0.775, phase)),
+        0.82 * phaseEase(0.665, 0.72, phase) * (1 - phaseEase(0.748, 0.805, phase)),
+      );
+    }
 
     const s = this.stood;
     va.set(0, 0, 0).applyMatrix4(m.multiplyMatrices(this.world, this.trunk));
