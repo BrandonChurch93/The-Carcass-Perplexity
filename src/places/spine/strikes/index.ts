@@ -188,7 +188,7 @@ void main() {
   float a = exp(-vUv.y * vUv.y * 3.0) * (1.0 - smoothstep(0.5, 1.0, abs(vUv.x))) * (1.0 - smoothstep(0.8, 1.0, r));
   // Hot rock: white at first, orange as it cools.
 #ifdef CLOSE_SCATTER
-  vec3 c = mix(vec3(1.0, 0.28, 0.045), vec3(1.0, 0.73, 0.42), smoothstep(0.22, 0.85, vHeat));
+  vec3 c = mix(vec3(1.0, 0.28, 0.045), vec3(1.0, 0.77, 0.48), smoothstep(0.18, 0.82, vHeat));
   if (uGlow * vHeat * a < 0.18) discard;
 #else
   vec3 c = mix(vec3(1.0, 0.3, 0.05), vec3(1.0, 0.56, 0.2), smoothstep(0.45, 1.0, vHeat));
@@ -359,7 +359,7 @@ export function create(ctx: Context): Piece {
 
     // The spray of glowing fragments.
     const age = { value: -1 };
-    const count = tightContact ? 184 : SPARKS;
+    const count = tightContact ? 224 : SPARKS;
     const seeds = new Float32Array(count * 4);
     const go = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {

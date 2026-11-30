@@ -30,8 +30,9 @@ vec4 contactFume(vec3 ro, vec3 rd, float far) {
   float age = clamp(uCloseContactAge, 0.0, 0.26);
   vec2 downwind = normalize(uWind.xz);
   vec2 crosswind = vec2(-downwind.y, downwind.x);
-  vec3 advect = vec3(7.4 + 43.0 * age, 3.6 + 19.0 * age, 0.0);
-  vec3 size = vec3(12.0 + 23.0 * age, 7.2 + 11.0 * age, 7.8 + 10.0 * age);
+  // The first skirt runs from the lip down its lee face. Its detached folds then rise while the gale stretches the throat.
+  vec3 advect = vec3(9.0 + 44.0 * age, -2.3 + 19.0 * age, 0.0);
+  vec3 size = vec3(17.5 + 24.0 * age, 8.8 + 13.0 * age, 7.8 + 10.0 * age);
   vec3 o = (impactBasis(ro - uCloseContact.xyz, downwind, crosswind) - advect) / size;
   vec3 d = impactBasis(rd, downwind, crosswind) / size;
   float invD = 1.0 / max(dot(d, d), 1e-6);
@@ -48,24 +49,32 @@ vec4 contactFume(vec3 ro, vec3 rd, float far) {
   vec3 light = vec3(0.0);
   vec3 origin = -advect / size;
   vec3 flow = vec3(0.61 - 0.35 * age, 0.17 - 0.41 * age, 0.79);
-  vec3 f = vec3(0.76, 0.60, 0.67);
+  vec3 f = vec3(0.93, 0.79, 0.73);
   for (int i = 0; i < 12; i++) {
     vec3 q = q0 + d * (near_ - center + (float(i) + 0.5) * step_);
     float r2 = dot(q, q);
     vec3 uv = q * f + flow;
     vec4 base = noise(uv);
     vec3 curl = vec3(base.g, base.a, base.b) - 0.5;
-    vec4 fold = noise(2.05 * uv + curl * 0.22 + vec3(0.25, -0.09 - age * 0.55, 0.46));
-    float matter = base.r + 0.27 * (fold.b - 0.49) + 0.23 * (1.0 - r2) - 0.5;
-    float ragged = smoothstep(-0.04, 0.27, matter) * (1.0 - smoothstep(0.49, 1.0, r2));
+    vec4 fold = noise(2.65 * uv + curl * 0.31 + vec3(0.25, -0.09 - age * 0.81, 0.46));
+    vec3 lip = vec3(q.x, q.y + 0.28 * q.x, q.z + 0.17 * q.x);
+    float room_ = max(1.0 - dot(lip, lip), 0.0);
+    float matter = 0.64 * base.r + 0.49 * fold.r + 0.16 * fold.b + 0.34 * room_ - 0.65;
+    float ragged = smoothstep(-0.015, 0.19, matter) * (1.0 - smoothstep(0.71 + 0.20 * (fold.a - 0.5), 1.0, r2));
+    // Hot air along the return channel does not condense. Keep a clear corridor and let the shearing bank form on its lee.
+    vec3 offset = q * size + advect;
+    float lee = offset.x - 0.50 * max(offset.y, 0.0);
+    ragged *= smoothstep(1.3, 4.8, lee);
     if (ragged < 1e-4) continue;
     float alpha = 1.0 - exp(-0.60 * step_ * ragged * smoothstep(0.0, 0.044, uCloseContactAge));
     vec3 toward = (origin - q) * size;
     float reach = dot(toward, toward);
     vec3 sampleLight = uv + (toward * inversesqrt(max(reach, 0.1))) * (2.4 * f / size);
-    float shadow = smoothstep(0.33, 0.75, noise(sampleLight).r);
-    float beam = (0.29 + 0.71 / (1.0 + reach * 0.028)) * exp(-1.23 * shadow);
-    vec3 tone = vec3(0.028, 0.032, 0.047) + vec3(1.25, 1.08, 1.58) * (uCloseContact.w * beam);
+    vec4 alongLight = noise(sampleLight);
+    float shadow = smoothstep(0.30, 0.72, 0.83 * alongLight.r + 0.17 * alongLight.b);
+    float edgeLight = smoothstep(-0.035, 0.23, 0.56 * base.r + 0.44 * fold.r - 0.88 * alongLight.r);
+    float beam = (0.21 + 0.79 / (1.0 + reach * 0.015)) * exp(-1.63 * shadow) * (0.56 + 1.40 * edgeLight);
+    vec3 tone = vec3(0.028, 0.032, 0.047) + vec3(1.73, 1.53, 1.95) * (uCloseContact.w * beam);
     light += trans * alpha * tone;
     trans *= 1.0 - alpha;
   }

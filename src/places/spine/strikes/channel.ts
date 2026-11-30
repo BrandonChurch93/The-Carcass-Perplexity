@@ -100,7 +100,11 @@ void main() {
   float filament = (w / max(spread, 1e-9)) * exp(-0.5 * pow(d / max(spread, 1e-9), 2.0));
   float pulse = gain * sqrt(max(gain, 0.0));
   float clear_ = smoothstep(0.22, 0.79, gain);
+#ifdef FILAMENT_CLOSE
+  float short_ = mix(0.45 + 0.55 * clear_, 0.089, vMore.z);
+#else
   float short_ = mix(0.45 + 0.55 * clear_, 0.043, vMore.z);
+#endif
   float x = d / max(r, 1e-9);
   float air = exp(-0.63 * x * x) * (1.0 - smoothstep(2.0, 3.3, x));
   vec3 c = mix(uSheath, uHeart, max(0.18, clear_)) * (uGain.x * filament * pulse * short_ * out_)
@@ -232,7 +236,7 @@ export function createChannel(lines: Line[], rigUniforms: Record<string, THREE.I
     new THREE.ShaderMaterial({
       vertexShader: VERTEX,
       fragmentShader: CORE_FRAGMENT,
-      defines: filament ? { FILAMENT_CORE: '' } : {},
+      defines: filament ? { FILAMENT_CORE: '', ...(close ? { FILAMENT_CLOSE: '' } : {}) } : {},
       uniforms: { ...shared, uReach: { value: new THREE.Vector3(filament ? 3.3 : SHEATH_REACH, 1, 0) }, uSize: { value: new THREE.Vector2(HEART_RADIUS, HEART_PIXELS) } },
       transparent: true,
       depthWrite: false,
