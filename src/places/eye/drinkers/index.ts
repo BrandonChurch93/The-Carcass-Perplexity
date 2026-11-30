@@ -26,6 +26,11 @@ const VERTEX = /* glsl */ `
 attribute vec4 aBones;
 attribute vec4 aWeights;
 attribute vec2 aShade;
+#ifdef MATS_FOLDS
+attribute vec3 aMatsNormal;
+attribute vec2 aMatsShade;
+varying float vMatsBlend;
+#endif
 #ifdef LEAD_HOCK
 attribute vec3 aHockShift;
 attribute vec3 aHockTurn;
@@ -53,7 +58,15 @@ void main() {
   float blade = step(0.01, uOwn.w) * exp(-dot(fromBlade, fromBlade));
   float hipPoint = step(0.01, uOwn.w) * exp(-dot(fromHip, fromHip));
   p.y -= 0.12 * blade + 0.04 * hipPoint;
+#ifdef MATS_FOLDS
+  // Keep all positions and the wet cap stock. Only the shaft takes the cleared surface normal.
+  float neckAt = dot(position - vec3(0.0, 2.02, 0.95), vec3(0.0, 0.9407, 0.3393));
+  float matsBlend = (1.0 - smoothstep(1.34, 1.58, neckAt)) * (1.0 - smoothstep(0.24, 0.69, headed));
+  vec3 matsForm = mix(normal, aMatsNormal, matsBlend);
+  vec3 made = normalize(mix(matsForm, vec3(0.45 * sign(position.x), 0.89, 0.0), 0.85 * max(blade, hipPoint)));
+#else
   vec3 made = normalize(mix(normal, vec3(0.45 * sign(position.x), 0.89, 0.0), 0.85 * max(blade, hipPoint)));
+#endif
 #else
   // The final shot's loft and normals are fitted together on the rest mesh.
   vec3 made = normalize(normal);
@@ -77,10 +90,17 @@ void main() {
   vRest = position;
 #ifdef LEAD_HOCK
   vRestNormal = normal + aHockTurn;
+#elif defined(MATS_FOLDS)
+  vRestNormal = matsForm;
 #else
   vRestNormal = normal;
 #endif
+#ifdef MATS_FOLDS
+  vMatsBlend = matsBlend;
+  vShade = vec2(aShade.x, mix(aShade.y, aMatsShade.y, matsBlend));
+#else
   vShade = aShade;
+#endif
   gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
 }`;
 
@@ -112,6 +132,9 @@ varying vec3 vNormal;
 varying vec3 vRest;
 varying vec3 vRestNormal;
 varying vec2 vShade;
+#ifdef MATS_FOLDS
+varying float vMatsBlend;
+#endif
 ${NOISE_GLSL}
 ${RIG_GLSL}
 // The sheet laid on the body as it was made, from the two sides that face a point best, so it neither swims nor stretches as the animal moves.
@@ -182,6 +205,15 @@ float crease(float u, float soft) {
   float s = abs(fract(u) - 0.5) * 2.0;
   return mix(smoothstep(0.0, 0.34, s), 0.85, smoothstep(0.2, 0.55, soft));
 }
+#ifdef MATS_FOLDS
+float matsPocket(float along, float across, vec2 span, vec3 trace) {
+  float u = (across - span.x) / (span.y - span.x);
+  float taper = smoothstep(0.0, 0.32, u) * (1.0 - smoothstep(0.61, 1.0, u));
+  float bend = clamp(u, 0.0, 1.0) - 0.44;
+  float away = (along - trace.x - trace.y * bend - 0.12 * bend * bend) / (trace.z * mix(0.46, 1.0, taper));
+  return taper * exp(-away * away);
+}
+#endif
 #if defined(SHORE_HIDE) || defined(BACK)
 float shallowFold(float away) { return exp(-away * away); }
 #endif
@@ -269,6 +301,25 @@ void main() {
 #else
   float rings = crease(along * 19.0 + 2.6 * w1 + 0.7 * w2, 19.0 * px);
 #endif
+#ifdef MATS_FOLDS
+  // Loose hide gathers into separate pockets along the inside of the bow, not rings all round the shaft.
+  float centre = 0.16 * smoothstep(-0.02, 0.52, along) * (1.0 - smoothstep(0.82, 1.62, along));
+  vec2 neckAcross = vec2(vRest.x, 0.9407 * (vRest.z - 0.95) - 0.3393 * (vRest.y - 2.02) - centre);
+  vec2 neckArc = neckAcross / max(0.10, length(neckAcross));
+  float matsLine = along + 0.021 * neckArc.x + 0.043 * (w1 - 0.5) + 0.010 * (w2 - 0.5);
+  float matsShaft = neck * vMatsBlend;
+  float matsGather = (1.0 - 0.55 * uPose.x) * (
+    0.59 * matsPocket(matsLine, neckArc.y, vec2(-0.83, 0.96), vec3(0.34, -0.27, 0.034))
+    + 1.00 * matsPocket(matsLine, neckArc.y, vec2(-0.88, 0.99), vec3(0.53, -0.38, 0.026))
+    + 0.85 * matsPocket(matsLine, neckArc.y, vec2(-0.69, 0.94), vec3(0.73, -0.16, 0.024))
+    + 0.72 * matsPocket(matsLine, neckArc.y, vec2(-0.79, 0.78), vec3(1.01, -0.28, 0.028))
+    + 0.51 * matsPocket(matsLine, neckArc.y, vec2(-0.47, 0.86), vec3(1.28, -0.17, 0.026)));
+  float matsResolve = 1.0 - smoothstep(0.007, 0.029, px);
+  float matsValley = -0.0132 * matsShaft * matsGather;
+  vec3 matsFibre = vec3(at.x * 22.0, (0.94 * at.y + 0.34 * at.z) * 7.0, (0.94 * at.z - 0.34 * at.y) * 21.0);
+  float matsGrain = n3(matsFibre + 13.0) - 0.5;
+  skin *= 1.0 + matsShaft * (matsResolve * (0.13 * matsGrain - 0.16 * matsGather) + 0.08 * (w1 - 0.5));
+#endif
   float near = uKin.x;
   // The two under the last camera are seen from above and behind, a few paces off and out of focus: the bones and the ribs that mark a flank
   // seen side on would stand on a back as knobs and ridges, and are let down.
@@ -318,6 +369,8 @@ void main() {
     + shaft * (0.0035 * (w2 - 0.5) + 0.0045 * (grain - 0.5)) * (1.0 - smoothstep(0.015, 0.042, px));
 #elif defined(BACK)
   float neckRelief = 0.0;
+#elif defined(MATS_FOLDS)
+  float neckRelief = (1.0 - matsShaft) * slackNeck * (0.004 + 0.002 * near) * rings;
 #else
   float neckRelief = slackNeck * (0.004 + 0.002 * near) * (1.0 + under05 * (1.3 * n3(vec3(along * 7.0, own * 17.0, 3.0)) - 0.45)) * rings;
 #endif
@@ -344,9 +397,17 @@ void main() {
 #else
   relief += (1.0 - smoothstep(0.022, 0.05, px)) * 0.011 * spine * (0.72 + 0.28 * cos(6.2832 * (vRest.z + 0.02 * w1) / 0.105));
 #endif
+#ifdef MATS_FOLDS
+  float matsGroove = mix(0.5 * neck * root * (1.0 - rings), 0.33 * matsGather * matsResolve, matsShaft);
+  float groove = max(matsGroove, 0.5 * leg * joint * (1.0 - legRings));
+#else
   float groove = max(0.5 * neck * root * (1.0 - rings), 0.5 * leg * joint * (1.0 - legRings));
+#endif
   // Every slope across the screen is taken here, above the first branch.
   vec2 slope = vec2(dFdx(relief), dFdy(relief));
+#ifdef MATS_FOLDS
+  slope += matsResolve * vec2(dFdx(matsValley), dFdy(matsValley));
+#endif
 #ifdef LEAD_HOCK
   slope += hockResolve * vec2(dFdx(hockHeight), dFdy(hockHeight));
 #endif
@@ -378,13 +439,19 @@ void main() {
 #ifdef SHORE_HIDE
     // Grain rides along the stretched neck; the broad triplanar fold pattern stays on the body only.
     foldsHere *= 1.0 - 0.90 * neck;
+#elif defined(MATS_FOLDS)
+    foldsHere *= 1.0 - 0.94 * matsShaft;
 #endif
     vec3 folded = vec3(1.0);
     if (foldsHere > 0.0) folded = wornAt(at, dx, dy, ma.x, me.x, w, limb, which);
     float tone = dot(folded, vec3(0.3, 0.5, 0.2));
     skin *= mix(vec3(1.0), mix(vec3(tone), folded, 0.75), (0.5 + 0.5 * loose) * foldsHere);
     // The bottom of a fold holds its own shade and the dirt of years: it is dark, and darkest where the hide hangs loosest.
+#ifdef MATS_FOLDS
+    skin *= mix(vec3(1.0), vec3(0.5, 0.42, 0.38), 0.85 * loose * smoothstep(0.95, 0.6, tone) * (1.0 - 0.90 * matsShaft));
+#else
     skin *= mix(vec3(1.0), vec3(0.5, 0.42, 0.38), 0.85 * loose * smoothstep(0.95, 0.6, tone));
+#endif
 #endif
     // The fine sheet, twice: the net of creases, and close to, the pores.
     vec4 broad = hideAt(at * 1.5, dx * 1.5, dy * 1.5, ma, me, w);
@@ -717,6 +784,9 @@ export function create(ctx: Context): Piece {
   const shore = shoreNeck(mid);
   const withHock = leadHock(shore);
   const rear = rearMesh(mid);
+  // These cleared attributes are read only by the direct mats program. It keeps the original rest surface and skinning.
+  mid.setAttribute('aMatsNormal', shore.getAttribute('normal'));
+  mid.setAttribute('aMatsShade', shore.getAttribute('aShade'));
   const soles = solePoints(far);
   const drySurface = soleFloor();
   const wideSlots = new Map<number, number>(wideFitted.map((i, slot) => [i + CLOSE, slot]));
@@ -725,6 +795,8 @@ export function create(ctx: Context): Piece {
   const tSlope = { value: ctx.assets.texture('drinker/folds-n.png', { kind: 'data', repeat: true, anisotropy: 1 }) };
   const shoreHide = { SHORE_HIDE: 1 };
   const leadHide = { SHORE_HIDE: 1, LEAD_HOCK: 1 };
+  const matsHide = { MATS_FOLDS: 1 };
+  const matsMirrorHide = {};
   const drawn: Drawn[] = animals.map((animal, i) => {
     const index = cast[i] as number;
     const wide = wideSlots.get(index) ?? -1;
@@ -739,19 +811,20 @@ export function create(ctx: Context): Piece {
     const tone = animal.level !== undefined ? new THREE.Vector3(1.02, 1.04, 1.02) : index < CLOSE ? new THREE.Vector3(1, 1, 1) : kindOf < 0.4 ? new THREE.Vector3(1.1, 1.08, 1.04) : kindOf < 0.75 ? new THREE.Vector3(1.0, 0.95, 0.88) : new THREE.Vector3(0.86, 0.87, 0.9);
     const near = new THREE.Vector2(index < CLOSE ? 1 : 0, 0);
     const lead = animal.shoreBeat === 'near';
+    const mats = index === MATS_NEAR;
     const material = new THREE.ShaderMaterial({
       uniforms: { ...ctx.rig.uniforms, uBones: { value: bones }, uOwn: { value: own }, uPose: { value: pose }, uFlex: { value: flex }, uHind: { value: hind }, uTone: { value: tone }, uKin: { value: near }, tHide, tFolds, tSlope },
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
-      defines: lead ? leadHide : index < 4 ? shoreHide : animal.level !== undefined
+      defines: lead ? leadHide : mats ? matsMirrorHide : index < 4 ? shoreHide : animal.level !== undefined
         ? index === 4 ? { BACK: 1, REAR_NEAR_COAT: 1 } : { BACK: 1 }
         : wide >= 0 ? { WIDE_HIDE: 1 } : {},
       // The surface is wound with its outside as its back: only that side is drawn.
       side: THREE.BackSide,
     });
     // Give the mirror the stock program, not just the zero limit of the direct coat.
-    if (lead) material.onBeforeRender = (_renderer, _scene, camera) => {
-      const variant = camera.position.y < 0 ? shoreHide : leadHide;
+    if (lead || mats) material.onBeforeRender = (_renderer, _scene, camera) => {
+      const variant = lead ? (camera.position.y < 0 ? shoreHide : leadHide) : (camera.position.y < 0 ? matsMirrorHide : matsHide);
       if (material.defines === variant) return;
       material.defines = variant;
       material.needsUpdate = true;
