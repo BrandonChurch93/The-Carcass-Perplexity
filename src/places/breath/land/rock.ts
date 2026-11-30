@@ -359,8 +359,13 @@ void main() {
     float gs = max(1.0, 2.1 / (1024.0 * max(max(length(gdx), length(gdy)), 1e-5)));
     vec3 cn = textureGrad(tCrustN, cq, cdx * cs, cdy * cs).rgb;
     vec3 gv = textureGrad(tGravelN, gq, gdx * gs, gdy * gs).rgb;
+    float plume = smoothstep(-33.1, -32.4, p.x) * (1.0 - smoothstep(-31.0, -30.45, p.x))
+      * smoothstep(-3.33, -2.76, p.z) * (1.0 - smoothstep(0.35, 0.95, p.z));
+    float shoulder = smoothstep(-34.30, -33.15, p.x) * (1.0 - smoothstep(-28.0, -26.0, p.x))
+      * smoothstep(21.0, 24.3, p.z) * (1.0 - smoothstep(32.6, 36.0, p.z)) * (1.0 - smoothstep(0.27, 0.68, over));
     float sediment = benchDust(p.xz, cn.b) + 0.36 * max(0.0, 0.5 - field.b);
     benchDustMask = smoothstep(0.17, 0.77, sediment + 0.58 * (gv.b - cn.b));
+    benchDustMask = mix(benchDustMask, smoothstep(0.09, 0.75, sediment + 0.95 * (0.52 - field.b) + 0.16 * gv.b), plume);
     vec3 ca = textureGrad(tCrust, cq, cdx, cdy).rgb;
     vec3 ga = textureGrad(tGravel, gq, gdx, gdy).rgb;
     benchColour = mix(ca, ga * vec3(0.94, 0.9, 0.86), benchDustMask);
@@ -369,6 +374,9 @@ void main() {
     benchColour *= mix(1.0, grains, 0.51 * mix(near, 1.0, close));
     vec2 cLean = transpose(ct) * vec2(0.5 - cn.r, cn.g - 0.5);
     vec2 gLean = transpose(gt) * vec2(0.5 - gv.r, gv.g - 0.5);
+    // The flat faces retain scattered pores without repeating the old aligned relief in every joint.
+    benchColour = mix(benchColour, benchColour * vec3(0.84, 0.92, 0.93), shoulder * (0.39 + 0.40 * benchDustMask));
+    cLean *= 1.0 - 0.60 * plume;
     crust = mix(crust, benchColour, porous);
     crustLean = mix(crustLean, mix(0.65 * cLean, 0.86 * gLean, benchDustMask), porous);
     crustHigh = mix(crustHigh, mix(cn.b, gv.b, benchDustMask), porous);
@@ -902,6 +910,7 @@ void main() {
   vec3 v = normalize(cameraPosition - p);
   vec3 n = normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0);
   float rad = length(p.xz);
+  float faceUp = n.y;
   vec3 er = vec3(p.x, 0.0, p.z) / max(rad, 1.0);
   vec3 et = vec3(-er.z, 0.0, er.x);
   float wt = abs(dot(n, et));
@@ -978,13 +987,23 @@ void main() {
   vec4 land = landAt(p.xz);
   float pit = smoothstep(-6.0, -30.0, land.r) * smoothstep(1.5, -1.5, p.y);
   float depth = max(-p.y, 0.0);
+  // Only the open rims keep taking sky on the lower tiers. Wet limestone drinks it under the overhangs.
+  // The old clay and rust masks also mark the wet intervals so the pale edges break along irregular courses.
+  float belly = 1.0 - smoothstep(-0.29, 0.52, faceUp);
+  float down = smoothstep(2.4, 17.0, depth + 3.7 * (a.a - 0.5) + 3.4 * (b.r - 0.5));
+  float seep = smoothstep(0.36, 0.71, 0.45 * b.a + 0.30 * (1.0 - a.a) + 0.18 * c.r + 0.16 * (1.0 - height));
+  float drained = smoothstep(0.49, 0.82, height) * smoothstep(0.43, 0.91, faceUp);
+  float soak = pit * max(belly * (0.27 + 0.48 * down), down * (0.26 + 0.47 * seep) * (1.0 - 0.63 * drained));
+  albedo *= mix(vec3(1.0), vec3(0.45, 0.51, 0.53), soak * (0.50 + 0.50 * seep));
+  rough = mix(rough, 0.41, 0.44 * soak);
   float openUp = 1.0 / (1.0 + depth * depth / 700.0);
   float openSide = 0.6 / (1.0 + depth * depth / 1500.0);
   float open = mix(1.0, mix(openSide, openUp, up), pit);
-  vec3 colour = rigShadeOn(land, p, n, v, albedo, rough, occ * open);
+  float exposure = 1.0 - pit * (0.22 * belly + 0.39 * down) * (0.49 + 0.51 * seep);
+  vec3 colour = rigShadeOn(land, p, n, v, albedo, rough, occ * open * exposure);
   vec3 bounce = (0.55 * uSkyHorizon * uFill + 0.3 * uGlowColour) * (pit * (1.0 - open) * (0.55 + 0.45 * smoothstep(-0.2, 0.6, -n.y + 0.4)));
   bounce += uSunColour * (0.12 * pit * exp(-depth / 30.0));
-  colour += albedo * bounce * occ;
+  colour += albedo * bounce * occ * (1.0 - 0.72 * soak);
   gl_FragColor = vec4(rigOut(colour), 1.0);
 }`;
 

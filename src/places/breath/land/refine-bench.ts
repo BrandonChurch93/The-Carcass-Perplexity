@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { FINE, lerp, westTreads } from '../land';
+import { FINE, eastShoulder, lerp, westTreads } from '../land';
 import { benchClearance, benchCoverage, benchOut } from './bench';
+import { trimWestLip } from './rim-fragments';
 
 const SUB = 3;
 
@@ -17,7 +18,7 @@ export function refineBench(g: THREE.BufferGeometry, cells: number, deep: Uint8A
     for (let i = 0; i < cells; i++) {
       const x = FINE.minX + (i + 0.5) * cellSize;
       const z = FINE.minZ + (j + 0.5) * cellSize;
-      if (westTreads.needsMesh(x, z) || (benchCoverage(x, z) > 0.05 && benchOut(x, z) > 0.50 && benchClearance(x, z) > 0.07)) fine[j * cells + i] = 1;
+      if (westTreads.needsMesh(x, z) || eastShoulder.needsMesh(x, z) || (benchCoverage(x, z) > 0.05 && benchOut(x, z) > 0.50 && benchClearance(x, z) > 0.07)) fine[j * cells + i] = 1;
     }
   }
   const refined = (i: number, j: number): boolean => i >= 0 && j >= 0 && i < cells && j < cells && fine[j * cells + i] === 1;
@@ -101,11 +102,12 @@ export function refineBench(g: THREE.BufferGeometry, cells: number, deep: Uint8A
       }
     }
   }
+  const trimmed = trimWestLip(pos, coords, allIndices);
   g.deleteAttribute('normal');
   const drawn = new THREE.Float32BufferAttribute(pos, 3);
   g.setAttribute('position', drawn);
   g.setAttribute('uv', new THREE.Float32BufferAttribute(coords, 2));
-  g.setIndex(allIndices);
+  g.setIndex(trimmed);
   return (x, z) => {
     const gx = (x - FINE.minX) / cellSize;
     const gz = (z - FINE.minZ) / cellSize;
