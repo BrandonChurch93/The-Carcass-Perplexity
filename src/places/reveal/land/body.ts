@@ -148,7 +148,12 @@ export const BODY_GROUND = /* glsl */ `
   float westBed = 322.0 + 22.0 * smoothstep(-495.0, -429.0, xz.x) + 29.0 * smoothstep(-404.0, -350.0, xz.x);
   float westLip = (1.0 - smoothstep(8.0, 23.0, abs(xz.y - westBed))) *
     smoothstep(-507.0, -473.0, xz.x) * (1.0 - smoothstep(-361.0, -344.0, xz.x));
-  float ribLips = max(max(spineLip, forkLip), max(max(innerLip, outerLip), westLip)) *
+  // The low S-bend under the spine keeps its blue course between the old slim banks.
+  float bendBed = -51.0 + 57.0 * smoothstep(-66.0, 4.0, xz.x) - 15.0 * smoothstep(4.0, 40.0, xz.x) +
+    32.0 * smoothstep(40.0, 101.0, xz.x) - 6.0 * smoothstep(101.0, 138.0, xz.x) + 19.0 * smoothstep(138.0, 183.0, xz.x);
+  float bendLip = (1.0 - smoothstep(11.0, 25.0, abs(xz.y - bendBed))) *
+    smoothstep(-65.0, -47.0, xz.x) * (1.0 - smoothstep(149.0, 171.0, xz.x));
+  float ribLips = max(max(spineLip, forkLip), max(max(innerLip, outerLip), max(westLip, bendLip))) *
     (1.0 - smoothstep(0.20, 0.30, height)) * (1.0 - smoothstep(0.205, 0.29, broad));
   highCountry = smoothstep(1380.0, 1408.0, uViewKm) * inWide * daylight * inland * land * saltGuard * shelfGuard *
     (1.0 - max(max(upperShelf, coveRun), max(max(capeRun, ribLips), max(eastFans, westFan))));
