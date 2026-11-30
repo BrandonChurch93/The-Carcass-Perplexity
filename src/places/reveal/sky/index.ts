@@ -106,6 +106,18 @@ void main() {
     float skin = smoothstep(0.0, 0.022, column);
     float fibre = mix(0.57, 1.0, smoothstep(0.59, 1.29, fogVeil));
     fogIs = 7.0 * max(column, 0.0) * skin * smoothstep(0.34, 0.413, height) * held * fibre;
+    if (uViewKm > 120.0 && uViewKm < 865.0) {
+      // The southwest shelf lies under sea level in the risen view. Its baked relief is not the air's waterline.
+      float shelfAir = smoothstep(0.012, 0.18, westSea(fogAt + vec2(-68.0, 32.0)))
+        * smoothstep(120.0, 200.0, uViewKm) * (1.0 - smoothstep(650.0, 865.0, uViewKm));
+      if (shelfAir > 0.0) {
+        float broad = textureLod(uGround, uvGround, 4.1).b;
+        float openWater = shelfAir * (1.0 - smoothstep(0.475, 0.65, broad));
+        // Free of the valley, the same moisture travels as faint broken streaks rather than tracing the drowned floor.
+        float frail = 0.052 * held * smoothstep(0.045, 0.63, pool) * smoothstep(0.74, 1.36, fogVeil);
+        fogIs = mix(fogIs, frail, openWater);
+      }
+    }
   }
   float fogA = 0.8 * (1.0 - exp(-1.2 * fogIs)) * uArrive;
   vec2 fogSlope = vec2(0.0);
