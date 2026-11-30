@@ -747,21 +747,22 @@ export function coat(body: Skin, rng: Rng, o: CoatOptions): Coat {
 
 // A lock as hairs: so many ribbons side by side in one drawing, each with its own numbers (which hair it is, where round the lock's
 // root it stands, how long it is, how far out it stands), dealt out evenly and not by chance.
-export function strandGeometry(strands: number, segments: number, under = 0): THREE.BufferGeometry {
+export function strandGeometry(strands: number, segments: number, under = 0, underSegments = segments): THREE.BufferGeometry {
   const pos: number[] = [];
   const own: number[] = [];
   const index: number[] = [];
   const part = (v: number): number => v - Math.floor(v);
   for (let h = 0; h < strands; h++) {
-    const base = h * (segments + 1) * 2;
+    const base = pos.length / 3;
     const k = h + 1;
-    for (let s = 0; s <= segments; s++) {
-      // The last `under` of them are the under-coat: marked in z.
-      const low = h >= strands - under ? 1 : 0;
-      pos.push(-1, s / segments, low, 1, s / segments, low);
+    // The last `under` of them are the under-coat: marked in z. Their arcs may spend fewer points.
+    const low = h >= strands - under ? 1 : 0;
+    const steps = low ? underSegments : segments;
+    for (let s = 0; s <= steps; s++) {
+      pos.push(-1, s / steps, low, 1, s / steps, low);
       for (let e = 0; e < 2; e++) own.push(part(k * 0.6180339887), part(k * 0.7548776662), part(k * 0.5698402910), part(k * 0.3819660113 + 0.21));
     }
-    for (let s = 0; s < segments; s++) {
+    for (let s = 0; s < steps; s++) {
       const a = base + s * 2;
       index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
     }
