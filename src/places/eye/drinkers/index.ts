@@ -15,6 +15,7 @@ import { CLOSE_COUNT, footfalls, herd, standPose, wadeOf, type Drinker } from '.
 import { hindFlex, leadHock } from './leadHock';
 import { neckFlex, shoreNeck } from './neckMesh';
 import { rearMesh } from './rearMesh';
+import { poseFor as reachedPose, solvePose } from './shorePose';
 import { bakeShoreContacts, makeLipSlice, MUZZLE, shinAtSurface, shoreContactStrength, shoreLipStrength } from './shoreWater';
 import { BONES, solve, standing, type Pose, type Solved } from './skeleton';
 import { seatSoles, soleFloor, soleFootprints, solePoints, wideFitted } from './wideContact';
@@ -777,26 +778,12 @@ export function create(ctx: Context): Piece {
   };
   for (let i = 0; i < 22; i++) ctx.laps.push({ x: 0, z: 0, strength: 0, offset: i * 0.37 });
   const scratch = new Float32Array(BONES * 12);
+  const mouthAnchor = new Float32Array(BONES * 12);
   const ground = (x: number, z: number): number => landHeight(x, z);
   const wetAt = (x: number, z: number): boolean => Math.hypot(x, z) < shoreOf(x, z) - 0.2;
 
-  // The pose at t: one that drinks has its neck let down just as far as brings its mouth to the water where it stands.
-  const poseFor = (d: Drinker, t: number, into: Float32Array): Pose => {
-    const low = d.down(t);
-    if (low < 0.3 || d.level !== undefined) return standPose(d, t, ground, 1);
-    let lo = 0.6;
-    let hi = 1.3;
-    for (let i = 0; i < 12; i++) {
-      const mid = 0.5 * (lo + hi);
-      const muzzle = solve(d.build, { ...standPose(d, t, ground, mid), neck: [mid, mid, mid, mid, mid] }, into).muzzle;
-      if (muzzle[1] > Math.max(0, ground(muzzle[0], muzzle[2])) - 0.04 * d.build.size) lo = mid;
-      else hi = mid;
-    }
-    // The reach comes on as the neck goes down, so a head on its way to the water or up from it never jumps.
-    const on = Math.min(1, Math.max(0, (low - 0.3) / 0.4));
-    return standPose(d, t, ground, 1 + (0.5 * (lo + hi) - 1) * on * on * (3 - 2 * on));
-  };
-  const poseAt = (d: Drinker, t: number, into: Float32Array): Solved => solve(d.build, poseFor(d, t, into), into);
+  const poseFor = (d: Drinker, t: number, into: Float32Array): Pose => reachedPose(d, t, ground, into);
+  const poseAt = (d: Drinker, t: number, into: Float32Array): Solved => solvePose(d, t, ground, into, mouthAnchor);
   // This slice is on the fully head-weighted cap. The shore-only shaft treatment ends before the cap.
   const lipAt = makeLipSlice(mid);
   const taps = bakeShoreContacts(animals.slice(0, 4), SHORE_START - 2.8, SHORE_END + 6, lipAt, (d, t) => poseAt(d, t, scratch), ground, wetAt);
