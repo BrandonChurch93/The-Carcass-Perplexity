@@ -368,6 +368,13 @@ void main() {
 #endif
   float near = smoothstep(90.0, 30.0, dist);
   float close = smoothstep(16.0, 6.0, dist);
+  vec2 crustBank = p.xz - vec2(${rel(32.6, 5.3)[0].toFixed(3)}, ${rel(32.6, 5.3)[1].toFixed(3)});
+  float crustMask = 1.0 - smoothstep(1.2, 2.0, length(crustBank) + (fine.g - 0.5) * 0.9 + (mid.g - 0.5) * 0.8);
+  vec2 lay = vec2(${F[0].toFixed(5)}, ${F[1].toFixed(5)});
+  vec2 shelfAt = vec2(dot(crustBank, lay), dot(crustBank, vec2(-lay.y, lay.x)));
+  // Only the intact crust on the wallowers' near bank: the trodden bank around it is not broken into plates.
+  float brokenBank = crustMask * smoothstep(-1.16, -0.75, shelfAt.x) * (1.0 - smoothstep(0.65, 1.06, shelfAt.x))
+    * smoothstep(-0.80, -0.53, shelfAt.y) * smoothstep(-0.04, 0.08, s) * (1.0 - rock);
 
   // The salt pans. The ground is broken into pans (panAt): each has a raised rim of crystals along its edge, drawn from the edge itself and
   // so as sharp as the picture is fine; its face is the sheet of the crust's surface (mat/pan), turned and shifted pan by pan. Where a
@@ -398,6 +405,10 @@ void main() {
   vec2 wallOut = vec2(0.0);
   float drape = 0.0;
   float flake = 1.0;
+  float bankFace = 0.0;
+  float bankCap = 0.0;
+  float bankRise = 0.0;
+  vec2 bankSlope = vec2(0.0);
   if (big < 1.0 && !onBank) {
     float e;
     vec2 pc;
@@ -406,6 +417,12 @@ void main() {
     vec2 turn;
     // (The edges wander by the grain's smooth height, read twice and wide: anything finer than the mesh would comb the plates' edges.)
     vec2 pw = p.xz + (vec2(textureLod(tGrain, p.xz / 7.6, 3.0).r, textureLod(tGrain, p.xz.yx / 9.1 + 0.37, 3.0).r) - 0.5) * 0.7;
+    vec4 chip = vec4(0.5);
+    if (brokenBank > 0.0) {
+      vec2 roll = textureLod(tGrain, p.xz / 3.15 + vec2(0.72, 0.19), 2.5).rg;
+      chip = textureLod(tGrain, p.xz / 0.78 + vec2(0.29, 0.63), 2.0);
+      pw += brokenBank * ((roll - 0.5) * 1.45 + (chip.rg - 0.5) * 0.27);
+    }
     panAt(pw, PAN, e, pc, pdir, pr);
     vec2 uv = panSheet(p.xz, pr, turn);
     vec2 ax = vec2(turn.x * px.x - turn.y * px.y, turn.y * px.x + turn.x * px.y) / vec2(3.0, 2.0);
@@ -443,6 +460,18 @@ void main() {
       ep += (panRag(tGrain, p.xz) + 0.058 * drape - 0.05 * smoothstep(0.5, 0.68, rv)) * k;
     }
     ea = max(abs(dot(pdir, px)) + abs(dot(pdir, py)), 0.002);
+    if (brokenBank > 0.0) {
+      // Some lengths have filled with silt; on the open stretches the pale cap overhangs its wet, stained break.
+      float fill = smoothstep(0.43, 0.64, fine.a * 0.62 + chip.g * 0.38);
+      ep += brokenBank * (0.078 * fill - 0.09 * smoothstep(0.43, 0.72, chip.a));
+      bankRise = mix(0.014, 0.045, smoothstep(0.29, 0.68, fine.g)) * (1.0 - 0.68 * fill);
+      float section = clamp(dot(pdir, v.xz) * bankRise / max(v.y, 0.24), -0.078, 0.078);
+      float foot = max(ea, 0.004);
+      bankFace = smoothstep(-foot, foot, ep) * (1.0 - smoothstep(-foot, foot, ep - max(section, 0.0)));
+      ep -= brokenBank * section;
+      bankCap = smoothstep(foot, 0.14, ep);
+      bankSlope = pdir * (0.54 * bankFace + 0.21 * (1.0 - smoothstep(0.0, 0.15, ep)) * smoothstep(-foot, foot, ep));
+    }
     // (No rim is one width all the way round: it swells, thins and gives out.)
     float rimW = (0.03 + 0.04 * pr.x) * (1.0 - 0.6 * k) * mix(0.45 + 1.1 * rv2, 0.1 + 1.1 * smoothstep(0.35, 0.75, rv2), k);
     // (A thin plate's edge is not the line the mesh can follow: the last fingers of it are broken away in bites, drawn here, and the
@@ -863,9 +892,15 @@ void main() {
   float churn = smoothstep(13.0, 9.5, (mid.r - 0.5) * 5.0 + length(p.xz - vec2(${rel(34.3, 3)[0].toFixed(3)}, ${rel(34.3, 3)[1].toFixed(3)}))) * (1.0 - rock);
   // (A low bank beside them is not trodden: its crust still lies on it, pale, in its plates.)
   // (Broken: the mud shows dark in every crack between two plates, and the salt on them is dirty.)
-  float crusted = (1.0 - smoothstep(1.2, 2.0, length(p.xz - vec2(${rel(32.6, 5.3)[0].toFixed(3)}, ${rel(32.6, 5.3)[1].toFixed(3)})) + (fine.g - 0.5) * 0.9 + (mid.g - 0.5) * 0.8)) * smoothstep(0.012, 0.06, ep + (fine.b - 0.5) * 0.07);
+  float crusted = crustMask * smoothstep(0.012, 0.06, ep + (fine.b - 0.5) * 0.07);
   churn *= 1.0 - crusted;
   colour *= 1.0 - 0.38 * crusted * (1.0 - rim);
+  if (brokenBank > 0.0) {
+    float grain = smoothstep(0.28, 0.66, 0.64 * fine.b + 0.36 * sh);
+    colour *= 1.0 - crusted * brokenBank * (0.06 + 0.34 * (1.0 - grain));
+    hgt += brokenBank * crusted * (0.11 * bankCap + 2.0 * bankRise * grain);
+    bend += brokenBank * (bankSlope + crusted * (fine.rg - 0.5) * 0.44);
+  }
   if (churn > 0.0) {
     // (Where the brine lies against the trodden bank the ground is soaked dark for a foot or two back from it, unevenly.)
     colour *= mix(vec3(1.0), vec3(0.42, 0.3, 0.27), churn * smoothstep(0.6, 0.05, t + (mid.g - 0.5) * 0.5));
@@ -919,6 +954,11 @@ void main() {
     // (Seen along the ground a lumped surface hides its own shine behind its lumps: the churned mud is matte to the rig, and its wet
     // is given below, clod by clod, only on the faces that are turned to the lens.)
     rough = mix(rough, 1.0, churn);
+  }
+  if (bankFace * brokenBank > 0.0) {
+    vec3 section = mix(vec3(0.071, 0.030, 0.022), vec3(0.24, 0.185, 0.144), smoothstep(0.34, 0.71, fine.g) * 0.65);
+    colour = mix(colour, section, bankFace * brokenBank * 0.72);
+    occ *= 1.0 - bankFace * brokenBank * 0.3;
   }
 
   // The brine's level against the heights. At the shore most of the relief is under it and only the plates' tops stand out; a stride back
