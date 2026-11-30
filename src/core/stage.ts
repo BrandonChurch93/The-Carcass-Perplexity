@@ -7,6 +7,10 @@ export interface Lens {
 }
 
 export interface Look {
+  /** Highlight-only bloom: scene-linear gain, exposed 709 luminance threshold, and optional share in the wide skirt (default 0.18). */
+  lensBloom?: [gain: number, threshold: number, skirt?: number];
+  /** Blend the fine aperture taps in continuously and reject distant colour at near silhouettes. */
+  focusDiscs?: boolean;
   exposure: number;
   bloom: number;
   bloomRadius: number;

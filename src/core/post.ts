@@ -32,6 +32,105 @@ vec3 clean(vec3 c) {
   return mix(clamp(c, 0.0, 60000.0), vec3(0.0), isnan(c));
 }`;
 
+const LENS_SCATTER = { bloomTail: 0.18, kneePart: 0.50, kneeFloor: 0.15, haloStart: 1.25, haloKnee: 0.75, haloTail: 0.25 } as const;
+export const LENS_CORE_KERNEL = [1 / 16, 4 / 16, 6 / 16, 4 / 16, 1 / 16] as const;
+const LENS_SKIRT_KERNEL = [0.27, 0.55, 0.18] as const;
+const CORE_SIDE = LENS_CORE_KERNEL[3] + LENS_CORE_KERNEL[4];
+const CORE_OFFSET = (LENS_CORE_KERNEL[3] + 2 * LENS_CORE_KERNEL[4]) / CORE_SIDE;
+
+const finiteOr = (n: number | undefined, fallback: number): number => typeof n === 'number' && Number.isFinite(n) ? n : fallback;
+const smoothUnit = (t: number): number => {
+  const u = Math.max(0, Math.min(1, t));
+  return u * u * (3 - 2 * u);
+};
+
+export function opticalBloomSettings(option: Look['lensBloom']): { gain: number; threshold: number; skirt: number } | null {
+  const gain = Math.min(0.18, finiteOr(option?.[0], 0));
+  if (gain <= 0) return null;
+  return { gain, threshold: Math.min(16, Math.max(0.05, finiteOr(option?.[1], 0.75))), skirt: Math.max(0, Math.min(0.40, finiteOr(option?.[2], 0.18))) };
+}
+
+export function opticalBloomMask(exposedLuma: number, threshold: number): number {
+  const e = Math.max(exposedLuma - threshold, 0);
+  const knee = Math.max(LENS_SCATTER.kneeFloor, LENS_SCATTER.kneePart * threshold);
+  return e * smoothUnit(e / knee) / (Math.max(exposedLuma, 0.000001) * (1 + LENS_SCATTER.bloomTail * e));
+}
+
+export function opticalHalationSource(exposedLuma: number): number {
+  const e = Math.max(exposedLuma - LENS_SCATTER.haloStart, 0);
+  return e * smoothUnit(e / LENS_SCATTER.haloKnee) / (1 + LENS_SCATTER.haloTail * e);
+}
+
+/** At the smaller delivery sizes, fold unresolved skirt energy into the finest available level. */
+export function opticalBloomProfile(skirt: number, height: number): [number, number, number, number] {
+  const profile: [number, number, number, number] = [1 - skirt, 0, 0, 0];
+  const shift = height < 720 ? 2 : height < 1440 ? 1 : 0;
+  LENS_SKIRT_KERNEL.forEach((w, i) => {
+    const level = Math.max(0, i + 1 - shift);
+    profile[level] = profile[level]! + skirt * w;
+  });
+  return profile;
+}
+
+const LENS_EXTRACT_FRAGMENT = /* glsl */ `
+uniform sampler2D tSrc;
+uniform vec2 uSize;
+uniform float uExposure;
+uniform float uThreshold;
+uniform float uHalationOn;
+${CLEAN_GLSL}
+vec4 extractLight(vec3 signal) {
+  vec3 scene = clean(signal);
+  float y = dot(scene * uExposure, vec3(0.2126, 0.7152, 0.0722));
+  vec4 rays = vec4(0.0);
+  if (uThreshold > 0.0) {
+    float e = max(y - uThreshold, 0.0);
+    float knee = max(${LENS_SCATTER.kneeFloor}, ${LENS_SCATTER.kneePart.toFixed(2)} * uThreshold);
+    float spread = e * smoothstep(0.0, knee, e) / (max(y, 0.000001) * (1.0 + ${LENS_SCATTER.bloomTail} * e));
+    rays.rgb = scene * spread;
+  }
+  if (uHalationOn > 0.5) {
+    float halo = max(y - ${LENS_SCATTER.haloStart}, 0.0);
+    rays.a = halo * smoothstep(0.0, ${LENS_SCATTER.haloKnee}, halo) / (1.0 + ${LENS_SCATTER.haloTail} * halo);
+  }
+  return rays;
+}
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy) * 2;
+  ivec2 last = ivec2(uSize) - 1;
+  vec4 sum = vec4(0.0);
+  for (int k = 0; k < 4; k++) sum += extractLight(texelFetch(tSrc, min(last, p + ivec2(k & 1, k >> 1)), 0).rgb);
+  gl_FragColor = sum * 0.25;
+}`;
+
+const LENS_CORE_FRAGMENT = /* glsl */ `
+uniform sampler2D tSrc;
+uniform vec2 uAxis;
+uniform float uPack;
+varying vec2 vUv;
+void main() {
+  vec2 d = uAxis * ${CORE_OFFSET};
+  vec4 v = ${LENS_CORE_KERNEL[2]} * textureLod(tSrc, vUv, 0.0);
+  v += ${CORE_SIDE} * (textureLod(tSrc, vUv - d, 0.0) + textureLod(tSrc, vUv + d, 0.0));
+  gl_FragColor = uPack > 0.5 ? v.argb : v;
+}`;
+
+// The tight pass carries exposed halation in red and scene-linear bloom in green, blue and alpha.
+const LENS_COMBINE_FRAGMENT = /* glsl */ `
+uniform sampler2D tCore;
+uniform sampler2D tQuarter;
+uniform sampler2D tEighth;
+uniform sampler2D tSixteenth;
+uniform vec4 uProfile;
+varying vec2 vUv;
+void main() {
+  vec3 c = textureLod(tCore, vUv, 0.0).gba * uProfile.x;
+  if (uProfile.y > 0.0) c += textureLod(tQuarter, vUv, 0.0).rgb * uProfile.y;
+  if (uProfile.z > 0.0) c += textureLod(tEighth, vUv, 0.0).rgb * uProfile.z;
+  if (uProfile.w > 0.0) c += textureLod(tSixteenth, vUv, 0.0).rgb * uProfile.w;
+  gl_FragColor = vec4(c, 1.0);
+}`;
+
 const DOWN_FRAGMENT = /* glsl */ `
 uniform sampler2D tSrc;
 uniform vec2 uTexel;
@@ -244,6 +343,8 @@ export class Post {
   setSize(width: number, height: number): void {
     for (const t of this.levels) t.dispose();
     this.levels = [];
+    this.opticalHalf?.forEach((t) => t.dispose());
+    this.opticalHalf = null;
     this.width = width;
     this.height = height;
     for (let i = 0; i < LEVELS; i++) {
@@ -264,7 +365,16 @@ export class Post {
     this.draw(this.diff, null);
   }
 
-  render(accum: THREE.Texture, depth: THREE.Texture | null, look: Look, seq: number, diag: Diagnostic, near: number, far: number, target: THREE.WebGLRenderTarget | null = null, plain = false, coc: THREE.Texture | null = null, maxCoc = 1): void {
+  private opticalHalf: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget] | null = null;
+  private readonly lensExtract = plainPass(LENS_EXTRACT_FRAGMENT, {
+    tSrc: { value: null }, uSize: { value: new THREE.Vector2() }, uExposure: { value: 1 }, uThreshold: { value: 0.75 }, uHalationOn: { value: 0 },
+  });
+  private readonly lensCore = plainPass(LENS_CORE_FRAGMENT, { tSrc: { value: null }, uAxis: { value: new THREE.Vector2() }, uPack: { value: 0 } });
+  private readonly lensCombine = plainPass(LENS_COMBINE_FRAGMENT, {
+    tCore: { value: null }, tQuarter: { value: null }, tEighth: { value: null }, tSixteenth: { value: null }, uProfile: { value: new THREE.Vector4() },
+  });
+
+  private renderLegacyBloom(accum: THREE.Texture, look: Look): THREE.Texture {
     let src = accum;
     let sw = this.width;
     let sh = this.height;
@@ -287,6 +397,67 @@ export class Post {
       u.uRadius!.value = look.bloomRadius;
       this.draw(this.up, this.levels[i - 1] as THREE.WebGLRenderTarget);
     }
+    return this.levels[0]!.texture;
+  }
+
+  private renderOptics(accum: THREE.Texture, look: Look & { halation?: number }, diag: Diagnostic): { bloom: THREE.Texture; halation: THREE.Texture | null; optical: boolean; gain: number } {
+    const enabled = diag !== 'invalid' && diag !== 'depth' && diag !== 'standins' && finiteOr(look.exposure, 0) > 0;
+    const optical = enabled ? opticalBloomSettings(look.lensBloom) : null;
+    const halation = enabled && finiteOr(look.halation, 0) > 0;
+    if (!optical && !halation) return { bloom: this.renderLegacyBloom(accum, look), halation: null, optical: false, gain: look.bloom };
+
+    const w = Math.ceil(this.width / 2);
+    const h = Math.ceil(this.height / 2);
+    const [core, cross] = this.opticalHalf ??= [halfFloatTarget(w, h), halfFloatTarget(w, h)];
+    const e = this.lensExtract.uniforms;
+    e.tSrc!.value = accum;
+    (e.uSize!.value as THREE.Vector2).set(this.width, this.height);
+    e.uExposure!.value = look.exposure;
+    e.uThreshold!.value = optical?.threshold ?? 0;
+    e.uHalationOn!.value = halation ? 1 : 0;
+    this.draw(this.lensExtract, core);
+
+    const profile = optical ? opticalBloomProfile(optical.skirt, this.height) : null;
+    if (profile) {
+      const last = profile[3] > 0 ? 3 : profile[2] > 0 ? 2 : profile[1] > 0 ? 1 : 0;
+      let src = core;
+      for (let i = 1; i <= last; i++) {
+        const dest = this.levels[i]!;
+        const u = this.down.uniforms;
+        u.tSrc!.value = src.texture;
+        (u.uTexel!.value as THREE.Vector2).set(1 / src.width, 1 / src.height);
+        u.uKaris!.value = 0;
+        this.draw(this.down, dest);
+        src = dest;
+      }
+    }
+
+    const u = this.lensCore.uniforms;
+    const pitch = Math.max(0.25, Math.min(1.5, this.height / 2160));
+    u.tSrc!.value = core.texture;
+    (u.uAxis!.value as THREE.Vector2).set(pitch / w, 0);
+    u.uPack!.value = 0;
+    this.draw(this.lensCore, cross);
+    u.tSrc!.value = cross.texture;
+    (u.uAxis!.value as THREE.Vector2).set(0, pitch / h);
+    u.uPack!.value = 1;
+    this.draw(this.lensCore, core);
+    const halo = halation ? core.texture : null;
+
+    if (!optical || !profile) return { bloom: this.renderLegacyBloom(accum, look), halation: halo, optical: false, gain: look.bloom };
+    const c = this.lensCombine.uniforms;
+    c.tCore!.value = core.texture;
+    c.tQuarter!.value = this.levels[1]!.texture;
+    c.tEighth!.value = this.levels[2]!.texture;
+    c.tSixteenth!.value = this.levels[3]!.texture;
+    (c.uProfile!.value as THREE.Vector4).set(...profile);
+    const bloom = this.levels[0]!;
+    this.draw(this.lensCombine, bloom);
+    return { bloom: bloom.texture, halation: halo, optical: true, gain: optical.gain };
+  }
+
+  render(accum: THREE.Texture, depth: THREE.Texture | null, look: Look, seq: number, diag: Diagnostic, near: number, far: number, target: THREE.WebGLRenderTarget | null = null, plain = false, coc: THREE.Texture | null = null, maxCoc = 1): void {
+    const optics = this.renderOptics(accum, look, diag);
     const f = this.final.uniforms;
     f.tAccum!.value = accum;
     f.tBloom!.value = (this.levels[0] as THREE.WebGLRenderTarget).texture;

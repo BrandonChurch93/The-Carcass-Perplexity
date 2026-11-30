@@ -151,6 +151,25 @@ export const FINE_SPACING: [number, number] = [FINE, FINE * ROOT7];
  */
 export const FINE_GATE: [number, number] = [0.85, 0.35];
 
+export const DISC_GATHER = { onset: [0.65, 1.15], farther: [0.35, 1.25], mixedDepth: [0.08, 0.45], radiusEdge: 0.65 } as const;
+
+function discRamp(low: number, high: number, value: number): number {
+  const t = Math.max(0, Math.min(1, (value - low) / (high - low)));
+  return t * t * (3 - 2 * t);
+}
+
+export function discOnset(radius: number, spacing: number, gate: number): number {
+  return discRamp(gate * DISC_GATHER.onset[0], gate * DISC_GATHER.onset[1], radius * spacing);
+}
+
+export function discCoverage(radius: number, distance: number): number {
+  return discRamp(distance - DISC_GATHER.radiusEdge, distance + DISC_GATHER.radiusEdge, radius);
+}
+
+export function discVisibility(centreCoc: number, tapCoc: number): number {
+  return centreCoc < -SHARP_PX ? 1 - discRamp(...DISC_GATHER.farther, tapCoc - centreCoc) : 1;
+}
+
 /**
  * The taps of the two full-size passes, finest first, for a blur of radius 1: a point and its six neighbours, and the same
  * the square root of 7 times as large and turned, so the 49 points of the two together lie on one even lattice.
