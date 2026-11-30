@@ -161,6 +161,22 @@ export const FLARE = 35;
 export const THROAT = 4;
 const SADDLE = 22;
 
+/** The floor's draw mesh alone uses the continuous offset of the ridge curve in the back of the canal.
+ * The sampled frame still places the wall, the camera and the animals, and is met again at the floor's rim at either end. */
+export function canalFloorFrame(d: number): Frame {
+  const s = MOUTH_S + d;
+  const stock = frameAt(s);
+  const fade = smooth(177.5, 180.25, d) * (1 - smooth(227.5, 230, d));
+  if (fade === 0) return stock;
+  const u = (s + origin) / (SAMPLES * STEP);
+  const p = curve.getPointAt(u);
+  const t = curve.getTangentAt(u);
+  const tx = stock.tx + (t.x - stock.tx) * fade;
+  const tz = stock.tz + (t.z - stock.tz) * fade;
+  const len = Math.hypot(tx, tz) || 1;
+  return { x: stock.x + (p.x - stock.x) * fade, z: stock.z + (p.z - stock.z) * fade, tx: tx / len, tz: tz / len, nx: -tz / len, nz: tx / len };
+}
+
 export function flare(d: number): number {
   if (d <= 0) return MOUTH_R;
   if (d < FLARE) return THROAT + (MOUTH_R - THROAT) * Math.pow(1 - d / FLARE, 1.6);
