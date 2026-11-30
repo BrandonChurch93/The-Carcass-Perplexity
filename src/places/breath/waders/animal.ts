@@ -5,6 +5,7 @@ import { BONES, FETLOCK, HIP_DROP, NECK_BONES, buildBody, type Body, type TrunkC
 import { feedingAct, type FeedingRole } from './feeding';
 import { drape, lockGuide, raisedLock } from './locks';
 import type { Skin, Tube } from './skin';
+import { bearingLoad, reachBrace, rimLoad, surveyLoad, walkRelease, type BodyLoad } from './support';
 
 export type V3 = [number, number, number];
 
@@ -598,7 +599,7 @@ export class Wader {
   }
 
   /** The skin follows the bones: every vertex is where its three bones put it, by their weights. `breath` lifts the ribs, metres. */
-  private wrap(breath: number): void {
+  private wrap(breath: number, load: BodyLoad | null): void {
     const body = this.skinned;
     const blob = this.blob;
     if (!body || !blob) return;
@@ -615,11 +616,18 @@ export class Wader {
       let nx = 0;
       let ny = 0;
       let nz = 0;
+      let neckWeight = 0;
+      let leg = -1;
       for (let s = 0; s < 3; s++) {
         const w = weight[v * 3 + s] as number;
         if (w === 0) continue;
-        const i = (bone[v * 3 + s] as number) * 9;
-        const j = (bone[v * 3 + s] as number) * 3;
+        const index = bone[v * 3 + s] as number;
+        const i = index * 9;
+        const j = index * 3;
+        if (load) {
+          if (index >= 13) neckWeight += w;
+          else if (index > 0 && leg < 0) leg = (index - 1) % 4;
+        }
         const at = v * 9 + s * 3;
         const a = local[at] as number;
         const b = local[at + 1] as number;
@@ -638,6 +646,29 @@ export class Wader {
       nx /= l;
       ny /= l;
       nz /= l;
+      if (load) {
+        // Carry the skin bank toward the planted legs. The neck bones and distal shanks are not part of this layer.
+        const t = body.legT[v] as number;
+        const f = (body.rest[v * 3] as number) / this.b.bodyLen;
+        const u = (body.rest[v * 3 + 1] as number) / this.b.k;
+        const r = (body.rest[v * 3 + 2] as number) / (0.29 * this.b.k);
+        const chest = smooth(-0.26, 0.34, f);
+        const back = 1 - chest;
+        const throat = (1 - smooth(0.08, 0.72, neckWeight)) * (1 - smooth(0.035, 0.24, body.neckU[v] as number));
+        // Leave the withers that join the neck at rest. Blend across the shoulder blade, not the short collar span.
+        const collar = 1 - smooth(0.02, 0.29, f) * smooth(-0.29, 0.02, u);
+        const bank = collar * throat * (1 - smooth(0.12, this.b.knee, t));
+        x += bank * (back * load.hips[0] + chest * load.breast[0]);
+        y += bank * (back * load.hips[1] + chest * load.breast[1] + (back * load.hipRoll + chest * load.chestRoll) * Math.max(-1, Math.min(1, r)));
+        z += bank * (back * load.hips[2] + chest * load.breast[2]);
+        if (leg >= 0 && t > 0.17 && t < 0.76) {
+          const bend = smooth(0.17, this.b.knee, t) * (1 - smooth(this.b.knee + 0.025, 0.76, t));
+          const knee = load.knees[leg] as V3;
+          x += bend * knee[0];
+          y += bend * knee[1];
+          z += bend * knee[2];
+        }
+      }
       const lift = breath * (cage[v] as number);
       p[o] = x + nx * lift;
       p[o + 1] = y + ny * lift;
@@ -1190,7 +1221,20 @@ export class Wader {
         nz /= nl;
         bone(13 + i, pts[i * 3] as number, pts[i * 3 + 1] as number, pts[i * 3 + 2] as number, [nx, ny, nz], [ax, ay, az], [ay * nz - az * ny, az * nx - ax * nz, ax * ny - ay * nx]);
       }
-      this.wrap(0.008 * k * Math.sin(seconds * 1.9 + b.seed) + (lateAct ? k * lateAct.ribs : 0));
+      const t = seconds - plan.when;
+      const carry = role === 'survey' ? surveyLoad(t) : plan.rimFeedAt === undefined ? 0 : rimLoad(seconds - plan.rimFeedAt);
+      const brace = role === 'browse' ? reachBrace(t) : 0;
+      let load: BodyLoad | null = null;
+      if (carry > 0 || brace > 0) {
+        const anticipation = walk ? Math.max(0.034, Math.min(0.084, walk.at(seconds + 0.21) - turns)) : 0;
+        const relieved = feet.map((foot, j) => {
+          if (!walk) return script?.off[j] ?? 0;
+          const phase = cyc + (LEGS[j] as (typeof LEGS)[number]).at;
+          return walkRelease(phase - Math.floor(phase), DUTY, foot.lift, k, anticipation);
+        });
+        load = bearingLoad(k, carry, brace, feet, relieved, trunkF, trunkR, this.boneO);
+      }
+      this.wrap(0.008 * k * Math.sin(seconds * 1.9 + b.seed) + (lateAct ? k * lateAct.ribs : 0), load);
     }
     const last = (neck.rings - 1) * 3;
     const ex = pts[last] as number;
