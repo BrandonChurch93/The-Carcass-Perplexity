@@ -86,7 +86,12 @@ export const BODY_GROUND = /* glsl */ `
   // Fade the day geology in after the map crossover; the night uses the original body fields.
   float daylight = 1.0 - smoothstep(0.14, 0.66, uDusk);
   float inland = smoothstep(-1330.0, -925.0, xz.x) * smoothstep(0.8, 10.0, coastKm);
-  highCountry = smoothstep(1380.0, 1408.0, uViewKm) * inWide * daylight * inland * land;
+  // These existing deposits already have their own edge treatments. The new bake does not know their masks.
+  vec2 saltLip = (xz - uSalt) / vec2(248.0, 184.0);
+  float saltGuard = smoothstep(1.0, 1.85, dot(saltLip, saltLip));
+  vec2 lowerShelf = (xz - vec2(52.0, 595.0)) / vec2(445.0, 168.0);
+  float shelfGuard = smoothstep(0.92, 1.65, dot(lowerShelf, lowerShelf));
+  highCountry = smoothstep(1380.0, 1408.0, uViewKm) * inWide * daylight * inland * land * saltGuard * shelfGuard;
   if (highCountry > 0.0) {
     // Two registered fields, each with its own eight-texel gutter.
     vec2 at = vec2((clamp(uvWide.x, 0.0, 1.0) * 2032.0 + 8.0) / 4096.0, clamp(uvWide.y, 0.0, 1.0));
