@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import { BLUR_SPACING, FINE_GATE, FINE_HANDOVER, FINE_SPACING, SHARP_PX, blurTaps, fineTaps, layerGrain, type Tap } from './focus';
+import { BLUR_SPACING, DISC_GATHER, FINE_GATE, FINE_HANDOVER, FINE_SPACING, SHARP_PX, blurTaps, discOnsetRange, fineTaps, layerGrain, type Tap } from './focus';
 import { halfFloatTarget, plainPass } from './post';
 
 // The blur by depth, laid once over the averaged samples in linear light. The alpha of the picture it is given holds the signed
@@ -108,7 +108,8 @@ type Kind = 'fine' | 'field' | 'near';
 // The last pass of the field leaves the colour multiplied by how blurred the texel is, with that in the alpha,
 // so that the fetch of the full-size pass takes blurred texels only.
 // The taps are written out one by one: an array of constants read in a loop costs this renderer several times the fetches themselves.
-function gatherFragment(taps: Tap[], spacing: number, kind: Kind, last: boolean, texel: number, grain: number, gate = 0.35): string {
+function gatherFragment(taps: Tap[], spacing: number, kind: Kind, last: boolean, texel: number, grain: number, gate = 0.35, discs = false): string {
+  const [discLow, discHigh] = discOnsetRange(gate, last);
   const lines = taps
     .slice(1)
     .map(([x, y]) => `    tap(vec2(${x.toFixed(6)}, ${y.toFixed(6)}) * radius, ${Math.hypot(x, y).toFixed(6)} * radius);`)
@@ -116,7 +117,12 @@ function gatherFragment(taps: Tap[], spacing: number, kind: Kind, last: boolean,
   const tap = {
     // The radius that counts between two pixels is that of the nearer one: what is in front spreads by its own blur,
     // and what is behind shows only as far as the blur of the pixel in front of it lets it. A sharp thing gives nothing to the blur behind it.
-    fine: `  float w = clamp(reach(min(s.a, centre)) - d + 0.5, 0.0, 1.0) * onset;
+    fine: discs ? `  float edge = reach(min(s.a, centre));
+  float w = smoothstep(d - ${DISC_GATHER.radiusEdge}, d + ${DISC_GATHER.radiusEdge}, edge) * onset * tapOnset;
+  if (centre < -${SHARP_PX.toFixed(2)}) w *= 1.0 - smoothstep(${DISC_GATHER.farther.join(', ')}, s.a - centre);
+  float filteredWeight = clamp(reach(min(filteredTap.a, centre)) - d + 0.5, 0.0, 1.0) * onset * tapOnset;
+  sum.rgb += mix(clean(s.rgb) * w, clean(filteredTap.rgb) * filteredWeight, nearCrossing);
+  total += mix(w, filteredWeight, nearCrossing);` : `  float w = clamp(reach(min(s.a, centre)) - d + 0.5, 0.0, 1.0) * onset;
   sum.rgb += clean(s.rgb) * w;
   total += w;`,
     // A texel in front of the focus is seen through: what lies behind it counts in full. Any other tap counts only if its own blur reaches here.
@@ -130,7 +136,7 @@ function gatherFragment(taps: Tap[], spacing: number, kind: Kind, last: boolean,
   const radius = {
     fine: `  onset = clamp(abs(c.a) - ${SHARP_PX.toFixed(2)}, 0.0, 1.0);
   float radius = onset > 0.0 ? reach(c.a) : 0.0;
-  if (radius * ${spacing.toFixed(6)} >= ${gate.toFixed(2)} && texelFetch(tRadius, ivec2(gl_FragCoord.xy) >> 1, 0).a >= 0.6) radius = 0.0;`,
+  if (radius * ${spacing.toFixed(6)} >= ${(discs ? discLow : gate).toFixed(discs ? 6 : 2)} && texelFetch(tRadius, ivec2(gl_FragCoord.xy) >> 1, 0).a >= 0.6) radius = 0.0;`,
     field: `  float radius = reach(c.a);
   if (texture2D(tRadius, vUv).a >= 0.5) radius = 0.0;`,
     near: `  float radius = reach(texture2D(tRadius, vUv).r);`,
@@ -158,13 +164,25 @@ vec4 sum;
 float centre;
 float onset;
 float total;
+${discs ? 'float tapOnset;' : ''}
 // The radius left to gather, in texels of this layer, of a circle of confusion given in pixels.
 float reach(float coc) {
   float r = coc * uShare;
   return sqrt(max(r * r - GRAIN2, 0.0)) * PER_PIXEL;
 }
 void tap(vec2 o, float d) {
-  vec4 s = textureLod(tSrc, vUv + o * uTexel, 0.0);
+${discs ? `  vec2 uv = vUv + o * uTexel;
+  vec4 s = textureLod(tSrc, uv, 0.0);
+  ivec2 size = textureSize(tSrc, 0);
+  ivec2 coord = clamp(ivec2(uv * vec2(size)), ivec2(0), size - 1);
+  vec4 nearest = texelFetch(tSrc, coord, 0);
+  vec4 filteredTap = s;
+  float depthDelta = abs(s.a - nearest.a);
+  // Only a footprint that mixes foreground depths needs its original subpixel coverage.
+  float foreground = 1.0 - smoothstep(-0.75, -${SHARP_PX.toFixed(2)}, min(centre, min(s.a, nearest.a)));
+  float nearCrossing = foreground * smoothstep(0.02, 0.20, depthDelta);
+  s.rgb = mix(s.rgb, nearest.rgb, smoothstep(${DISC_GATHER.mixedDepth.join(', ')}, depthDelta));
+  s.a = nearest.a;` : '  vec4 s = textureLod(tSrc, vUv + o * uTexel, 0.0);'}
 ${tap}
 }
 void main() {
@@ -173,7 +191,8 @@ ${radius}
   sum = c;
   total = 1.0;
   centre = c.a;
-  bool gathered = radius * ${spacing.toFixed(6)} >= ${gate.toFixed(2)};
+${discs ? `  tapOnset = smoothstep(${discLow.toFixed(6)}, ${discHigh.toFixed(6)}, radius * ${spacing.toFixed(6)});
+  bool gathered = tapOnset > 0.0;` : `  bool gathered = radius * ${spacing.toFixed(6)} >= ${gate.toFixed(2)};`}
   if (gathered) {
 ${kind === 'fine' ? '    sum.rgb = clean(c.rgb);\n' : ''}${lines}
   }
@@ -243,6 +262,7 @@ export class FocusBlur {
   private readonly tile = plainPass(TILE_FRAGMENT, { tSrc: { value: null }, uSize: { value: new THREE.Vector2() } });
   private readonly reach = plainPass(REACH_FRAGMENT, { tSrc: { value: null }, uSize: { value: new THREE.Vector2() }, uTile: { value: TILE }, uLow: { value: NEAR_RAMP[0] } });
   private readonly finePasses: THREE.ShaderMaterial[];
+  private readonly discPasses: THREE.ShaderMaterial[];
   private readonly fieldPasses: THREE.ShaderMaterial[];
   private readonly nearPasses: THREE.ShaderMaterial[];
   private targets: THREE.WebGLRenderTarget[] = [];
@@ -250,8 +270,8 @@ export class FocusBlur {
   private height = 0;
 
   constructor(private readonly renderer: THREE.WebGLRenderer) {
-    const make = (taps: Tap[], spacing: number, kind: Kind, last: boolean, layer: { texel: number; grain: number }, gate = 0.35): THREE.ShaderMaterial =>
-      plainPass(gatherFragment(taps, spacing, kind, last, layer.texel, layer.grain, gate), {
+    const make = (taps: Tap[], spacing: number, kind: Kind, last: boolean, layer: { texel: number; grain: number }, gate = 0.35, discs = false): THREE.ShaderMaterial =>
+      plainPass(gatherFragment(taps, spacing, kind, last, layer.texel, layer.grain, gate, discs), {
         tSrc: { value: null },
         tRadius: { value: null },
         uTexel: { value: new THREE.Vector2() },
@@ -263,6 +283,7 @@ export class FocusBlur {
     const taps = blurTaps();
     const fine = fineTaps();
     this.finePasses = [0, 1].map((i) => make(fine[i] as Tap[], FINE_SPACING[i] as number, 'fine', i === 1, FULL, FINE_GATE[i]));
+    this.discPasses = [0, 1].map((i) => make(fine[i] as Tap[], FINE_SPACING[i] as number, 'fine', i === 1, FULL, FINE_GATE[i], true));
     this.fieldPasses = [0, 1, 2].map((i) => make(taps[i] as Tap[], BLUR_SPACING[i] as number, 'field', i === 2, QUARTER));
     this.nearPasses = [0, 1, 2].map((i) => make(taps[i] as Tap[], BLUR_SPACING[i] as number, 'near', i === 2, HALF));
   }
@@ -309,7 +330,7 @@ export class FocusBlur {
   }
 
   /** `share` is the part of each circle of confusion left to this blur by the lens points of the frame. Returns the blurred picture. */
-  render(accum: THREE.Texture, share: number): THREE.Texture {
+  render(accum: THREE.Texture, share: number, discs = false): THREE.Texture {
     type T = THREE.WebGLRenderTarget;
     const [half, fa, fb, na, nb, ta, tb, out, other] = this.ensure() as [T, T, T, T, T, T, T, T, T];
 
@@ -350,11 +371,12 @@ export class FocusBlur {
     };
     const nearOut = run(this.nearPasses, na.texture, nb, na, tb.texture);
     const fieldOut = run(this.fieldPasses, fa.texture, fb, fa, nearOut.texture);
-    const u = (this.finePasses[1] as THREE.ShaderMaterial).uniforms;
+    const fine = discs ? this.discPasses : this.finePasses;
+    const u = (fine[1] as THREE.ShaderMaterial).uniforms;
     u.tField!.value = fieldOut.texture;
     u.tReach!.value = tb.texture;
     (u.uFieldSize!.value as THREE.Vector2).set(fieldOut.width, fieldOut.height);
     (u.uNearSize!.value as THREE.Vector2).set(nearOut.width, nearOut.height);
-    return run(this.finePasses, accum, out, other, nearOut.texture).texture;
+    return run(fine, accum, out, other, nearOut.texture).texture;
   }
 }

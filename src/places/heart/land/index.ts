@@ -6,8 +6,10 @@ import { secondsInPlace, shotById } from '../../../film/cut';
 import { CRACK_FOOT, CRACK_TOP, UNIT } from '../shared/anchors';
 import type { HeartContext, HeartPiece } from '../shared/context';
 import { stagedSeconds } from '../shared/stage';
-import { BUTTE, SPUR, buttressHeight, crackDip, crustAt, flowDip, inArch, landHeight, landHeightUncut, lineChannelDistance, lineChannelRoom, nearCrack, noise, rubbleAt, setCracks, stagedButteHeight, wallHeight, widePath, type Crack } from './height';
+import { BUTTE, SPUR, buttressHeight, crackDip, crustAt, flowDip, landHeight, landHeightForScatter, landHeightUncut, lineChannelDistance, lineChannelRoom, nearCrack, noise, rubbleAt, setCracks, stagedButteHeight, wallHeight, widePath, type Crack } from './height';
+import { atEastCrown, clipEastCrown, inWallArch } from './arch-join';
 import { fracture, type Joints } from './fracture';
+import { splitExterior } from './exterior';
 import { ribs, sheet, shoreLip, wallRibs, type Rib } from './meshes';
 import { scatterRocks } from './rocks';
 import { FEET, FEET_FADE, GROUND_FRAGMENT, GROUND_VERTEX, LIP_FRAGMENT } from './shaders';
@@ -88,12 +90,12 @@ export function create(ctx: HeartContext): HeartPiece {
   const underMouth = (x: number, z: number, y: number): number => 1 + 2.2 * unit01((250 - Math.abs(x - MOUTH.x)) / 50) * unit01(-(z + 150) / 40) * unit01((y - 0.5) / 2) * unit01((100 - y) / 15);
   const wallAll = ribs(wallHeight, wallRibs(spacing, -16, 470, [20, 60, 130, 250, 450, 750, 1200, 1900, 2900, 4300, 6000]), 190, 0.8, 0.3, [1.6, 5, 16], flowDip, underMouth, 8);
   // The wall stands whole over the mouth and is opened only inside the arch, a little wider than the arch itself: the fall's rim covers the edge.
-  open(wallAll, (x, y, z) => inArch(x, y, z, 1.03));
+  const crownCuts = open(wallAll);
   // The wall is broken along its joints: blocks the size of a house stand back from the face and leave notches in the rim, smaller ones in them.
   // Not beside the fall, whose channel and arch are built on the land as it is, nor on the aprons, nor where the mesh is too coarse to carry a block.
   const CRAG_JOINTS: Joints[] = [
-    { cell: [1.3, 0.9, 1.3], depth: 0.5, seed: 7 },
-    { cell: [0.42, 0.3, 0.42], depth: 0.14, seed: 29 },
+    { cell: [1.3, 0.9, 1.3], depth: 0.5, seed: 7, crease: 0.18, incise: 0.14 },
+    { cell: [0.42, 0.3, 0.42], depth: 0.14, seed: 29, crease: 0.075, incise: 0.05 },
   ];
   // Where the long lenses look the face is broken once more, into clefts and ledges of some strides, and every joint of it is a dark crease:
   // forms large enough to stand through the air and a lens focused far in front of them.
@@ -159,8 +161,24 @@ export function create(ctx: HeartContext): HeartPiece {
     g.dispose();
     return made;
   };
+  const crown = clipEastCrown(wallAll, crownCuts);
   const wallFaces = byFace(wallAll, { FAR_LIGHT: '' });
+  const crownFaces = byFace(crown, { FAR_LIGHT: '' });
   const wall = wallFaces[0] as THREE.Mesh;
+  const fallShot = shotById('heart-05');
+  const fallFrom = secondsInPlace(UNIT, fallShot.first) - 0.3 / 60;
+  const fallTo = secondsInPlace(UNIT, fallShot.last) + 0.7 / 60;
+  const cutback = splitExterior(wallFaces);
+  const blankWall = new THREE.BufferGeometry();
+  geometries.push(blankWall);
+  const fallWall = wallFaces.flatMap((source, i) => {
+    const { body, relief } = cutback[i]!;
+    geometries.push(body, relief);
+    if (!relief.getIndex()?.count) return [];
+    const material = ground({ ...(source.material as THREE.ShaderMaterial).defines, EXTERIOR: '' });
+    materials.push(material);
+    return [{ source, original: source.geometry, body, relief, mesh: new THREE.Mesh(blankWall, material) }];
+  });
 
   // The buttress: ribs across it, so its sheer faces get rows all the way up. The wall's ring is drawn without it, and it sinks under the ring where the wall is the higher.
   const [rx, rz] = BUTTRESS.root;
@@ -241,7 +259,28 @@ export function create(ctx: HeartContext): HeartPiece {
   for (let j = 0; j <= cragCount; j++) cragRibs.push({ x: CRAG.x0, z: CRAG.z0 + ((CRAG.z1 - CRAG.z0) * j) / cragCount, dx: 1, dz: 0, length: CRAG.x1 - CRAG.x0, on: true });
   const cragAll = ribs(cragHeight, cragRibs, 300, 0.05, 0.3, [0.15, 0.5]);
   const cragEdge = (x: number, z: number): number => Math.min(x - CRAG.x0, CRAG.x1 - x, z - CRAG.z0, CRAG.z1 - z);
-  fracture(cragAll, CRAG_JOINTS, (x, y, z, ny) => unit01((cragEdge(x, z) - 0.7) / 0.8) * unit01((0.85 - ny) / 0.3) * unit01((y - 0.6) / 0.8));
+  const eased = (t: number): number => {
+    const s = unit01(t);
+    return s * s * (3 - 2 * s);
+  };
+  const bed = (y: number, seam: number, width: number): number => eased(1 - Math.abs(y - seam) / width);
+  const cutReach = (x: number, z: number): number => Math.hypot(x + 505.85, 0.8 * (z - 202.72));
+  fracture(
+    cragAll,
+    CRAG_JOINTS,
+    (x, y, z, ny) => unit01((cragEdge(x, z) - 0.7) / 0.8) * unit01((0.85 - ny) / 0.3) * unit01((y - 0.6) / 0.8),
+    (x, y, z) => {
+      // The lakeward end has two seams worn back under the old basalt, with its broken shoulder left between them.
+      // The short seams rise and pinch into the outcrop. They stay above the vent and within this drawable mesh.
+      const alongFace = 0.747 * (x + 506) - 0.664 * (z - 203);
+      const dip = 0.15 * alongFace + 0.28 * (noise(alongFace / 1.55 + 2.2, 3.1) - 0.5);
+      const end = eased((5 - cutReach(x, z)) / 3);
+      const run = 0.55 + 0.45 * eased((noise(alongFace / 1.9 + 5.3, 7.1) - 0.2) / 0.5);
+      const lower = 0.48 * bed(y, 2.18 + dip, 0.33);
+      const upper = 0.40 * bed(y, 3.00 + 0.45 * dip, 0.32);
+      return end * (run * lower + upper);
+    },
+  );
   keepOnly(cragAll, onBench);
   const cragFine = mesh(cragAll, nearMaterial);
   cragFine.renderOrder = -5.2;
@@ -284,14 +323,41 @@ export function create(ctx: HeartContext): HeartPiece {
     const bed = 0.035 + 0.03 * noise(x / 0.35 + 2.7, z / 0.35 + 5.9);
     return h <= bed ? h : bed + Math.max(0, h - bed - 0.15 * near) * (1 - 0.3 * near);
   };
-  const heapAt = (x: number, z: number): number => {
+  // Short, tilted pieces of the old flow crop out of the grit. Their broken ends die into the bank, not into the channel.
+  const bankHeap = (x: number, z: number): number => {
+    const h = stones(x, z);
+    const dx = x + 510.5, dz = z - 215.5;
+    const s = dx * AHEAD[0] + dz * AHEAD[1];
+    const r = dz * AHEAD[0] - dx * AHEAD[1];
+    if (s < 2.7 || s > 6.1 || r < -3.23 || r > -1.37) return h;
+    const clear = eased((lineChannelRoom(x, z) - 0.16) / 0.39)
+      * eased((Math.hypot(x - CRACK_FOOT[0], z - CRACK_FOOT[1]) - 0.72) / 0.49);
+    if (clear <= 0) return h;
+    const chipped = noise(s / 0.26 + 5.4, r / 0.21 + 3.3) - 0.5;
+    const tread = (a: number, b: number, length: number, width: number, rise: number, dip: number): number => {
+      const u = (s - a) / length;
+      const v = (r - b - dip * (s - a) + 0.036 * chipped) / width;
+      const edge = Math.min(1 - Math.abs(u + 0.24 * v), 1 - Math.abs(v - 0.15 * u), 1.08 - Math.abs(u - 0.65 * v));
+      return eased(7.8 * edge) * rise * (0.86 + 0.13 * v - 0.06 * u + 0.13 * chipped);
+    };
+    const rock = Math.max(tread(3.64, -2.05, 0.57, 0.31, 0.094, -0.27),
+      tread(4.73, -2.46, 0.69, 0.31, 0.118, -0.09), tread(5.16, -1.95, 0.45, 0.24, 0.068, 0.20));
+    if (rock <= 0) return h;
+    // Keep the ash and its relief on top of the treads; two crosswise cracks break the longest faces.
+    const chip = noise(s / 0.14 + 9.5, r / 0.12 + 7.2) - 0.5;
+    const cleft = Math.max(eased((0.092 - Math.abs(s - 3.70 + 0.54 * (r + 2.08) + 0.062 * chipped)) / 0.074),
+      eased((0.12 - Math.abs(s - 4.83 - 0.61 * (r + 2.45) + 0.091 * chipped)) / 0.091));
+    const wear = (0.77 + 0.36 * chipped + 0.4 * chip) * (1 - 0.65 * cleft);
+    return h + clear * rock * wear * (1 - 0.65 * eased((h - 0.04) / 0.12));
+  };
+  const heapAt = (x: number, z: number, treads = true): number => {
     const ex = vent.bx - vent.ax;
     const ez = vent.bz - vent.az;
     // The middle of the crack only: the picture's crust is a patch two hands across, not a bank along the whole crack.
     const k = Math.min(0.7, Math.max(0.3, ((x - vent.ax) * ex + (z - vent.az) * ez) / (ex * ex + ez * ez)));
     const d = Math.hypot(x - vent.ax - ex * k, z - vent.az - ez * k) + 0.25 * (noise(x / 0.5 + 6.1, z / 0.5 + 2.3) - 0.5);
     const by = unit((0.44 - d) / 0.22);
-    if (by <= 0) return stones(x, z);
+    if (by <= 0) return treads ? bankHeap(x, z) : stones(x, z);
     const w = by * by * (3 - 2 * by);
     return stones(x, z) * (1 - w) + w * (0.02 + 0.08 * unit((0.4 - d) / 0.3) + 0.8 * crustAt(x, z));
   };
@@ -318,21 +384,28 @@ export function create(ctx: HeartContext): HeartPiece {
     const t = -(x + 510.5) * AHEAD[1] + (z - 215.5) * AHEAD[0];
     return Math.min(s - FINE.back, FINE.front - s, t - FINE.left, FINE.right - t);
   };
-  const rubble = mesh(sheet(RUBBLE.x0, RUBBLE.z0, RUBBLE.x1, RUBBLE.z1, 0.075, rubbleHeight, (x, z) => inPatch(x, z) > 0 && inFine(x, z) < 0.16, 0, 0.04, [0.2, 0.6], true), rubbleMaterial);
+  // The rubble sheet follows the uncut height and would bridge the two recessed beds. Let the ribs own the face at those beds,
+  // but leave the crown's rubble and the vent apron, as well as the overlap where the crag's displacement is feathered.
+  const heapFace = (x: number, z: number, y: number): boolean => {
+    if (!inside(CRAG, x, z, 0.95) || cutReach(x, z) > 3.4) return true;
+    const dip = 0.12 * (0.747 * (x + 506) - 0.664 * (z - 203));
+    return y < 1.68 + dip || y > 3.29 + dip;
+  };
+  const rubble = mesh(sheet(RUBBLE.x0, RUBBLE.z0, RUBBLE.x1, RUBBLE.z1, 0.075, rubbleHeight, (x, z, y) => inPatch(x, z) > 0 && inFine(x, z) < 0.16 && heapFace(x, z, y), 0, 0.04, [0.2, 0.6], true), rubbleMaterial);
   rubble.renderOrder = -5.4;
-  const rubbleFine = mesh(sheet(-516.6, 205.7, -501.7, 219.5, 0.035, rubbleHeight, (x, z) => inFine(x, z) > 0, 0, 0.03, [0.2, 0.6], true), rubbleMaterial);
+  const rubbleFine = mesh(sheet(-516.6, 205.7, -501.7, 219.5, 0.035, rubbleHeight, (x, z, y) => inFine(x, z) > 0 && heapFace(x, z, y), 0, 0.03, [0.2, 0.6], true), rubbleMaterial);
   rubbleFine.renderOrder = -5.6;
   // The shader is told, corner by corner, what stands over the bed of grit: a block's face is read as broken scoria, the bed as grit under ash.
   for (const g of [rubble.geometry, rubbleFine.geometry]) {
     const p = g.getAttribute('position') as THREE.BufferAttribute;
     const l = g.getAttribute('aLand') as THREE.BufferAttribute;
-    for (let i = 0; i < p.count; i++) l.setY(i, unit((heapAt(p.getX(i), p.getZ(i)) - 0.055) / 0.05));
+    for (let i = 0; i < p.count; i++) l.setY(i, unit((heapAt(p.getX(i), p.getZ(i), false) - 0.055) / 0.05));
   }
   // Both are seen along themselves from a man's height: drawn nearest first, a lump hides what lies behind it before it is shaded.
   nearFirst(rubble.geometry, AHEAD);
   nearFirst(rubbleFine.geometry, AHEAD);
-  // The rocks are dealt on the land with the line view's shore as it stood before it was drawn back (see `put` in rocks.ts).
-  const dealt = (x: number, z: number): number => (Math.hypot(x + 510.5, z - 215.5) < 40 ? landHeightUncut(x, z) : landHeight(x, z));
+  // Deal the old rock scatter before moving the seats under the channel and mesa.
+  const dealt = (x: number, z: number): number => (Math.hypot(x + 510.5, z - 215.5) < 40 ? landHeightUncut(x, z) : landHeightForScatter(x, z));
   const rocks = scatterRocks(ctx, shared, dealt, feetLift);
   // What stands in front is drawn first, so that what it hides is never shaded: the loose rock, the camera's bench, the rest of the bench, the buttress, the wall.
   for (const r of rocks.bench) r.renderOrder = -6;
@@ -352,6 +425,7 @@ export function create(ctx: HeartContext): HeartPiece {
   }
   const butteAll = ribs(stagedButteHeight, butteRibs, 170, 0.4, 0.25, [1.6, 5, 16]);
   trim(butteAll, -0.25);
+  const butteAcross = (x: number, z: number): number => -(x - BUTTE.from[0]) * BUTTE.ahead[1] + (z - BUTTE.from[1]) * BUTTE.ahead[0];
   fracture(
     butteAll,
     [
@@ -360,9 +434,32 @@ export function create(ctx: HeartContext): HeartPiece {
     ],
     (x, y, z, ny) => {
       // Its tops and the ridge left of its sheer end are cut less: a block left standing between two that fell was a tooth on the skyline.
-      const b = -(x - BUTTE.from[0]) * BUTTE.ahead[1] + (z - BUTTE.from[1]) * BUTTE.ahead[0];
+      const b = butteAcross(x, z);
       const steep = unit01((0.75 - ny) / 0.25);
       return unit01((y - 12) / 6) * Math.max(steep, 0.3 * unit01((y - 24) / 6)) * (0.25 + 0.75 * unit01((b - 11) / 5));
+    },
+    (x, y, z) => {
+      const b = butteAcross(x, z);
+      const a = (x - BUTTE.from[0]) * BUTTE.ahead[0] + (z - BUTTE.from[1]) * BUTTE.ahead[1];
+      // The upper bed follows the broad tilt of the cap. The lower one breaks into shelves where younger rock fills the clefts.
+      // Keep both cuts off the crest and the sheer end so the silhouette still belongs to the same rock.
+      const rise = 38.2 - 0.37 * Math.max(0, b - 24);
+      const face = eased((b - 14.5) / 4.5) * eased((72 - b) / 12) * eased((rise - y - 0.65) / 2.8) * eased((230 - a) / 12);
+      if (face <= 0 || y < 15) return 0;
+      const upperSeam = 31.1 - 0.17 * Math.max(0, b - 23) + 2.1 * (noise(b / 12.1 + 2.4, 4.3) - 0.5);
+      const lowerSeam = 23.9 - 0.07 * (b - 21) + 4.1 * (noise(b / 9.6 + 6.4, 2.2) - 0.5);
+      const lowerRun = Math.max(bed(b, 23.2, 7.8), 0.92 * bed(b, 43.1, 8.3), 0.7 * bed(b, 53.2, 5.5));
+      const upperRun = 0.14 + 0.86 * eased((noise(b / 13 + 7.8, 4.8) - 0.24) / 0.34);
+      const lower = 1.86 * lowerRun * bed(y, lowerSeam, 1.9);
+      const upper = 1.35 * upperRun * bed(y, upperSeam, 1.75);
+      // Two flutes run down the face but turn in different ways as they descend to the apron.
+      const leftFlute = bed(b, 20.4 + 0.24 * (y - 23) + 0.8 * (noise(y / 4.4, 8.1) - 0.5), 3.4);
+      const rightFlute = bed(b, 37.8 - 0.15 * (y - 21) + 1.3 * (noise(y / 6.1, 2.2) - 0.5), 4.7);
+      const flute = Math.max(1.38 * leftFlute, 1.65 * rightFlute) * eased((y - 15) / 5.0);
+      const shelf = 1.15 * bed(y, upperSeam - 2.35, 2.5) * Math.max(bed(b, 27.5, 7.2), 0.78 * bed(b, 46.5, 7.6));
+      // A weathered rib survived between the two lower pockets, tapering into the talus instead of stopping at the seam.
+      const rib = 1.05 * bed(b, 30.8 + 0.27 * (y - 23), 4.7) * bed(y, 23, 8.7);
+      return face * (Math.max(lower, upper, flute) - Math.max(shelf, rib) * (1 - Math.max(leftFlute, rightFlute)));
     },
   );
   const butte = mesh(butteAll, butteMaterial);
@@ -371,7 +468,7 @@ export function create(ctx: HeartContext): HeartPiece {
   const butteShot = shotById('heart-02');
   const butteFrom = secondsInPlace(UNIT, butteShot.first) - 0.3 / 60;
   const butteTo = secondsInPlace(UNIT, butteShot.last) + 0.7 / 60;
-  const wallParts = [...wallFaces.slice(1), ...buttressFaces];
+  const wallParts = [...wallFaces.slice(1), ...fallWall.map((entry) => entry.mesh), ...crownFaces, ...buttressFaces];
   ctx.scene.add(ctx.parts.built('land', wall, ...wallParts, butte, ...rocks.land), ...wallParts, butte, ...rocks.land);
   // The shore of the line view, 80 m of it: where the lens stands on the last rocks, the bench ends in an undercut lip of spatter.
   const lip = mesh(shoreLip(landHeight, benchDistance, noise, [-493.5, 176], 80, (x, z) => inPatch(x, z) > 0.6), lipMaterial);
@@ -421,6 +518,11 @@ export function create(ctx: HeartContext): HeartPiece {
     setTime: () => {
       const staged = stagedSeconds();
       butte.visible = staged >= butteFrom && staged <= butteTo;
+      const atFall = staged >= fallFrom && staged <= fallTo;
+      for (const entry of fallWall) {
+        entry.source.geometry = atFall ? entry.body : entry.original;
+        entry.mesh.geometry = atFall ? entry.relief : blankWall;
+      }
     },
     dispose: () => {
       for (const g of geometries) g.dispose();
@@ -453,20 +555,21 @@ function latticed(x0: number, z0: number, x1: number, z1: number, cell: number, 
   };
 }
 
-// Drops the triangles of a surface that lie wholly below a height: what is under the lake is never seen and still costs.
-// Drops every triangle with a corner where `hole` says yes.
-function open(g: THREE.BufferGeometry, hole: (x: number, y: number, z: number) => boolean): void {
+// Save the dropped upper east faces so the join can recover their uncut outer portions.
+function open(g: THREE.BufferGeometry): number[] {
   const p = g.getAttribute('position') as THREE.BufferAttribute;
   const index = g.getIndex() as THREE.BufferAttribute;
-  const kept: number[] = [];
+  const kept: number[] = [], crown: number[] = [];
   for (let i = 0; i < index.count; i += 3) {
     const a = index.getX(i);
     const b = index.getX(i + 1);
     const c = index.getX(i + 2);
-    if (hole(p.getX(a), p.getY(a), p.getZ(a)) || hole(p.getX(b), p.getY(b), p.getZ(b)) || hole(p.getX(c), p.getY(c), p.getZ(c))) continue;
-    kept.push(a, b, c);
+    if (inWallArch(p.getX(a), p.getY(a), p.getZ(a)) || inWallArch(p.getX(b), p.getY(b), p.getZ(b)) || inWallArch(p.getX(c), p.getY(c), p.getZ(c))) {
+      if (atEastCrown(p, a, b, c)) crown.push(a, b, c);
+    } else kept.push(a, b, c);
   }
   g.setIndex(kept);
+  return crown;
 }
 
 function keepOnly(g: THREE.BufferGeometry, keep: (x: number, z: number, y: number) => boolean): void {

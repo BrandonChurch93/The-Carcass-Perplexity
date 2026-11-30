@@ -1,7 +1,7 @@
 // The land in the open air: the rock and the snow of the ground and of the spires (KIND 0 and 1). The inside of the canal keeps its own main.
 // The rock is one generated sheet of jointed granite (land/granite, 15 m by 10 m), laid at three sizes on the three planes of the beds, each lay
-// turned and shifted against the others so no repeat stands; its snow lies where the rock's own relief can hold it; the snow is the generated
-// wind pack (land/snowpack, 9 m by 6 m) at two sizes across the gale.
+// turned and shifted against the others so no repeat stands. Snow on the spires
+// uses the wind pack sheet; snow on the crest lies on spatially broken relief.
 export const OPEN_UNIFORMS = /* glsl */ `
 uniform sampler2D tGran;
 uniform sampler2D tGranNh;
@@ -116,6 +116,21 @@ Tap bedrock(vec2 p, vec2 gx, vec2 gy) {
   return Tap((A.c / CROP_MEAN) * mix(vec3(1.0), B.c / CROP_MEAN, 0.45), A.s + vec2(0.91 * B.s.x + 0.42 * B.s.y, -0.42 * B.s.x + 0.91 * B.s.y), 0.6 * A.h + 0.4 * B.h);
 }
 
+#if KIND == 0
+// Value and analytic slope of a smooth pocket of pack. A second rotated
+// lattice fills it in at another scale, with a pixel-footprint fade.
+vec3 packSlope(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * f * (f * (6.0 * f - 15.0) + 10.0);
+  vec2 du = 30.0 * f * f * (f - 1.0) * (f - 1.0);
+  float a = hash12(i), b = hash12(i + vec2(1.0, 0.0));
+  float c = hash12(i + vec2(0.0, 1.0)), d = hash12(i + 1.0);
+  return vec3(mix(mix(a, b, u.x), mix(c, d, u.x), u.y),
+    du.x * mix(b - a, d - c, u.y), du.y * mix(c - a, d - b, u.x));
+}
+#endif
+
 void main() {
   float dCanal = vSL.x - MOUTH_S;
   vec3 smoothN = normalize(vNormal);
@@ -147,7 +162,16 @@ void main() {
   // triangle's own, so its rock is laid on the plane it stands in and no snow lies on a wall.
   // (The burned bed under the dead one is marked by a relief of 100: no rime stands on its risers.)
   float onBed = step(50.0, vRelief);
-  if (ground) n0 = normalize(mix(n0, ng, smoothstep(0.12, 0.4, n0.y - ng.y)));
+  if (ground) {
+    float cut = max(onBed, smoothstep(0.48, 0.13, smoothN.y));
+    float tilt = n0.y - ng.y;
+    // The steep saddle below the mouth is outside the packed crest. Its
+    // averaged vertex normal can face the sky even where the bed is a wall.
+    float wall = smoothstep(-5.0, -2.0, dCanal) * (1.0 - smoothstep(4.2, 7.1, dCanal))
+      * smoothstep(104.0, 110.0, vSL.y) * (1.0 - smoothstep(160.0, 169.0, vSL.y))
+      * (1.0 - smoothstep(0.26, 0.43, ng.y));
+    n0 = normalize(mix(n0, ng, mix(smoothstep(0.19, 0.54, tilt) * cut, smoothstep(0.12, 0.4, tilt), wall)));
+  }
   // (Taken here, before any branch: what a branch needs of them it is handed.)
   vec2 snowQ = vec2(dot(vWorld.xz, vec2(0.98, -0.2)), dot(vWorld.xz, vec2(0.2, 0.98))) + 7.0 * vec2(vnoise(vWorld.xz / 63.0 + 3.1), vnoise(vWorld.xz / 63.0 + 17.7));
   vec2 snowQx = dFdx(snowQ);
@@ -318,6 +342,45 @@ void main() {
   float snowOcc = 1.0;
   vec3 snowTint = vec3(1.0);
   if (snow > 0.0) {
+#if KIND == 0
+    float level = smoothstep(0.41, 0.83, min(n0.y, smoothN.y));
+    vec2 xz = vWorld.xz;
+    const mat2 turn = mat2(0.838, 0.546, -0.546, 0.838);
+    const mat2 crossTurn = mat2(0.493, -0.870, 0.870, 0.493);
+    vec3 pack = packSlope(turn * xz * 0.31 + 13.7);
+    vec3 crust = packSlope(crossTurn * xz * 2.35 - 27.4);
+    float near_ = 1.0 - smoothstep(0.038, 0.23, footprint);
+    float clear = 1.0 - smoothstep(0.19, 1.2, footprint);
+    float exposed = smoothstep(0.28, 0.73, pack.x);
+    vec2 g = -clear * 0.14 * (transpose(turn) * pack.yz)
+      - near_ * (0.13 + 0.12 * exposed) * (transpose(crossTurn) * crust.yz);
+    float powder = (0.86 + 0.18 * pack.x) * (1.0 + 0.095 * near_ * (2.0 * crust.x - 1.0));
+    float keySide = dot(g, KEY_DIR.xz);
+    float hollow = smoothstep(0.16, -0.31, vRelief) * (1.0 - onBed);
+    snowOcc = mix(1.0, (0.96 + 0.17 * min(keySide, 0.0)) * (1.0 - 0.26 * hollow), level);
+    snowTint = mix(vec3(1.0), powder * mix(vec3(1.0), vec3(0.86, 0.91, 1.0), hollow * 0.43), level);
+    float dust = smoothstep(0.28, 0.72, 0.52 * pack.x + 0.48 * vnoise(xz * 0.72 - 13.7));
+    float toe = smoothstep(0.11, 0.59, rockness);
+    float crumb = (1.0 - smoothstep(0.059, 0.34, footprint)) * level * (0.18 + 0.82 * max(dust, toe));
+    if (crumb > 0.002) {
+      vec2 q = turn * xz / 4.3;
+      float lod = lodAt(Px.xz / 4.3, Py.xz / 4.3, 1248.0);
+      vec3 k = textureLod(tCropNh, q + 0.53, lod).rgb;
+      g += crumb * (0.37 + 0.29 * exposed) * (transpose(turn) * vec2(0.5 - k.r, k.g - 0.5));
+      snowTint *= 1.0 + crumb * (clamp(k.b, 0.14, 0.80) - 0.48) * 0.41;
+      snowOcc *= 1.0 - 0.18 * crumb * (1.0 - smoothstep(0.29, 0.56, k.b));
+    }
+    // Alternate half-filled depressions; make the leeside wall of each
+    // legible without moving the route or the ground at its centre.
+    float seen = 1.0 - smoothstep(0.094, 0.43, footprint);
+    if (seen > 0.0) {
+      vec3 p = prints(vSL, true);
+      g += 1.81 * p.yz * seen;
+      snowOcc *= 1.0 + (0.82 * min(p.x, 0.0) + 0.18 * max(p.x, 0.0)) * seen;
+      snowTint *= mix(vec3(1.0), vec3(0.80, 0.89, 1.02), clamp(-p.x, 0.0, 1.0) * seen);
+    }
+    nSnow = normalize(nUnder + level * vec3(g.x, 0.0, g.y));
+#else
     // (No two fields of sastrugi run alike: the pack is pulled about over some 60 m, and in places the wind has polished it flat.)
     vec2 q = snowQ;
     float rippled = 0.35 + 0.65 * smoothstep(0.3, 0.7, vnoise(vWorld.xz / 41.0 + 9.2));
@@ -340,30 +403,16 @@ void main() {
     vec2 g = rippled * (A.s * 0.5 * (1.0 - 0.8 * field) + vec2(0.77 * B.s.x + 0.64 * B.s.y, -0.64 * B.s.x + 0.77 * B.s.y) * 0.6 * (0.35 + 0.65 * field));
     snowTint = mix(vec3(1.0), mix(vec3(1.0), A.c / PACK_MEAN, 1.0 - 0.8 * field) * mix(vec3(1.0), B.c / PACK_MEAN, 0.3 + 0.5 * field), 0.7 * level);
     snowOcc = mix(1.0, (0.72 + 0.28 * smoothstep(0.15, 0.6, 0.5 * A.h + 0.5 * B.h)) * (1.0 - 0.4 * rippled * (1.0 - 0.6 * field) * shade), level);
-    // In the fine field of the crest the sastrugi are in the mesh: the scoured pack between them is glazed and in their shade.
-    if (ground) {
-      snowOcc *= 1.0 + (1.0 - onBed) * clamp(1.5 * vRelief, -0.2, 0.1);
-      snowTint *= mix(vec3(1.0), vec3(0.9, 0.95, 1.04), smoothstep(-0.02, -0.11, vRelief));
-    }
     float fine = smoothstep(0.012, 0.003, footprint) * level;
     if (fine > 0.01) {
       Tap D = tap(tPack, tPackNh, q.yx / vec2(1.9, 1.27) + 0.37, lodP + 2.24);
       g += fine * 0.4 * D.s.yx;
       snowTint *= mix(vec3(1.0), D.c / PACK_MEAN, 0.5 * fine);
     }
-#if KIND == 0
-    // The prints of the herd: a line of pits to the mouth, seen as far as a pit is wider than a pixel.
-    float seen = smoothstep(0.3, 0.08, footprint);
-    if (seen > 0.0) {
-      vec3 p = prints(vSL);
-      g += 1.6 * p.yz * seen;
-      snowOcc *= 1.0 + 0.5 * min(p.x, 0.0) * seen;
-      snowTint *= mix(vec3(1.0), vec3(0.86, 0.93, 1.05), clamp(-p.x, 0.0, 1.0) * seen);
-    }
-#endif
     // (The pack's slopes are on its own two level ways: back to the world's.)
     vec2 gw = vec2(0.98 * g.x + 0.2 * g.y, -0.2 * g.x + 0.98 * g.y);
     nSnow = normalize(nUnder + level * vec3(gw.x, 0.0, gw.y));
+#endif
     // On a ledge of the rock the snow takes a little of the rock's tilt, softened: it is a cap on a block, not a sheet.
     nSnow = normalize(nSnow + mix(0.5, 0.25, level) * show * (nRock - n0));
   }

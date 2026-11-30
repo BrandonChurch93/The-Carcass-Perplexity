@@ -8,7 +8,7 @@ import { newDrive, type Build, type Plan } from './animal';
 import { Beast } from './body';
 import { mudWallow } from '../dead/mud';
 import { Mire } from './mire';
-import { roam } from './roam';
+import { roam, settleWide } from './roam';
 import { Tread } from './tread';
 import { Wet } from './wet';
 
@@ -26,6 +26,8 @@ const OFF_SET = [6, 7, 8, 9];
 // and one small one wades far behind its mist, as the approved picture has it. That one is on the set for that shot only.
 const SEEP_SHOT = shotsOf(UNIT).find((s) => s.id === 'marsh-03');
 const SEEP_SPAN: [number, number] = SEEP_SHOT ? [secondsInPlace(UNIT, SEEP_SHOT.first) - 0.004, secondsInPlace(UNIT, SEEP_SHOT.last) + 0.004] : [0, -1];
+const WIDE_SHOT = shotsOf(UNIT).find((s) => s.id === 'marsh-01');
+const WIDE_SPAN: [number, number] = WIDE_SHOT ? [secondsInPlace(UNIT, WIDE_SHOT.first) - 0.004, secondsInPlace(UNIT, WIDE_SHOT.last) + 0.004] : [0, -1];
 
 export function create(ctx: Context): Piece {
   const rng = ctx.rng('wallowers');
@@ -59,7 +61,7 @@ export function create(ctx: Context): Piece {
     const wet = sink > 0.5 ? (herd.length === 2 ? rng.range(1.0, 1.4) : 0.4 * rng.range(1.0, 1.4) - 0.05) * b.k : Math.max(0.5 * b.k, stand + 0.85 * b.k) * rng.range(0.9, 1.1);
     herd.push({
       // The one that lies in the brine before the lens of the wallowers is wet all over its back: skin, with the mud of the brine low on it.
-      beast: new Beast(ctx, b, { cell: near ? CELL_NEAR : CELL_FAR, wet, relief: near ? 0.012 : 0, reach: hero ? 1.6 : near ? 1.3 : 1, ...(herd.length === 1 ? { shade: [1.4, 1.32, 1.3] as [number, number, number] } : near || sink > 0.75 ? {} : { shade: [0.58, 0.55, 0.53] as [number, number, number] }), ...(hero ? { droop: 2.1 } : herd.length === 1 ? { droop: 1.8, strand: 0.5 } : {}), ...(near ? { coat: (herd.length === 2 ? [1.45, 9, 1, 0] : [0.7, 1.95, 0, 0]) as [number, number, number, number], tendrils: 10, hang: 0, ...(herd.length === 2 ? { tint: 0.4, skip: 2 } : {}), thick: hero ? 7.0 : herd.length === 2 ? 4.4 : 6.4, long: hero ? 0.72 : herd.length === 1 ? 0.7 : 0.8 } : {}) }),
+      beast: new Beast(ctx, b, { cell: near ? CELL_NEAR : CELL_FAR, wet, relief: near ? 0.012 : 0, reach: hero ? 1.6 : near ? 1.3 : 1, ...(herd.length === 1 ? { shade: [1.4, 1.32, 1.3] as [number, number, number] } : near || sink > 0.75 ? {} : { shade: [0.58, 0.55, 0.53] as [number, number, number] }), ...(hero ? { droop: 2.1, closeBind: true } : herd.length === 1 ? { droop: 1.8, strand: 0.5 } : {}), ...(near ? { coat: (herd.length === 2 ? [1.45, 9, 1, 0] : [0.7, 1.95, 0, 0]) as [number, number, number, number], tendrils: 10, hang: 0, ...(herd.length === 2 ? { tint: 0.4, skip: 2 } : {}), thick: hero ? 7.0 : herd.length === 2 ? 4.4 : 6.4, long: hero ? 0.72 : herd.length === 1 ? 0.7 : 0.8 } : {}) }),
       plan: { at: [x, z], when, dir, speed, ground: stand, cycle, phase: rng.next(), root: Math.min(1, root * 12), hang, look: LOOKS[herd.length] ?? 1.7 + herd.length * 2.9 },
       onBank: sink <= 0.15,
       sunk: sink > 0.75,
@@ -134,6 +136,7 @@ export function create(ctx: Context): Piece {
       const staged = stagedSeconds();
       const cleared = staged >= WALLOW_SPAN[0] && staged <= WALLOW_SPAN[1];
       const seep = staged >= SEEP_SPAN[0] && staged <= SEEP_SPAN[1];
+      const wide = staged >= WIDE_SPAN[0] && staged <= WIDE_SPAN[1];
       herd.forEach((h, i) => {
         const on = !(cleared && OFF_SET.includes(i)) && !(seep && bySeep[i]) && (i !== seepWader || seep) && !tooNear[i];
         h.beast.mesh.visible = on;
@@ -143,17 +146,19 @@ export function create(ctx: Context): Piece {
         // The one Drive serves them all in turn: what only an acted one sets is put back for the rest.
         drive.acted = 0;
         drive.under = 0;
+        drive.support = null;
         // STAGED for the lens of the wallowers: the great one stands a hand higher out of its wallow than the bed has it, its legs seen to the knee as the approved picture has them.
+        const ground = h.plan.ground;
         const lifted = acted && i === 0 ? 0.11 * h.beast.b.k : 0;
-        h.plan.ground += lifted;
+        h.plan.ground = ground + lifted;
         if (acted && i === 0) great(h.plan, h.beast.b, seconds, t, cast[0] as number, drive);
         else if (acted && i === 1) young(h.plan, h.beast.b, seconds, t, toGreat, drive);
         else if (acted) lying(h.plan, h.beast.b, seconds, t, cast[2] as number, drive);
         // STAGED for the wide views: away from the shot of the wallowers the great one stands on the firm mud of its wallow, in to the ankle, and its legs are seen from far off.
         const raised = i === 0 && !acted ? 0.2 * h.beast.b.k : 0;
-        h.plan.ground += raised;
+        h.plan.ground = ground + raised;
         const driven = acted ? drive : roam(h.plan, h.beast.b, seconds, h.sunk, drive);
-        h.plan.ground -= raised + lifted;
+        h.plan.ground = ground;
         if (lifted > 0) driven.headPitch += 0.07;
         driven.floor = h.floor;
         // STAGED for the lens of the wallowers: the great one's feelers are turned down and spread into the mud like the fingers of a hand, as the approved picture has them.
@@ -177,6 +182,7 @@ export function create(ctx: Context): Piece {
           driven.headPitch -= 0.1 + 0.06 * Math.sin(seconds * 1.4 + seed);
           driven.splay += 0.25;
         }
+        if (wide && on) settleWide(i, h.beast.b, seconds, h.sunk, driven);
         const stood = h.beast.pose(driven, seconds);
         const k = h.beast.b.k;
         for (let j = 0; j < 4; j++) {
@@ -188,11 +194,11 @@ export function create(ctx: Context): Piece {
         }
         ctx.rig.setDisc(discs, i * DISCS + 4, stood.x, stood.z, 1.5 * k, on ? (ctx.rig.land.shore(stood.x, stood.z) > 0.05 ? 0.6 : 0.3) : 0, 1.9, stood.yaw);
         // The two that stand in the wallow drip onto its sheet, and the mud leaves their bellies in strings.
-        wet.set(i, stood, k, seconds, on ? 1 : 0, i !== 2, i < 2 ? mireLevel : -1e9, i < 2);
+        wet.set(i, stood, k, seconds, on ? 1 : 0, i !== 2, i < 2 ? mireLevel : -1e9, i < 2, acted && i < 2 ? mire : undefined, wide && on && !h.sunk ? h.beast.padLoads : undefined);
         if (i < 2) {
           for (let j = 0; j < 4; j++) {
             const foot = stood.feet[j] as (typeof stood.feet)[number];
-            mire.leg(i * 4 + j, foot.x, foot.z, on ? foot.lift / (0.12 * k) : 0, 0.15 * k);
+            mire.leg(i * 4 + j, foot.x, foot.z, on ? foot.lift / (0.12 * k) : 0, 0.15 * k, on && acted && driven.support ? h.beast.padLoads.getComponent(j) : 0);
           }
           mire.snout(i, stood.muzzle.x, stood.muzzle.z, on ? (mireLevel + 0.1 * k - stood.muzzle.y) / (0.12 * k) : 0, 0.2 * k);
           if (acted) tread.set(i, h.plan, h.beast.b, (trod[i] as (typeof trod)[number]).s, (trod[i] as (typeof trod)[number]).pace, on ? 1 : 0);

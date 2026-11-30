@@ -3,6 +3,7 @@
 // Builder's picture of the feeding animal, thrown onto the body from its side; where the body turns away from that side the picture's own
 // flank is laid round it. Measures are pixels of that picture: PX of them are a metre at size 1.
 import * as THREE from 'three';
+import { FLAT_RIPPLE_GLSL } from '../sea/ripples';
 import { RIG_GLSL } from '../shared/glsl';
 import type { Context } from '../shared/context';
 
@@ -15,6 +16,17 @@ const FLANK: [number, number, number, number] = [500, 235, 110, 90];
 
 type V3 = [number, number, number];
 type Node = [number, number, number];
+
+/** Two grips and two draining strands. The pull reads the end-rings written by the loft, not a second head pose. */
+export const PULL_STRANDS = [3, 6, 11, 17] as const;
+export interface TuftPull {
+  pin: V3[];
+  wrap: V3[][];
+  end: V3[];
+  grip: number;
+  drain: number;
+  fan: number;
+}
 
 /** The spine in the picture, rump to shoulder: [x, y, half the height of the body there]. */
 const TORSO: Node[] = [[362, 300, 5], [378, 299, 34], [420, 295, 76], [480, 292, 98], [540, 292, 106], [600, 285, 104], [660, 268, 98], [710, 250, 92]];
@@ -40,7 +52,8 @@ export const BONES = { thigh: Math.hypot(LEG.joint[0] - LEG.hip[0], LEG.joint[1]
 export const HIP: V3 = [-0.05, 0.03, 0.17];
 
 /** A toe: the way it points off the foot's heading, its length in metres. Three ahead and one behind. */
-const TOES: [number, number][] = [[-0.52, 0.27], [0, 0.32], [0.52, 0.27], [Math.PI, 0.17]];
+export const TOES = [[-0.52, 0.27], [0, 0.32], [0.52, 0.27], [Math.PI, 0.17]] as const;
+export const TOE_STEPS = [0, 0.4, 0.82, 1] as const;
 const TOE_RINGS = 4;
 const TOE_SIDES = 5;
 
@@ -187,6 +200,10 @@ export interface Foot {
   /** The way the toes point, radians, and how far they hang (0 flat on the ground). */
   yaw: number;
   droop: number;
+  /** World-space bed strikes at the three pad and claw rings; the ankle ring is unchanged. */
+  pads?: readonly (readonly V3[] | null)[] | undefined;
+  /** Fraction in contact for [front toes, back toe]. Unspecified for fully placed rock pads. */
+  padWeight?: readonly [number, number] | undefined;
 }
 export interface Pose {
   /** The middle of the hips, in the place; the heading (0 looks along z, as the sheets had it), the nose down, the lean to its left. */
@@ -217,10 +234,15 @@ export interface Pose {
   sail: number;
   /** How long the strands of the tuft are: 1 as the feeder's, which reach the pool. */
   tuft: number;
+  /** The finite wet load on the distal strands of the feeding hero; zero drains the same slot after a cut. */
+  wetTip?: number | undefined;
+  pull?: TuftPull | undefined;
   /** The neck leaves the shoulder turned up from the line of the back by this, radians: 0 as the feeder's. */
   rise: number;
   /** How dark it is close over its floor (0 to 1): the shade of one that stands on rock, where no shade is laid for it. */
   shade: number;
+  /** Close colony contact can shape the hock and toes without altering their resolved points. */
+  perchClose?: number;
   /** Each animal's own number, for what differs strand by strand. */
   seed: number;
   /** Its build: how deep and wide the trunk is and how long the neck, 1 as the feeder's. */
@@ -228,6 +250,10 @@ export interface Pose {
   neck: number;
   /** Each sail swung out from the flank about the ridge of the back, radians, left and right: 0 folded against it. */
   open: [number, number];
+  /** On a perch the long outer fingers knuckle down against the flank independently. */
+  tuck?: [number, number];
+  /** Slack in the cloth beyond each folded wrist. The shoulder and ankle targets do not move. */
+  drape?: [number, number];
   /** How much of the picture's amber its sails keep, -0.4 (bleached) to 1: 0 as the feeder's. */
   warm: number;
   /** How thick the leg is at the hip, 1 as the feeder's: the thigh swells by it and the shank a little. */
@@ -333,20 +359,34 @@ function bend(head: V3, pitch: number, yaw: number, rise = 0, scale = 1): void {
   }
 }
 
-/** Where the root of the tuft is in the place for a pose, and the way the neck ends there. */
-export function headInPlace(p: Pose): { at: V3; way: V3 } {
-  bend(p.head, p.headPitch, p.headYaw, p.rise, p.neck);
-  const n = NECK_RINGS * 3;
-  const at = inPlace(p, [curve.p[n] as number, curve.p[n + 1] as number, curve.p[n + 2] as number]);
+/** The inverse body frame: keep a world contact while the hips and shoulders move around it. */
+export function aimHeadAt(p: Pose, at: V3): void {
   frame(p, basis);
-  const t: V3 = [curve.t[n] as number, curve.t[n + 1] as number, curve.t[n + 2] as number];
-  return { at, way: [basis.f[0] * t[0] + basis.u[0] * t[1] + basis.l[0] * t[2], basis.f[1] * t[0] + basis.u[1] * t[1] + basis.l[1] * t[2], basis.f[2] * t[0] + basis.u[2] * t[1] + basis.l[2] * t[2]] };
+  const x = (at[0] - p.x) / p.size;
+  const y = (at[1] - p.y) / p.size;
+  const z = (at[2] - p.z) / p.size;
+  p.head[0] = x * basis.f[0] + y * basis.f[1] + z * basis.f[2];
+  p.head[1] = x * basis.u[0] + y * basis.u[1] + z * basis.u[2];
+  p.head[2] = x * basis.l[0] + y * basis.l[1] + z * basis.l[2];
+}
+
+/** The neck spline's endpoint without solving its interior handles; rounded the same way as its Float32 geometry. */
+export function headInPlace(p: Pose): V3 {
+  const x = p.head[0] - SHOULDER[0];
+  const y = p.head[1] - SHOULDER[1];
+  const z = p.head[2] - SHOULDER[2];
+  const reach = Math.min(1, (0.985 * (NECK_LONG * p.neck)) / (Math.hypot(x, y, z) || 1e-6));
+  return inPlace(p, [Math.fround(x * reach + SHOULDER[0]), Math.fround(y * reach + SHOULDER[1]), Math.fround(z * reach + SHOULDER[2])]);
 }
 
 const VERTEX = /* glsl */ `
 attribute vec2 aPx;
 attribute vec2 aHide;
 attribute vec3 aMix;
+#if defined(CONTACT_DETAIL) || defined(PERCH_DETAIL)
+attribute float aContact;
+varying float vContact;
+#endif
 uniform float uPool;
 varying vec3 vWorld;
 varying vec3 vNormal;
@@ -354,10 +394,24 @@ varying vec2 vPx;
 varying vec2 vHide;
 varying vec3 vMix;
 varying float vUnder;
+#ifdef POOL_MIRROR
+varying vec2 vMirrorZW;
+#endif
 void main() {
   vec3 w = position;
   vUnder = 0.0;
-#ifdef MIRROR
+#if defined(POOL_MIRROR) || defined(MIRROR_DEPTH)
+  // Both passes have the same screen coordinates and perspective interpolation.
+  vec4 reflected = projectionMatrix * viewMatrix * vec4(w.x, 2.0 * uPool - w.y, w.z, 1.0);
+  vUnder = w.y - uPool;
+  gl_Position = reflected;
+  #ifdef POOL_MIRROR
+  vMirrorZW = reflected.zw;
+  // Change only clip Z: opaque stones test against the surface of the water, while the depth map orders the mirrored anatomy.
+  float inverseRayScale = (cameraPosition.y - uPool + vUnder) / max(cameraPosition.y - uPool - 0.012, 0.001);
+  gl_Position.z += projectionMatrix[3][2] * (inverseRayScale - 1.0);
+  #endif
+#elif defined(MIRROR)
   // The mirror: the animal turned over about the water, laid on the water where the lens would see it.
   float y = 2.0 * uPool - w.y;
   float m = (cameraPosition.y - uPool - 0.012) / max(cameraPosition.y - y, 1e-3);
@@ -369,7 +423,41 @@ void main() {
   vPx = aPx;
   vHide = aHide;
   vMix = aMix;
+#if defined(CONTACT_DETAIL) || defined(PERCH_DETAIL)
+  vContact = aContact;
+#endif
+#if !defined(POOL_MIRROR) && !defined(MIRROR_DEPTH)
   gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+#endif
+}`;
+
+const BODY_FOOTPRINT = /* glsl */ `
+float pictureLod(vec2 changeX, vec2 changeY) {
+  return max(0.0, 0.5 * log2(max(1.0, max(dot(changeX, changeX), dot(changeY, changeY)))));
+}
+bool cutSail(vec2 px, float cover, bool sail) {
+  if (!sail) return false;
+#ifdef FOLDED
+  float lower = px.x < 470.0 ? mix(374.0, 255.0, clamp((px.x - 240.0) / 230.0, 0.0, 1.0)) : mix(255.0, 193.0, clamp((px.x - 470.0) / 325.0, 0.0, 1.0));
+  if (px.x > 240.0 && px.y > lower + 5.0 * sin(px.x * 0.13)) return true;
+#endif
+  return cover < 0.5;
+}`;
+
+const MIRROR_DEPTH_FRAGMENT = /* glsl */ `
+precision highp float;
+uniform sampler2D tCover;
+uniform vec2 uSize;
+varying vec2 vPx;
+varying vec3 vMix;
+varying float vUnder;
+${BODY_FOOTPRINT}
+void main() {
+  float lod = pictureLod(dFdx(vPx), dFdy(vPx));
+  vec2 uv = vec2(vPx.x / uSize.x, 1.0 - vPx.y / uSize.y);
+  float cover = vMix.x > 1.5 ? textureLod(tCover, uv, lod).r : 1.0;
+  if (vUnder < -0.018 || cutSail(vPx, cover, vMix.x > 1.5)) discard;
+  gl_FragColor = vec4(0.0);
 }`;
 
 const FRAGMENT = /* glsl */ `
@@ -389,6 +477,15 @@ varying vec2 vPx;
 varying vec2 vHide;
 varying vec3 vMix;
 varying float vUnder;
+#if defined(CONTACT_DETAIL) || defined(PERCH_DETAIL)
+varying float vContact;
+${BODY_FOOTPRINT}
+#endif
+#ifdef POOL_MIRROR
+uniform highp sampler2D tMirrorDepth;
+varying vec2 vMirrorZW;
+${FLAT_RIPPLE_GLSL}
+#endif
 // The slope of the picture's relief at a place of it, and the ways of the place that the picture's own x and y run on this surface.
 vec3 lean(vec2 px, vec2 slope, vec3 n) {
   vec3 dpx = dFdx(vWorld);
@@ -408,30 +505,52 @@ vec3 lean(vec2 px, vec2 slope, vec3 n) {
 }
 void main() {
   vec2 uv = vec2(vPx.x / uSize.x, 1.0 - vPx.y / uSize.y);
+#if defined(CONTACT_DETAIL) || defined(PERCH_DETAIL)
+  float picLod = pictureLod(dFdx(vPx), dFdy(vPx));
+  float cover = textureLod(tCover, uv, picLod).r;
+#else
   float cover = texture2D(tCover, uv).r;
+#endif
   bool sail = vMix.x > 1.5;
+  // The established distant bodies retain their original material. The contact pass reads its footprints before any cut.
+#if !defined(CONTACT_DETAIL) && !defined(PERCH_DETAIL)
   if (sail && cover < 0.5) discard;
+#endif
 #if defined(FOLDED)
   // The lower edge of the folded sail, where the picture has the flank and the thigh in front of it: cut along its own line.
+#if !defined(CONTACT_DETAIL) && !defined(PERCH_DETAIL)
   float lower = vPx.x < 470.0 ? mix(374.0, 255.0, clamp((vPx.x - 240.0) / 230.0, 0.0, 1.0)) : mix(255.0, 193.0, clamp((vPx.x - 470.0) / 325.0, 0.0, 1.0));
   if (sail && vPx.x > 240.0 && vPx.y > lower + 5.0 * sin(vPx.x * 0.13)) discard;
+#endif
   // Light comes through a sail where it stands free of the body: the hand of it behind the rump, most at its ends.
   float free = 1.0 - smoothstep(230.0, 520.0, vPx.x);
 #else
   float free = 1.0;
 #endif
-  vec3 pic = texture2D(tPic, uv).rgb / max(cover, 0.4);
   // The flank laid round: mirrored at every repeat, so that it has no seam.
   vec2 hq = abs(fract(vHide / (2.0 * uFlank.zw)) * 2.0 - 1.0);
   vec2 hpx = uFlank.xy + hq * uFlank.zw;
   vec2 huv = vec2(hpx.x / uSize.x, 1.0 - hpx.y / uSize.y);
-  vec3 hide = texture2D(tPic, huv).rgb;
+#if defined(CONTACT_DETAIL) || defined(PERCH_DETAIL)
+  float hideLod = pictureLod(dFdx(vHide), dFdy(vHide));
+  #define READ_PIC(t, u) textureLod(t, u, picLod)
+  #define READ_HIDE(t, u) textureLod(t, u, hideLod)
+#else
+  #define READ_PIC(t, u) texture2D(t, u)
+  #define READ_HIDE(t, u) texture2D(t, u)
+#endif
+  vec3 pic = READ_PIC(tPic, uv).rgb / max(cover, 0.4);
+  vec3 hide = READ_HIDE(tPic, huv).rgb;
   float thrown = sail ? 1.0 : clamp(vMix.x, 0.0, 1.0) * smoothstep(0.45, 0.9, cover);
   vec3 skinPic = mix(hide, pic, thrown);
   vec2 e = 2.5 / uSize;
-  vec2 slopePic = vec2(texture2D(tRelief, uv + vec2(e.x, 0.0)).r - texture2D(tRelief, uv - vec2(e.x, 0.0)).r, texture2D(tRelief, uv - vec2(0.0, e.y)).r - texture2D(tRelief, uv + vec2(0.0, e.y)).r);
-  vec2 slopeHide = vec2(texture2D(tRelief, huv + vec2(e.x, 0.0)).r - texture2D(tRelief, huv - vec2(e.x, 0.0)).r, texture2D(tRelief, huv - vec2(0.0, e.y)).r - texture2D(tRelief, huv + vec2(0.0, e.y)).r);
+  vec2 slopePic = vec2(READ_PIC(tRelief, uv + vec2(e.x, 0.0)).r - READ_PIC(tRelief, uv - vec2(e.x, 0.0)).r, READ_PIC(tRelief, uv - vec2(0.0, e.y)).r - READ_PIC(tRelief, uv + vec2(0.0, e.y)).r);
+  vec2 slopeHide = vec2(READ_HIDE(tRelief, huv + vec2(e.x, 0.0)).r - READ_HIDE(tRelief, huv - vec2(e.x, 0.0)).r, READ_HIDE(tRelief, huv - vec2(0.0, e.y)).r - READ_HIDE(tRelief, huv + vec2(0.0, e.y)).r);
   vec3 v = normalize(cameraPosition - vWorld);
+#ifdef POOL_MIRROR
+  vec3 eyeBelow = vec3(cameraPosition.x, 2.0 * uPool - cameraPosition.y, cameraPosition.z);
+  v = normalize(eyeBelow - vWorld);
+#endif
   vec3 n0 = normalize(vNormal);
   if (dot(n0, v) < 0.0) n0 = -n0;
   vec3 n = normalize(n0 - 1.1 * (lean(vPx, slopePic, n0) * thrown + lean(hpx, slopeHide, n0) * (1.0 - thrown)));
@@ -449,10 +568,74 @@ void main() {
   if (sail) albedo *= 1.0 + 1.2 * max(-warm, 0.0);
   // Wet where it stands in the pool, and a hand over it.
   float wet = 1.0 - smoothstep(uPool + 0.03, uPool + 0.45, vWorld.y);
+  vec4 land = landAt(vWorld.xz);
+#ifdef PERCH_DETAIL
+  // Rain follows the membrane's own grain, while clay is left mostly in the
+  // lee at the ankle and along a folded sail. Fade the grains before sampling.
+  vec2 q = (sail ? vPx : vHide) * vec2(0.024, 0.048);
+  float run = q.x + 0.23 * sin(q.y * 0.69) + 0.11 * sin(2.3 * q.y);
+  float grain = (0.5 + 0.5 * sin(run * 4.8 + sin(q.y) * 0.44));
+  grain = mix(grain, 0.5, smoothstep(0.10, 0.45, fwidth(run)));
+  float ankle = smoothstep(0.4, 1.4, vContact) * (1.0 - smoothstep(2.25, 2.8, vContact));
+  float fold = skin * (0.22 + 0.50 * (1.0 - free));
+  float silt = (ankle * 0.5 + fold * 0.36) * (0.3 + 0.7 * grain * grain);
+  wet = max(wet, (ankle * 0.24 + fold * 0.31) * (0.25 + 0.75 * grain));
+  albedo *= mix(vec3(1.0), vec3(0.67, 0.54, 0.43), silt);
+#endif
+#ifdef CONTACT_DETAIL
+  // Interlocking scutes run across the tarsus and along each toe. Break the film at the grooves and along the tuft, not at a flat paint line.
+  float shank = smoothstep(0.0, 1.0, vContact) * (1.0 - step(1.5, vContact));
+  float toe = step(1.5, vContact) * (1.0 - step(2.5, vContact));
+  float strand = step(2.5, vContact);
+  float u = (toe > 0.5 ? vHide.x * 0.071 + 0.08 * sin(vHide.y * 0.07) : vPx.y * 0.071 + 0.24 * sin(vPx.x * 0.24 + vPx.y * 0.11));
+  float print = fwidth(u);
+  float phase = fract(u);
+  float scute = (1.0 - smoothstep(0.32, 0.85, print)) * (shank + toe);
+  float groove = (1.0 - smoothstep(0.035, 0.15 + 0.35 * print, min(phase, 1.0 - phase))) * scute;
+  float crown = sin(phase * 6.283185) * scute;
+  n = normalize(n - 0.16 * lean(toe > 0.5 ? vHide : vPx, vec2(0.22 * crown, crown), n));
+  float film = 0.5 + 0.5 * sin(vHide.x * 0.057 + 0.9 * sin(vHide.y * 0.039));
+  float flooded = smoothstep(-0.045, 0.057, uPool - land.r - bedFine(vWorld.xz));
+  float capillary = 1.0 - smoothstep(0.015, 0.35 + 0.18 * film, vWorld.y - uPool);
+  wet = max(wet * 0.48, flooded * capillary * (0.72 + 0.28 * film)) * clamp(shank + toe + strand, 0.0, 1.0);
+  // The tip film uses the unused negative range of the strand's picture mix; this cannot change its coverage or that of a sail.
+  float tipFilm = strand * clamp(-vMix.x, 0.0, 1.0);
+  wet = max(wet, tipFilm * 0.66);
+  albedo *= mix(vec3(1.0), vec3(0.88, 0.76, 0.64), 0.44 * shank + 0.70 * toe);
+  albedo *= 1.0 - 0.24 * groove - 0.08 * strand * film;
+#endif
   albedo *= 1.0 - 0.42 * wet;
   float occ = vMix.y * mix(0.7, 1.0, smoothstep(-0.6, 0.4, n.y));
-  vec4 land = landAt(vWorld.xz);
-#if defined(MIRROR)
+#if defined(POOL_MIRROR)
+  // Intersect the true reflected ray with the pool. Use that same footprint to dissolve only what a ripple turns away from the lens.
+  vec3 bounce = vec3(vWorld.x, 2.0 * uPool - vWorld.y, vWorld.z);
+  float travel = (cameraPosition.y - uPool - 0.012) / max(cameraPosition.y - bounce.y, 0.001);
+  vec2 at = mix(cameraPosition.xz, bounce.xz, travel);
+  vec2 dx = dFdx(at);
+  vec2 dz = dFdy(at);
+  vec3 waterView = normalize(vec3(cameraPosition.x - at.x, cameraPosition.y - uPool, cameraPosition.z - at.y));
+  float depth = uPool - landAt(at).r - bedFine(at);
+  float realZ = 0.5 + 0.5 * vMirrorZW.x / vMirrorZW.y;
+  float first = texelFetch(tMirrorDepth, ivec2(gl_FragCoord.xy), 0).r;
+  float high = max(vUnder, 0.0);
+  vec3 rip = flatRipple(at, uTime, dx, dz);
+  float broken = max(flatBreak(rip.xy, waterView, high), smoothstep(0.002, 0.014, rip.z) * smoothstep(0.33, 1.6, high) * 0.58);
+  float root = exp(-1.35 * high);
+  float wash = mix(1.0, 1.0 - 0.94 * broken, smoothstep(0.045, 0.44, high));
+  float seam = smoothstep(-0.017, 0.009, vUnder);
+  float reflection = mix(0.13, 0.68, root);
+  if (tipFilm > 0.0) {
+    // Only the wet ends at the surface bridge into a darker mirror. Keep the existing stone-depth test and ripple wash.
+    float contact = tipFilm * (1.0 - smoothstep(0.027, 0.116, abs(vUnder)));
+    seam = mix(seam, smoothstep(-0.022, 0.006, vUnder), 0.65 * contact);
+    reflection += 0.20 * contact;
+  }
+  float keep = smoothstep(-0.012, 0.045, depth) * seam * reflection * wash * (1.0 - uSolo);
+  vec3 col = rigShade(vWorld, n, v, albedo, 0.52, occ);
+  col += albedo * skyIrradiance(vec3(0.0, 1.0, 0.0)) * (0.55 - 0.25 * n.y) * occ / 3.14159;
+  if (realZ > first + 3.2e-7 || cutSail(vPx, cover, sail) || keep < 0.003) discard;
+  gl_FragColor = vec4(rigOut(col * vec3(0.78, 0.81, 0.86)) * keep, keep);
+#elif defined(MIRROR)
   vec3 up = vWorld + vec3(0.0, 2.0 * vUnder, 0.0);
   vec3 col = rigShade(up, n, v, albedo, 0.6, occ);
   col += albedo * (skyIrradiance(vec3(0.0, 1.0, 0.0)) * 1.0 + uSunColour * (uSunDir.y * 0.2)) / 3.14159 * (0.75 - 0.25 * n.y) * vMix.y * (1.0 - 0.5 * skin);
@@ -477,10 +660,21 @@ void main() {
   col += uThrough * mix(albedo, vec3(dot(albedo, vec3(0.3333))), 0.5 * (1.0 - amber)) * skin * mix(vec3(1.0, 0.74, 0.48), vec3(0.8, 0.78, 0.74), far) * (uSunColour * sun * (0.1 + 1.25 * max(dot(-n0, uSunDir), 0.0)) + skyIrradiance(-n0) * 0.7) / 3.14159 * (1.0 - 0.55 * far);
   // Against the light the sun rims it.
   float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
+#ifdef CONTACT_DETAIL
+  if (tipFilm > 0.0) {
+    // A narrow capillary shoulder at the waterline is brighter than the draining length above it.
+    float lip = exp(-22.0 * abs(vWorld.y - uPool - 0.035));
+    vec3 skim = mix(skyIrradiance(reflect(-v, n)), skyIrradiance(vec3(0.0, 1.0, 0.0)), 0.38 * lip);
+    col += skim * (tipFilm * (0.075 + 0.39 * rim + 0.31 * lip));
+  }
+#endif
   col += (albedo * 0.6 + 0.04 * vMix.z) * uSunColour * rim * (0.25 + 0.75 * pow(max(dot(-v, uSunDir), 0.0), 2.0)) * 0.3 * sun;
   // And the low sun wraps a little way round what it lights: the edge turned to it is warm.
   col += albedo * uSunColour * (pow(clamp(dot(n, uSunDir) + 0.45, 0.0, 1.0), 2.0) * (0.12 + 0.5 * rim) * sun * vMix.y * (1.0 - skin)) / 3.14159;
   col *= 1.0 - 0.3 * far;
+#if defined(CONTACT_DETAIL) || defined(PERCH_DETAIL)
+  if (cutSail(vPx, cover, sail)) discard;
+#endif
   gl_FragColor = vec4(rigOut(col), 1.0);
 #endif
 }`;
@@ -509,6 +703,76 @@ export function bodyMaterials(ctx: Context, pool: number, grey: number, sheet = 
   return { body, mirror };
 }
 
+/** The feeding lens resolves the waterline and the animals' reflections, costed only there. */
+export class WaderWater {
+  private readonly scene = new THREE.Scene();
+  private readonly target = new THREE.WebGLRenderTarget(1, 1, {
+    type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter,
+    generateMipmaps: false, depthBuffer: true, stencilBuffer: false, colorSpace: THREE.NoColorSpace,
+  });
+  private readonly skin: THREE.ShaderMaterial;
+  private readonly image: THREE.ShaderMaterial;
+  private readonly depth: THREE.ShaderMaterial;
+  private width = 1;
+  private height = 1;
+  private active = false;
+
+  constructor(private readonly animals: Bodies, private readonly dry: BodyMaterials) {
+    const folded = { ...dry.body.defines };
+    this.target.depthTexture = new THREE.DepthTexture(1, 1, THREE.UnsignedIntType);
+    this.skin = new THREE.ShaderMaterial({
+      vertexShader: VERTEX, fragmentShader: FRAGMENT, uniforms: { ...dry.body.uniforms },
+      defines: { ...folded, CONTACT_DETAIL: 1 }, side: THREE.DoubleSide,
+    });
+    this.image = new THREE.ShaderMaterial({
+      vertexShader: VERTEX, fragmentShader: FRAGMENT,
+      uniforms: { ...dry.body.uniforms, tMirrorDepth: { value: this.target.depthTexture } },
+      defines: { ...folded, CONTACT_DETAIL: 1, POOL_MIRROR: 1 }, side: THREE.DoubleSide, forceSinglePass: true,
+      transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    });
+    this.depth = new THREE.ShaderMaterial({
+      vertexShader: VERTEX, fragmentShader: MIRROR_DEPTH_FRAGMENT, uniforms: dry.body.uniforms,
+      defines: { ...folded, MIRROR_DEPTH: 1 }, side: THREE.DoubleSide, colorWrite: false,
+    });
+    const mesh = new THREE.Mesh(animals.mesh.geometry, this.depth);
+    mesh.frustumCulled = false;
+    this.scene.add(mesh);
+  }
+
+  use(active: boolean): void {
+    this.active = active;
+    this.animals.mesh.material = active ? this.skin : this.dry.body;
+    this.animals.mirror.material = active ? this.image : this.dry.mirror;
+  }
+
+  resize(width: number, height: number): void {
+    this.width = width;
+    this.height = height;
+  }
+
+  beforeSample(renderer: THREE.WebGLRenderer, camera: THREE.PerspectiveCamera): void {
+    if (!this.active || !this.animals.mirror.layers.test(camera.layers)) return;
+    for (let object: THREE.Object3D | null = this.animals.mirror; object; object = object.parent) if (!object.visible) return;
+    this.target.setSize(this.width, this.height);
+    const was = renderer.getRenderTarget();
+    try {
+      renderer.setRenderTarget(this.target);
+      renderer.clear(false, true, false);
+      renderer.render(this.scene, camera);
+    } finally {
+      renderer.setRenderTarget(was);
+    }
+  }
+
+  dispose(): void {
+    this.skin.dispose();
+    this.image.dispose();
+    this.depth.dispose();
+    this.target.depthTexture?.dispose();
+    this.target.dispose();
+  }
+}
+
 const ringCos = (sides: number): Float32Array => Float32Array.from({ length: sides }, (_, k) => Math.cos((k / sides) * Math.PI * 2));
 const ringSin = (sides: number): Float32Array => Float32Array.from({ length: sides }, (_, k) => Math.sin((k / sides) * Math.PI * 2));
 const COS = { trunk: ringCos(SIDES), leg: ringCos(LEG_SIDES), toe: ringCos(TOE_SIDES), strand: ringCos(STRAND_SIDES) };
@@ -525,7 +789,7 @@ export class Bodies {
   private readonly shown: Uint8Array;
   private n = 0;
 
-  constructor(materials: BodyMaterials, readonly count: number) {
+  constructor(materials: BodyMaterials, readonly count: number, waterDetail = false) {
     const total = count * VERTS;
     this.at = new Float32Array(total * 3);
     this.way = new Float32Array(total * 3);
@@ -564,6 +828,19 @@ export class Bodies {
     this.attributes = [attribute('position', this.at, 3, true), attribute('normal', this.way, 3, true), attribute('aMix', this.mix, 3, true)];
     attribute('aPx', px, 2, false);
     attribute('aHide', hide, 2, false);
+    if (waterDetail) {
+      const region = new Uint8Array(total);
+      for (let i = 0; i < count; i++) {
+        const first = i * VERTS;
+        for (let leg = 0; leg < 2; leg++) {
+          const start = first + AT.legs + leg * LEG_VERTS;
+          region.fill(1, start + THIGH.length * LEG_SIDES, start + LEG_VERTS);
+        }
+        region.fill(2, first + AT.toes, first + AT.tuft);
+        region.fill(3, first + AT.tuft, first + AT.sails);
+      }
+      geometry.setAttribute('aContact', new THREE.BufferAttribute(region, 1));
+    }
     geometry.setIndex(index);
     this.mesh = new THREE.Mesh(geometry, materials.body);
     this.mesh.frustumCulled = false;
@@ -736,12 +1013,21 @@ export class Bodies {
     for (let leg = 0; leg < 2; leg++) {
       const foot = p.feet[leg] as Foot;
       const hip = out(HIP[0], HIP[1], leg === 0 ? HIP[2] : -HIP[2]);
-      const l1 = BONES.thigh * size;
-      const l2 = BONES.shank * size;
+      const perch = p.perchClose ?? 0;
+      let l1 = BONES.thigh * size;
+      let l2 = BONES.shank * size;
       let ax = foot.x - hip[0];
       let ay = foot.y - hip[1];
       let az = foot.z - hip[2];
       let far = Math.hypot(ax, ay, az) || 1e-6;
+      if (perch > 0) {
+        // Do not shorten a real ankle target when the trunk rocks beyond the nominal stylized leg reach.
+        const extend = Math.max(1, 1.012 * far / (l1 + l2));
+        l1 *= extend;
+        l2 *= extend;
+        if (l2 > l1) l2 = Math.min(l2, l1 + 0.88 * far);
+        else l1 = Math.min(l1, l2 + 0.88 * far);
+      }
       const most = (l1 + l2) * 0.999;
       const least = Math.abs(l2 - l1) * 1.05;
       const want = Math.min(most, Math.max(least, far));
@@ -799,13 +1085,19 @@ export class Bodies {
         const sx = ty * pz - tz * py;
         const sy = tz * px - tx * pz;
         const sz = tx * py - ty * px;
-        const w = (wide / PX) * size * (1 + (p.thigh - 1) * (upper ? 1 - 0.55 * part : lower ? 0.2 : 0.4)) * (1 + (p.shank - 1) * (upper ? part : 1));
-        this.ring(x0 + (x1 - x0) * part, y0 + (y1 - y0) * part, z0 + (z1 - z0) * part, px, py, pz, sx, sy, sz, w, w, LEG_SIDES, COS.leg, SIN.leg);
+        const shell = perch === 0 ? 1 : lower ? 1 + perch * (0.50 * Math.exp(-12 * (part - 0.24) ** 2) + 0.31 * Math.exp(-30 * (part - 0.88) ** 2)) : 1 + perch * (upper ? 0.14 : 0.28);
+        const w = (wide / PX) * size * (1 + (p.thigh - 1) * (upper ? 1 - 0.55 * part : lower ? 0.2 : 0.4)) * (1 + (p.shank - 1) * (upper ? part : 1)) * shell;
+        if (p.drape && lower && part > 0 && part < 1) {
+          const calf = Math.sin(Math.PI * part) * (1 - part);
+          const pad = size * 0.042 * calf;
+          this.ring(x0 + (x1 - x0) * part + bx * pad, y0 + (y1 - y0) * part + by * pad, z0 + (z1 - z0) * part + bz * pad,
+            px, py, pz, sx, sy, sz, w * (1 + 0.62 * calf), w * (1 + 0.24 * calf), LEG_SIDES, COS.leg, SIN.leg);
+        } else this.ring(x0 + (x1 - x0) * part, y0 + (y1 - y0) * part, z0 + (z1 - z0) * part, px, py, pz, sx, sy, sz, w, w, LEG_SIDES, COS.leg, SIN.leg);
       }
       // The foot: three toes ahead and one behind, flat where it stands, hung where it is carried.
       this.n = (v0 + AT.toes + leg * TOE_VERTS) * 3;
       for (let toe = 0; toe < TOES.length; toe++) {
-        const [off, long] = TOES[toe] as [number, number];
+        const [off, long] = TOES[toe] as (typeof TOES)[number];
         const rear = toe === TOES.length - 1;
         const droop = rear ? -0.4 * foot.droop : foot.droop;
         const hx2 = Math.sin(foot.yaw + off);
@@ -820,13 +1112,37 @@ export class Bodies {
         const sx = ty * uz2 - tz * uy2;
         const sy = tz * ux2 - tx * uz2;
         const sz = tx * uy2 - ty * ux2;
+        const track = foot.pads?.[toe];
+        const contact = foot.padWeight?.[rear ? 1 : 0] ?? 1;
         for (let r = 0; r < TOE_RINGS; r++) {
-          const part = [0, 0.4, 0.82, 1][r] as number;
-          const wide = (([10.5, 6.8, 4.2, 0.8][r] as number) / PX) * size;
+          const part = TOE_STEPS[r] as number;
+          const wide = (([10.5, 6.8, 4.2, 0.8][r] as number) / PX) * size * (1 + perch * (r === 1 ? 0.48 : r === 2 ? 0.37 : 0.25));
           // The toe comes down from the ankle to the ground and ends in a claw.
-          const drop = (BONES.ankle - 0.014) * size * ([0.25, 0.9, 1, 1.25][r] as number);
+          const drop = (BONES.ankle - 0.014) * size * ([0.25, 0.9, 1, 1.25][r] as number) - perch * size * (r === 1 ? 0.035 : r === 2 ? 0.017 : 0);
           const far2 = long * size * part;
-          this.ring(ex + tx * far2 - ux2 * drop, ey + ty * far2 - uy2 * drop, ez + tz * far2 - uz2 * drop, ux2, uy2, uz2, sx, sy, sz, wide * 0.8, wide, TOE_SIDES, COS.toe, SIN.toe);
+          const pad = r > 0 ? track?.[r - 1] : undefined;
+          if (pad && track && contact > 0) {
+            const prev = track[Math.max(0, r - 2)] as V3;
+            const next = track[Math.min(2, r)] as V3;
+            const dx = next[0] - prev[0], dy = next[1] - prev[1], dz = next[2] - prev[2];
+            const flat = Math.hypot(dx, dz) || 1;
+            const slope = Math.atan2(dy, flat);
+            const sinSlope = Math.sin(slope), cosSlope = Math.cos(slope);
+            const px = -dx / flat * sinSlope, pz = -dz / flat * sinSlope;
+            const py = pad[1] + 0.80 * wide * cosSlope + 0.004;
+            const sx0 = -dz / flat, sz0 = dx / flat;
+            if (contact === 1) {
+              this.ring(pad[0], py, pad[2],
+                px, cosSlope, pz, sx0, 0, sz0, wide * 0.8, wide, TOE_SIDES, COS.toe, SIN.toe);
+            } else {
+              const air = 1 - contact;
+              this.ring(air * (ex + tx * far2 - ux2 * drop) + contact * pad[0],
+                air * (ey + ty * far2 - uy2 * drop) + contact * py,
+                air * (ez + tz * far2 - uz2 * drop) + contact * pad[2],
+                air * ux2 + contact * px, air * uy2 + contact * cosSlope, air * uz2 + contact * pz,
+                air * sx + contact * sx0, air * sy, air * sz + contact * sz0, wide * 0.8, wide, TOE_SIDES, COS.toe, SIN.toe);
+            }
+          } else this.ring(ex + tx * far2 - ux2 * drop, ey + ty * far2 - uy2 * drop, ez + tz * far2 - uz2 * drop, ux2, uy2, uz2, sx, sy, sz, wide * 0.8, wide, TOE_SIDES, COS.toe, SIN.toe);
         }
       }
     }
@@ -835,10 +1151,20 @@ export class Bodies {
     const tipSide: V3 = [tipWay[1] * tipUp[2] - tipWay[2] * tipUp[1], tipWay[2] * tipUp[0] - tipWay[0] * tipUp[2], tipWay[0] * tipUp[1] - tipWay[1] * tipUp[0]];
     const root = ((neck[NECK_RINGS - 2] as (typeof neck)[number]).r / PX) * size;
     this.n = (v0 + AT.tuft) * 3;
+    const comb = p.wetTip ?? 0;
+    const pull = p.pull;
     for (let s = 0; s < STRANDS; s++) {
+      const picked = pull ? PULL_STRANDS.findIndex((strand) => strand === s) : -1;
+      const pin = picked < 0 ? undefined : pull?.pin[picked];
+      const catchAt = picked < 0 ? 0 : picked < 2 ? (pull?.grip ?? 0) : (pull?.drain ?? 0);
       const k1 = hash1(s * 3.1 + p.seed * 91);
       const k2 = hash1(s * 7.7 + p.seed * 53 + 2);
       const k3 = hash1(s * 1.3 + p.seed * 17 + 5);
+      const load = comb > 0 ? comb * smooth(0.43, 0.78, k3) : 0;
+      // The close pull resolves both the strong outer tendrils and the finer ones drawn up between them.
+      // Fade back to the ordinary tuft before the next gesture, including when the lens is held.
+      const spare = comb > 0 ? comb * (0.31 + 0.69 * (1 - smooth(0.12, 0.72, k2))) : 0;
+      const set = comb * (k1 - 0.48);
       const round = ((s + 0.5 * k1) / STRANDS) * Math.PI * 2;
       const off = 0.25 + 0.6 * Math.sqrt(k2);
       const ox = (tipUp[0] * Math.cos(round) + tipSide[0] * Math.sin(round)) * off;
@@ -855,7 +1181,8 @@ export class Bodies {
       dx /= dl;
       dy /= dl;
       dz /= dl;
-      const long = (1.2 + 0.6 * k3) * size * p.tuft;
+      const loose = pull ? pull.fan * smooth(0.24, 0.92, k2) : 0;
+      const long = (1.2 + 0.6 * k3) * size * p.tuft * (1 - (0.12 + 0.11 * k1) * loose);
       const each = long / (STRAND_RINGS - 1);
       const thick = ((9.5 - 3.5 * k2) / PX) * size;
       // Each curls its own way as it hangs: a slow turn about its own line, and in towards the animal at its end.
@@ -868,12 +1195,20 @@ export class Bodies {
       let wx = dx;
       let wy = dy;
       let wz = dz;
+      let lastX = x;
+      let lastY = y;
+      let lastZ = z;
+      const hand = pull && picked >= 0 && picked < 2 ? pull.wrap[picked] : undefined;
+      let sx0 = 0, sy0 = 0, sz0 = 0, sx1 = 0, sy1 = 0, sz1 = 0;
       for (let r = 0; r < STRAND_RINGS; r++) {
         const part = r / (STRAND_RINGS - 1);
+        const water = load * smooth(0.46, 0.96, part) * (0.81 + 0.19 * k1);
         if (r > 0) {
-          const fall = 0.06 + 0.3 * part;
-          const ca = lean2 * Math.cos(curlAt + part * curl * 6.2832) * (0.3 + 0.7 * part);
-          const cb = lean2 * Math.sin(curlAt + part * curl * 6.2832) * (0.3 + 0.7 * part);
+          const fall = 0.06 + 0.3 * part + 0.16 * water;
+          const turn = curlAt + part * curl * 6.2832 + set * 1.72 * part * part;
+          const freeness = 0.3 + 0.7 * part + 0.15 * spare * part * part;
+          const ca = lean2 * Math.cos(turn) * freeness;
+          const cb = lean2 * Math.sin(turn) * freeness;
           const inward = 0.3 * part * part;
           wx = wx + (ox * 0.1 + tipSide[0] * (sway * part + ca) + tipUp[0] * (swayZ * part + cb) - tipWay[0] * inward + p.trail[0] * part) * 0.6;
           wy = wy - fall + p.trail[1] * part * 0.6;
@@ -882,9 +1217,10 @@ export class Bodies {
           wx /= wl;
           wy /= wl;
           wz /= wl;
-          x += wx * each;
-          y += wy * each;
-          z += wz * each;
+          const reach = each * (1 + 0.22 * water + 0.14 * set * part);
+          x += wx * reach;
+          y += wy * reach;
+          z += wz * reach;
           // On the bed it lies, and runs on the way it was going.
           const lie = p.floor + thick * 0.8 + 0.004 * (s % 5);
           if (y < lie) {
@@ -895,18 +1231,77 @@ export class Bodies {
             wz += oz * 0.5;
           }
         }
-        let px = tipSide[1] * wz - tipSide[2] * wy;
-        let py = tipSide[2] * wx - tipSide[0] * wz;
-        let pz = tipSide[0] * wy - tipSide[1] * wx;
+        let rx = x;
+        let ry = y;
+        let rz = z;
+        let tx = wx;
+        let ty = wy;
+        let tz = wz;
+        if (pin && hand && catchAt > 0 && r === 4) {
+          sx0 = x; sy0 = y; sz0 = z;
+          const reach = Math.min(0.48 * size, 0.50 * Math.hypot(pin[0] - x, pin[1] - y, pin[2] - z));
+          sx1 = x + wx * reach; sy1 = y + wy * reach; sz1 = z + wz * reach;
+        }
+        if (pin && hand && catchAt > 0 && r > 4) {
+          const near = STRAND_RINGS - 4;
+          if (r >= near) {
+            const contact = hand[r - near] ?? pin;
+            rx += (contact[0] - x) * catchAt;
+            ry += (contact[1] - y) * catchAt;
+            rz += (contact[2] - z) * catchAt;
+          } else {
+            const before = hand[0] as V3;
+            const around = hand[1] as V3;
+            // Match the ordinary strand at one end and the tangent of the wrapped section at the other.
+            const u = (r - 4) / (near - 4);
+            const v = 1 - u;
+            const a = v * v * v, b = 3 * u * v * v, c = 3 * u * u * v, d = u * u * u;
+            const hold = catchAt * smooth(0, 0.40, u);
+            rx += (a * sx0 + b * sx1 + c * (before[0] * 2.25 - around[0] * 1.25) + d * before[0] - x) * hold;
+            ry += (a * sy0 + b * sy1 + c * (before[1] * 2.25 - around[1] * 1.25) + d * before[1] - y) * hold;
+            rz += (a * sz0 + b * sz1 + c * (before[2] * 2.25 - around[2] * 1.25) + d * before[2] - z) * hold;
+          }
+          const run = Math.hypot(rx - lastX, ry - lastY, rz - lastZ) || 1;
+          tx = (rx - lastX) / run;
+          ty = (ry - lastY) / run;
+          tz = (rz - lastZ) / run;
+        } else if (pin && !hand && catchAt > 0 && r > 0) {
+          const bend = smooth(0.22 + 0.15 * k1, 1, part) * catchAt;
+          const sleeve = Math.sin(part * Math.PI) * bend;
+          rx += (pin[0] - x) * bend + tipSide[0] * (k2 - 0.38) * 0.16 * sleeve;
+          ry += (pin[1] - y) * bend + (k1 - 0.50) * 0.24 * sleeve;
+          rz += (pin[2] - z) * bend + tipSide[2] * (k2 - 0.38) * 0.16 * sleeve;
+          const run = Math.hypot(rx - lastX, ry - lastY, rz - lastZ) || 1;
+          tx = (rx - lastX) / run;
+          ty = (ry - lastY) / run;
+          tz = (rz - lastZ) / run;
+        }
+        lastX = rx;
+        lastY = ry;
+        lastZ = rz;
+        let px = tipSide[1] * tz - tipSide[2] * ty;
+        let py = tipSide[2] * tx - tipSide[0] * tz;
+        let pz = tipSide[0] * ty - tipSide[1] * tx;
         const pl = Math.hypot(px, py, pz) || 1;
         px /= pl;
         py /= pl;
         pz /= pl;
-        const sx = wy * pz - wz * py;
-        const sy = wz * px - wx * pz;
-        const sz = wx * py - wy * px;
-        const w = thick * (1 - 0.7 * part) * (r === STRAND_RINGS - 1 ? 0.3 : 1);
-        this.ring(x, y, z, px, py, pz, sx, sy, sz, w, w, STRAND_SIDES, COS.strand, SIN.strand);
+        const sx = ty * pz - tz * py;
+        const sy = tz * px - tx * pz;
+        const sz = tx * py - ty * px;
+        const fine = spare > 0 ? spare * smooth(0.15, 0.80, part) * (0.58 + 0.33 * k1) : 0;
+        const lace = pull ? pull.fan * smooth(0.23, 0.72, part) : 0;
+        const drawn = hand ? catchAt * smooth(0.38, 0.85, part) : 0;
+        const w = thick * (1 - 0.7 * part) * (r === STRAND_RINGS - 1 ? 0.3 : 1) * (1 + 0.83 * water) * (1 - 0.63 * fine)
+          * (1 - lace * (0.19 + 0.45 * k1 * k1 + 0.20 * k3) * (1 - 0.52 * drawn)) * (1 - 0.18 * drawn);
+        if (p.wetTip !== undefined) for (let side = 0; side < STRAND_SIDES; side++) this.mix[this.n + side * 3] = -water * (1 - 0.64 * lace) - 0.22 * drawn;
+        this.ring(rx, ry, rz, px, py, pz, sx, sy, sz, w, w * (1 - 0.31 * fine), STRAND_SIDES, COS.strand, SIN.strand);
+        if (pull && picked >= 0 && r === STRAND_RINGS - 1) {
+          const end = pull.end[picked] as V3;
+          end[0] = rx;
+          end[1] = ry;
+          end[2] = rz;
+        }
       }
     }
 
@@ -917,14 +1312,36 @@ export class Bodies {
     for (let side = 0; side < 2; side++) {
       const sign = side === 0 ? 1 : -1;
       const open = p.open[side] as number;
+      const tuck = p.tuck?.[side] ?? 0;
+      const drape = p.drape?.[side] ?? 0;
       for (let k = 0; k < sail.count; k++) {
         const px = sail.points[k * 6] as number;
-        const x = (px - HIPS[0]) / PX - wx0;
+        let x = (px - HIPS[0]) / PX - wx0;
         let y = (HIPS[1] - (sail.points[k * 6 + 1] as number)) / PX - wy0;
         let z = (sail.points[k * 6 + 2] as number) * p.girth;
         let nx = sail.points[k * 6 + 3] as number;
         let ny = sail.points[k * 6 + 4] as number;
         let nz = sail.points[k * 6 + 5] as number;
+        if (tuck > 0 || drape > 0) {
+          const ridge = (HIPS[1] - along(RIDGE, px)) / PX - wy0;
+          // The wrist and inner chord stay at the shoulder; the outer knuckle
+          // lowers the tips and stacks the distal web in pleats over the flank.
+          const outer = 1 - smooth(80, 620, px);
+          const edge = smooth(0.04, 0.80, ridge - y);
+          const bent = tuck * outer;
+          const tail = drape * outer * outer;
+          const hem = drape * outer * edge;
+          // The distal finger turns inward before its loose hem. Let the two move at unlike slopes, rather than folding one flat triangle.
+          x += bent * (0.23 + 0.42 * edge) + 0.35 * tail - 0.18 * hem;
+          y -= bent * (0.89 - 0.48 * edge) + 0.16 * tail + 0.66 * hem * (1 - 0.33 * edge);
+          z = z * (1 - 0.31 * bent) + 0.032 * bent * edge * Math.sin(px * 0.036 + z * 12) - 0.16 * tail + 0.28 * hem;
+          const angle = bent * (0.56 - 0.3 * edge) + 0.31 * tail - 0.59 * hem;
+          const ct = Math.cos(angle);
+          const st = Math.sin(angle);
+          const my = ny * ct + nz * st;
+          nz = nz * ct - ny * st;
+          ny = my;
+        }
         if (open !== 0) {
           // Swung out about the ridge of the back, where it hangs from: less at its far edge, which droops.
           const ridge = (HIPS[1] - along(RIDGE, px)) / PX - wy0;

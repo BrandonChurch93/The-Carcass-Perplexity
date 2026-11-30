@@ -11,25 +11,30 @@ import { BORE, COLONY, LEVELS, RIBS, STATIONS, T0, UNIT, WIND, keySeconds, shotS
 import { CRAG } from '../shared/crag';
 import type { Context, Piece } from '../shared/context';
 import { FLOCK, OPENING_END, inOpening } from '../shared/opening';
-import { gone, leaving, type Leaver } from './leaving';
-import { loopPhase } from '../shared/stage';
+import { gone, launchLegs, launchPrints, launchSails, leaving, type Leaver } from './leaving';
+import { loopPhase, stagedSeconds } from '../shared/stage';
 import { variant } from '../shared/variant';
 import { partAtHeight, ribByName, surface } from '../layout';
 import { foamTexture } from '../sea/chop';
 import { Spray, rand } from '../sea/spray';
 import { RING_SOURCE } from '../sea/tide';
 import type { Ring } from '../sea/tide';
-import { BONES, Bodies, HEAD_REST, bodyMaterials, headInPlace, pose } from './body';
+import { BONES, Bodies, HEAD_REST, WaderWater, bodyMaterials, headInPlace, pose } from './body';
 import type { Pose } from './body';
 import { CONTACTS, MAX_CONTACTS } from './contacts';
 import type { Contact } from './contacts';
+import { perchAction, perchWeight } from './colony-action';
+import { attachedFilm, feedingFootFit, feedingStep, transferFeedingWeight, weightFeed } from './feeding';
+import { FeedingPull } from './pull';
 import { FEEDER_C, FLIERS, Figures, PERCHED, figureMaterials, placed } from './figure';
 import type { Placed } from './figure';
 import { Flight, flierMaterials, flying } from './flier';
 import { STANDS, footAt, ramp, wayAt } from './gait';
+import { perchContacts, rockFoot, rockPads, rockTop, type RockFoot } from './ledge';
 import { SEAT, roostPose } from './roost';
 import { Thrown } from './water';
 import { nestMats } from './nest';
+import { tideReach, tideStep, wideStride, wideWeight } from './wide-action';
 import type { Roosting, Stance } from './roost';
 import type { At, Step, Way } from './gait';
 
@@ -233,6 +238,10 @@ export function create(ctx: Context): Piece {
     const runner = out(40, 64);
     addFeeder(runner[0], runner[1], 2.2, 1, 2, T0, 3.6);
   }
+  const wideRunner = feeders[feeders.length - 1];
+  const wideHero = feeders[feeders.length - 2];
+  const wideNear = feeders[0];
+  const wideWalkers = new Set(feeders.slice(0, -1));
   // Staged for the feeding key: the three stand nearer its lens than their stations. The first feeds, filling the right of the frame; the
   // second shakes its tuft dry; the third runs off with its sails up, and is in the place for that shot alone.
   const NEARER: [number, number][] = [[-54.83, -434.61], [-55.4, -455.2], [-61.5, -464]];
@@ -243,6 +252,8 @@ export function create(ctx: Context): Piece {
     else if (i === 1) addFeeder(x, z, sideOn(x, z, -0.25), 1, 1);
     else addFeeder(x, z, sideOn(x, z, 0.12), 0.95, 2, feedKey, 2.2);
   });
+  const feederHero = feeders[second - 1] as Feeder;
+  const feederMiddle = feeders[second] as Feeder;
   for (let tries = 0; feeders.length < FEEDERS && tries < 4000; tries++) {
     const x = scatter.range(-200, 300);
     const z = scatter.range(-1150, 90);
@@ -263,15 +274,18 @@ export function create(ctx: Context): Piece {
   const runnerSheet = figureMaterials(ctx, FEEDER_C, LEVELS.pool, 0.4);
   const runners = new Figures(runnerSheet, feeders.length, { mirror: true });
   const bodySheet = bodyMaterials(ctx, LEVELS.pool, 0.3);
-  const bodies = new Bodies(bodySheet, feeders.length);
+  const bodies = new Bodies(bodySheet, feeders.length, true);
+  const waderWater = new WaderWater(bodies, bodySheet);
   const discs = rig.contactDiscs(feeders.length + 4);
 
   const fig = placed();
   /** The body of the feeder last asked for. */
   const P: Pose = pose();
   /** Where the end of the tuft is, and how far it is in the water (0 to 1); for a runner, how hard its feet strike. */
-  const tuft = { x: 0, y: 0, z: 0, wet: 0, shake: 0, here: true };
+  const tuft = { x: 0, y: 0, z: 0, dx: 0, dz: 0, wet: 0, reach: 0, shake: 0, here: true };
   const stood: Step = { x: 0, z: 0, yaw: 0, carry: 0, roll: 0 };
+  const printFrom: Step = { x: 0, z: 0, yaw: 0, carry: 0, roll: 0 };
+  const printTo: Step = { x: 0, z: 0, yaw: 0, carry: 0, roll: 0 };
   const hips: At = { x: 0, z: 0, yaw: 0 };
   const moved: [number, number, number] = [0, 0, 0];
 
@@ -330,6 +344,10 @@ export function create(ctx: Context): Piece {
     return { from: span.from, to: span.to, key: shot.key ? keySeconds(shot.key) : T0 };
   });
   const carcass = shotSpan('ribs-05');
+  const feeding = shotSpan('ribs-04');
+  const establishing = { ...shotSpan('ribs-02'), key: T0 };
+  const byFeedingLens = (): boolean => lp === null && stagedSeconds() >= feeding.from && stagedSeconds() <= feeding.to;
+  const byWideLens = (): boolean => lp === null && stagedSeconds() >= establishing.from && stagedSeconds() <= establishing.to;
   /** A step is not gone through evenly: the animal gathers on both feet, goes over the one that bears it, and gathers again. */
   const surge = (steps: number): number => {
     const n = Math.floor(steps);
@@ -344,6 +362,8 @@ export function create(ctx: Context): Piece {
   };
   /** The second a feeder is at its station in the shot that t is in: its own if that is in the shot, or the one the shot is staged for. */
   const stationed = (f: Feeder, t: number): number => {
+    // A lens held on the wide shot must not move the animals to their next stations as world time crosses the cut.
+    if (byWideLens() && t > establishing.to) return f.at >= establishing.from && f.at <= establishing.to ? f.at : establishing.key;
     for (const span of SPANS) {
       if (t >= span.from && t <= span.to) return f.at >= span.from && f.at <= span.to ? f.at : span.key;
     }
@@ -376,6 +396,35 @@ export function create(ctx: Context): Piece {
     o[1] = far * (hash((f?.seed ?? 0) * 7.3, n * 2.9 + 80) - 0.5) * 0.07 * (f?.size ?? 0);
   };
 
+  // Same numbered prints as the stock gait for this one close step, surveyed before timing either leg.
+  const feedingPrints = (() => {
+    const f = feederHero;
+    partAt(f, feedKey);
+    const way = { ...f.way, s0: f.way.s0 + f.step * part.into };
+    const s = f.step * (0.5 + surge(waded(f, feedKey + 0.77 + f.offset) - part.whole));
+    const mark = 2 * Math.floor(s / (2 * f.step)) * f.step;
+    const bearing = (2 * Math.round((s - f.step) / (2 * f.step)) + 1) * f.step;
+    const print = (leg: number, at: number): Step => {
+      const out = { x: 0, z: 0, yaw: 0, carry: 0, roll: 0 };
+      footAt(way, leg, at, f.step, 0.13 * f.size, printNudge, out);
+      return out;
+    };
+    nudging = f;
+    return { old: print(0, mark), next: print(0, mark + 2 * f.step), bearing: print(1, bearing) };
+  })();
+  const feedSwing = { carry: 0, roll: 0 };
+  const closeFeet = (f: Feeder, t: number, p: Pose): number => {
+    if (f !== feederHero || !byFeedingLens()) return 0;
+    const age = t - feedKey;
+    const fit = feedingFootFit(age);
+    if (fit === 0) return 0;
+    feedingStep(age, feedSwing);
+    const { old, next, bearing } = feedingPrints;
+    tideStep(p.feet[0], feedSwing, old, next, f.size, ground, fit);
+    tideStep(p.feet[1], bearing, bearing, bearing, f.size, ground, fit);
+    return fit;
+  };
+
   /** What one that stands does with its neck, each in its own time: turned, raised, put out. Held a second or so and changed. */
   const fidgetAt = (f: Feeder, t: number, out: [number, number, number]): void => {
     out[0] = 2 * heldAt(t, 1.1 + 0.8 * hash(f.seed, 81), f.seed + 0.17, 0.4) - 1;
@@ -389,7 +438,9 @@ export function create(ctx: Context): Piece {
   const stand = (f: Feeder, t: number, p: Pose): void => {
     const size = f.size;
     const period = lp === null ? f.period : LOOP_SECONDS;
-    const at = lp === null ? t + f.offset : f.loopStart + LOOP_SECONDS * lp;
+    const wideLife = t > T0 + 0.055 && byWideLens() && wideWalkers.has(f);
+    const strideTime = wideLife ? wideStride(t, t - T0, f.seed) : t;
+    const at = lp === null ? strideTime + f.offset : f.loopStart + LOOP_SECONDS * lp;
     const cycle = lp === null ? Math.floor(at / period) : 0;
     const ph = at - Math.floor(at / period) * period;
     const walker = lp !== null && f.round !== null;
@@ -422,7 +473,7 @@ export function create(ctx: Context): Piece {
     if (wading) {
       // It is at its station at the stationed second, part of the way through a step if it is wading then: its way is laid so.
       partAt(f, key);
-      const gone = surge(waded(f, t + f.offset) - part.whole);
+      const gone = surge(waded(f, strideTime + f.offset) - part.whole);
       s += f.step * gone;
       shifted.x = way.x;
       shifted.z = way.z;
@@ -430,11 +481,14 @@ export function create(ctx: Context): Piece {
       shifted.pieces = way.pieces;
       shifted.s0 = way.s0 + f.step * part.into;
       way = shifted;
-      moving = clamp01(Math.abs(gone - surge(waded(f, t - 0.2 + f.offset) - part.whole)) * 5 * f.gait.each * 0.8);
+      const earlierStride = wideLife ? wideStride(t - 0.2, t - 0.2 - T0, f.seed) : t - 0.2;
+      moving = clamp01(Math.abs(gone - surge(waded(f, earlierStride + f.offset) - part.whole)) * 5 * f.gait.each * 0.8);
       span = 0;
       // Before the neck goes down the weight goes back over the feet and the hips sink: it comes forward again as the tuft goes in.
       if (f.habit === 0) brace = ph > 0.5 * period ? smooth(period - 1.7, period - 0.85, ph) : 1 - smooth(-0.2, 0.75, ph);
     }
+    // Only the late stride of the wide hero: neither the establishing key nor any card rider enters this path.
+    const tideFit = wideLife && wading && f === wideHero ? smooth(1.69, 1.99, t - T0) : 0;
 
     // In the card loop one that feeds cannot wade away: it treads round its tuft, which stays in the pool where it is. A step or two to
     // one side, the near foot out and the other brought up to it, and later the same way back, each at its own time in the loop.
@@ -467,7 +521,8 @@ export function create(ctx: Context): Piece {
 
     // The feet.
     let lift = 0;
-    let highest = 0;
+    let left = 0;
+    let right = 0;
     lean.off = 0;
     lean.dip = 0;
     let bed = 0;
@@ -526,8 +581,25 @@ export function create(ctx: Context): Piece {
       foot.y = g + BONES.ankle * size + raised;
       foot.yaw = stood.yaw;
       foot.droop = droop;
+      foot.pads = undefined;
+      foot.padWeight = undefined;
+      if (tideFit > 0) {
+        // Retake the two print centres from the same way and the same indexed nudges used by the stride.
+        // In stance there is one print; in carry the fractional n is strictly between consecutive prints.
+        if (stood.carry > 0) {
+          const n = Math.floor((s / f.step - leg) / 2);
+          const mark = (2 * n + leg) * f.step;
+          footAt(way, leg, mark, f.step, 0.13 * size, printNudge, printFrom);
+          footAt(way, leg, mark + 2 * f.step, f.step, 0.13 * size, printNudge, printTo);
+          raised = tideStep(foot, stood, printFrom, printTo, size, ground, tideFit);
+        } else {
+          raised = tideStep(foot, stood, stood, stood, size, ground, tideFit);
+        }
+      }
       bed += 0.5 * g;
-      highest = Math.max(highest, raised);
+      // A carried or peeling leg cannot bear the same mass as a planted one.
+      if (leg === 0) left = 1 - smooth(0.025, 0.25, raised / size);
+      else right = 1 - smooth(0.025, 0.25, raised / size);
     }
 
     // The hips: over the way, off towards the foot that bears the weight, and highest as they pass over it.
@@ -596,9 +668,23 @@ export function create(ctx: Context): Piece {
     }
     p.clock = lp === null ? t : T0 + LOOP_SECONDS * lp;
     p.beat = lp === null ? 0 : TAU / LOOP_SECONDS;
+    p.open[0] = p.open[1] = 0;
     tuft.wet = f.habit === 0 && !walker ? 1 - smooth(0.02, 0.3, up) : dipHead;
     tuft.shake = shake;
-    void highest;
+    if (wideLife) {
+      const age = t - T0;
+      const watch = f === wideHero ? smooth(2.35, 3.08, age) * (1 - smooth(3.55, 4.65, age))
+        : f === wideNear ? 0.78 * smooth(0.77, 1.27, age) * (1 - smooth(1.58, 2.32, age)) : 0;
+      p.neck = 1;
+      wideWeight(p, age, moving, left, right, watch);
+      if (tideFit > 0) tideReach(p, tideFit);
+      tuft.wet *= 1 - 0.92 * smooth(0.14, 0.66, watch);
+    }
+    if (byFeedingLens()) {
+      // The water queries use the same neck length as the visible mesh. Elsewhere the accepted staging keeps its old resolution.
+      p.neck = f === feederMiddle ? 0.86 : 1;
+      if (f === feederHero || f === feederMiddle) weightFeed(p, t - feedKey, f === feederHero, left, right);
+    }
   };
 
   /** `stand` a little earlier: in the loop, earlier in the loop. */
@@ -622,6 +708,8 @@ export function create(ctx: Context): Piece {
       footAt(f.way, leg, s, step, 0.1 * size, noNudge, stood);
       const g = ground(stood.x, stood.z);
       const swing = Math.sin(Math.PI * stood.carry);
+      foot.pads = undefined;
+      foot.padWeight = undefined;
       foot.x = stood.x;
       foot.z = stood.z;
       foot.y = g + BONES.ankle * size + 0.5 * size * swing;
@@ -650,17 +738,19 @@ export function create(ctx: Context): Piece {
     p.shake = 0.25;
     p.clock = t;
     p.beat = 0;
+    p.open[0] = p.open[1] = 0;
+    if (byFeedingLens()) p.neck = f === feeders[third] ? 1.14 : 1;
   };
 
   /** One feeder at t: its body into `P`, its tuft into `tuft`. */
   const feederAt = (f: Feeder, t: number): void => {
-    tuft.here = Math.abs((lp === null ? t : T0) - f.at) <= f.span;
+    tuft.here = Math.abs((lp === null ? t : T0) - f.at) <= f.span || (f === wideRunner && t > establishing.to && byWideLens());
     if (f.habit === 2) {
       if (lp === null) {
         runs(f, t - 0.12, Q);
-        const was = headInPlace(Q).at;
+        const was = headInPlace(Q);
         runs(f, t, P);
-        const head = headInPlace(P).at;
+        const head = headInPlace(P);
         P.trail[0] = Math.max(-0.6, Math.min(0.6, (was[0] - head[0]) * 1.2)) * f.size;
         P.trail[1] = 0.1 * f.size;
         P.trail[2] = Math.max(-0.6, Math.min(0.6, (was[2] - head[2]) * 1.2)) * f.size;
@@ -681,9 +771,9 @@ export function create(ctx: Context): Piece {
     }
     // The strands trail after the head: where it was a moment ago.
     standEarlier(f, t, 0.12, Q);
-    const was = headInPlace(Q).at;
+    const was = headInPlace(Q);
     stand(f, t, P);
-    const head = headInPlace(P).at;
+    const head = headInPlace(P);
     const k = 1.6;
     P.trail[0] = Math.max(-0.5, Math.min(0.5, (was[0] - head[0]) * k)) * f.size;
     P.trail[1] = Math.max(-0.1, Math.min(0.3, (was[1] - head[1]) * k * 0.5)) * f.size;
@@ -691,6 +781,13 @@ export function create(ctx: Context): Piece {
     tuft.x = head[0];
     tuft.z = head[2];
     tuft.y = Math.max(LEVELS.pool + 0.02, head[1] - 0.95 * f.size);
+    tuft.dx = (head[0] - was[0]) / 0.12;
+    tuft.dz = (head[2] - was[2]) / 0.12;
+    tuft.reach = head[1] - LEVELS.pool;
+    if (byFeedingLens()) {
+      const depth = LEVELS.pool - ground(head[0], head[2]);
+      tuft.wet *= smooth(-0.02, 0.025, depth) * (1 - smooth(0.05, 0.18, head[1] - TUFT_HIGH * f.size - LEVELS.pool));
+    }
   };
 
   // The pools ring the legs of the feeders nearest the feeding camera.
@@ -705,6 +802,7 @@ export function create(ctx: Context): Piece {
     for (const i of ringed) {
       const f = feeders[i] as Feeder;
       feederAt(f, seconds);
+      closeFeet(f, seconds, P);
       for (let leg = 0; leg < 2; leg++) {
         const foot = P.feet[leg] as Pose['feet'][number];
         const ring = out[n++];
@@ -734,13 +832,14 @@ export function create(ctx: Context): Piece {
     const old: [number, number][] = [[0, 0], [0, 0], [0, 0]];
     const look = (f: Feeder, seconds: number, by: number, wet: boolean[], where: [number, number][]): void => {
       standEarlier(f, seconds, by, R);
+      closeFeet(f, seconds - by, R);
       for (let leg = 0; leg < 2; leg++) {
         const foot = R.feet[leg] as Pose['feet'][number];
         wet[leg] = foot.y - BONES.ankle * f.size < LEVELS.pool - 0.005;
         (where[leg] as [number, number])[0] = foot.x;
         (where[leg] as [number, number])[1] = foot.z;
       }
-      const head = headInPlace(R).at;
+      const head = headInPlace(R);
       wet[2] = head[1] - TUFT_HIGH * f.size < LEVELS.pool - 0.005 && R.floor < LEVELS.pool;
       (where[2] as [number, number])[0] = head[0];
       (where[2] as [number, number])[1] = head[2];
@@ -865,6 +964,8 @@ export function create(ctx: Context): Piece {
 
   // The colony's own shot: those nearest its lens are bodies that sit, lie and stand on the ledge's own rows.
   const colonySpan = shotSpan('ribs-03');
+  const ledges = ctx.parts.byId('ribs/ledges')?.objects[0];
+  const contactRock = ledges instanceof THREE.Mesh ? rockTop(ledges.geometry, COLONY.x, COLONY.z) : null;
   /** The top of the rock under a place of the crag, looked for from `from` down: the mesh's own rows. */
   const ledgeUnder = (x: number, z: number, from: number): number => {
     const angle = Math.atan2(z - COLONY.z, x - COLONY.x);
@@ -873,7 +974,7 @@ export function create(ctx: Context): Piece {
     return from - 3;
   };
   const roostOrder = sitters.map((s, i) => ({ i, d: s.d % 1000 })).sort((a, b) => a.d - b.d).slice(0, ROOSTING);
-  const seated = (sx: number, sy: number, sz: number, size: number, seed: number, stance: Stance): Roosting => {
+  const seated = (sx: number, sy: number, sz: number, size: number, seed: number, stance: Stance): Roosting | null => {
     const k = (seed * 977) % 1;
     // Staged for the colony's lens: it stands side on to it, one way or the other, turned up to a third of a quarter toward it or away.
     // One that stands breast on to the lens is a pale post.
@@ -884,32 +985,52 @@ export function create(ctx: Context): Piece {
     const fz = Math.cos(turned);
     const yaw = Math.atan2(fx, fz);
     const seat = SEAT[stance] as (typeof SEAT)[number];
-    const y = ledgeUnder(sx, sz, sy);
-    const feet = [0, 1].map((leg) => {
-      const left = (leg === 0 ? 0.19 : -0.19) * size;
-      // A foot is set ahead on the same ledge; where the ledge ends before it, nearer the body.
-      for (const part of [1, 0.6, 0.25, 0]) {
-        const ahead = (seat.ahead + (stance === 2 ? (leg === 0 ? 0.16 : -0.12) : 0.08 * (leg === 0 ? k : 1 - k))) * size * part;
-        const x = sx + fx * ahead - fz * left;
-        const z = sz + fz * ahead + fx * left;
-        const rock = ledgeUnder(x, z, y);
-        if (Math.abs(rock - y) < 0.12 * size || part === 0) return [x, part === 0 ? y : rock, z] as [number, number, number];
-      }
-      return [sx, y, sz] as [number, number, number];
-    }) as [[number, number, number], [number, number, number]];
-    return { x: sx, y, z: sz, yaw, size, seed, stance, feet };
+    if (!contactRock) return null;
+    const r = Math.hypot(sx - COLONY.x, sz - COLONY.z) || 1;
+    const rx = (sx - COLONY.x) / r;
+    const rz = (sz - COLONY.z) / r;
+    const toes: [number, number] = [yaw - 0.22 + 0.5 * (((seed * 17.31) % 1) - 0.5), yaw + 0.22 + 0.5 * (((seed * 17.31) % 1) - 0.5)];
+    // Search only this ledge. A shallower/pigeon stance or a tiny radial correction beats
+    // making an unsupported ankle at hip height, which made the old roosts look pinned on.
+    for (const [radial, along] of [[0, 0], [-0.19, 0], [0.18, 0], [-0.35, 0], [0.34, 0], [-0.49, 0], [-0.15, 0.38], [-0.15, -0.38], [0.20, 0.4], [0.20, -0.4]] as const) {
+      const x = sx + size * (rx * radial - rz * along);
+      const z = sz + size * (rz * radial + rx * along);
+      const y = contactRock(x, z, sy + 0.44, 1.02);
+      if (y === null || Math.abs(y - sy) > 0.52 || !apart(x, y, z, size)) continue;
+      const placeFoot = (leg: 0 | 1): RockFoot | null => {
+        const left = (leg === 0 ? 1 : -1) * (0.152 + 0.070 * k) * size;
+        const ahead = (seat.ahead + (stance === 2 ? (leg === 0 ? 0.21 : -0.18) : 0.16 * (leg === 0 ? k : 1 - k))) * size;
+        for (const part of [1, 0.73, 0.44, 0.26, 0.05, -0.17]) {
+          const foot = rockFoot(contactRock, x + fx * ahead * part - fz * left, z + fz * ahead * part + fx * left, y, toes[leg], size);
+          if (foot) return foot;
+        }
+        return null;
+      };
+      const a = placeFoot(0);
+      const b = placeFoot(1);
+      if (a && b) return { x, y, z, yaw, size, seed, stance, feet: [a, b], toes };
+    }
+    return null;
   };
   // No two stand in one another: where the sheets were set close as a clump, one body takes the place of both.
   const apart = (x: number, y: number, z: number, size: number): boolean => !roosts.some((o) => Math.hypot(o.x - x, o.z - z) < 1.3 * (o.size + size) + 0.3 && Math.abs(o.y - y) < 1.9);
   const roosts: Roosting[] = [];
+  const roosting = new Set<number>();
   for (const { i } of roostOrder) {
     const s = sitters[i] as Sitter;
     const k = (s.seed * 977) % 1;
     const size = s.size * (LARGE.includes(i) ? 0.7 : 0.42 + 0.3 * ((s.seed * 389) % 1));
-    if (!apart(s.x, s.y, s.z, size)) continue;
+    if (!apart(s.x, s.y, s.z, size)) {
+      roosting.add(i);
+      continue;
+    }
     // Most stand hunched with the neck arched over; some are down on the ledge with the neck up; a few stand tall with their sails part open.
     const stance: Stance = LARGE.includes(i) ? (i % 2 === 0 ? 2 : 0) : k < 0.32 ? 0 : k < 0.86 ? 1 : 2;
-    roosts.push(seated(s.x, s.y, s.z, size, s.seed, stance));
+    const found = seated(s.x, s.y, s.z, size, s.seed, stance);
+    if (found) {
+      roosting.add(i);
+      roosts.push(found);
+    }
   }
   // The ledges nearest the colony's lens are packed: beside each sitter others stand, and on the ledges over it and under it, and beside
   // those in their turn.
@@ -937,7 +1058,8 @@ export function create(ctx: Context): Piece {
         if (!open) continue;
         const x = COLONY.x + Math.cos(a2) * r;
         const z = COLONY.z + Math.sin(a2) * r;
-        if (apart(x, y, z, size)) roosts.push(seated(x, y, z, size, seed, stance));
+        const found = seated(x, y, z, size, seed, stance);
+        if (found) roosts.push(found);
         break;
       }
     }
@@ -955,8 +1077,23 @@ export function create(ctx: Context): Piece {
       .map((r) => ({ x: r.x + Math.sin(r.yaw) * 0.38 * r.size, y: r.y, z: r.z + Math.cos(r.yaw) * 0.38 * r.size, size: r.size * (r.stance === 1 ? 1.15 : 1), seed: r.seed })),
     ledgeUnder,
   );
-  const roostBodies = new Bodies(bodyMaterials(ctx, LEVELS.pool, 0.3, 'feeder-a', undefined, 0.12), ROOSTING + MATES);
-  const roosting = new Set(roostOrder.map((o) => o.i));
+  const roostMaterials = bodyMaterials(ctx, LEVELS.pool, 0.3, 'feeder-a', undefined, 0.12);
+  roostMaterials.body.defines = { ...roostMaterials.body.defines, PERCH_DETAIL: 1 };
+  const roostBodies = new Bodies(roostMaterials, ROOSTING + MATES);
+  // Detail is assigned from the surveyed key, not from the moving camera or per-sample time.
+  const closeRoosts = roosts.map((site, i) => ({
+    detail: 1 - smooth(28, 49, Math.hypot(site.x - colonyEye[0], site.y - colonyEye[1], site.z - colonyEye[2])),
+    open: smooth(0.36, 0.72, hash(i, 324)),
+    pitch: 0.17 + 0.11 * hash(i, 325),
+    side: hash(i, 326) < 0.5 ? 0 : 1,
+  }));
+  const closePads = roosts.map((site, i) =>
+    contactRock && (closeRoosts[i]?.detail ?? 0) > 0.5
+      ? site.feet.map((ankle, leg) => rockPads(contactRock, ankle, site.toes[leg] as number, site.size))
+      : null,
+  );
+  const roostContacts = perchContacts(roosts, contactRock);
+  const sheetFloor = sitters.map((s) => contactRock?.(s.x, s.z, s.y + 0.40, 0.9) ?? s.y);
   const R: Pose = pose();
   /** Which of the six a sitter is: most sit hunched or crouched, some stand, a few hold a sail out or both open. */
   const cellOf = (s: Sitter, rank: number): number => {
@@ -966,7 +1103,7 @@ export function create(ctx: Context): Piece {
     if (s.low) return k < 0.4 ? 5 : k < 0.7 ? 0 : k < 0.86 ? 4 : 1;
     return k < 0.24 ? 5 : k < 0.44 ? 0 : k < 0.57 ? 4 : k < 0.7 ? 1 : k < 0.86 ? 2 : 3;
   };
-  const sitterAt = (s: Sitter, rank: number, t: number): void => {
+  const sitterAt = (s: Sitter, rank: number, t: number, onLedge: boolean): void => {
     Object.assign(fig, placed());
     const cell = cellOf(s, rank);
     fig.cell = cell;
@@ -985,6 +1122,18 @@ export function create(ctx: Context): Piece {
     const row = smooth(0.55, 0.75, heldAt(t, 2.3, s.seed + 0.6, 0.3));
     fig.limbs[1] = (cell === 3 ? -1 : 1) * (0.1 * wave(t, 1.9, s.seed * 17) + row * 0.3 * wave(t, 9, s.seed * 9));
     fig.limbs[2] = 0.1 * wave(t, 1.7, s.seed * 12) + row * 0.3 * wave(t, 9, s.seed * 9, 0.5);
+    if (onLedge) {
+      // Far LOD: shear above the pivot while the foot remains at its own rock contact.
+      const time = t - colonySpan.from;
+      const sign = (s.seed * 51) % 1 < 0.5 ? 1 : -1;
+      fig.x = s.x;
+      fig.z = s.z;
+      fig.y = (sheetFloor[rank] as number) - 0.014;
+      fig.sway += sign * (0.14 + 0.08 * s.seed) * perchAction(time, s.seed);
+      fig.limbs[0] += sign * 0.33 * perchAction(time, s.seed, 0.12);
+      fig.limbs[1] = 0.55 * fig.limbs[1] - sign * 0.36 * perchAction(time, s.seed, 0.17);
+      fig.limbs[2] = 0.55 * fig.limbs[2] + sign * 0.21 * perchAction(time, s.seed, 0.31);
+    }
     // Weathered each to its own grey, and one in three in the shade of the rock over it.
     fig.tone = 0.74 + 0.36 * ((s.seed * 13.7) % 1);
     fig.shade = (s.seed * 7.3) % 1 < 0.3 ? 0.4 + 0.25 * ((s.seed * 3.1) % 1) : 0;
@@ -1212,12 +1361,63 @@ export function create(ctx: Context): Piece {
   const SHEETS = 26;
   const FOOT_SHEETS = 3;
   const thrown = new Thrown(wet.length * (SHEETS + 2 * 2 * FOOT_SHEETS), rig.uniforms);
+  const feedingPull = new FeedingPull(LEVELS.pool, rig.uniforms);
   const lands: At = { x: 0, z: 0, yaw: 0 };
+  /** Retain the established small settling rings without the former detached sheets. */
+  const heroRings = (f: Feeder, seconds: number): void => {
+    const pulls = [[-0.12, -0.64, 0.94], [0.78, 0.54, 1]] as const;
+    for (const [i, [start, lean, power]] of pulls.entries()) {
+      const at = feedKey + start;
+      const t = seconds - at;
+      if (t <= 0 || t >= 0.69) continue;
+      feederAt(f, at);
+      if (!tuft.here || tuft.reach > 1.38 * f.size) continue;
+      const slip = Math.hypot(tuft.dx, tuft.dz);
+      const fw = P.yaw + P.headYaw;
+      const along = (slip > 0.65 ? Math.atan2(tuft.dx, tuft.dz) : fw) + lean;
+      const dx = Math.sin(fw);
+      const dz = Math.cos(fw);
+      let x = 0;
+      let z = 0;
+      let total = 0;
+      let depth = -1e3;
+      for (const spread of [-0.15, 0, 0.15]) for (const off of [0.24, 0.37, 0.5]) {
+        const sx = tuft.x + (dx * off + dz * spread) * f.size;
+        const sz = tuft.z + (dz * off - dx * spread) * f.size;
+        const d = LEVELS.pool - ground(sx, sz);
+        const water = 0.015 + smooth(-0.045, 0.04, d) * (1 - 1.4 * Math.abs(spread)) * (off === 0.37 ? 1 : 0.7);
+        total += water;
+        x += water * sx;
+        z += water * sz;
+        depth = Math.max(depth, d);
+      }
+      x /= total;
+      z /= total;
+      const strength = power * (0.51 + 0.49 * smooth(-0.055, 0.045, depth));
+      for (let n = 0; n < 32; n += 4) {
+        const s = 7200 + i * 83 + n;
+        const age = t - rand(s, 8) * 0.16;
+        const landAt = (0.85 + 2.25 * rand(s, 13)) * strength / 4.9;
+        const since = age - landAt;
+        if (since <= 0 || since >= 0.23) continue;
+        const fly = along + (rand(s, 9) - 0.5) * (0.55 + 4.8 * rand(s, 10));
+        const out = 1.1 + 1.66 * rand(s, 12) + 0.22 * slip;
+        const bx = x + Math.sin(fly) * (0.075 + landAt * out);
+        const bz = z + Math.cos(fly) * (0.075 + landAt * out);
+        if (ground(bx, bz) < LEVELS.pool) splash.put(bx, LEVELS.pool + 0.009, bz, 0.035 + 0.31 * since, 0.20 * (1 - since / 0.23), rand(s, 16), 0, -100.22);
+      }
+    }
+  };
   /** The water thrown by one feeder: where its tuft goes in and works, sheets off the strands; under a runner, a sheet off every footfall. */
   const throwsAt = (f: Feeder, i: number, seconds: number): void => {
     if (f.habit === 0) {
-      const shot = SPANS.find((span) => seconds >= span.from && seconds <= span.to);
-      for (let n = 0; n < SHEETS; n++) {
+      const near = byFeedingLens();
+      if (near && f === feederHero) {
+        heroRings(f, seconds);
+        return;
+      }
+      const shot = byWideLens() && seconds > establishing.to ? establishing : SPANS.find((span) => seconds >= span.from && seconds <= span.to);
+      for (let n = 0; n < (near ? 8 : SHEETS); n++) {
         const key = i * 53 + n + 700;
         // In the loop a whole number are thrown to the loop, and the run of them comes round.
         const count = Math.max(1, Math.round(LOOP_SECONDS / (0.42 + 0.4 * rand(key, 1))));
@@ -1234,10 +1434,10 @@ export function create(ctx: Context): Piece {
         feederAt(f, seconds - age);
         lp = keep;
         if (!tuft.here || tuft.wet < 0.6) continue;
-        const hard = (0.9 + 0.6 * Math.min(1, tuft.shake)) * Math.sqrt(f.size) * (0.7 + 0.6 * rand(key, born + 4));
+        const hard = (near ? 0.68 : 1) * (0.9 + 0.6 * Math.min(1, tuft.shake)) * Math.sqrt(f.size) * (0.7 + 0.6 * rand(key, born + 4));
         // Off to one side of the neck or the other, and ahead of it more often than back.
         const way = P.yaw + P.headYaw + (rand(key, born + 5) < 0.5 ? 1 : -1) * (0.3 + 2.8 * rand(key, born + 7) * (0.4 + 0.6 * rand(key, born + 8)));
-        thrown.put(tuft.x, LEVELS.pool + 0.01, tuft.z, age, way, 0.6 + 1.1 * rand(key, born + 9), (0.9 + 1.3 * rand(key, born + 11)) * hard, (1.7 + 1.7 * rand(key, born + 13)) * hard, life, rand(key, born + 15), 2.2, (0.12 + 0.18 * rand(key, born + 17)) * f.size);
+        thrown.put(tuft.x, LEVELS.pool + 0.01, tuft.z, age, way, 0.6 + 1.1 * rand(key, born + 9), (0.9 + 1.3 * rand(key, born + 11)) * hard, (1.7 + 1.7 * rand(key, born + 13)) * hard, life, rand(key, born + 15), near ? 0.85 : 2.2, (0.12 + 0.18 * rand(key, born + 17)) * f.size);
       }
     } else if (f.habit === 2 && lp === null) {
       const step = RUN_STEP * f.size;
@@ -1267,9 +1467,11 @@ export function create(ctx: Context): Piece {
   const splashAt = (seconds: number): void => {
     splash.begin();
     thrown.begin();
+    if (byFeedingLens()) feedingPull.drops(splash, ground);
     for (const i of wet) {
       const f = feeders[i] as Feeder;
       throwsAt(f, i, seconds);
+      if (f === feederHero && byFeedingLens()) continue; // The hero's settling water has its own origins, not the repeating spray clock.
       feederAt(f, seconds);
       if (!tuft.here) continue;
       const fx = Math.sin(f.yaw);
@@ -1530,7 +1732,7 @@ export function create(ctx: Context): Piece {
     out.z = b.z + b.dz * gone + b.pz * aside;
   };
   // ---- Those that leave the flats before the wall: each stands, dips, pushes off and gathers way, one after another about the bore ----
-  // Every one of the six is off the ground by the bore's event, the last of them a tenth of a second before it.
+  // Every one of the staged six starts its push before the bore; the last starts a tenth of a second before it.
   const LEFT = [-1.25, -0.35, -0.8, -0.1, -0.55, -0.22, -1.7, -0.95, -0.3];
   const fleet = new Flight(airBodies, FLEEING, true);
   const leavers: Leaver[] = Array.from({ length: FLEEING }, (_, i) => {
@@ -1552,6 +1754,7 @@ export function create(ctx: Context): Piece {
       t: BORE + (LEFT[i] as number),
       size: staged ? 0.82 + 0.3 * hash(i, 5) : 0.6 + 0.4 * hash(i, 5),
       seed: hash(i, 7),
+      sailSettle: i === 6 ? 0.64 : i === 7 ? 1.12 : 0,
     };
     const back = gone(l, Math.max(0, -(LEFT[i] as number)));
     l.x -= (vx / speed) * back;
@@ -1559,6 +1762,7 @@ export function create(ctx: Context): Piece {
     l.bed = ground(l.x, l.z);
     return l;
   });
+  const launches = leavers.map((l) => launchPrints(l, (x, z) => rig.land.height(x, z)));
 
   const was: Spot = { x: 0, y: 0, z: 0, yaw: 0, roll: 0 };
   const next: Spot = { x: 0, y: 0, z: 0, yaw: 0, roll: 0 };
@@ -1660,19 +1864,43 @@ export function create(ctx: Context): Piece {
     // Seen from under, against the bright of the sky, it is dark.
     fig.tone = 0.5 + 0.1 * hash(i, 9);
   };
-  group.add(mats.mesh, roostBodies.mesh, colonyFigures.mesh, standers.mesh, flockFigures.mesh, skeinFigures.mesh, swoopFigures.mesh);
+  group.add(mats.mesh, roostContacts, roostBodies.mesh, colonyFigures.mesh, standers.mesh, flockFigures.mesh, skeinFigures.mesh, swoopFigures.mesh);
+  group.add(...feedingPull.meshes);
   if (colonyFigures.shade) group.add(colonyFigures.shade);
   ctx.scene.add(ctx.parts.built('kite-wings', group, splash.mesh, thrown.mesh), splash.mesh, thrown.mesh);
 
   return {
+    resize: (width, height) => waderWater.resize(width, height),
+    beforeSample: (renderer, camera) => waderWater.beforeSample(renderer, camera),
     setTime: (seconds) => {
       lp = loopPhase();
-      const eye = eyeAt(lp === null ? seconds : T0);
+      waderWater.use(byFeedingLens());
+      const stableLook = byWideLens() && Math.abs(stagedSeconds() - seconds) > 0.055;
+      const eye = eyeAt(lp === null ? (stableLook ? stagedSeconds() : seconds) : T0);
       // In the loop what flies straight through the film is where the key has it, and from there flies its closed turn.
       const at = lp === null ? seconds : T0;
+      const feed = byFeedingLens();
+      let catchAt: Pose['pull'];
+      if (feed) {
+        feederAt(feederHero, feedKey);
+        const { x, z } = tuft;
+        const dx = x - feedEye[0];
+        const dz = z - feedEye[2];
+        const long = Math.hypot(dx, dz) || 1;
+        feederAt(feederHero, feedKey + 1.04);
+        catchAt = feedingPull.place(seconds - feedKey, x, z, -dz / long, dx / long, tuft.x, tuft.z);
+      } else feedingPull.hide();
       for (let i = 0; i < feeders.length; i++) {
         const f = feeders[i] as Feeder;
         feederAt(f, seconds);
+        const closeFit = closeFeet(f, seconds, P);
+        if (closeFit > 0) {
+          transferFeedingWeight(P, seconds - feedKey, closeFit);
+          tideReach(P, closeFit);
+        }
+        // Always reset this slot, including after a seek or a shot change. Only the feeding hero carries the first pull's film.
+        P.wetTip = f === feederHero ? (feed ? attachedFilm(seconds - feedKey) : 0) : undefined;
+        P.pull = f === feederHero ? catchAt : undefined;
         runners.hide(i);
         // The two behind the feeding hero are not its build: one deep in the trunk and thick in the leg with its neck carried up off the
         // shoulder and pale sails lifted, one lean and long in the neck with its sails higher and redder.
@@ -1702,8 +1930,13 @@ export function create(ctx: Context): Piece {
         const far = lp === null && seconds >= carcass.from && seconds <= carcass.to ? smooth(25, 70, Math.hypot(P.x - eye[0], P.z - eye[2])) : 0;
         P.shank = 1 + 1.6 * far;
         if (far > 0) P.thigh = Math.max(P.thigh, 1 + 0.8 * far);
-        if (tuft.here) bodies.put(i, P);
-        else bodies.hide(i);
+        if (tuft.here) {
+          bodies.put(i, P);
+          if (P.pull) feedingPull.draw();
+        } else {
+          bodies.hide(i);
+          if (P.pull) feedingPull.hide();
+        }
         rig.setDisc(discs, i, P.x, P.z, 1.1 * f.size, tuft.here ? 0.3 : 0);
       }
       runners.commit();
@@ -1774,21 +2007,35 @@ export function create(ctx: Context): Piece {
         }
         flight.commit();
       }
-      const roost = ROOSTED && lp === null && seconds >= colonySpan.from && seconds <= colonySpan.to;
+      const staged = stagedSeconds();
+      const roost = ROOSTED && lp === null && staged >= colonySpan.from && staged <= colonySpan.to;
       for (let i = 0; i < sitters.length; i++) {
         if (roost && roosting.has(i)) {
           colonyFigures.hide(i);
           continue;
         }
-        sitterAt(sitters[i] as Sitter, i, seconds);
+        sitterAt(sitters[i] as Sitter, i, seconds, roost);
         colonyFigures.put(i, fig);
       }
       roostBodies.draw(roost ? roosts.length : 0);
+      roostContacts.geometry.setDrawRange(0, roost ? roostContacts.geometry.index?.count ?? 0 : 0);
       // The nest mats are not drawn until they read as nests.
       mats.draw(false);
       if (roost) {
         for (let i = 0; i < roosts.length; i++) {
-          roostPose(R, roosts[i] as Roosting, seconds, { wave, held: heldAt }, WIND.to);
+          const site = roosts[i] as Roosting;
+          roostPose(R, site, seconds, { wave, held: heldAt }, WIND.to);
+          perchWeight(R, site.stance, seconds - colonySpan.from);
+          const close = closeRoosts[i] as (typeof closeRoosts)[number];
+          R.perchClose = close.detail;
+          R.feet[0].pads = closePads[i]?.[0];
+          R.feet[1].pads = closePads[i]?.[1];
+          const open = close.open * close.detail;
+          if (open > 0) {
+            R.y += R.size * open * (site.stance === 2 ? 0.15 : site.stance === 0 ? 0.25 : 0.07);
+            R.pitch += open * close.pitch;
+            if (site.stance !== 1) R.open[close.side] = Math.min(1.45, (R.open[close.side] as number) + 0.29 * open);
+          }
           roostBodies.put(i, R);
         }
         roostBodies.commit();
@@ -1872,8 +2119,10 @@ export function create(ctx: Context): Piece {
         if (lp === null) {
           if (lead < -2.4) fleet.hide(i);
           else {
-            leaving(leavers[i] as Leaver, seconds, F);
-            fleet.put(i, F);
+            const bird = leavers[i] as Leaver;
+            const tau = leaving(bird, seconds, F);
+            const feet = launches[i];
+            fleet.put(i, F, 0, launchSails(bird, tau), feet ? launchLegs(bird, tau, F.legs, feet) : undefined);
           }
           skeinFigures.hide(SKEIN + PASSERS + i);
           continue;
@@ -1979,12 +2228,18 @@ export function create(ctx: Context): Piece {
       fleet.dispose();
       escort.dispose();
       bodySheet.mirror.dispose();
+      waderWater.dispose();
       bodies.dispose();
       for (const figures of [runners, colonyFigures, standers, flockFigures, skeinFigures, swoopFigures]) figures.dispose();
       roostBodies.dispose();
+      roostMaterials.body.dispose();
+      roostMaterials.mirror.dispose();
+      roostContacts.geometry.dispose();
+      roostContacts.material.dispose();
       mats.dispose();
       splash.dispose();
       thrown.dispose();
+      feedingPull.dispose();
     },
   };
 }

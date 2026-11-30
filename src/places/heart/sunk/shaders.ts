@@ -92,6 +92,16 @@ uniform vec4 uField;
 // The line of the break in the local frame (from x, z to x, z), and how far the slab has gone down, 0 to 1.
 uniform vec4 uBranch;
 uniform float uSlab;
+#if !defined(AFAR) && !defined(RIM)
+uniform vec2 uBedPress;
+varying vec2 vBedGrade;
+// Metres of sag and its two slopes. The raised rim of neither collar is in these compact support ellipses.
+vec3 bedPressure(vec2 offset, vec2 radius, float fall) {
+  vec2 p = offset / radius;
+  float k = max(0.0, 1.0 - dot(p, p));
+  return fall * vec3(k * k, -4.0 * k * p / radius);
+}
+#endif
 ${NOISE_GLSL}
 ${RIG_GLSL}
 void main() {
@@ -123,7 +133,18 @@ void main() {
   // height, each corner on the flank of a rope stood a finger over or under its neighbour and the seam ran as a zigzag.
   float carried = dot(g, onLine - l);
   #endif
-  vec4 w = modelMatrix * vec4(onLine.x, position.y + carried - fall * side * hang, onLine.y, 1.0);
+  float height = position.y + carried - fall * side * hang;
+  #if !defined(AFAR) && !defined(RIM)
+  vec3 press = vec3(0.0);
+  if (uBedPress.x + uBedPress.y < 0.0) {
+    press = bedPressure(l - vec2(-2.56, 3.62), vec2(1.25, 0.76), uBedPress.x)
+          + bedPressure(l - vec2(1.42, 2.15), vec2(1.20, 0.69), uBedPress.y);
+  }
+  height += press.x;
+  g += press.yz;
+  vBedGrade = press.yz;
+  #endif
+  vec4 w = modelMatrix * vec4(onLine.x, height, onLine.y, 1.0);
   vWorld = w.xyz;
   #ifdef RIM
   vec3 n = vec3(0.0, 1.0, 0.0);
@@ -145,8 +166,14 @@ uniform vec4 uBranch;
 uniform float uSlab;
 // 1 as the break opens, falling to 0 as its face cools to black.
 uniform float uFlare;
+#ifndef AFAR
+uniform float uBreakReach;
+#endif
 // How hot the seam stands before the slab goes: it warms through the near shot, and jumps each time the crust gives.
 uniform float uSeam;
+#if !defined(AFAR) && !defined(RIM)
+varying vec2 vBedGrade;
+#endif
 ${NOISE_GLSL}
 ${RIG_GLSL}
 ${COMMON}
@@ -193,6 +220,9 @@ void main() {
   vec4 mk = texture2D(tMask, fieldUv(l));
   vec4 ln = texture2D(tLines, fieldUv(l));
   vec2 grad = (rl.rg - 0.5) * 2.0 * uField.w;
+  #ifndef AFAR
+  grad += vBedGrade;
+  #endif
   // The slab that broke off leans down toward the break.
   vec2 across = vec2(-(uBranch.w - uBranch.y), uBranch.z - uBranch.x);
   grad += normalize(across) * vBreak.z;
@@ -387,12 +417,22 @@ void main() {
   // From the wide view the seam would be under a pixel and a row of red chips: it is lit for the near lens only.
   float seamLit = smoothstep(0.26, 0.4, 0.5 + 0.3 * sin(l.x * 2.1 + 1.0) + 0.2 * sin(l.x * 3.7 + 4.0) + 0.12 * uSeam) * smoothstep(0.22, 0.42, 0.5 + 0.3 * sin(l.x * 9.3 + 2.0) + 0.2 * sin(l.x * 15.1 + l.y * 4.0) + 0.1 * uSeam) * smoothstep(40.0, 25.0, far);
   float standing = onFace * smoothstep(fallen - 0.036, fallen - 0.024, vBreak.x * fallen) * seamLit;
-  float flaring = onFace * smoothstep(0.0, 0.25, uFlare);
+  float faceFlare = uFlare;
+  #ifndef AFAR
+  // Heat runs along the newly uncovered face, not the resting seam, the buried seats or the open lava behind it.
+  if (uBreakReach < 1.0 && onFace > 0.0) {
+    vec2 alongBreak = vec2(across.y, -across.x);
+    float phase = dot(l - uBranch.xy, alongBreak) / dot(alongBreak, alongBreak);
+    float fromOpening = abs(phase - 0.31) + 0.05 * (small - 0.5);
+    faceFlare *= 1.0 - smoothstep(uBreakReach - 0.12, uBreakReach, fromOpening);
+  }
+  #endif
+  float flaring = onFace * smoothstep(0.0, 0.25, faceFlare);
   // The seam is not of one heat: a grain of 2 to 5 cm along it sets lengths of it dull and lengths bright, as a crack over lava is.
   float fleck = 0.5;
   if (onFace > 0.0) fleck = vnoise(l * 29.0 + 3.0);
   float seamKelvin = 900.0 + 190.0 * uSeam + 300.0 * (0.5 + 0.3 * sin(l.x * 6.7 + 5.0) + 0.2 * sin(l.x * 11.9 + 1.0)) + 60.0 * (small - 0.5) + 0.6 * breath + 320.0 * (fleck - 0.5);
-  float faceKelvin = mix(760.0, 1310.0, uFlare) + 70.0 * (small - 0.5) + 60.0 * (grainNh.b - 0.5) + 0.5 * breath * uFlare;
+  float faceKelvin = mix(760.0, 1310.0, faceFlare) + 70.0 * (small - 0.5) + 60.0 * (grainNh.b - 0.5) + 0.5 * breath * faceFlare;
   // What glows, lights: the skin within a hand or two of the seam is warmed by it.
   c += albedo * blackbody(seamKelvin) * (0.2 * seamLit * (1.0 + 1.2 * uFlare)) * exp(-abs(vBreak.y) / 0.22) * (1.0 - onFace) * step(0.02, vBreak.z + vBreak.x + step(vBreak.y, 0.0));
   c = mix(c * (1.0 - 0.7 * onFace), blackbody(mix(faceKelvin, max(faceKelvin, seamKelvin), standing)), max(flaring, standing));
@@ -420,24 +460,43 @@ varying vec3 vLocalNormal;
 varying vec4 vMap;
 varying vec4 vSurf;
 uniform float uTime;
+#ifndef HULL
+uniform vec3 uGiveFront;
+uniform vec3 uGiveRear;
+#endif
 void main() {
   vLocal = position;
-  vLocalNormal = normal;
   vMap = aMap;
   vSurf = aSurf;
   // What hangs by one end stirs in the air that rises off the crust: most at its free end, never the same twice in eight seconds.
   float hangs = step(1.5, aMap.w) * aMap.y / 1.6;
   float stir = hangs * hangs * (0.05 * sin(uTime * 2.3562 + position.x * 1.7) + 0.025 * sin(uTime * 5.4978 + position.z * 2.3));
-  vec4 w = modelMatrix * vec4(position + vec3(0.35, 0.0, 1.0) * stir, 1.0);
+  vec3 p = position + vec3(0.35, 0.0, 1.0) * stir;
+  vec3 n = normal;
+#ifndef HULL
+  // The buried sections are pinned. A hanging scrap follows its point of attachment, not the displacement at its tip.
+  float rag = step(1.5, aMap.w);
+  float a = clamp((mix(position.y, aSurf.w, rag) - 0.78) / 4.6, 0.0, 1.0);
+  float b = clamp((position.z + 1.95) / 0.8, 0.0, 1.0);
+  float lift = a * a * (3.0 - 2.0 * a);
+  vec3 d = mix(uGiveRear, uGiveFront, b * b * (3.0 - 2.0 * b));
+  p += d * lift;
+  // Normal from the cofactors of the displacement gradient, without a geometry update.
+  vec3 ty = vec3(0.0, 1.0, 0.0) + d * (6.0 * a * (1.0 - a) / 4.6) * (1.0 - rag);
+  vec3 tz = vec3(0.0, 0.0, 1.0) + (uGiveFront - uGiveRear) * (6.0 * b * (1.0 - b) / 0.8) * lift;
+  n = n.x * cross(ty, tz) + n.y * vec3(0.0, tz.z, -tz.y) + n.z * vec3(0.0, -ty.z, ty.y);
+#endif
+  vec4 w = modelMatrix * vec4(p, 1.0);
   vWorld = w.xyz;
-  vNormal = normalize(mat3(modelMatrix) * normal);
+  vLocalNormal = n;
+  vNormal = normalize(mat3(modelMatrix) * n);
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
 /** How light the char of the hull is: the sheet's charcoal is about 0.03 and comes out near 0.07, as charred wood is. */
 const HULL_CHAR = 1.85;
 /** How pale a plate left on a limb is, of what it was: the critics had the plates as pale scale patches. */
-const LEG_PLATE = 0.5;
+const LEG_PLATE = 0.86;
 /** How much of the pale dried plate is left on a plate of the hull, 0 to 1. */
 const HULL_SLAT = 0.1;
 export const CARCASS_FRAGMENT = /* glsl */ `
@@ -491,17 +550,16 @@ void main() {
 #endif
   // The plates that lift off it are the same hide, dried pale.
   float plateTone = 0.68 + 0.5 * smoothstep(0.72, 1.0, vSurf.y);
-  // On a limb they are pale and grey, as ash caked on hide; on the hull darker.
-  // What is left of them on a limb is burnt too: grey-brown and broken, never a pale patch.
-  vec3 scab = mix(vec3(0.235, 0.175, 0.115) * ${LEG_PLATE.toFixed(2)}, vec3(0.225, 0.168, 0.11) * 0.9, isBody) * (0.55 + 5.0 * tone) * (0.7 + 0.5 * flakeNh.b) * plateTone;
+  // A limb has kept scraps of ash-pale hide, broken and lifted over the black beneath it. The hull is burnt through.
+  vec3 scab = mix(vec3(0.30, 0.252, 0.204) * ${LEG_PLATE.toFixed(2)}, vec3(0.225, 0.168, 0.11) * 0.9, isBody) * (0.55 + 5.0 * tone) * (0.7 + 0.5 * flakeNh.b) * plateTone;
 
   // From across the lake the plates are not pale slats on a dark hull: the fume between takes their ash tone down to the hull's, and
   // the carcass is one dark grey-brown thing, as the wide picture has it.
   scab *= mix(0.4, 1.0, smoothstep(60.0, 28.0, far));
-  float plated = smoothstep(0.35, 0.6, vSurf.y);
+  float plated = smoothstep(0.35, 0.6, vSurf.y - isLeg * 0.18 * (1.0 - smoothstep(0.16, 0.52, flakeNh.b)));
   float furrow = isBody * vSurf.w;
   // A limb is burnt as the hull is: half the brown is out of its bark and of the plates on it, so it reads as char and not as wood.
-  bark = mix(bark, vec3(dot(bark, vec3(0.3, 0.5, 0.2))) * vec3(1.05, 1.0, 0.94), 0.5 * isLeg) * mix(1.0, 0.85, isLeg);
+  bark = mix(bark, vec3(dot(bark, vec3(0.3, 0.5, 0.2))) * vec3(1.05, 1.0, 0.94), 0.62 * isLeg) * mix(1.0, 0.73, isLeg);
   scab = mix(scab, vec3(dot(scab, vec3(0.3, 0.5, 0.2))) * vec3(1.05, 1.0, 0.94), 0.5 * isLeg);
 #ifdef HULL
   // A plate that lifts off the hull is the same char, a little greyer on its back: never a pale slat on it.

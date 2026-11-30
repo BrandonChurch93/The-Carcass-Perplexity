@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { DEAD_WADER } from '../shared/anchors';
 import type { Context, Piece } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
+import { drawnShelf } from '../land/contact';
 import { buildBody, type V3 } from './body';
 import { makeFlies } from './flies';
 import { makeGround } from './ground';
@@ -53,6 +54,7 @@ void main() {
   float cord = step(0.65, kind) * step(kind, 1.5);
   float hoof = step(1.5, kind);
   float hide = 1.0 - max(cord, hoof);
+  float trunk = 1.0 - step(0.25, kind);
   float raw = hide * smoothstep(0.32, 0.5, kind);
   float lift = vData.z;
 
@@ -95,11 +97,11 @@ void main() {
   // bruise of old red here and there where it has split.
   float grey = dot(tex, vec3(0.3333));
   float broad = fbm(vWorld.xz * 2.3 + vWorld.y * 3.1);
-  vec3 albedo = mix(vec3(0.48, 0.435, 0.4), vec3(0.78, 0.73, 0.675), clamp(0.2 + 0.9 * broad + 0.5 * (vData.y - 0.8), 0.0, 1.0)) * mix(vec3(1.0), tex / max(grey, 0.05), 0.45) * clamp(mix(1.0, grey, 0.6 * slack), 0.5, 1.3);
+  vec3 albedo = mix(vec3(0.48, 0.435, 0.4), vec3(0.78, 0.73, 0.675), clamp(0.2 + 0.9 * broad + 0.5 * (vData.y - 0.8), 0.0, 1.0)) * mix(vec3(1.0), tex / max(grey, 0.05), mix(0.45, 0.33, trunk)) * clamp(mix(1.0, grey, mix(0.60, 0.39, trunk) * slack), 0.5, 1.3);
   // Dark in its creases and in the pits of its grain, where the dirt has stayed.
   albedo *= mix(1.0, mix(0.72, 1.04, smoothstep(0.15, 0.62, h0)) * mix(0.9, 1.03, smoothstep(0.25, 0.65, g0)), hide);
   // Never one tone for a hand's width: the dried hide is mottled.
-  albedo *= mix(1.0, 0.8 + 0.42 * fbm(vUv * 23.0 + 4.0), hide);
+  albedo *= mix(1.0, 0.8 + 0.42 * fbm(vUv * 23.0 + 4.0), hide * mix(1.0, 0.55, trunk));
   // Dirt: yellow-brown where it has lain and leaked, in blotches a hand to an arm across, and grey dust on what faces up.
   float dirt = smoothstep(0.32, 0.72, fbm(vWorld.xz * 3.7 + vWorld.y * 5.0 + 11.0) + 0.1 * (0.5 - h0));
   albedo = mix(albedo, albedo * vec3(0.6, 0.47, 0.34), 0.5 * dirt * hide);
@@ -115,16 +117,11 @@ void main() {
   float speck = smoothstep(0.68, 0.8, vnoise(vUv * 150.0)) * smoothstep(0.2, 0.55, vnoise(vUv * 9.0 + 3.0));
   albedo = mix(albedo, vec3(0.16, 0.11, 0.08), 0.72 * speck * hide * smoothstep(0.02, 0.006, foot * uHide.x));
   float bruise = smoothstep(0.62, 0.8, fbm(vWorld.xz * 5.1 + 7.0) + 0.25 * (0.5 - h0));
-  albedo = mix(albedo, vec3(0.3, 0.13, 0.11) * (0.6 + 0.6 * grey), 0.62 * bruise * hide);
+  albedo = mix(albedo, vec3(0.3, 0.13, 0.11) * (0.6 + 0.6 * grey), mix(0.62, 0.38, trunk) * bruise * hide);
   // What lies on the rock is dark with what ran out of it and with damp, and grit sticks to it.
   float low = smoothstep(0.15, 0.02, lift + 0.05 * (broad - 0.5));
   albedo = mix(albedo, albedo * mix(vec3(0.5, 0.36, 0.3), vec3(0.74, 0.68, 0.62), shank), 0.85 * low * hide);
-  // Tears: the hide has split over the belly and the flank in a few ragged places, dark and dry inside, the lip of each curled pale.
-  float rent = fbm(vUv * vec2(6.0, 2.6) + 9.0) + 0.35 * (fbm(vUv * vec2(31.0, 17.0) + 2.0) - 0.5) + 0.12 * (0.5 - h0);
-  float torn = hide * (1.0 - smoothstep(0.2, 0.28, kind));
-  albedo = mix(albedo, vec3(0.8, 0.76, 0.69), 0.55 * torn * smoothstep(0.6, 0.66, rent) * smoothstep(0.72, 0.67, rent));
-  float gash = torn * smoothstep(0.67, 0.7, rent);
-  albedo = mix(albedo, vec3(0.085, 0.045, 0.04) * (0.6 + 0.8 * grey), 0.9 * gash);
+  // The torn folds are recessed in the mesh; their colour follows the skin and their interior cools in its own occlusion.
   float salt = smoothstep(0.55, 0.8, fbm(vWorld.xz * 11.0 + 3.0) + 0.25 * n.y - 0.1);
   albedo = mix(albedo, vec3(0.8, 0.78, 0.74), 0.16 * salt * hide);
   // The cords of the mop have bled out and dried: dull red at the root, paler and browner toward their ends.
@@ -133,7 +130,7 @@ void main() {
   albedo = mix(albedo, cordColour, cord);
   // The hoofs: horn, dark and worn pale at the edge.
   albedo = mix(albedo, mix(vec3(0.2, 0.15, 0.1), vec3(0.45, 0.36, 0.26), smoothstep(0.3, 0.9, fbm(vUv * 40.0))), hoof);
-  float occ = mix(vData.y, 0.9, cord) * mix(0.6, 1.12, vData.w) * mix(1.0, 0.4, gash) * mix(1.0, mix(0.74, 1.04, smoothstep(0.2, 0.7, h0)), hide * slack) * (0.6 + 0.4 * smoothstep(0.0, 0.06, lift));
+  float occ = mix(vData.y, 0.84, cord) * mix(0.6, 1.12, vData.w) * mix(1.0, mix(0.74, 1.04, smoothstep(0.2, 0.7, h0)), hide * slack) * (0.6 + 0.4 * smoothstep(0.0, 0.06, lift));
   float rough = mix(0.97, 0.5, hoof);
 
   // The shade it throws on the rock under it is not on it: the light is asked for above the reach of that shade.
@@ -170,7 +167,12 @@ export function create(ctx: Context): Piece {
   const world = (p: V3): V3 => place([p[0], p[1], -p[2]]);
 
   const bodyRng = ctx.rng('dead-wader-body');
-  const body = buildBody(place, () => bodyRng.next(), k);
+  const shelf = drawnShelf.get(ctx);
+  const placeTuft = shelf ? (p: V3): V3 => {
+    const [x, , z] = place(p);
+    return [x, shelf(x, z) + p[1], z];
+  } : place;
+  const body = buildBody(place, () => bodyRng.next(), k, placeTuft);
   const sheet = (name: string, kind: 'colour' | 'data'): THREE.Texture => {
     const t = ctx.assets.texture(name, { kind, repeat: true, anisotropy: 4 });
     t.wrapS = THREE.MirroredRepeatWrapping;

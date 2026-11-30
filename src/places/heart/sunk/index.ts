@@ -1,5 +1,5 @@
 // The one that sank: a crust-walker that did not get off its plate in time. Part of its back and two legs stand out of the crust,
-// and the crust it stopped is folded round it. Everything here is made once and rides the crust; nothing else moves.
+// and the crust it stopped is folded round it. Its buried contacts ride the crust while the free spans buck under the foundering load.
 import * as THREE from 'three';
 import type { HeartContext, HeartPiece } from '../shared/context';
 import { secondsInPlace, shotById } from '../../../film/cut';
@@ -104,7 +104,9 @@ export function create(ctx: HeartContext): HeartPiece {
     uLift: { value: 1 },
     uBranch: { value: new THREE.Vector4(...BREAK) },
     uSlab: { value: 0 },
+    uBedPress: { value: new THREE.Vector2() },
     uFlare: { value: 0 },
+    uBreakReach: { value: 1 },
     uSeam: { value: 0 },
     tSkin: { value: ctx.assets.texture('mat/crust-skin.jpg', anis) },
     // Only the normal of the ropy skin is read along the view: the two others are a tone and a grit, and each tap is paid
@@ -132,11 +134,15 @@ export function create(ctx: HeartContext): HeartPiece {
   );
   const farSheet = new THREE.Mesh(fieldGeometry(baked, 0.14, skin), afarMaterial);
 
+  const uGiveFront = { value: new THREE.Vector3() };
+  const uGiveRear = { value: new THREE.Vector3() };
   const carcassMaterial = new THREE.ShaderMaterial({
     vertexShader: CARCASS_VERTEX,
     fragmentShader: CARCASS_FRAGMENT,
     uniforms: {
       ...shared,
+      uGiveFront,
+      uGiveRear,
       tHide: { value: ctx.assets.texture('mat/hide.jpg', anis) },
       tHideNh: { value: ctx.assets.texture('mat/hide-nh.png', { kind: 'data', anisotropy: 2 }) },
       tFlake: { value: ctx.assets.texture('mat/flake.jpg', anis) },
@@ -159,7 +165,7 @@ export function create(ctx: HeartContext): HeartPiece {
   });
   const carcass = (geometry: THREE.BufferGeometry): THREE.Mesh => new THREE.Mesh(geometry, carcassMaterial);
   const hull = (geometry: THREE.BufferGeometry): THREE.Mesh => new THREE.Mesh(geometry, hullMaterial);
-  const legShapeA = { points: LEG_A, knee: 0.455, scale: 1.5, seed: 1.7, rings: 560, round: 64, tendon: 0, cover: 1 };
+  const legShapeA = { points: LEG_A, knee: 0.452, scale: 1.5, seed: 1.7, rings: 560, round: 64, tendon: 0, cover: 0.7, bonyKnee: true };
   const legShapeB = { points: LEG_B, knee: 0.34, scale: 0.82, seed: 4.1, rings: 360, round: 36, tendon: 0, cover: 0 };
   // What hangs and stirs: rags of hide under the arches of the two legs.
   // Each is [where it is held, its length, its half width, its turn, its seed].
@@ -167,21 +173,23 @@ export function create(ctx: HeartContext): HeartPiece {
     [[2.4, 3.5, 0.6], 1.05, 0.085, 1.9, 1],
     [[2.48, 3.38, 0.56], 0.55, 0.05, 0.6, 2],
     [[2.28, 3.72, 0.64], 0.38, 0.06, 2.7, 3],
-    [[-0.3, 3.1, 0.86], 0.8, 0.07, -0.4, 4],
-    [[-0.2, 3.22, 0.82], 0.42, 0.045, 0.9, 5],
+    [[-0.3, 3.53, 0.86], 0.8, 0.07, -0.4, 4],
+    [[-0.2, 3.65, 0.82], 0.42, 0.045, 0.9, 5],
     [[1.0, 3.19, -3.04], 0.9, 0.075, 0.9, 6],
     [[1.12, 3.16, -3.0], 0.5, 0.05, 2.2, 7],
   ];
   const hanging = RAGS.map(([at, length, half, yaw, seed]) => carcass(ragGeometry(at, length, half, yaw, seed)));
   const near = new THREE.Group();
   const bodies = [hull(bodyGeometry(baked, 290, 240, true)), hull(bodyGeometry(baked, 180, 150))] as const;
-  // The hull is the subject of the near shot: it stands a third larger than the shape the skin was laid round, grown from a point
-  // low in its middle, so it comes up out of the nearest ropes and the drape as a bulk and its footprint in the field is as it was.
+  // The hull was grown from a point low in its middle, to preserve its footprint while putting the buckled back above the folds.
   for (const body of bodies) {
     body.scale.setScalar(HULL_GROW);
     body.position.set(HULL_AT[0], HULL_AT[1], HULL_AT[2]);
   }
-  near.add(bodies[0], carcass(legGeometry(legShapeA, baked).geometry), carcass(legGeometry(legShapeB, baked).geometry), fine, coarse);
+  const frontLeg = legGeometry(legShapeA, baked).geometry;
+  const closeFrontLeg = legGeometry({ ...legShapeA, kneeLap: true }, baked).geometry;
+  const foremost = carcass(frontLeg);
+  near.add(bodies[0], foremost, carcass(legGeometry(legShapeB, baked).geometry), fine, coarse);
   const far = new THREE.Group();
   far.add(
     bodies[1],
@@ -294,9 +302,20 @@ export function create(ctx: HeartContext): HeartPiece {
     // Outside its own shot the thin skin round the heap is the lake's own crust, seen through the sheet: one choice a shot, so nothing
     // comes or goes while the lens moves.
     fine.material = coarse.material = nearShot ? fieldMaterial : afarMaterial;
+    foremost.geometry = nearShot ? closeFrontLeg : frontLeg;
     // From the wide view the smoke of the split gathered into a pale ball beside the hull: there it is thin.
     const smoky = nearShot ? 1 : 0.25;
     const now = settling(seconds);
+    const firstGive = GIVES[0] as number;
+    const nextGive = GIVES[1] as number;
+    // Each span takes a different part of the failing load. Once a crease gives it never returns to its previous height.
+    const fore = ramp(firstGive + 0.06, firstGive + 0.62, seconds);
+    const rear = ramp(nextGive - 0.1, nextGive + 0.62, seconds);
+    const drop = ramp(SETTLE_AT + 0.04, SETTLE_AT + 0.75, seconds);
+    uGiveFront.value.set(-0.084 * fore - 0.064 * drop, -0.17 * fore - 0.16 * drop, 0.069 * fore + 0.08 * drop);
+    uGiveRear.value.set(0.112 * rear + 0.063 * drop, -0.149 * rear - 0.149 * drop, -0.063 * rear - 0.086 * drop);
+    // Shallow sags beside the hull and on the other side of the apron follow the same load. The seats and tear are outside both sags.
+    shared.uBedPress.value.set(-0.031 * fore - 0.016 * drop, -0.023 * rear - 0.012 * drop);
     // The hull tips toward the split as it goes down: its far end by a hand's width, its end under the legs by half of that.
     for (const body of bodies) {
       body.position.y = HULL_AT[1] - 0.5 * SETTLE_DROP * now.down;
@@ -307,6 +326,9 @@ export function create(ctx: HeartContext): HeartPiece {
     shared.uSlab.value = Math.max(now.slab, 0.1 * ramp(0, 0.15, seconds - (GIVES[0] as number)) + 0.12 * ramp(0, 0.15, seconds - (GIVES[1] as number)));
     shared.uSeam.value = Math.min(1, 0.3 * ramp(SETTLE_AT - 2.7, SETTLE_AT, seconds) + 0.7 * gave);
     shared.uFlare.value = now.ember;
+    // Heat gathers under the lip before it runs much farther into the widening break.
+    const reach = Math.min(1, Math.max(0, (seconds - SETTLE_AT + 0.015) / 0.235));
+    shared.uBreakReach.value = nearShot && now.ember > 0 ? 0.085 + 0.915 * reach * reach : 1;
     bursts.forEach((burst, i) => {
       const [bx, bz] = toWorld((BURSTS[i] as [number, number])[0], (BURSTS[i] as [number, number])[1]);
       burst.at[0] = x + bx;
@@ -345,7 +367,9 @@ export function create(ctx: HeartContext): HeartPiece {
       far.visible = !close;
     },
     dispose: () => {
+      foremost.geometry = frontLeg;
       for (const m of meshes) m.geometry.dispose();
+      closeFrontLeg.dispose();
       fieldMaterial.dispose();
       afarMaterial.dispose();
       carcassMaterial.dispose();

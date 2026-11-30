@@ -45,7 +45,41 @@ export function collarGeometry(): THREE.InstancedBufferGeometry {
  *  source's own phase; `drift` is the way the water goes past it, at most 1 long. The height is never under the still level, so the disc
  *  never dips under the sheet it lies on. */
 export const COLLAR_GLSL = /* glsl */ `
-float collarHeight(vec2 away, vec4 src, vec2 drift, float t) {
+// The close lens resolves the capillary curve at the skin and the first, very low waves leaving it.
+float feedingCollar(vec2 away, vec4 src, vec2 drift, float t) {
+  float d = length(away);
+  float r0 = src.x;
+  float leg = 1.0 - smoothstep(0.07, 0.12, r0);
+  float lee = dot(away / max(d, 1e-4), drift);
+  float out0 = max(d - r0, 0.0);
+  float event = 4.0 * src.y * (1.0 - src.y);
+  float phi = atan(away.y, away.x + 1e-5);
+  // A few millimetres of climb, slightly higher against the flow. A changing wet fraction raises a broken bead, not a flat disc.
+  float crest = 0.88 + 0.12 * sin(3.0 * phi + src.w) + 0.06 * cos(5.0 * phi - 0.72 * t);
+  float climb = leg * (0.0034 + 0.045 * r0) * (1.0 - 0.26 * lee) * (1.0 + 0.8 * event) * crest * exp(-out0 / (0.012 + 0.17 * r0));
+  float shoulder = (out0 - (0.019 + 0.015 * event)) / 0.016;
+  float bead = leg * event * 0.0065 * exp(-shoulder * shoulder) * (0.47 + 0.53 * smoothstep(-0.25, 0.8, cos(3.0 * phi + src.w)));
+
+  // The two families leave in short groups at different speeds and are carried a little sideways by the stream.
+  vec2 shifted = away - drift * (0.20 * d);
+  float r = max(length(shifted) - mix(0.25 * r0, r0, leg), 0.0);
+  float s0 = t - r / 0.25;
+  float s1 = t - r / 0.18;
+  float packet0 = smoothstep(0.12, 0.8, 0.5 + 0.5 * sin(2.6 * s0 + src.w));
+  float packet1 = smoothstep(0.19, 0.86, 0.5 + 0.5 * cos(3.35 * s1 + 1.6 * src.w));
+  float side0 = (0.3 + 0.7 * smoothstep(-0.68, 0.6, sin(2.0 * phi + src.w + 2.0 * r))) * (0.8 + 0.2 * lee);
+  float side1 = 0.24 + 0.76 * smoothstep(-0.47, 0.65, sin(3.0 * phi - 2.3 * src.w - 1.9 * r));
+  float life = smoothstep(0.008, mix(0.08, 0.044, leg), r) * (1.0 - smoothstep(0.15 * src.z, 0.78 * src.z, d));
+  float ring0 = 0.0028 * side0 * packet0 * (1.0 + cos(30.0 * r - 12.6 * t + src.w));
+  float ring1 = 0.0018 * side1 * packet1 * (1.0 + cos(49.0 * r - 17.2 * t + 2.3 * src.w));
+  // Under a tuft the strands stir a close chop. The separate falling drops already draw into the ripple picture.
+  float worked = (1.0 - leg) * (1.0 - smoothstep(0.65 * r0, 1.68 * r0, d));
+  float chop = worked * 0.0038 * (1.0 + sin(43.0 * away.x + 8.2 * t + src.w) * sin(39.0 * away.y - 7.2 * t));
+  return src.y * (climb + bead + life * (ring0 + ring1) + chop);
+}
+
+float collarHeight(vec2 away, vec4 src, vec2 drift, float t, float closeView) {
+  if (closeView > 0.5) return feedingCollar(away, src, drift, t);
   float r0 = src.x;
   float reach = src.z;
   float d = length(away);
@@ -93,6 +127,7 @@ attribute float aSlot;
 uniform vec4 uContact[${CONTACT_MAX}];
 uniform float uSea;
 uniform float uTime;
+uniform float uContactClose;
 uniform vec2 uWind;
 uniform sampler2D tLines;
 uniform vec4 uFlowRect;
@@ -118,7 +153,7 @@ void main() {
   }
   float r0 = c.z;
   float leg = 1.0 - smoothstep(0.07, 0.12, r0);
-  float reach = mix(2.0, 1.5, leg);
+  float reach = uContactClose > 0.5 ? mix(1.44, 0.97, leg) : mix(2.0, 1.5, leg);
   // The disc begins inside the leg, where the leg hides it; under a mop it is whole.
   float inner = 0.5 * r0 * leg;
   float d = inner + (reach - inner) * pow(position.x, 1.6);
@@ -128,6 +163,6 @@ void main() {
   vSrc = vec4(r0, c.w * near, reach, 3.7 * c.x + 2.9 * c.y);
   vAway = away;
   vFade = (1.0 - smoothstep(0.6 * reach, 0.97 * reach, d)) * near;
-  vWorld = vec3(c.x + away.x, uSea + collarHeight(away, vSrc, vDrift, uTime), c.y + away.y);
+  vWorld = vec3(c.x + away.x, uSea + collarHeight(away, vSrc, vDrift, uTime, uContactClose), c.y + away.y);
   gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
 }`;

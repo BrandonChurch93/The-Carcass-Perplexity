@@ -1,99 +1,89 @@
-# The Eye, frames 8305 to 9540: hand-over of the third wave of the wide polish
+# The Eye, frames 8305 to 9540: fifth-wave handover
 
-Written by the lead of the third wave at minute 206 of 240, from `agent/p8-eye-polish` at 7176230 (base `origin/main` 967bb1c). What came after that minute is in section 6. Builders: ground (`land/`, `skeleton/`), fluid (`lake/`), sky (`air/`, `shared/`), life (`drinkers/`). Keys: eye-0 is frame 8412, eye-1 9003, eye-2 8600, eye-3 8761, eye-4 9221.
+## Findings
 
-## 1. Done, part by part
+Baseline is Mend 1, `agent/p15-eye-start2` at `0e04c910fc292734cf9d7343305f479909f76e7b`. The later findings refer to the same fixed boxes and the same approved pictures as the Start2 4K list. “Mended” records the independent 4K eye's word, not the builder's judgment. The final picture is `11c5bdf14921e82efda98615ff0c74121746e6f9`; only this handover document changes after it unless the late-version record below says otherwise.
 
-**Lake (fluid).**
-- 1153964 (V1, ae1368d): the mats at 8412 are flats with pale pools between, no longer combed tongues.
-- 6f5184b (1ba046f): the mirror's level far out is softer. This ended the pale row in the box at the right of 9003 (x 83 to 100 percent, y 25 to 42 percent, uhd final). The row was drawn by part `eye/lake` alone, not by the engine.
-- 63a6af2 (V2, 275c92e): the swell at 9221 sheds in sheets with runnels; rings reach the near water; 8600 has two sliding mat beds, pale slabs, a wet line and bubble threads.
-- 2f230d3 (V3, 1bbacbf): the gold of the lit wall is back in the water at 9221, ring trains are torn and die with distance; the deep at 8761 is black-blue beyond a rounding ledge; no row in the 9221 box.
-- 3df14a0 (cf863df): the bed by the shore reads through ground's `shoreLay` (`land/lay.ts`).
-- 7176230 (1badd81, picked alone): no bubble threads in the shore shot. They stood as white squiggles over the stones at 9003.
+| Finding | Latest 4K verdict and picture take |
+| --- | --- |
+| A1, f8761 underwater shelf and drop-off | Same/open, LOOK 3. No merge; the cutout lip and stretched blue comb still need replacement. |
+| A2, f9221 ruled gold and dark parallel bands | Same, LOOK 2. `65c81dd` widens some highlights but the ruled runs still dominate. |
+| A3, f9003 intact inverted drinkers | Same, LOOK 1. `ced36d9` is a foreleg pose change, not a new water response; A/B both held. |
+| A4, f9221 rubber swell and pinprick belt | Mended, LOOK 2, `65c81dd`. Crossed crests replaced drips and belt; the face and foot still lack small ripples. |
+| A5, f8412 perched right bank | Same/open, LOOK 3. `353f597` made it worse; `7496c82` removed that receiver and restored the entire box to Start2. |
+| A6, f8600 flat bed under amber mats | Same, LOOK 3. No substrate merge; darker gaps do not make the pale stone rise or the strands drape. |
+| A7, f8761 tidy high ribs | Same/open overall, LOOK 3. `9551f62` lowers three ribs, weathers ends and adds local roots and crust. Pale high arches remain. |
+| A8, f8412 stepped stream ribbon | Same, LOOK 3. No merge on its water; wet rock still does not interrupt the broad ribbon. |
+| A9, f8761 thin shelf threads over flat stone | Same/open, LOOK 3. No shelf substrate merge; exact Start2 pixels in this box. |
+| A10, f8600 hard mist edge and blue stripe | Same/open, LOOK 3. `42d5517` improved direct mist at the mats but did not rebuild the reflected join. |
+| A11, f8412 boulder teeth and fan smear | Mended, LOOK 3, `11c5bdf`. Broken seams and mineral grain replace false teeth and stretched marks; shaded lower bands remain. |
+| A12, f9003 straight blue shore stripe | Same, LOOK 1. No merge in the f9003 seam. |
+| A13, f9003 square hock and glossy shank | Mended, LOOK 1, `04bb086`. Better taper and dirty wet streaks into the foot; keep them. |
+| A14, f9221 white ruler stripe by cave | Same, LOOK 2. No reflected-mist merge; stripe also at f9349. |
+| A15, f9003 even dark gravel and weak wet glint | Same, LOOK 1. No gravel merge at this key. |
+| A16, f8600 solid bubble beads | Same, LOOK 3. No bubble merge. |
+| N1, f8761 dark duplicate overhang | Same/open, LOOK 3; exact Start2 pixels. No merge; narrow reflection-only scouts stayed out. |
+| N2, f8600 stamped neck and shoulder | Mended in the requested middle neck only, LOOK 3, `b07e663`. Shoulder and tip stay open; the take does not treat the watchers at f9221. |
+| N3, f9349 jelly crest and circular scale gap | Same overall, LOOK 2. `65c81dd` reduced the waxy crest, but the detailed water still ends inside broad smooth rings. |
+| N4, f8412 grey prop below the high right block | Mended by removal, reconfirmed LOOK 3, `7496c82`. Full box pixel-exact to Start2. A5 is not mended. |
 
-**Ground and skeleton (ground).**
-- eda93fc (V1, e7b9dd0): a bedrock bench at the lower left of 8412 with the stream on it, one crag (`land/knob.ts`).
-- e7da5bb (V2, 0eb47da): the left crag split along breaks with fallen slabs, a right crag, talus; the stream in white bars; the skeleton sculpted in Blender (`skeleton/sculpt.ts`, `assets-src/eye/skeleton/make_bones.py`).
-- 3df14a0 (V3b, 0338cde): ribs flat and pale, vertebrae with blades; the shore sheet at 9003 laid in turned and shifted bands (`SHORE_BANDS` on in `land/lay.ts`); the stream scrap under the bench gone; knob cuts lower.
+LOOK 3 found no new or worse finding on the pinned picture in nine final UHD draws, including adjacent-frame strips. Its scores, unchanged from Start2 on these keys, were f8412 5/10, f8600 6/10 and f8761 5/10. It did not redraw f9003 or f9221; those verdicts above carry forward.
 
-**Drinkers (life).**
-- c37578e (V1, c67a41b): the herd at 8412 walks on planted feet (`drinkers/gait.ts`); footfalls go into `ctx.laps` and ring the water.
-- 70ceac0 (V2, bc3478a): the herd's added sun is out and the hides are pale in the rig's shade, by `/root`'s ruling. Mean brightness of the herd at 8412: 119.2 before, 102.6 after, 99.3 in `eye-0`. At 9003: four builds, mottled hides, wet dark legs, shifting weight, falling drops (`drinkers/drips.ts`).
-- 988d3a2 (V3b, 7a77274): the two at 9221 are skinned bodies with heads, no longer cards. Their footfalls are not in `ctx.laps` and they are left out of the lake's mirror, for cost.
+P13 is the earlier motion pass, so use its film-frame numbers at 60 fps, not its half-rate preview indices.
 
-**Air and far walls (sky).**
-- 99085e2 (V1, 5c807a7): the mist at 8600 and 9221 is a bank with a torn top; the wall behind it is softened.
-- a5ea200 (V2, 5179a09): the far wall of eye-4 is cut into three layers (scree foot, buttresses, far face) on cylinders 150 m apart, in a sky program of its own (`WALL_LAYERS`); the bank lower and warmer; cirrus drifts.
-- 98ee2bc (V3, 8014f23): wisps curl off the bank at 8600; a thicker sheet at the waterline of 9221; the veil from 9450 in torn patches.
+- **P13 #1, f9492–9508:** Taken by the Reveal's H. The approved Eye and Brandon's protected choices held in the supplied H strip; the alternate I strip also drew no Eye objection. Neither is in this branch. No local wisp trial survives.
+- **P13 #2, f8916–8982:** Foreleg buckle mended, LOOK 1, `ced36d9`. Weight settles into a standing foreleg before its partner folds and places. The separate near-hind-leg sweep at f9032–9052 was left alone.
+- **P13 #3, f9222–9399:** `673640a` changes only time along the existing `eye-05` path. Both watchers clear over about 29 and 27.75 film frames, versus 12 and 11.25. Both full meshes were behind the camera at f9279.5 and f9282.5; catch-up starts after clearance. Position, quaternion and FOV strings at f9165/f9221/f9400/f9498/f9540, 45 fractional samples at those anchors, and 1,570 eighth-frame samples outside the authorized window were identical. The path rejoins at f9345; integrated f9346 and f9540 matched stock in draft and final UHD. No actor, f9221 key, cut, join, or cloud edit.
+- **P13 #4, f8658–8680:** Left as directed. The solo lift, reflection, and f8682 cut are protected even though the lift still stops at the shoulder.
+- **P13 #5, f8472–8516:** `2e54645` puts the chest over the planted front foot, then moves the hips and replants. The wide change is modest; f8412 stays exact before the later left-rock take.
+- **P13 #6, f9348–9364:** Crest mended, LOOK 2, `65c81dd`. Runoff fades in sections instead of as a patch. The broad quiet rings are protected; even inner contact rings still fall short.
 
-**Numbers at 7176230.** Guards 1241, 4409, 7234 byte equal to their before files at every report. Cost in seconds (uhd draft, before then now, cap): 8305 15.21, 15.67, 16.73; 8412 14.77, 15.21, 16.25; 9003 19.38, 20.06, 21.32; 9221 16.04, 17.59, 17.64. Size added: 0.81 MB of 12. Measures: all green where run (M3 at 8412 1.52, 9003 1.98, 8600 2.24 after report 2); see section 6 for 8761 and 9221.
+## Done, part by part
 
-## 2. Still wrong, worst first
+- **Baseline:** `649eb7f` is Builder-authorized Mend 1, a whole take of Start2. All before draws and measures used the exact Start2 tree, with the optional look off. The eight optional print/lens fields stay unset throughout the wave; the lens review did not find an approved-match gain or a one-frame softness pulse at its checked stock frames.
+- **Life:** `04bb086` tapers and textures the lead hock; `ced36d9` stages a one-sided foreleg transfer; `2e54645` makes the wide bank walker travel through stance and replant; `673640a` eases the watcher camera exit; `b07e663` replaces short bright stamps with tapered recessed folds in the center of the f8600 drinker's neck. The material change uses a rest-space mask, not a rig or reflection change. Its temporal crop f8599–8601 holds together; shoulder and distal repeats remain. Builder pose/contact checks at 1,285 eighth-frame samples were exact, and the integrated changed f8600 final UHD drew identical bytes three times. The wet muzzle is still matte and the cloudy light is unchanged.
+- **Ground:** `353f597` put a separate spur below the high block, so `7496c82` removed that entire receiver. `9551f62` lowers three selected ribs and embeds their feet in crust and roots without moving the whole skeleton. `11c5bdf` (builder `8495f38`) projects the left boulder's texture onto the shell; radius mismatch limits the coarse texture fallback to bridge facets. Existing cavity detail plus two scales of local grain keep the supported faces readable. F8390 and f8412 improve without changing geometry, stream, right bank, or A7. Duller recesses remain; do not broaden the material by default.
+- **Sky:** `42d5517` adds a finite direct mist sheet aligned to the shore at the mats. It separates the air from the cliff toe without widening the late veil; f9221 was byte-exact. The adjacent blue strip is in water, not a reason to thicken the direct mist.
+- **Fluid:** `65c81dd` crosses the central folds and stops their highlights and runoff unevenly. It keeps the warm late reflection and the outer rings; f9221 has less patterned runoff, f9349 is less waxy. Existing exported animal contacts, deep-look protection and outer water were retained. No A1, A3 or N1 trial was merged.
+- **Film-pick fallback:** Take `11c5bdf` on the picture evidence; do not restore `353f597`. If the final integration finds a regression isolated to A11, use first-parent `b07e663`; if isolated to N2, use first-parent `7496c82` (also drops the later A11). These are rollback points, not a recommendation to drop either mend.
+- **Late versions:** None pending. There is no unmeasured picture merge after the report 3 pin. The last two draft pairs and the carried-forward report 3 key sheet therefore show the final picture.
 
-1. The swell at 9221. It is a glassy mound with drawn streaks and no breaking crest; rings at the right are still regular. From 9330 it reads as a bullseye.
-2. The two animals at 9221. The hide is peach where the herd is cream, the rumps carry hard dark patches, the outlines are sharp where the picture is out of focus, and the backs are seen from higher than in `eye-4`.
-3. The skeleton at 8761. It is small in the frame against `eye-3`, the spine is a row of beads, and it lies on mat, not on rock: the shelf has no craggy rock above the water. The water at the left is bright peach.
-4. The beach at 8412: even grey stones of one size, evenly spread. The left crag is soft and cool grey.
-5. The mist: no crisp wisps at 9221, the bank at 8600 whiter and taller than `eye-2`, its motion small.
-6. The animals at 9003: hind legs all fold alike, smooth cone tails, neck rings too even. The herd at 8412 is still one body shape in knots.
-7. The mats: flat and soft as watercolour at uhd at 8412 and 8600, more rust than amber.
-8. 9472: weather over the pool now, but the pool itself is near empty.
+## Still wrong, worst first
 
-## 3. Held versions
+- **f9003 A3, f9221 near necks:** The mid-distance drinkers stand behind a gravel band over a nearly complete duplicate. The f9221 close watchers read soft and clay-like at small size. The approved images want hoof/muzzle water with patchy gaps at wet stones and wet edges, plus clumped hair and damp skin folds; the overhead posture and scarred shoulder are deliberate. The world-locked contact producer is already in the film and is not the bottleneck. Wave-five A/B altered the short-wave response; A made a common staircase, B broke most of that but left an interruption shared by several leg reflections and too much intact silhouette. B cost 17.14 to 18.36 seconds on the builder machine and did not earn its take. The accepted f8600 N2 treatment is not a fix for either f9003 herd skins or the two foreground watchers at f9221.
+- **f8600 A6/A16, f8761 A9:** Long amber streaks cross broad pale flats. There are already darker gaps and scattered relief, but not pitted stone that visibly rises through the bundles. The approved shots ask for thick draped bunches separated by broken ledges and dark wet gaps. The bubble beads also lack dark interiors. No wave-five take reshaped this substrate; independent A10 mist and N2 neck changes do not address it.
+- **f8761/f8780 A1/N1:** The shelf narrows to a cutout and turquoise comb where the approved picture shows a submerged rocky face dissolving through blue/teal in depth. The far-right plate also presents a second intact dark cliff below the horizon. The first-hit A1 trial added depth at one frame but opened a foreground trench at f8780. N1 tests traced the correct reflected plate, but displaced rims, ribbons, or a line through the nose replaced the intact edge. G held the direct and left regions exact at f8761, with one one-code pixel in the deep box; it still drew an oblique cut in motion. These are two optical problems; a plate treatment does not correct a distorted submerged first hit.
+- **f9221 A2/A14/N3 and f8600/f9003 A10/A12:** Gold still makes long straight runs and the detailed center still gives way too uniformly to the broad rings. The pale level f9221 stripe survives in the lake pass with reflected mist; f8600/f9003 retain the blue seam. Suppressing reflective mist shows its contribution but is not a film look. Don't blur the wall into a broad smear or erase the wide ring scale.
+- **f8412 A5/A8 and f8761 A7:** Keep the opening sidelight and overhang. The exposed underside of the high right block still needs genuine bedding rather than a prop. The inlet still steps like a ribbon, and the top open skeletal arcs read tidier and paler than the collapsed, stained remains in the approved picture.
 
-- ground V3, `agent/p8-eye-ground` 9379c6c, the shelf rock (`land/shelf.ts`, in the tree and unused): a height field of broken plates that reads as a pink scaled slab with a cut outline laid on the mat, streaked on its steep faces. Worse than the before.
-- life V3, `agent/p8-eye-life` b299e83: the same bodies as V3b at 0.85 s more at 9221, which left no room under the cap. Replaced by V3b.
-- The herd's light is closed for this wave by `/root`: it was called dark in round 29 and bright in round 30, and is logged as contested. Do not change it again without `/root`'s word.
-- Tried and dropped by builders, not to be tried again as they were: foam on the swell (fluid); two sizings of the beach stones (ground); wind ripples on the lake and ear or tail flicks were ruled out by `/root` before the wave.
+## Versions held back
 
-## 4. What to try next, for the worst three
+- **A1 Fluid** `agent/p15-eye-fluid` at `0bd70840f54e7aad3e9da8ca766b5d9bb658a287`: f8780 opened a blue trench and bleached the near crust. Not in accepted `agent/p15-eye-fluid-v2`.
+- **Sky seam** `agent/p15-eye-sky` at `8e25027a21b08d10460b5a29c905ac4ebf99c5a5`: f9221 drew a harder white reflected edge. Only the isolated f8600 direct mist was taken. The reflected-mist bypass for A14 was diagnosis, not a take.
+- **A5 Ground** `c091856f36621340b782a1321e561233982d3fdd` merged initially in `353f597`, removed in `7496c82`; later wedge studies did not recover bedding without introducing support geometry. `680abd986b386e1589806d44042c9020c2e64036` lacked grain and was held as the waxy A11 version; `8495f38` supersedes it in `11c5bdf`.
+- **A3 Fluid** `agent/p15-eye-fluid-a3` parked at `65c81dd`; A and B never committed. The native evidence covers f8934/f8952/f9003, not a merged picture.
+- **N1 Fluid** `agent/p15-eye-fluid-n1` parked at `7496c82`. Trials A–G never entered the accepted branch; G's patch is local to its builder and its f8760–8762 native strip shows the coherent line. The correct source is the reflected read of `mat/far-edge2.jpg`, not the directly drawn plate.
+- **Reveal join:** No local Eye version was taken or left on the branch. Reveal H (`7f832cf7d7458f9776d19fd121a70a6570a7a3c8` as pictured) was the assigned owner of the lid arrival; any later final choice between H/I is for the Reveal and film builder, not this branch.
 
-1. The swell. It is drawn on a height field in `lake/index.ts`; streaks painted on a smooth mound stay painted. Give the crest its own geometry where the height's slope passes a limit (a folding lip that falls), and let the fall feed the ring trains, so rings start where water lands and not on a ruled spacing. Cost at 9221 is the limit: 17.59 s against 17.64. Win cost first (the ring loop is the lake's dearest read, and the mirror reads the sky program).
-2. The two at 9221. Take the hide colour from the herd's (one constant, in `drinkers/herd.ts`), blur the outline by the lens (the picture's near animals are out of focus), and lower the lens's view of the backs only by moving the animals, never the camera.
-3. The shelf at 8761. A height field under a mat does not read as rock. Sculpt three or four real blocks in Blender as the crags were (`assets-src/eye/land/make_knobs.py`), set them at the lip with the skeleton across them, let the mat lie only in their hollows, and take their tone from the pale wall under water, not from the mat.
+## What to try next for the worst three
 
-After these: beach stones in clusters with bare gaps and damp dark ones by the water; crisp wisps as separate thin sheets; hind legs and tails at 9003.
+1. **Break contact and improve visible hide (f9003/f9221):** Keep contact location world-locked; test a bounded irregular footprint from shallow submerged cobbles and overlap of contact normals, so a wet foot stays clean at its join while shapes farther down the reflection separate. Read several film frames and the actual whole shot rather than approving one still. For the two near watchers, preserve the new camera timing and scarred shoulder; test irregular strands and resting skin fold shapes at the existing focus. Don't enlarge the animals or sharpen focus as a substitute unless the film Builder specifically authorizes it.
+2. **Give amber mats rock to bend around (f8600/f8761):** Separate the transmitted stone hit from the mat layer. Test one connected, irregular bed with true relief and light-catching lips, then let clumps drape around it with dark breaks. Do not just darken another texture channel or add a field of discrete stone cubes. Protect the bare channel and the existing solo lift; check f8600 and f8681 with the low shot moving.
+3. **Build a broken shelf into depth (f8761/f8780):** Inspect refracted first-hit distance, facing and path length separately from the reflected plate. Use a contiguous broken shelf face to tie those three quantities together, without reopening f8780's trench or weakening the inner −18 wall. Treat the far-right crest as a separate reflected-only experiment: carry the registered plate's hit through naturally irregular multi-directional surface normals, not a warped plate, one-dimensional mask, global contrast reduction, or a new strip of mist. Prove f8725/f8761/f8780, opening f8305 and at least three adjacent native frames.
 
-## 5. What a newcomer would trip over
+## Traps, recipes and proof
 
-- `src/places/eye/handoff.json` and `src/places/eye/flight.ts` are the Reveal's `climb` builder's. The lid of cloud in `air/index.ts` (the lines that read `lidAt`, `lidUniforms`, `LID_GLSL`) changes only on the Reveal lead's ask, through the Eye's lead. In this wave the Reveal's lead asked once for `lid.sun` in `handoff.json` and withdrew it; both files are equal to `origin/main`.
-- The Eye's camera ends at 663.5 m and the cut is at 9540 to 9541. Neither moves. No camera path changes.
-- The repeat fault shows only on the pinned browser (Chrome for Testing 147.0.7727.15). Take footprints at the top of `main` and read with `textureLod`.
-- The renderer pays for every line of a shader on every pixel, taken or not. Only `#if` names save time: the layered wall is a second sky program for that reason, and the bubble threads are compiled out of the shore shot (`EYE_SHINGLE`).
-- A change in `shared/glsl.ts` moves lake and drinkers too. The rig changes only by sky, on the lead's word.
-- `ctx.laps` has 22 slots (x, z, strength, offset). The lake's ring loop over them is most of what an animal costs: the two at 9221 are left out of it.
-- The bed by the shore and the beach must read the same laying (`shoreLay` in `land/lay.ts`), or stones part at the waterline at 9003. `SHORE_BANDS` off gives the old single sheet in both.
-- At 9003 the lip mesh in `land/lip.ts` is wound face down and the coarse ground lies over it. It stays so unless a beach is brought that beats the coarse ground.
-- A change to `land/outcrop.ts` or `land/height.ts` needs the bake again: `npx tsx assets-src/eye/land/bake-outcrop.ts`. The knobs and the bones come from Blender scripts under `assets-src/eye/`.
-- G8 wants a recipe beside every picture under `public/assets/eye/`.
-- `npm run -s measure -- --unit eye --only 8761` once ran 22 minutes without ending on the lead's machine (it takes about 4.5). Run it under `timeout`.
-- Cost at 9221 varies by 0.3 s between runs on one machine. Compare pairs drawn back to back.
-- The lead's pushes to origin failed at times (EXIT 128, no sign in); bundles went to `/root` with each report.
-- The before set of this wave lies in `out/work/before/` on the lead's machine (scratch, not committed): preview draft of the five keys, the three guards and seven more frames, hd review of 8412, 8761 and 9003.
-- No em dashes and no exclamation points in any text, and every commit ends with the one trailer.
+- **Ownership and scope:** `src/core/`, `src/places/eye/handoff.json`, and `src/places/eye/flight.ts` are untouched. The last two belong to the Reveal's climb. Keep f9540/f9541. Camera adjustment has one owner and one window. Keep animals eyeless and earless, wet to no more than the ankles, with adult and calf size differences. The warm cliff sidelight, pale forms in the depth, scarred f9221 shoulder, and established outer rings are intentional.
+- **Separation:** Dry rock and skeleton, local reflected water, and direct air need separate proof. The lake owns submerged optics and reflection, drinkers supply contact events, and direct haze cannot be substituted for reflected haze. Preserve the old W4 inner −18 work, f8681 feather and protected solo lift. Source recipes stay by the assets; for a future outcrop geometry/height bake use `npx tsx assets-src/eye/land/bake-outcrop.ts`. A solo layer is diagnosis only; judge the integrated picture.
+- **Draws:** Chrome for Testing `147.0.7727.15`, software WebGL2, one lane for build/draw/measure. On `11c5bdf`, the three forced f8600 drafts repeat, f1241/f4409/f7234 guard PNGs match the Start2 before set exactly, f8412 final UHD invalid is zero, and G8 passed. R3 f9003/f8761/f9221 drafts match R2; the f8600 final was independently repeated on the Life take. The five frame/approved pairs are f8412 f9003 f8600 f8761 f9221 in `references/approved/6-eye/` order. The assets subtotal before this documentation edit is 166,776,215 bytes, unchanged from Start2 and within the +9 MB cap.
+- **Cost:** At f8305 / f8412 / f9003 / f9221 the same-machine Start2 times were 13.42 / 12.77 / 16.92 / 16.26 s. The final picture (`11c5bdf`) took 13.40 / 12.65 / 16.58 / 16.22 s, below the caps of 19.59 / 18.64 / 24.70 / 23.73 s. These are better-of-two UHD draft one-sample runs, parts none. No full film render was run.
+- **Measures:** All five keys were measured on the exact report 3 picture `11c5bdf`. All were green. The command can exit zero with red lines; look at the printed verdict. M2 and M3 floors are 3% and 0.75. Lowest margin at f9003: measure it first.
+- **Handing over:** The repository contains the recipes and source, not the evidence PNGs. On the lead machine `out/work/report-1/`, `out/work/report-2/`, `out/work/report-3/` and `out/work/round-3/` contain local receipts. Report 2's verified bundle was mirrored by the Builder; prefer a pushed, verified exact hash. Do not rewrite shared history.
 
-## 6. After minute 206
-
-Last versions, each merged on a draft look (preview, draft tier), not measured, not proven by three draws or the invalid count by the lead (the builders ran their own):
-
-- ground V4 05bf120 (d2fba9d): beach stones at 8412 in heaps of mixed sizes with bare gaps, one in four bedded.
-- life V4 27eb487 (7f094df): the two at 9221 deeper in the bluff's shade, hide cream as the herd, dirt and damp line softer. Hind legs and tails at 9003 were not touched. Life's note: against the old drinkers 9003 and 8600 each differ in one pixel by one level at preview draft, cause not found.
-- fluid V4 7aab555 (ba3efb5): the wall under water at 8761 as a wider ribbed face fading to black-blue, finer sheets off the swell, ring cut-off tightened (no time saved).
-- sky V4 ae49364 (5f65c6f): mist asks its shade toward the sun only on steps that hold enough, sheet at 9221 back to V2's height, bank at 8600 lower (38 m) and less white. Lid lines untouched.
-- ground V5 660946d (1357152, from its bundle): skeleton `SCALE` 1.5 to 1.98 in `skeleton/place.ts`, rust stain on the bone 0.7 to 0.4 in `skeleton/index.ts`. Asked by `/root` after report 3. Cost at 8761 not measured.
-
-Cost with the four V4s (5f65c6f; s, uhd draft): 8305 15.26, 8412 14.25, 9003 19.57 (two runs each); 9221 17.10, best of three, with `origin/main` (a324836) back to back at 15.47. Against the lead's before number 16.04 the cap is 17.64; against main drawn back to back 17.10 is 10.5 percent over. `/root` holds the judgement.
-
-Measures: 9221 green at minute 211 (M1 0, M2 48.63 percent, M3 4.0462) on 7176230. 8761 was stopped after 147 s to make room for the last looks: not measured in this wave.
-
-Open, asked by `/root` after report 3 and not done:
-
-- 8412: the tan striped wedge at the lower right edge. Ground: it is the bench's sloping face, not the right knob; changing the knob's kind left it as it was. Make it grey and fractured as its neighbours, or take it out.
-- 9003: the drinkers stand farther off than in the approved picture (`/root` holds that against the earlier rounds).
-
-Open from the last versions, worst first: the swell at 9221 is a glassy mound with no breaking crest; the wall face under water at 8761 reads as combed strands, not rock; no shelf rock under the skeleton; silhouettes at 9221 sharp where the approved picture is out of focus; no crisp wisps at 9221; beach nearly bare and flat at 8490.
-
-Ground on the shelf rock (9379c6c, held back): a next one needs the mat's own broken edge as outline, and rock taking fluid's colour and wet, seen only where the mat thins.
-
-The Reveal's second ask (minute 208): `agent/p8-reveal-climb` at 3009dc0 changes `src/places/reveal/join/lid.ts`, so the Eye's frames 9488 to 9540 change; no line of `handoff.json` and no Eye file changes. The Eye's lead said yes for the picture on two conditions: at most 0.15 s more at 9221, drawn back to back, and the plate's ghost over the Eye's dark ground at 9500 faded in behind the deck or named open. The cost condition was met on the builder's machine (17.18 without, 17.22 with, 17.34 without); the ghost at 9500 was not fixed, so the Reveal's lead held 3009dc0 back at minute 226. The Eye's frames stay as they are.
+| Key | R3 M1 invalid pixels | R3 M2 | R3 M3 |
+| --- | ---: | ---: | ---: |
+| f8412 | 0 | 9.16% | 1.4903 |
+| f9003 | 0 | 34.06% | 1.0278 |
+| f8600 | 0 | 58.52% | 3.2259 |
+| f8761 | 0 | 49.29% | 2.3228 |
+| f9221 | 0 | 39.30% | 3.055 |

@@ -157,6 +157,7 @@ void main() {
   float rag = smoothstep(4.5, 4.9, kind);
   float limb = 1.0 - max(body, rag);
   float seed = vInfo.w;
+  float woven = clamp(-vBake.z, 0.0, 1.0);
 
   // Which way the skin's own two directions run in the world here, so that relief drawn on the skin can turn the normal.
   vec3 dpx = dFdx(vWorld);
@@ -220,7 +221,7 @@ void main() {
   float crown = smoothstep(0.62, 0.95, vLook.y) * neck;
   float ringAt = vUv.x * 6.2832 / 0.42 + mix(11.0, 2.5, neck) * vnoise(vUv * vec2(0.9, 5.0) + seed) + mix(5.0, 1.0, neck) * vnoise(vUv * vec2(2.3, 11.0) + seed * 1.7);
   float crease = (1.0 - neck) * limb * (1.0 - tendril) * vLook.y * 0.55;
-  float ringAmp = (0.04 * crown + crease + 0.015 * neck) * fine;
+  float ringAmp = (0.04 * crown + crease + 0.015 * neck) * fine * (1.0 - 0.92 * woven);
   slopeW += gu * ringAmp * sin(ringAt) * 1.1;
   float ridge = 0.5 + 0.5 * cos(ringAt);
   vec3 n = normalize(ng + slopeW * (1.0 - 0.8 * tendril));
@@ -391,6 +392,20 @@ void main() {
   float foot = max(smoothstep(0.9, 0.25, vWorld.y) * (1.0 - body), smoothstep(3.4, 3.9, kind) * (1.0 - rag)) * (1.0 - tendril) * (1.0 - crumb);
   albedo = mix(albedo, vec3(0.16, 0.14, 0.125) * (0.6 + 0.7 * grit), crumb);
   albedo = mix(albedo, vec3(0.034, 0.03, 0.028) * (0.55 + 0.7 * grit) * (0.6 + 0.5 * pit), 0.85 * foot);
+  if (woven > 0.001) {
+    // These coordinates follow the longitudinal fibres across the solid junction and down each branch.
+    vec2 weave = vBake.xy;
+    float twist = vnoise(weave * vec2(2.7, 5.6) + seed * 2.8);
+    vec2 yarn = vec2(weave.x * 2.1, weave.y * 35.0 + 2.3 * twist);
+    float fold = vnoise(yarn + seed);
+    float foldAcross = vnoise(yarn + vec2(0.0, 0.34) + seed);
+    float tooth = mix(high, vnoise(weave * vec2(18.0, 53.0) + seed), 0.48);
+    float dark = smoothstep(0.24, 0.66, fold * 0.55 + twist * 0.28 + tooth * 0.17);
+    vec3 hide = mix(vec3(0.082, 0.062, 0.047), vec3(0.215, 0.165, 0.119), dark);
+    hide *= mix(1.0, 0.6 + 0.78 * smoothstep(0.26, 0.73, tooth), 0.67 * fine);
+    albedo = mix(albedo, hide, woven * 0.88);
+    n = normalize(mix(n, normalize(ng + (1.65 * (foldAcross - fold) * hv + (tooth - 0.5) * 0.20 * hu) * fine), woven * 0.74));
+  }
 
   float own = ownBody * (0.5 + 0.5 * crack) * (1.0 - 0.35 * ringAmp * (1.0 - ridge));
   float occ = vInfo.y * own;
@@ -413,7 +428,7 @@ void main() {
   vec3 fire = emitterIrradiance(vWorld, fireN);
   float nvg = clamp(dot(ng, v), 0.0, 1.0);
   float edgeOn = pow(1.0 - nvg, 1.5);
-  float fireRim = FIRE_RIM * edgeOn * (1.0 - tendril) * (1.0 - rag) * mix(0.35, 1.3, smoothstep(0.25, 0.7, high));
+  float fireRim = FIRE_RIM * edgeOn * (1.0 - tendril) * (1.0 - rag) * mix(0.35, 1.3, smoothstep(0.25, 0.7, high)) * (1.0 - 0.62 * woven);
   vec3 e = skyIrradiance(n) * open + ((LAKE_UNDER * under * (1.0 - 0.5 * body) * (1.0 - 0.6 * neck) + rim) * lakeBelow(vWorld, mix(ng, n, 0.3)) + (FAR_FIRE * (1.0 - 0.6 * flank) + fireRim) * fire) * occ;
   // The pool it feeds at lights it from below at any reach (the rig's apron): the belly takes it, the legs and the neck a little less, the back and the flanks next to none.
   // The roots and the crown have the pool's own glare already (poolLight below).
@@ -436,7 +451,8 @@ void main() {
   // The pool under its tuft lights what faces it: the roots, the lower neck, the inside of the legs, the belly.
   // A root takes the pool's glare over its last metre only: higher up it is pale fibre under the sky, as the picture has it.
   vec4 pool = uPools[int(vWho + 0.5)];
-  if (pool.z > 0.0) c += blackbody(1350.0) * poolLight(pool, vWorld, normalize(mix(ng, n, 0.3 + 0.7 * tendril)), v, albedo, 0.08 * tendril, tendril) * own * POOL * (1.0 - 0.2 * tendril) * (1.0 - 0.75 * flank) * (1.0 - 0.7 * body) * mix(1.0, 0.5 + 0.4 * smoothstep(0.3, 1.6, vWorld.y), tendril) * (1.0 - 0.8 * neck);
+  float wovenPool = 0.29 + 0.23 * smoothstep(2.2, 0.50, vWorld.y);
+  if (pool.z > 0.0) c += blackbody(1350.0) * poolLight(pool, vWorld, normalize(mix(ng, n, 0.3 + 0.7 * tendril)), v, albedo, 0.08 * tendril + 0.045 * woven, tendril * (1.0 - 0.15 * woven)) * own * POOL * (1.0 - 0.2 * tendril) * (1.0 - 0.75 * flank) * (1.0 - 0.7 * body) * mix(1.0, 0.5 + 0.4 * smoothstep(0.3, 1.6, vWorld.y), tendril) * mix(1.0 - 0.8 * neck, wovenPool, woven);
   // The roots are thin: the heat under them shows through them.
   float thin = tendril * 0.08 * smoothstep(1.2, 0.15, vWorld.y);
   if (thin > 0.01) c += thin * albedo * lakeIrradianceFar(vWorld, vec3(0.0, -1.0, 0.0)) * occ / 3.14159;
@@ -453,12 +469,12 @@ void main() {
     float lum = dot(c, vec3(0.3, 0.5, 0.2));
     // Fire at its foot, cream over its middle, brown where it leaves the crown.
     float up2 = smoothstep(0.15, 1.1, vWorld.y);
-    c = mix(c, mix(c, lum * vec3(1.5, 0.9, 0.56), 0.7 * up2) * round2 * mix(0.7, 0.24, up2) * (0.75 + 0.5 * vnoise(vec2(vUv.x * 1.3, seed * 7.0))), tendril);
+    c = mix(c, mix(c, lum * vec3(1.5, 0.9, 0.56), 0.7 * up2) * round2 * mix(0.7, 0.24, up2) * (0.75 + 0.5 * vnoise(vec2(vUv.x * 1.3, seed * 7.0))), tendril * (1.0 - 0.44 * woven));
   }
   // The crown is worn wood, grey and tan: the pool warms it and does not paint it.
   if (crownPale > 0.01) {
     float lumC = dot(c, vec3(0.3, 0.5, 0.2));
-    c = mix(c, lumC * vec3(1.22, 0.97, 0.8), 0.55 * crownPale * (1.0 - tendril));
+    c = mix(c, lumC * vec3(1.22, 0.97, 0.8), 0.55 * crownPale * (1.0 - tendril) * (1.0 - 0.34 * woven));
     // Brown along the neck, and pale only at the knot, where the cords part into roots.
     c *= mix(1.0, mix(0.5, 0.9, smoothstep(0.8, 0.98, vLook.y)), crownPale * (1.0 - tendril));
   }

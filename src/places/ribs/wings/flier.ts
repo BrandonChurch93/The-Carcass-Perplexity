@@ -264,6 +264,68 @@ export interface Flying {
 }
 export const flying = (): Flying => ({ x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, size: 1, tone: 1, stroke: 0, deep: 1, drawn: 0, legs: 0, neck: 0.45 });
 
+type FlightPoint = [number, number, number];
+export interface LaunchFoot {
+  /** World print of the toe, on the actual bed. */
+  print: FlightPoint;
+  hold: number;
+  heel: number;
+  legs: number;
+  splay: number;
+  trail: number;
+}
+export type LaunchFeet = [LaunchFoot, LaunchFoot];
+
+/** Sweep the bent leg back from its hip as the released foot trails the body. */
+function trailingRing(r: number, foot: LaunchFoot): [number, number] {
+  const point = legAt(r, foot.legs);
+  if (r === 0 || foot.trail === 0) return point;
+  const [x, y] = point;
+  const dx = x - HIP[0];
+  const dy = y - HIP[1];
+  const c = Math.cos(foot.trail);
+  const s = Math.sin(foot.trail);
+  return [HIP[0] + c * dx + s * dy, HIP[1] + c * dy - s * dx];
+}
+
+/** Solve the knee over a world-fixed toe. Lifting the heel changes the ankle, not the print. */
+function loadedRings(foot: LaunchFoot, p: Flying, sign: number, soleUp: FlightPoint, local: (x: number, y: number, z: number) => FlightPoint): FlightPoint[] {
+  const toeRadius = (LEG_RADIUS[4] as number) * p.size;
+  const x = foot.print[0] + toeRadius * soleUp[0];
+  const y = foot.print[1] + toeRadius * soleUp[1];
+  const z = foot.print[2] + toeRadius * soleUp[2];
+  const planted = local(x, y, z);
+  const heelYaw = p.yaw + sign * 0.075;
+  const heelReach = TOES * p.size * Math.cos(foot.heel);
+  const heel = local(x - Math.sin(heelYaw) * heelReach,
+    y + TOES * p.size * Math.sin(foot.heel), z - Math.cos(heelYaw) * heelReach);
+  const stockAnkle = trailingRing(3, foot);
+  const stockToe = trailingRing(4, foot);
+  const mix = (a: number, b: number): number => b + (a - b) * foot.hold;
+  const ax0 = mix(heel[0], stockAnkle[0]);
+  const ay0 = mix(heel[1], stockAnkle[1]);
+  const across = mix(heel[2], sign * 0.146) - sign * 0.146;
+  const dx = ax0 - HIP[0];
+  const dy = ay0 - HIP[1];
+  const distance = Math.hypot(dx, dy) || 1;
+  const reach = Math.max(SHIN - THIGH + 1e-4, Math.min(SHIN + THIGH - 1e-4, distance));
+  const fx = dx / distance;
+  const fy = dy / distance;
+  const along = (THIGH * THIGH - SHIN * SHIN + reach * reach) / (2 * reach);
+  const bent = Math.sqrt(Math.max(0, THIGH * THIGH - along * along));
+  const kx = HIP[0] + along * fx - bent * fy;
+  const ky = HIP[1] + along * fy + bent * fx;
+  const ax = HIP[0] + reach * fx;
+  const ay = HIP[1] + reach * fy;
+  return [
+    [HIP[0], HIP[1], sign * 0.110],
+    [kx, ky, sign * 0.122 + 0.37 * across],
+    [0.5 * (kx + ax), 0.5 * (ky + ay), sign * 0.134 + 0.68 * across],
+    [ax, ay, sign * 0.146 + across],
+    [mix(planted[0], stockToe[0]), mix(planted[1], stockToe[1]), mix(planted[2], sign * (0.158 + foot.splay))],
+  ];
+}
+
 const RING_COS = Float32Array.from({ length: SIDES }, (_, k) => Math.cos((k / SIDES) * Math.PI * 2));
 const RING_SIN = Float32Array.from({ length: SIDES }, (_, k) => Math.sin((k / SIDES) * Math.PI * 2));
 
@@ -365,7 +427,7 @@ export class Flight {
     for (let v = 0; v < VERTS; v++) this.at[from + v * 3 + 1] = -500;
   }
 
-  put(i: number, p: Flying, swarm = 0, sailPhase = 0): void {
+  put(i: number, p: Flying, swarm = 0, sailPhase = 0, launch?: LaunchFeet): void {
     if (p.size <= 0) {
       this.hide(i);
       return;
@@ -503,16 +565,26 @@ export class Flight {
     // The head rides level on the end of the neck, the beak a little down.
     const level = lift * 0.6 - 0.12 - 0.1 * bend;
     for (const s of SKULL) ring(nx + Math.cos(level) * s[0], ny + Math.sin(level) * s[0], level, s[1], 0);
+    const toBody = launch && ((x: number, y: number, z: number): FlightPoint => {
+      const dx = (x - ox) / size;
+      const dy = (y - oy) / size;
+      const dz = (z - oz) / size;
+      return [fx * dx + fy * dy + fz * dz, ux * dx + uy * dy + uz * dz, lx * dx + ly * dy + lz * dz];
+    });
     for (let leg = 0; leg < 2; leg++) {
       const sign = leg === 0 ? 1 : -1;
+      const foot = launch?.[leg];
+      const loaded = foot && foot.hold > 0 && toBody ? loadedRings(foot, p, sign, [ux, uy, uz], toBody) : undefined;
       for (let r = 0; r < LEG_RADIUS.length; r++) {
         const radius = LEG_RADIUS[r] as number;
-        const [ax, ay] = legAt(r, p.legs);
+        const fit = loaded?.[r];
+        const [ax, ay] = fit ?? (foot ? trailingRing(r, foot) : legAt(r, p.legs));
+        const across = fit?.[2] ?? sign * (0.11 + 0.012 * r + (r === 4 ? (foot?.splay ?? 0) : 0));
         for (let k = 0; k < LEG_SIDES; k++) {
           const a = (k / LEG_SIDES) * Math.PI * 2;
           const c = Math.cos(a);
           const sn = Math.sin(a);
-          out(n, ax, ay + c * radius, sign * (0.11 + 0.012 * r) + sn * radius);
+          out(n, ax, ay + c * radius, across + sn * radius);
           turn(n, 0, c, sn);
           n += 3;
         }

@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { noise3 } from '../land/ribs';
 import { OCC_COUNT, OCC_DATA } from './bodyocc';
+import { makeTuft } from './tuft';
 
 export type V3 = [number, number, number];
 
@@ -57,7 +58,7 @@ interface Cut {
 
 /** A closed skin swept along a line. `cut` gives its section at t; `push` moves the skin out (metres) at t and an angle round the section
  *  (0 on the side away from the lens for a line that runs along x, a quarter turn at the top) and says how shut in the place is. */
-function sweep(skin: Skin, path: readonly V3[], rings: number, sides: number, kind: number | ((t: number) => number), cut: (t: number) => Cut, push: (t: number, ang: number) => [number, number], swap = false, tent = 1): void {
+function sweep(skin: Skin, path: readonly V3[], rings: number, sides: number, kind: number | ((t: number) => number), cut: (t: number) => Cut, push: (t: number, ang: number) => [number, number], swap = false, tent = 1, bed?: (y: number, t: number, a: number) => number): void {
   const first = skin.position.length / 3;
   let run = 0;
   let last: V3 | null = null;
@@ -104,7 +105,7 @@ function sweep(skin: Skin, path: readonly V3[], rings: number, sides: number, ki
       const px = c[0] + sx * ca * w + ux * sa * h;
       const py = c[1] + uy * sa * h;
       const pz = c[2] + sz * ca * w + uz * sa * h;
-      skin.position.push(px, py, pz);
+      skin.position.push(px, bed ? bed(py, t, ang) : py, pz);
       const round = (j / sides) * 2 * Math.PI * 0.5 * (q.wide + q.tall + 0.02);
       if (swap) skin.uv.push(round, run);
       else skin.uv.push(run, round);
@@ -125,7 +126,7 @@ function sweep(skin: Skin, path: readonly V3[], rings: number, sides: number, ki
 const closed = (t: number, head: number, tail: number): number => Math.sqrt(sat(1 - (1 - sat(t / head)) ** 2)) * Math.sqrt(sat(1 - (1 - sat((1 - t) / tail)) ** 2));
 
 /** A limb: a thin shaft with a knob at every joint, the skin shrunk onto the bone. `joints` are places along it (t) with the radius of the knob. */
-function limb(skin: Skin, path: readonly V3[], thick: [number, number], joints: readonly [number, number][], seed: number): void {
+function limb(skin: Skin, path: readonly V3[], thick: [number, number], joints: readonly [number, number][], seed: number, pressed = false): void {
   sweep(
     skin,
     path,
@@ -136,19 +137,22 @@ function limb(skin: Skin, path: readonly V3[], thick: [number, number], joints: 
       let raw = 0;
       for (const [at] of joints) raw = Math.max(raw, bell(t, at, 0.04));
       // Below the first joint it is shank: a little over the limb's own kind, under what counts as raw.
-      return KIND.limb + 0.012 * smooth((t - 0.34) / 0.12) + 0.2 * raw;
+      return KIND.limb + 0.012 * smooth((t - 0.34) / 0.12) + (pressed ? 0.145 : 0.2) * raw;
     },
     (t) => {
       let r = lerp(thick[0], thick[1], smooth((t - 0.1) / 0.4));
       for (const [at, knob] of joints) r = Math.max(r, lerp(r, 1.2 * knob, bell(t, at, 0.04)));
       r *= closed(t, 0.02, 0.03);
-      return { wide: r * 1.08, tall: r * 0.92 };
+      if (!pressed) return { wide: r * 1.08, tall: r * 0.92 };
+      const bed = smooth((t - 0.1) / 0.22) * smooth((0.995 - t) / 0.09);
+      return { wide: r * (1.08 + 0.15 * bed), tall: r * (0.92 - 0.27 * bed) };
     },
     (t, ang) => {
       // Tendons stand along it under the skin, and the skin has creased round it.
       const cord = (0.0045 * Math.cos(3 * ang + seed) + 0.004 * Math.cos(2 * ang + 1.7 * seed)) * smooth((t - 0.2) / 0.2);
       const crease = 0.004 * noise3(t * 38 + seed, ang * 1.5, seed * 3.1);
-      return [(cord + crease) * closed(t, 0.03, 0.04), 0.82 + 30 * (cord + crease)];
+      const edge = (cord + crease) * (pressed ? 0.74 : 1);
+      return [edge * closed(t, 0.03, 0.04), 0.82 + 30 * edge];
     },
   );
 }
@@ -189,8 +193,16 @@ export interface Body {
   flies: V3[];
 }
 
+// Centre and width along the body, angle around the side, rake and physical depth of each torn fold.
+const TORN_FOLDS = [
+  [0.225, 0.075, 2.96, -0.24, 0.041],
+  [0.361, 0.057, 3.12, 0.16, 0.033],
+  [0.531, 0.063, 2.99, -0.26, 0.043],
+  [0.655, 0.044, 3.05, 0.22, 0.031],
+] as const;
+
 /** The whole animal, set into the world by `place` (its own metres to the world; y is given over the rock at that place). */
-export function buildBody(place: (p: V3) => V3, random: () => number, k: number): Body {
+export function buildBody(place: (p: V3) => V3, random: () => number, k: number, placeTuft = place): Body {
   const skin: Skin = { position: [], uv: [], data: [], index: [], seams: [] };
 
   // The trunk: fallen in. Its back is away from the lens, its belly toward it. The ribs stand through the hide from the shoulder to the
@@ -237,15 +249,35 @@ export function buildBody(place: (p: V3) => V3, random: () => number, k: number)
       // Under the long folds a finer set, as a cloth has that was wet and dried where it fell.
       const fine = 1 - 2 * Math.abs(noise3(t * 9.3 + 1.4 * (ang - 1.5), ang * 2.3, 12.7));
       const fold =
-        (0.012 + 0.038 * smooth((ang - 1.5) / 1.3) * smooth((4.3 - ang) / 0.6)) * drape * (1 - 0.4 * cage) +
-        0.009 * fine * smooth((ang - 0.9) / 0.8) * smooth((4.4 - ang) / 0.5) * (1 - 0.5 * cage) +
-        0.006 * noise3(t * 31, ang * 6, 9.1);
-      const skirt = 0.115 * bell(ang, 3.45, 0.34) * sat(0.5 + 0.5 * noise3(t * 9, 2.2, 6.6) + 0.35 * noise3(t * 27, 1.1, 3.3)) * smooth((t - 0.12) / 0.1) * smooth((0.9 - t) / 0.1);
-      const out = (rib + spine + flank + hipPoint + blade + fold + skirt) * round;
-      return [out, sat(0.86 + 9 * (rib + flank * 0.6 + fold))];
+        (0.008 + 0.022 * smooth((ang - 1.6) / 1.25) * smooth((4.3 - ang) / 0.7)) * drape * (1 - 0.45 * cage) +
+        0.006 * fine * smooth((ang - 0.9) / 0.8) * smooth((4.4 - ang) / 0.5) * (1 - 0.5 * cage) +
+        0.0025 * noise3(t * 31, ang * 6, 9.1);
+      const skirt = 0.096 * bell(ang, 3.44, 0.37) * sat(0.59 + 0.43 * noise3(t * 8.4, 2.2, 6.6) + 0.15 * noise3(t * 22, 1.1, 3.3)) * smooth((t - 0.12) / 0.1) * smooth((0.9 - t) / 0.1);
+      // The front skin has folded over the stained bed. Unequal splits have a buried interior and a small rolled upper lip.
+      // These cuts displace the skin itself, then the ambient occlusion is baked from that geometry.
+      let split = 0;
+      let hollow = 0;
+      for (const [along, reach, around, rake, depth] of TORN_FOLDS) {
+        const u = (t - along) / reach;
+        const fade = 1 - smooth((Math.abs(u) - 0.33) / 0.67);
+        if (!fade) continue;
+        const q = ang - (around + rake * u + 0.082 * u * u + 0.040 * Math.sin(u * 5.1 + 28 * along));
+        const cut = bell(q, 0, 0.081 + 0.057 * fade) * fade;
+        const lips = (0.45 * bell(q, -0.172, 0.110) + 0.25 * bell(q, 0.110, 0.081)) * fade;
+        const margin = 0.77 + 0.23 * Math.sin(u * 8.4 + 11 * along) ** 2;
+        split += depth * (lips - cut) * margin;
+        hollow = Math.max(hollow, cut);
+      }
+      const out = (rib + spine + flank + hipPoint + blade + fold + skirt + split) * round;
+      return [out, sat(0.91 + 7.1 * (rib + flank * 0.56 + fold) - 0.23 * hollow)];
     },
     false,
     1.25,
+    (y, t, a) => {
+      const skirt = smooth((a - 2.52) / 0.77) * smooth((4.21 - a) / 0.54) * smooth((t - 0.105) / 0.12) * smooth((0.84 - t) / 0.19);
+      const bed = 0.035 + 0.006 * noise3(t * 12.9, a, 6.5);
+      return y - 0.77 * Math.max(0, y - bed) * skirt;
+    },
   );
   for (let i = 0; i < skin.uv.length; i++) skin.uv[i] = (skin.uv[i] as number) * 0.62;
 
@@ -305,16 +337,16 @@ export function buildBody(place: (p: V3) => V3, random: () => number, k: number)
   limb(skin, hindUnder, [0.098, 0.041], [[0.5, 0.062], [0.985, 0.05]], 4.1);
   hoof(skin, [1.74, 0.042, 0.978], [0.57, 0.82], 1.25);
   const fore: V3[] = [
-    [-0.5, 0.15, -0.14],
-    [-0.54, 0.1, 0.16],
-    [-0.47, 0.06, 0.37],
-    [-0.42, 0.055, 0.4],
-    [-0.1, 0.05, 0.31],
-    [0.03, 0.05, 0.27],
-    [0.24, 0.046, 0.5],
+    [-0.50, 0.127, -0.15],
+    [-0.52, 0.073, 0.14],
+    [-0.47, 0.053, 0.335],
+    [-0.393, 0.047, 0.395],
+    [-0.16, 0.044, 0.340],
+    [0.02, 0.050, 0.283],
+    [0.23, 0.045, 0.484],
     [0.42, 0.044, 0.74],
   ];
-  limb(skin, fore, [0.09, 0.038], [[0.4, 0.066], [0.72, 0.057], [0.985, 0.048]], 6.6);
+  limb(skin, fore, [0.077, 0.035], [[0.41, 0.052], [0.72, 0.048], [0.985, 0.046]], 6.6, true);
   hoof(skin, [0.436, 0.04, 0.762], [0.6, 0.8], 1.2);
   const foreUnder: V3[] = [
     [-0.36, 0.1, -0.1],
@@ -324,52 +356,13 @@ export function buildBody(place: (p: V3) => V3, random: () => number, k: number)
   ];
   limb(skin, foreUnder, [0.072, 0.036], [[0.4, 0.056]], 8.8);
 
-  // The mop: cords from the end of the neck, matted where they leave it and spread in a fan on the rock, each in its own slack curve, some
-  // of them forked. They lie on one another near the root and singly at the ends.
-  const root: V3 = [-2.1, 0.045, -0.02];
-  const cord = (from: V3, bearing: number, reach: number, thick: number, lift: number, forks: number): void => {
-    const wander = random() * 40;
-    const pts: V3[] = [];
-    const count = 10;
-    let turn = bearing;
-    let x = from[0];
-    let z = from[2];
-    // It forks as a root does: twice or three times along it, each fork thinner and shorter, and each of those forks again.
-    const forkAt = forks > 0 ? [2 + Math.floor(random() * 2), 4 + Math.floor(random() * 2), 6 + Math.floor(random() * 2)] : [];
-    for (let i = 0; i <= count; i++) {
-      const f = i / count;
-      const girth = thick * lerp(1, 0.16, Math.sqrt(f));
-      pts.push([x, lerp(from[1], 0.04 + girth * 0.5 + lift * (1 - f) ** 2, smooth(f / 0.25)) + 0.008 * Math.max(0, noise3(wander, f * 5, 3.3)), z]);
-      turn += 0.3 * noise3(wander, f * 3.1, 1.1) + 0.14 * Math.sin(f * 11 + wander);
-      x += (Math.cos(turn) * reach) / count;
-      z += (Math.sin(turn) * reach) / count;
-      if (forkAt.includes(i)) {
-        const side = random() < 0.5 ? -1 : 1;
-        cord([x, 0.04 + girth * 0.4, z], turn + side * (0.25 + 0.45 * random()), reach * (1 - f) * (0.7 + 0.5 * random()), girth * 0.62, 0, forks - 1);
-      }
-    }
-    sweep(
-      skin,
-      pts,
-      forks > 1 ? 26 : 16,
-      forks > 1 ? 7 : 5,
-      KIND.cord,
-      (t) => {
-        const r = 0.5 * thick * lerp(1, 0.16, Math.sqrt(t)) * Math.sqrt(sat((1 - t) / 0.06));
-        return { wide: r, tall: r * 0.85 };
-      },
-      (t) => [0, 0.55 + 0.45 * t],
-    );
-  };
-  const mains = 26;
-  for (let i = 0; i < mains; i++) {
-    const u = (i + 0.2 + 0.6 * random()) / mains;
-    // The fan opens away from the neck's end: toward the low end of the animal and toward the lens. The cords leave the neck as one
-    // matted bundle as thick as it is.
-    const bearing = Math.PI * lerp(0.3, 1.02, u ** 1.3) + 0.1 * (random() - 0.5);
-    const thick = 0.015 + 0.04 * random() ** 2.2;
-    cord([root[0] + 0.05 * (random() - 0.5), root[1] + 0.05 * random(), root[2] - 0.12 + 0.07 * (random() - 0.5)], bearing, 1.0 + 0.9 * random(), thick, 0.05 * random(), 2);
-  }
+  const tuftStart = skin.position.length / 3;
+  makeTuft([-2.105, 0.061, -0.080], random, (line, rings, sides, width, seed) => {
+    sweep(skin, line, rings, sides, KIND.cord, (t) => {
+      const r = width(t);
+      return { wide: r, tall: r * 0.48 };
+    }, (t, a) => [0.11 * width(t) * noise3(seed, t * 14.6, 1.5 + Math.cos(a)), 0.58 + 0.31 * t]);
+  });
 
   // Into the world: every point at its height over the rock under it, sunk a little, the low points more.
   const count = skin.position.length / 3;
@@ -380,7 +373,8 @@ export function buildBody(place: (p: V3) => V3, random: () => number, k: number)
   const baked = count === OCC_COUNT ? atob(OCC_DATA) : null;
   for (let i = 0; i < count; i++) {
     const y = skin.position[i * 3 + 1] as number;
-    const w = place([(skin.position[i * 3] as number) * k, (y - 0.035) * k, (skin.position[i * 3 + 2] as number) * k]);
+    const set = i >= tuftStart ? placeTuft : place;
+    const w = set([(skin.position[i * 3] as number) * k, (y - 0.035) * k, (skin.position[i * 3 + 2] as number) * k]);
     position.set(w, i * 3);
     data[i * 4] = skin.data[i * 3] as number;
     data[i * 4 + 1] = skin.data[i * 3 + 1] as number;

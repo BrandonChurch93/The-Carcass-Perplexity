@@ -2,6 +2,32 @@
 
 The ground of the rise is drawn from the Builder's four nested satellite maps (`public/assets/reveal/maps/`, recipe in `assets-src/reveal/maps/RECIPE.md`). This folder makes what the shader needs beside them: the relief of each map as slopes, the shore and the light. In the second wave it also holds two regions of the maps drawn again as country (the last two sections), which `make_country.py` lays into maps a, b and c before the relief is made.
 
+## `public/assets/reveal/land/talus-a.jpg`, `talus-b.jpg`, `talus-c.jpg`, `talus-d.jpg`
+
+Made by: `assets-src/reveal/land/make_talus.py` on Python 3 with NumPy, SciPy, Pillow and numba.
+From: the four `public/assets/reveal/maps/map-*-h.png` and their widths from `maps.json`.
+Command: `python3 assets-src/reveal/land/make_talus.py`.
+Why: split-flow downslope accumulation into eight neighbours and erodibility-dependent cutting give the lower slopes their own structure separately from the painted ridge lines. The shader blends these slopes with the existing relief; the original maps still own crests, height, shore, and the night and orbital body. Red and green encode the two normal gradients, and blue, runoff. No colour is baked in. JPEG uses no chroma subsampling.
+Cradle refinement: `LEVELS=cd python3 assets-src/reveal/land/make_talus.py` runs only the two close maps (2560 × 1440 for c, 3072 × 1728 for d). The bake derives headwaters, gullies and ravines from the same split-flow field. A local structure tensor separates the narrow heads from the broad accumulation field and rejects rounded runoff pockets. The blue channel contains only the connected threads; the gradients change only beneath them and otherwise inherit the V1 escarpments. These maps supply shading and runoff only, not elevation or shoreline placement.
+Date: 2026-11-30.
+
+## `public/assets/reveal/land/provinces.png`
+
+Made by: `assets-src/reveal/land/body/make_provinces.py` on Python 3 with NumPy, SciPy and Pillow.
+From: the orbital `body-relief.jpg` elevation, `shore-a.png`, and the fixed Heart and Breath anchors in the widest key.
+Command: `python3 assets-src/reveal/land/body/make_provinces.py`. The fixed 1024 × 714 footprint is (1480, 1000, 1190, 830) master px.
+Takes: one computed recipe with fixed seed 149; repeated bakes match byte for byte.
+Why: lava fronts advance down dry terrain, pool in low country and attenuate as they cool; the Breath's carbonate collects on benches rather than across the throat's steep walls. Red is basalt coverage, green the younger flow fronts, and blue limestone abundance. The PNG encodes data, not rendered colour or light. The existing lake bathymetry also carries into the orbital ground treatment without changing the shoreline.
+Date: 2026-11-30.
+
+## `public/assets/reveal/land/bathymetry.jpg`
+
+Made by: `assets-src/reveal/land/lake/make_bathymetry.py` on Python 3 with NumPy, SciPy and Pillow.
+From: `public/assets/reveal/land/lakebed.png`, used without modification.
+Command: `python3 assets-src/reveal/land/lake/make_bathymetry.py`.
+Why: keep the signed shoreline separate from the underwater floor. The enclosing slope is shaped by near and far bank distance; the silt and delta fans carry shallower tongues over it. Red encodes square-root depth (full scale 42 km in the shader's illustrative domain), green sediment fraction, blue roughness. This is a synthetic bed, not a survey. The shader gives it wavelength-dependent attenuation and the existing sediment hook stays as its own pigment feature. JPEG uses no chroma subsampling.
+Date: 2026-11-30.
+
 ## `public/assets/reveal/land/relief-a.png`
 
 Made by: `assets-src/reveal/land/make_relief.py` on Python 3 with numpy, scipy and Pillow.
@@ -23,6 +49,15 @@ Prompt or command: `python3 assets-src/reveal/land/make_relief_native.py` from t
 Takes: not generated. Five passes of the numbers at the top of the script (the size worked at, the unevenness, the depth of the cut), each judged on a lit preview and on frames 9675, 9739 and 10027.
 Why this one: the second wave's relief was the slope of an enlarged 1672 px painted height, so every level was soft and the only fine structure was the colour map's combed strokes. Here each level is worked at 3072 x 1728: the height is made uneven at sizes that are a few texels to a few hundred texels of that level and anchored in the world (so two levels agree where they overlap), the pools of `basins.png` are sunk as bowls with a low rim, water is traced down it (pits closed, eight neighbours, the count of cells that drain through each) and the land is cut where water gathers, deeper where more gathers and less on the crests. The slopes are then taken as before: red and green the slope on x and y (0.5 is level), blue over 0.3 the height of the land, blue under 0.25 water and how shallow. Stored as JPEG at quality 86 with no chroma subsampling: 3.4 MB for the four against 10.3 MB for the PNGs, and at that quality the coast code in blue shows no speckle (looked at on 9675 and 10027 at uhd).
 Date: 2026-11-28
+
+## `public/assets/reveal/land/body-watersheds.jpg`
+
+Made by: `assets-src/reveal/land/body/make_body.py` with numpy, scipy, Pillow and numba.
+From: the existing orbital height in `body-relief.jpg`, albedo in `body-colour.jpg` and dry terrain mask in `shore-a.png`. Same footprint and registration.
+Prompt or command: `STAGE=watersheds python3 assets-src/reveal/land/body/make_body.py`.
+Takes: computed from deterministic seed 5193.
+Why this one: three geomorphic scales separate resistant spurs, broad ridges and floodplains. The left pane packs new normals and a three-ray, multiscale directional horizon that retains coherent cast shade without making each short side cut equally dark. The right pane packs albedo by exposed stone and alluvium; a spill-filled height field partitions discharge across adjacent downhill directions to connect tributaries, floodplains and mouth deposits. Both panes have mip gutters. It changes the daylight interior only as the camera reaches orbit; the original coast, water and night body remain the sources.
+Date: 2026-11-30
 
 ## `public/assets/reveal/land/basins.png`
 

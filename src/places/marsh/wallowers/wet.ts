@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { Context } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
 import type { Stood } from './animal';
+import type { Mire } from './mire';
 
 export const DROPS = 12;
 const FOOT_RINGS = 4;
@@ -56,22 +57,38 @@ void main() {
     float hw = vSize * 0.5;
     // The body of the drop, drawn out down its fall, and the thread above it, thinning as it goes up.
     float yy = vAt.y - clamp(vAt.y, -vB.y, 0.0);
-    float body = length(vec2(vAt.x, yy)) / hw;
+    float bank = step(0.5, vB.w);
     float up = clamp(vAt.y / max(vB.z, 1e-4), 0.0, 1.0);
+    float lateral = vAt.x - bank * (up * (1.0 - up)) * hw * 0.46 * sin(17.0 * up + vB.w * 11.0);
+    float body = length(vec2(lateral, yy)) / hw;
     // (Broad where it leaves the hide, a hair in its middle, and broad again where it runs into the drop.)
-    float thread = abs(vAt.x) / (hw * (0.3 + 0.4 * pow(1.0 - up, 4.0) + 0.5 * pow(up, 5.0)));
+    float neck = mix(0.3 + 0.4 * pow(1.0 - up, 4.0) + 0.5 * pow(up, 5.0), 0.12 + 0.32 * pow(1.0 - up, 4.0) + 0.32 * pow(up, 6.0), bank);
+    float thread = abs(lateral) / (hw * neck);
     float d = min(body, vAt.y > 0.0 ? thread : 9.0);
     if (d > 1.0) discard;
-    float ux = clamp(vAt.x / hw, -1.0, 1.0);
+    float ux = clamp(lateral / hw, -1.0, 1.0);
     vec3 n = normalize(vRight * ux + v * sqrt(max(0.0, 1.0 - ux * ux)) + vec3(0.0, 0.25, 0.0));
     // (Mud and not water: it is dark against the lit sheet behind it, with one small light down its side.)
-    vec3 c = rigShade(vWorld, n, v, vec3(0.07, 0.021, 0.015), 0.36, 1.0);
+    vec3 c = rigShade(vWorld, n, v, mix(vec3(0.07, 0.021, 0.015), vec3(0.025, 0.008, 0.005), bank), mix(0.36, 0.50, bank), mix(1.0, 0.76, bank));
     // (Under the belly it hangs before mud as dark as itself: the wet of it is what is seen, the sky standing in a line down it.)
-    c += skyIrradiance(vec3(0.0, 1.0, 0.0)) / 3.14159 * skyOpen(vWorld) * vec3(0.13, 0.055, 0.042) * smoothstep(0.7, 0.95, 1.0 - abs(ux + 0.4));
-    gl_FragColor = vec4(rigOut(c), 1.0);
+    c += skyIrradiance(vec3(0.0, 1.0, 0.0)) / 3.14159 * skyOpen(vWorld) * mix(vec3(0.13, 0.055, 0.042), vec3(0.042, 0.019, 0.014), bank) * smoothstep(0.7, 0.95, 1.0 - abs(ux + 0.4));
+    gl_FragColor = vec4(rigOut(c), mix(1.0, 0.74 + 0.23 * (1.0 - smoothstep(0.45, 1.0, d)), bank));
     return;
   }
   float r = length(vAt);
+  if (vB.x > 2.5) {
+    // Only a sleeve of displaced brine at the loaded pad. Broader wake and reflection remain with the brine.
+    float tear = vnoise(vAt * 3.8 + vB.w * 13.7);
+    float at = r + 0.09 * (tear - 0.5);
+    float dip = 1.0 - smoothstep(0.35, 0.69, at);
+    float rim = smoothstep(0.34, 0.62, at) * (1.0 - smoothstep(0.65, 1.0, at)) * smoothstep(0.2, 0.63, tear);
+    float a = clamp(vB.y, 0.0, 1.0) * (0.53 * dip + 0.32 * rim) * (1.0 - uSolo);
+    if (a < 0.004) discard;
+    vec3 sky = skyIrradiance(vec3(0.0, 1.0, 0.0)) * skyOpen(vWorld) / 3.14159;
+    vec3 c = mix(vec3(0.023, 0.006, 0.005), vec3(0.072, 0.031, 0.024), rim) * sky;
+    gl_FragColor = vec4(rigOut(c), a);
+    return;
+  }
   if (vB.x > 1.5) {
     // Mud a foot has lifted: a brown cloud under the top of the brine, torn at its edge.
     float blot = fbm(vAt * 2.3 + vB.w * 7.0);
@@ -159,9 +176,9 @@ export class Wet {
 
   /**
    * The drops and rings of animal `i`, standing as `stood` at `seconds`. `alive` 0 leaves it dry. One caked in mud does not drip: `drips` false.
-   * One that stands in a wallow drips onto its sheet, at `floor` in the world, and the mud leaves its belly in strings: `strings` true.
+   * One that stands in a wallow drips onto its local sheet, and the mud leaves its belly in strings: `strings` true.
    */
-  set(i: number, stood: Stood, k: number, seconds: number, alive = 1, drips = true, floor = -1e9, strings = false): void {
+  set(i: number, stood: Stood, k: number, seconds: number, alive = 1, drips = true, floor = -1e9, strings = false, mire?: Mire, padLoads?: THREE.Vector4): void {
     const land = this.ctx.rig.land;
     const fx = Math.cos(stood.yaw);
     const fz = -Math.sin(stood.yaw);
@@ -178,12 +195,39 @@ export class Wet {
       const z = from.z + fz * along * (chin ? 0.18 : 1.15) * k + fx * across * (chin ? 0.25 : 0.32) * k;
       const y0 = from.y + (chin ? 0.02 : 0.1 * along * along + (strings ? 0.02 : 0)) * k;
       const brine = land.shore(x, z) < 0;
-      const level = Math.max(brine ? 0 : land.height(x, z), floor);
+      const pool = mire?.waterAt(x, z);
+      const level = Math.max(brine ? 0 : land.height(x, z), mire ? (pool ?? -1e9) : floor);
       const drop = y0 - level;
-      const c = fract(seconds / period + (this.drops[q + 3] as number));
+      const seed = this.drops[q + 3] as number;
+      const c = fract(seconds / period + seed);
+      if (mire) {
+        const bead = width * (chin ? 0.86 : 1.13);
+        const grow = chin ? 0.36 : 0.57 + 0.22 * seed;
+        const tail = Math.max(0, Math.min((chin ? 0.02 + 0.06 * seed : 0.074 + 0.20 * seed) * k, drop - 3 * bead));
+        const t = Math.max(0, (c - grow) * period);
+        const hit = Math.sqrt(Math.max(0, (2 * (drop - tail - bead)) / 9.0));
+        this.put(o, 0, -1000, 0, 0, 0, 0, 0, 0);
+        this.put(o + 4, 0, -1000, 0, 0, 1, 0, 0.05, 0);
+        if (alive > 0.5 && drips && drop > 0.05) {
+          if (c < grow) {
+            const g = c / grow;
+            const reach = tail * g * (0.32 + 0.68 * g);
+            this.put(o, x, y0 - reach, z, bead * (0.18 + 0.82 * g), 0, 0.30 * bead * g, reach, 1 + seed);
+          } else if (t < hit) {
+            const remaining = Math.max(0, 1 - t / (0.057 + 0.035 * seed));
+            const y = y0 - tail - 4.5 * t * t;
+            this.put(o, x, y, z, bead, 0, Math.min(0.038, Math.max(0, Math.min(y - level - bead, 0.072 * t))), tail * remaining * remaining, 1 + seed);
+          } else if (pool !== undefined || brine) {
+            const age = (t - hit) / (0.42 + 0.27 * seed);
+            if (age < 1) this.put(o + 4, x, level + 0.004, z, (0.026 + 0.19 * Math.sqrt(age)) * Math.sqrt(k), 1, 0.38 * (1 - age) ** 2, 0.054, j * 1.7);
+          }
+        }
+        o += 8;
+        continue;
+      }
       const SWELL = strings && !chin ? 0.86 : 0.3;
       // A string: it is drawn out of the belly slowly, hangs with its bead, and parts.
-      const long = strings && !chin ? Math.min((0.14 + 0.3 * (this.drops[q + 3] as number)) * k, drop - 0.03) : 0;
+      const long = strings && !chin ? Math.min((0.14 + 0.3 * seed) * k, drop - 0.03) : 0;
       if (alive < 0.5 || !drips || drop < 0.06) {
         this.put(o, 0, -1000, 0, 0, 0, 0, 0, 0);
         this.put(o + 4, 0, -1000, 0, 0, 1, 0, 0.05, 0);
@@ -218,8 +262,11 @@ export class Wet {
       const wade = alive > 0.5 && land.shore(foot.x, foot.z) < -0.02;
       for (let r = 0; r < FOOT_RINGS; r++) {
         if (!wade) this.put(o, 0, -1000, 0, 0, 1, 0, 0.05, 0);
-        // No ring hugs a leg that stands still: the brine steepens about it by the contact map, and that is the ground's.
-        else if (r === 0) this.put(o, 0, -1000, 0, 0, 1, 0, 0.05, 0);
+        else if (r === 0) {
+          const pressure = padLoads?.getComponent(l) ?? 0;
+          if (pressure > 0) this.put(o, foot.x + fx * 0.064 * k, 0.004, foot.z + fz * 0.064 * k, (0.25 + 0.15 * pressure) * k, 3, 0.65 * Math.sqrt(pressure), 0, i * 4.2 + l);
+          else this.put(o, 0, -1000, 0, 0, 1, 0, 0.05, 0);
+        }
         else if (r === 3) this.put(o, foot.x + fx * 0.1 * k, 0.003, foot.z + fz * 0.1 * k, 0.8 * k, 2, 0.62, 0, l * 3.1 + i * 1.7);
         else {
           // Each goes out in its own time and dies before it has gone a pace: no two rings of a leg keep step.

@@ -37,11 +37,29 @@ export const BREAK = { x: 60, z: -560, radius: 760, gain: 0.8, cover: 0.62, boun
  * `warm` is how far the sky's light and the air go to the low sun's colour: the feeders' water is warm grey under a pale warm break.
  * `shade` is what the sky's own light on things is given: the colony's rock keeps its folds dark under a sun that only tops its ledges.
  */
-const BREAK_BY_SHOT: readonly { shot: string; key: string; x: number; z: number; radius: number; yaw: number; bounce?: number; shaft?: number; sky?: number; heads?: number; shade?: number; deck?: number; warm?: number }[] = [
-  { shot: 'ribs-03', key: 'ribs-3', x: 196, z: -500, radius: 380, yaw: 16, bounce: 1.6, sky: 0.58, shade: 0.5, deck: 0.5, warm: -1 },
-  { shot: 'ribs-04', key: 'ribs-2', x: -40, z: -500, radius: 380, yaw: 23, sky: 0.81, deck: 0.25, warm: 1 },
-  { shot: 'ribs-05', key: 'ribs-1', x: -60, z: -420, radius: 220, yaw: 42, shaft: 2.4, deck: 0.1, warm: 0.5 },
-  { shot: 'ribs-06', key: 'ribs-4', x: 120, z: -1440, radius: 260, yaw: 22, sky: 0.6, heads: 0.4, deck: 0.2 },
+interface BreakCue {
+  shot: string;
+  key: string;
+  x: number;
+  z: number;
+  radius: number;
+  yaw: number;
+  pitch?: number;
+  bounce?: number;
+  shaft?: number;
+  sky?: number;
+  heads?: number;
+  shade?: number;
+  deck?: number;
+  warm?: number;
+  keyShare?: number;
+  silver?: number;
+}
+const BREAK_BY_SHOT: readonly BreakCue[] = [
+  { shot: 'ribs-03', key: 'ribs-3', x: 196, z: -500, radius: 380, yaw: 10, pitch: 18, bounce: 1.6, sky: 0.6, shade: 0.57, deck: 0.5, warm: -0.7, keyShare: 0.34 },
+  { shot: 'ribs-04', key: 'ribs-2', x: -40, z: -500, radius: 380, yaw: 23, pitch: 6.6, sky: 0.81, deck: 0.25, warm: 0.82, keyShare: 0.37 },
+  { shot: 'ribs-05', key: 'ribs-1', x: -60, z: -420, radius: 220, yaw: 41, pitch: 14.5, shaft: 3.1, shade: 1.06, deck: 0.1, warm: 0.45, keyShare: 0.42 },
+  { shot: 'ribs-06', key: 'ribs-4', x: 120, z: -1440, radius: 260, yaw: 20.5, pitch: 20.3, sky: 0.66, heads: 0.4, deck: 0.2, keyShare: 0.5, silver: 0.34 },
 ];
 /** Where the break stands in the sky at the establishing key, degrees right of north: upper right of the strait's frame, left of the sun that burns through its edge. */
 const BREAK_YAW = 42;
@@ -62,7 +80,7 @@ export const DOME = { gain: 1.0, veil: 0.035, lift: 1.2, shut: 0.62, storm: 0.85
 /** The low sun on what stands high: from this height, whole by this one, how much thinner the cloud counts there (0.2 is a whole step of its edge); and the floor under every shade, as a share of the ground's light. */
 export const HEADS = { from: 60, to: 260, thin: 0.3, floor: 0.9, storm: 1.0 };
 /** The strait's held shot: what the sky's light and the lit flats' bounce are given there, so the near cliff and the stones keep the picture's blacks. */
-const HELD = { shade: 0.8, bounce: 0.45 };
+const HELD = { shade: 0.71, bounce: 0.49, floor: 0.80, yaw: 23.5, pitch: 16.5 };
 /** The sun of the approach: the low warm light of the first wave on the first blade, going to the place's ivory as the storm ends. */
 const STORM_SUN = [7.6, 5.2, 3.0] as const;
 /** What the lit flats and sea throw back up of the sun's light, by colour: wet sand and shingle, warm. */
@@ -72,6 +90,7 @@ const HAZE = [0.172, 0.232, 0.312] as const;
 const SKY_LIGHT = { zenith: [0.14, 0.18, 0.25], horizon: [0.33, 0.39, 0.48], ground: [0.085, 0.095, 0.11] } as const;
 /** What the sun's colour of the anchors is given: the break's light is the one warm light of the place. */
 const SUN_WARM = [1.04, 0.995, 0.9] as const;
+const RAKING_SUN = [10.2, 7.35, 4.36] as const;
 /** What a shot's `warm` adds to the sky's light and the haze, by channel. */
 const SKY_WARM = [0.09, 0.0, -0.11] as const;
 /** What the sky and its air take of the sun's warmth at the break itself, falling off round it. */
@@ -453,19 +472,20 @@ export function createRig(): Rig {
   const deckEdge = new THREE.Vector3(DECK.from, DECK.to, DECK.dome);
   const skyBreak = new THREE.Vector3();
   const skyTurn = new THREE.Vector4(0, 0, 0, 0);
+  const mirrorAperture = new THREE.Vector2(0, 0);
   const dome = new THREE.Vector4(DOME.gain, DOME.veil, DOME.lift, DOME.shut);
   const straitSpan = shotSpan('ribs-02');
   const staging = BREAK_BY_SHOT.map((b) => ({ ...b, span: shotSpan(b.shot), at: keySeconds(b.key) }));
   /** The break's staging for the shot the camera stands in: its own, or the strait's. */
-  const stagedBreak = (): { x: number; z: number; radius: number; yaw: number; at: number; bounce?: number; shaft?: number; sky?: number; heads?: number; shade?: number; deck?: number; warm?: number } => {
+  const stagedBreak = (): Omit<BreakCue, 'shot' | 'key'> & { at: number } => {
     const staged = stagedSeconds();
     const own = loopPhase() === null ? staging.find((b) => staged >= b.span.from && staged < b.span.to) : undefined;
     return own ?? { x: BREAK.x, z: BREAK.z, radius: BREAK.radius, yaw: BREAK_YAW, at: T0, bounce: BREAK.bounce };
   };
-  const breakToward = (seconds: number, drifted = seconds): void => {
+  const breakToward = (seconds: number, drifted = seconds, openingToStrait = 0): void => {
     // The break drifts with the cloud: six tenths of a degree a second, to the right. In the picture it lies 0.715 radians right of the middle.
     const own = stagedBreak();
-    const yaw = ((own.yaw + 0.6 * (drifted - own.at)) * Math.PI) / 180;
+    const yaw = ((own.yaw + (HELD.yaw - BREAK_YAW) * openingToStrait + 0.6 * (drifted - own.at)) * Math.PI) / 180;
     skyTurn.x = yaw - 0.715;
     // The lumps of the cloud work as it goes: fast enough that six seconds of a held lens show it.
     skyTurn.y = 0.021 * seconds;
@@ -479,7 +499,7 @@ export function createRig(): Rig {
       skyTurn.y = 0.021 * T0 + r * (0.021 * Math.sin(a) - 0.027 * (1 - Math.cos(a)));
       skyTurn.z = 0.027 * T0 + r * (0.027 * Math.sin(a) + 0.021 * (1 - Math.cos(a)));
     }
-    const pitch = (21 * Math.PI) / 180;
+    const pitch = ((own.pitch ?? (21 + (HELD.pitch - 21) * openingToStrait)) * Math.PI) / 180;
     skyBreak.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
   };
   breakToward(T0);
@@ -519,6 +539,7 @@ export function createRig(): Rig {
   const sunWarm = new THREE.Vector3(...SUN_WARM);
   const skyWarm = new THREE.Vector3(1, 1, 1);
   const sunColour = new THREE.Vector3(...SUN.colour).multiply(sunWarm);
+  const rakingSun = new THREE.Vector3(...RAKING_SUN);
   const stormSun = new THREE.Vector3(...STORM_SUN);
   const uniforms: Record<string, THREE.IUniform> = {
     uTime: { value: 0 },
@@ -555,6 +576,8 @@ export function createRig(): Rig {
     uSkyBreak: { value: skyBreak },
     // The picture of the storm sky (the air folder loads it); how far it has turned round the dome (radians), how far its lumps have worked, its gain.
     uSkyTurn: { value: skyTurn },
+    // The window reflected in wet stone or water: tightness of its lit rim and strength of the silver lane under the gate.
+    uMirrorAperture: { value: mirrorAperture },
     // The picture on the dome (the air folder loads it) and what it is given: DOME.
     tDome: { value: null },
     uDome: { value: dome },
@@ -668,7 +691,14 @@ export function createRig(): Rig {
       const d = drift(sky);
       cloudShade.x = d[0];
       cloudShade.y = d[1];
-      breakToward(sky, seconds);
+      const staged = stagedSeconds();
+      const own = stagedBreak();
+      // The approach and the strait share a continuous camera, including across the shot boundary.
+      const rise = round === null && staged < straitSpan.to ? Math.min(1, Math.max(0, (staged - 14.5) / 5.1)) : 0;
+      const clearing = rise * rise * (3 - 2 * rise);
+      skyTurn.w = own.keyShare === undefined ? clearing : 1;
+      mirrorAperture.set(0.86 * clearing, own.silver ?? 0);
+      breakToward(sky, seconds, clearing);
       const wide = wideBreak(sky);
       breakAt.x = wide[0];
       breakAt.y = wide[1];
@@ -682,19 +712,20 @@ export function createRig(): Rig {
       skyHorizon.set(...SKY_LIGHT.horizon);
       skyGround.set(...SKY_LIGHT.ground);
       haze.set(...HAZE);
-      const held = loopPhase() === null && stagedSeconds() >= straitSpan.from && stagedSeconds() < straitSpan.to;
-      const shade = held ? HELD.shade : (stagedBreak().shade ?? 1);
+      const shade = (own.shade ?? 1) * (1 + (HELD.shade - 1) * clearing);
       skyZenith.multiplyScalar(shade);
       skyHorizon.multiplyScalar(shade);
       skyGround.multiplyScalar(shade);
-      bounce.set(...BOUNCE).multiplyScalar((stagedBreak().bounce ?? 1) * (held ? HELD.bounce : 1));
-      dome.set(DOME.gain * (stagedBreak().sky ?? 1), DOME.veil, DOME.lift, DOME.shut);
-      heads.z = HEADS.thin * (stagedBreak().heads ?? 1);
-      deck.z = DECK.whole * (stagedBreak().deck ?? 1);
-      const share = stagedBreak().deck;
+      bounce.set(...BOUNCE).multiplyScalar((own.bounce ?? 1) * (1 + (HELD.bounce - 1) * clearing));
+      const lift = own.pitch !== undefined && own.pitch < 10 ? 0.66 : DOME.lift;
+      dome.set(DOME.gain * (own.sky ?? 1), DOME.veil, lift, DOME.shut);
+      heads.z = HEADS.thin * (own.heads ?? 1);
+      heads.w = HEADS.floor + (HELD.floor - HEADS.floor) * clearing;
+      deck.z = DECK.whole * (own.deck ?? 1);
+      const share = own.deck;
       deck.w = share === undefined ? DECK.under : 1 - (1 - DECK.staged) * share;
-      deckEdge.z = DECK.dome * (stagedBreak().deck ?? 1);
-      const warm = stagedBreak().warm ?? 0;
+      deckEdge.z = DECK.dome * (own.deck ?? 1);
+      const warm = own.warm ?? 0;
       if (warm !== 0) {
         skyWarm.set(1 + SKY_WARM[0] * warm, 1 + SKY_WARM[1] * warm, 1 + SKY_WARM[2] * warm);
         skyZenith.multiply(skyWarm);
@@ -702,7 +733,7 @@ export function createRig(): Rig {
         skyGround.multiply(skyWarm);
         haze.multiply(skyWarm);
       }
-      sunColour.set(...SUN.colour).multiply(sunWarm);
+      sunColour.set(...SUN.colour).multiply(sunWarm).lerp(rakingSun, own.keyShare ?? clearing);
       if (weight !== 0) {
         // The burning break stands in the right of the frame as the film opens, and drifts to its own place.
         const turn = STORM.turn * weight;
@@ -719,7 +750,7 @@ export function createRig(): Rig {
         dome.w = DOME.shut + (DOME.storm - DOME.shut) * dark;
         dome.x = DOME.gain * (1 - 0.5 * STORM.dim * dark);
         heads.z = HEADS.thin * (1 + HEADS.storm * dark);
-        sunColour.set(...SUN.colour).multiply(sunWarm).lerp(stormSun, dark);
+        sunColour.lerp(stormSun, dark);
         skyZenith.multiplyScalar(dim);
         skyHorizon.multiplyScalar(dim);
         skyGround.multiplyScalar(dim);

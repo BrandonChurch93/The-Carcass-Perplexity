@@ -162,6 +162,7 @@ export function create(ctx: Context): Piece {
       target.setSize(Math.max(8, Math.ceil(width / SMALLER)), Math.max(8, Math.ceil(height / SMALLER)));
       banksTarget.setSize(Math.max(8, Math.ceil(width / BANKS_SMALLER)), Math.max(8, Math.ceil(height / BANKS_SMALLER)));
       (banks.uBankRows as THREE.IUniform<number>).value = Math.min(720, height / 2);
+      (banks.uBankRasterRows as THREE.IUniform<number>).value = banksTarget.height;
     },
     dispose: () => {
       sheet.geometry.dispose();

@@ -103,6 +103,11 @@ void main() {
   float bank = vAux.z;
   float young = heat.w;
   float calm = calmAt(q);
+  float settled = settledAt(q, bank, shown, live) * smoothstep(-1.0, 0.5, lake);
+  float foldedWall = lineWallAt(q, cell) * shown * (1.0 - smoothstep(0.01, 0.05, net.g - 2.0));
+  foldedWall *= 1.0 - smoothstep(0.10, 0.44, abs(bank));
+  vec3 localFace = cross(dFdx(vWorld), dFdy(vWorld));
+  vec3 lipNormal = localFace * inversesqrt(max(dot(localFace, localFace), 1e-12));
 
   // Heaps at the shore, and out on the lake the crust broken into slabs: a slab is a plate of skin with a tilt of its own,
   // and between two slabs lies a gap with rubble in it.
@@ -153,6 +158,7 @@ void main() {
   age += 0.4 * (vnoise((q + ride) / 11.0 + 17.0) - 0.5) + 0.7 * plateAge;
 
   vec3 n = normalize(vNormalG);
+  n = normalize(mix(n, lipNormal, 0.48 * foldedWall * smoothstep(0.2, 0.8, dot(n, lipNormal))));
   // A face that stands (the wall of a trench, the side of a slab) is a fracture: no fold, toe or cord is drawn on it, and
   // the grain is laid on it by its height, so that nothing runs down it in stripes.
   float steep = 1.0 - smoothstep(0.7, 0.85, n.y);
@@ -206,7 +212,7 @@ void main() {
   float fpS = max(min(lx, ly), 0.025 * blurred);
   // The floor the group feeds on is no rope: it is rough, matte, broken basalt (sheet.ts), plates with joints and crumbs on
   // them. There the poured sheet is not read at all, only its slabs are found.
-  float rf = roughOn(fresh) * (1.0 - steep) * (1.0 - coilMound) * (1.0 - blurred);
+  float rf = max(roughOn(fresh) * (1.0 - steep) * (1.0 - coilMound) * (1.0 - blurred), settled);
   vec3 skinM = vec3(0.0, 0.0, 0.5);
   if (rf < 0.995) skinM = pourAt(qg, gx, gy);
   else pourCells(qg);
@@ -214,9 +220,10 @@ void main() {
   vec3 roughF = vec3(0.0, 0.0, 0.5);
   vec3 roughG = vec3(0.0, 0.0, 0.5);
   if (rf > 0.0) {
-    roughC = roughAt(qg, ROUGH_C, fpS, 3.0);
-    roughF = roughAt(qg, ROUGH_F, fpS, 41.0);
-    if (fpS < 0.013) roughG = mix(roughAt(qg, ROUGH_G, fpS, 67.0), roughG, smoothstep(0.006, 0.013, fpS));
+    float grainFoot = mix(fpS, max(fpS, 0.68 * sqrt(fpS * fpGrain)), settled);
+    roughC = roughAt(qg, ROUGH_C, grainFoot, 3.0);
+    roughF = roughAt(qg, ROUGH_F, grainFoot, 41.0);
+    if (grainFoot < 0.013) roughG = mix(roughAt(qg, ROUGH_G, grainFoot, 67.0), roughG, smoothstep(0.006, 0.013, grainFoot));
   }
   // A plate is paler than its joints, a lump paler than the pit beside it, a crumb than its shadow: about the mean of the stone.
   float roughTone = clamp(0.2 + 1.6 * roughC.z, 0.25, 1.9) * clamp(2.0 * roughF.z, 0.3, 2.0) * clamp(0.4 + 1.2 * roughG.z, 0.5, 1.6);
@@ -255,6 +262,7 @@ void main() {
   // A furrow sees a sixth of the sky, a crest all of it. On the rough floor a joint sees a quarter of it and a pit half.
   float creaseSkin = mix(1.0, smoothstep(0.05, 0.5, skinM.z), mix(0.85, 0.3, smoothstep(0.004, 0.02, fpS))) * mix(1.0, smoothstep(0.1, 0.5, skinD.z), 0.4);
   float creaseRough = (0.15 + 0.85 * smoothstep(0.16, 0.46, roughC.z)) * (0.45 + 0.55 * smoothstep(0.2, 0.5, roughF.z)) * (0.7 + 0.3 * smoothstep(0.25, 0.5, roughG.z));
+  creaseRough = mix(creaseRough, 0.32 + 0.68 * creaseRough, settled);
   crease *= mix(creaseSkin, creaseRough, rf) * (1.0 - 0.6 * pourShade) * (1.0 - 0.8 * pourGap);
   float crest = smoothstep(0.55, 0.85, skinM.z) * (1.0 - rf);
   tone = mix(tone, 1.0 - 0.85 * pourGap, rf);
@@ -277,6 +285,7 @@ void main() {
   // Read for every pixel, with no branch round it: its slope is taken from one pixel to the next.
   float spallAt = 0.6 * vnoise(q / 0.41 + 51.0) + 0.4 * vnoise(q / 0.14 + 7.0) + 0.35 * grainA;
   float spallFrom = mix(0.8, 0.56, smoothstep(0.35, 0.8, vnoise(q / 3.3 + 91.0)) * (0.35 + 0.65 * age));
+  if (settled > 0.0) spallFrom = mix(spallFrom, 0.73 - 0.17 * smoothstep(0.38, 0.69, vnoise(q / 0.91 + 29.0)), settled);
   float spall = smoothstep(spallFrom, spallFrom + max(0.03, 5.0 * fpLong), spallAt) * (1.0 - smoothstep(0.15, 0.4, fpLong)) * (1.0 - steep) * (1.0 - coil * (1.0 - coilMound));
   fine -= clamp(onCrust(vec2(dFdx(spall), dFdy(spall)), qx, qy, det) * 0.016, -1.3, 1.3) * (1.0 - smoothstep(0.03, 0.08, fpLong));
   // The skin under the lens is not clay. Bubbles burst in it as it froze: pits a few millimetres across, more in one patch
@@ -299,6 +308,15 @@ void main() {
   fine += clamp(onCrust(vec2(dFdx(gritTall), dFdy(gritTall)), qx, qy, det), -1.0, 1.0);
   tone *= (1.0 + 0.6 * chip + 0.4 * speck + 0.55 * mottle) * (1.0 - 0.65 * vesicle);
   float faceTone = 1.0;
+  // Inclined vesicular bands cross the fracture face. Their pores are seen only where the
+  // pixel holds them; the broad oxide between folds is not part of the source light.
+  float wallDetail = foldedWall * (1.0 - smoothstep(0.018, 0.095, fpG)) * max(steep, 0.50);
+  float lamina = 0.5;
+  if (wallDetail > 0.0) {
+    vec2 wallUV = vec2(dot(q - vec2(-505.3, 212.6), vec2(0.71, -0.71)), vWorld.y);
+    float buckle = 0.023 * (vnoise(wallUV * vec2(5.4, 12.0) + 29.0) - 0.5);
+    lamina = vnoise(vec2(wallUV.x / 0.16, (wallUV.y + buckle + wallUV.x * 0.056) / 0.032) + 13.0);
+  }
   // A standing face is the broken edge of the skin: its layers show, a finger thick, and it is rough.
   tone *= mix(1.0, 0.55 + 0.9 * vnoise(vec2(dot(q, vec2(0.71, 0.71)) / 0.07, vWorld.y / 0.012)), steep * (1.0 - smoothstep(0.014, 0.04, fpG)));
   crease *= (1.0 - 0.5 * vesicle) * (1.0 - 0.35 * crackle);
@@ -320,6 +338,7 @@ void main() {
     n = normalize(n + faceOn * 3.6 * ((b0 - bA) * vec3(run.x, 0.0, run.y) + (b0 - bU) * vec3(0.0, 1.0, 0.0)));
     faceTone = mix(1.0, 0.3 + 1.3 * b0, faceOn);
   }
+  faceTone *= mix(1.0, 0.58 + 0.54 * lamina, wallDetail);
 
   // Ash: pale dust lies in the hollows of the billow, in grooves and pits, and thick on old plates.
   float hollow = 1.0 - smoothstep(0.2, 0.42, vnoise(q / 2.6 + 1.0));
@@ -355,10 +374,11 @@ void main() {
   albedo *= mix(vec3(1.0), vec3(0.95, 0.99, 1.05), fresh) * mix(1.0, min(1.0, 0.045 / max(dot(albedo, vec3(0.3, 0.5, 0.2)), 1e-3)), fresh);
   // The tone of the rough floor lies about that dark mean: its plates and crumbs are told from its joints and pits.
   // It is dark grey, a shade to the blue of neutral: no tan in it, and no pale dust on its plates.
-  albedo = mix(albedo, vec3(0.93, 0.99, 1.08) * dot(albedo, vec3(0.3, 0.5, 0.2)) * min(0.98 * roughTone, 1.8), rf);
+  vec3 basaltTint = mix(vec3(0.93, 0.99, 1.08), vec3(1.035, 0.985, 0.95), settled);
+  albedo = mix(albedo, basaltTint * dot(albedo, vec3(0.3, 0.5, 0.2)) * min(0.98 * roughTone, 1.8), rf);
   // Satin only where fresh glass faces the sky, on the tops of ropes and on the smooth slabs: everything else is dead matte.
   float glass = (1.0 - steep) * (1.0 - smoothstep(mix(0.3, 0.6, crest), mix(0.75, 1.0, crest), age)) * (1.0 - spall) * (1.0 - dust) * (1.0 - rubble) * max(crest, 0.35 * (1.0 - smoothstep(0.08, 0.35, fpLong)));
-  glass *= (1.0 - vesicle) * (1.0 - crackle) * (1.0 + 0.6 * chip);
+  glass *= (1.0 - vesicle) * (1.0 - crackle) * (1.0 + 0.6 * chip) * (1.0 - 0.74 * settled);
   float rough = mix(mix(0.93, 0.4, clamp(glass * (1.0 - mound), 0.0, 1.0)), 0.2, wet);
 
   // How much sky a point sees: less in a crease, between two lobes, below the brim of a gap.
@@ -415,11 +435,14 @@ void main() {
   float wallOn = max(steep, shown * (1.0 - smoothstep(-0.03, 0.03, bank)) * smoothstep(0.0, 0.06, vWorld.y - meltLevel(net))) * live * (1.0 - smoothstep(0.1, 0.4, fresh));
   float faceAt = q.x / 0.23 + q.y / 0.31;
   float face = smoothstep(0.35, 0.65, vnoise(vec2(faceAt + 31.0, vWorld.y / 0.1 + 7.0 * floor(faceAt / 2.3))));
+  // Only the fire that reaches the wall is masked under a raised toe. The volume and the glow map keep their sources.
+  float lipShadow = exp(-max(0.0, vWorld.y - meltLevel(net)) / 0.095);
+  float wash = mix(1.0, 0.34 + 0.54 * lipShadow + 0.12 * lamina, foldedWall * wallOn);
   // The grey of the crust at the line is what it shows under the sky. Of the fire it takes what the dark skin took: the
   // plate stays grey and is warm only at the brim.
   vec3 fireTone = mix(vec3(1.0), vec3(0.66, 0.6, 0.59) / vec3(3.2, 2.9, 3.05), coil * (1.0 - coilMound) * (1.0 - fresh));
   fireTone = mix(fireTone, vec3(1.0), max(steep, 0.8 * wallOn));
-  light = skyLight + fireTone * light * mix(1.0, (0.1 + 1.4 * exp(-max(vWorld.y - meltLevel(net), 0.0) / 0.25)) * mix(0.12, 1.3, face), wallOn);
+  light = skyLight + fireTone * light * wash * mix(1.0, (0.1 + 1.4 * exp(-max(vWorld.y - meltLevel(net), 0.0) / 0.25)) * mix(0.12, 1.3, face), wallOn);
   // A broken face is duller and browner than the skin.
   albedo = mix(albedo, vec3(0.042, 0.038, 0.036) * clamp(0.75 + 0.5 * skinD.z + 0.6 * grainA + 0.5 * (skinL.z - 0.5), 0.4, 1.7), max(steep, 0.8 * wallOn));
   vec3 c = albedo * light / 3.14159;
