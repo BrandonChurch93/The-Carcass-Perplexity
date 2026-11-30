@@ -1001,16 +1001,19 @@ ${openMain(SCORCH_BLOCK)}
 // turned over every second length, with its relief lit at a low strength. The ice is wet: it mirrors the far mouth and the sky in it.
 export const ICE_VERTEX = /* glsl */ `
 attribute float aHalf;
+attribute vec2 aBed;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vAcross;
 varying float vHalf;
+varying vec2 vBed;
 void main() {
   vec4 w = modelMatrix * vec4(position, 1.0);
   vWorld = w.xyz;
   vNormal = normalize(mat3(modelMatrix) * normal);
   vAcross = uv;
   vHalf = aHalf;
+  vBed = aBed;
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
@@ -1020,21 +1023,39 @@ varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec2 vAcross;
 varying float vHalf;
+varying vec2 vBed;
 uniform sampler2D tIce;
 uniform sampler2D tIceH;
+uniform sampler2D tPackNh;
+uniform sampler2D tCrop;
+uniform sampler2D tCropNh;
 ${RIG_GLSL}
 ${NOISE_GLSL}
 ${WINDOW_GLSL}
+
+float bedLod(sampler2D tex, vec2 dx, vec2 dy) {
+  vec2 size = vec2(textureSize(tex, 0));
+  dx *= size;
+  dy *= size;
+  return clamp(0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1.0)), 0.0, 12.0);
+}
 
 void main() {
   vec3 toCamera = cameraPosition - vWorld;
   vec3 v = normalize(toCamera);
   // Metres across the floor from its middle, and along it.
   vec2 m = vec2(vAcross.x * vHalf, vAcross.y);
+  vec2 dmX = dFdx(m), dmY = dFdy(m);
+  vec3 dwX = dFdx(vWorld), dwY = dFdy(vWorld);
+  float grainWidth = max(length(dwX.xz), length(dwY.xz));
+  vec3 acrossAlong = dwX * dmY.x - dwY * dmX.x;
+  vec3 along = dot(acrossAlong, acrossAlong) > 1e-15 ? normalize(acrossAlong) : EXIT_DIR;
+  if (dot(along, EXIT_DIR) < 0.0) along = -along;
+  vec3 side = vec3(-along.z, 0.0, along.x);
   // The plate lies once across the middle of the floor, its own snow at its two edges; beyond them the floor is the snow banked at the walls.
   vec2 uv = vec2(clamp(0.5 + m.x / 8.0, 0.015, 0.985), wMirror(m.y / 11.55));
-  vec2 gx = dFdx(m) / vec2(8.0, 11.55);
-  vec2 gy = dFdy(m) / vec2(8.0, 11.55);
+  vec2 gx = dmX / vec2(8.0, 11.55);
+  vec2 gy = dmY / vec2(8.0, 11.55);
   vec3 plate = textureGrad(tIce, uv, gx, gy).rgb;
   float lum = dot(plate, vec3(0.3, 0.5, 0.2));
   // Its slopes, from the relief read a little soft; which way they lean in the world follows the turning over of the plate.
@@ -1043,9 +1064,6 @@ void main() {
   float du = (textureGrad(tIceH, uv + vec2(px.x, 0.0), gx, gy).r - h0) / (px.x * 8.0);
   float dv = (textureGrad(tIceH, uv + vec2(0.0, px.y), gx, gy).r - h0) / (px.y * 11.55);
   dv *= mod(floor(m.y / 11.55), 2.0) < 0.5 ? 1.0 : -1.0;
-  vec3 along = normalize(dFdx(vWorld) * dFdy(m.x) - dFdy(vWorld) * dFdx(m.x));
-  if (dot(along, EXIT_DIR) < 0.0) along = -along;
-  vec3 side = vec3(-along.z, 0.0, along.x);
   // Snow where the plate is pale and stands high: there the floor is matt. Elsewhere it is wet ice.
   float snow = smoothstep(0.1, 0.32, lum) * smoothstep(0.3, 0.6, h0 + lum);
   // Melt water runs down the middle, wandering: smooth, dark and glossy, the mouth whole in it. Snow is banked against both walls.
@@ -1063,9 +1081,50 @@ void main() {
   vec3 ice = min(plate * 4.2 + 0.26, vec3(0.7)) * mix(1.0, 0.3, run);
   vec3 albedo = mix(ice, mix(min(plate * 2.6, vec3(0.86)), vec3(0.78, 0.83, 0.9), bank), snow);
   float occ = 0.6 + 0.4 * smoothstep(0.1, 0.5, h0);
+  vec3 heave = vec3(0.0);
+  float frost = 0.0;
+  if (uUnder > 1.5) {
+    // Broken plates: unequally staggered, warped metres, with a different tilt
+    // on either side of the narrow, frosted joint. Filter the joint at distance.
+    if (snow < 0.94) {
+      vec2 p = mat2(0.80, 0.60, -0.60, 0.80) * m;
+      p += vec2(vnoise(m * 0.89 + 11.4), vnoise(m * 1.11 - 5.3)) * 0.43;
+      p *= vec2(1.63, 1.08);
+      p.x += 0.82 * vnoise(vec2(floor(p.y), 8.1));
+      vec2 cell = floor(p);
+      vec2 bounds = min(fract(p), 1.0 - fract(p));
+      float rim = min(bounds.x, bounds.y);
+      vec2 tilt = hash22(cell + 22.2) - 0.5;
+      float focus = 1.0 - smoothstep(0.09, 0.54, grainWidth);
+      float edge = smoothstep(0.01, 0.15 + 0.5 * grainWidth, rim);
+      frost = (1.0 - smoothstep(0.014, 0.079 + grainWidth * 0.15, rim))
+        * smoothstep(0.14, 0.72, vnoise(p * 2.0 + 11.0)) * focus * (1.0 - snow);
+      heave = (tilt.x * side + tilt.y * along) * (0.02 + 0.078 * edge) * focus;
+      albedo = mix(albedo, vec3(0.50, 0.57, 0.67), frost * mix(0.43, 0.31, run));
+    }
+    if (raised > 0.02 || vBed.x > 0.02) {
+      vec2 packAt = vWorld.xz / vec2(4.5, 3.0);
+      vec2 packX = dwX.xz / vec2(4.5, 3.0), packY = dwY.xz / vec2(4.5, 3.0);
+      vec3 pack = textureLod(tPackNh, packAt, bedLod(tPackNh, packX, packY)).rgb;
+      float crust = mix(0.83, 1.09, smoothstep(0.22, 0.75, pack.b));
+      n = normalize(n - raised * vec3(pack.r - 0.5, 0.0, 0.5 - pack.g) * 0.69);
+      albedo *= mix(1.0, crust, raised);
+      float rock = smoothstep(0.055, 0.56, vBed.x);
+      if (rock > 0.002) {
+        vec2 stoneAt = vWorld.xz / 2.45;
+        float lod = bedLod(tCrop, dwX.xz / 2.45, dwY.xz / 2.45);
+        vec3 chips = textureLod(tCropNh, stoneAt, lod).rgb;
+        vec3 rockC = textureLod(tCrop, stoneAt, lod).rgb;
+        albedo = mix(albedo, max(rockC * vec3(1.15, 1.16, 1.19), vec3(0.135, 0.14, 0.155)), rock * 0.86);
+        n = normalize(n - vec3(chips.r - 0.5, 0.0, 0.5 - chips.g) * rock * 0.78);
+        snow = mix(snow, 0.87, rock);
+      }
+      occ *= 1.0 - vBed.y * 0.37;
+    }
+  }
   vec3 c = rigShade(vWorld, n, v, albedo, 1.0, occ) + albedo * windowLight(vWorld, normalize(n + 0.6 * normalize(EXIT_AT - vWorld))) * occ * 5.0 / 3.14159;
   // The mirror: the far mouth and the sky in it, broken by the ice's own heave; outside the mouth it mirrors the dark of the rock.
-  vec3 nm = normalize(vec3(0.0, 1.0, 0.0) - (side * du + along * dv) * 0.02 * (1.0 - 0.8 * run) + 0.012 * vec3(vnoise(vWorld.xz * 0.7) - 0.5, 0.0, vnoise(vWorld.xz * 0.7 + 7.3) - 0.5));
+  vec3 nm = normalize(vec3(0.0, 1.0, 0.0) - (side * du + along * dv) * 0.02 * (1.0 - 0.8 * run) + 0.012 * vec3(vnoise(vWorld.xz * 0.7) - 0.5, 0.0, vnoise(vWorld.xz * 0.7 + 7.3) - 0.5) + heave);
   vec3 r = reflect(-v, nm);
   r.y = abs(r.y);
   float nv = clamp(dot(nm, v), 0.0, 1.0);
@@ -1073,7 +1132,7 @@ void main() {
   float open = uUnder > 1.5 ? throughExit(vWorld, r) : 0.0;
   // Where it does not mirror the mouth it mirrors the wall over it: pale stone under the mouths' light.
   vec3 wallSeen = vec3(0.3, 0.32, 0.36) * windowLight(vWorld + r * 9.0, -r) * 3.2 / 3.14159;
-  vec3 seen = windowSky(r, 1.0 + 3.0 * snow) * open + wallSeen * (1.0 - open);
+  vec3 seen = windowSky(r, 1.0 + 3.0 * snow + frost * 2.0) * open + wallSeen * (1.0 - open);
   c += seen * fres * (1.0 - 0.92 * snow) * (0.75 + 0.25 * smoothstep(0.2, 0.05, lum));
   // The cloud a strike lights beyond the mouth is in the mirror too: a streak of its light on the ice, where the mouth lets it in.
   if (uStrikeTop.w > 0.0) {
