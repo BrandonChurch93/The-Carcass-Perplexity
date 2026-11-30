@@ -555,7 +555,18 @@ void main() {
   lost += uRuffle * smoothstep(25.0, 110.0, away);
   float spread = max(sqrt(0.5 * lost), 0.012 * lowDeep * uDeepMirror.w);
   float soft = 0.5 + 1.0 * smoothstep(100.0, 1400.0, away) + 1.7 * lowEye * uDeepMirror.w + 1.5 * uLeave.x;
+#if EYE_SHINGLE
+  // The far wall has its own quiet reflection. The nearby standing and released contacts only bend the posed mirror and the bed.
+  vec2 farSlope = slope - lapped;
+  vec3 rd = reflect(-v, normalize(vec3(-farSlope.x, 1.0, -farSlope.y)));
+  soft += 1.15 * smoothstep(32.0, 135.0, away);
+#else
   vec3 rd = reflect(-v, n);
+#if EYE_OPEN
+  // Distance filtering only: leave the angular extent and timing of the seep glints intact.
+  soft += 1.45 * smoothstep(125.0, 375.0, away);
+#endif
+#endif
   rd.y = max(abs(rd.y), 0.003);
   rd = normalize(rd);
   // How much of the picture of the far world one pixel of the mirror holds, waves and all. It is measured here, where every pixel has come
@@ -975,7 +986,7 @@ void main() {
     c = c * (1.0 - 0.45 * max(lap, 0.0)) + skyRadiance(vec3(-v.x, 0.12, -v.z)) * (0.3 * max(-lap, 0.0));
 #endif
 #if EYE_SHINGLE || EYE_OPEN
-    c += skyDown * min(2.8 * contactLight, 0.07) * (1.0 - dry);
+    c += skyDown * min(4.2 * contactLight, 0.16) * (1.0 - dry);
 #endif
   }
 #endif
