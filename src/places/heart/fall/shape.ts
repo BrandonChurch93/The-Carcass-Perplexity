@@ -139,12 +139,23 @@ const RIBS = [
   { at: 60, step: 0.15 },
   { at: 96, step: 0.15 },
 ];
-const ribbed = (phi: number, d: number): number => {
+const ribbed = (phi: number, d: number, vessel: boolean): number => {
   let k = 1;
   RIBS.forEach((r, i) => {
     const at = r.at + 9 * (noise2(phi * 2.1 + i * 5.1, 0.3) - 0.5) + 3 * (noise2(phi * 9 + i * 2.3, 1.9) - 0.5);
     const a = r.step * (0.3 + 1.4 * noise2(phi * 1.7 + i * 3.7, 4.2));
-    k -= a * smooth(at - 0.9, at + 0.9, d) - 0.55 * a * smooth(at + 3, at + 20, d);
+    let advance = smooth(at - 0.9, at + 0.9, d);
+    if (vessel && i === 1 && d > at - 1.3 && d < at + 6.9) {
+      // Only the second west rib is split. Irregular joints put a different share of the cut on each shoulder.
+      const arc = (phi - PHI0) * 62 + 1;
+      const west = smooth(109, 127, arc) * smooth(187, 169, arc);
+      const joint = noise2(arc / 6.2 + 5.9, 7.7);
+      const retreat = 1.7 + 2.6 * noise2(arc / 9.7 + 2.1, 1.6);
+      const first = smooth(at - 1.2 + 1.5 * joint, at + 1.15 + 1.5 * joint, d);
+      const second = smooth(at + retreat - 0.9, at + retreat + 2.45, d);
+      advance = lerp(advance, lerp(first, second, 0.23 + 0.48 * joint), west);
+    }
+    k -= a * advance - 0.55 * a * smooth(at + 3, at + 20, d);
   });
   return k;
 };
@@ -157,14 +168,14 @@ const crag = (phi: number, rho: number): number =>
 /** The opening is a dome and no slot: highest west of the middle, its roof comes down toward the east and its east shoulder is round,
  *  so the east end sinks into the cliff and is no square corner. Never under 0.84: the collar must still reach the hole the land leaves. */
 const dome = (phi: number): number => 1 - 0.14 * Math.exp(-Math.pow((phi - 0.25 * Math.PI) / 0.45, 2)) - 0.07 * Math.exp(-Math.pow((phi - 0.4 * Math.PI) / 0.3, 2));
-const ragged = (phi: number, rho: number): number =>
-  dome(phi) * (rho > -1e-6 ? outline(phi, rho) + flare(phi) / 70 + 0.03 * (noise2(phi * 21 + 1.3, rho / 3.4) - 0.5) * 2 * smooth(0, 3, rho) : (outline(phi, rho) + (flare(phi) / 70) * Math.exp(rho / 14) + crag(phi, rho)) * ribbed(phi, -rho));
+const ragged = (phi: number, rho: number, vessel = false): number =>
+  dome(phi) * (rho > -1e-6 ? outline(phi, rho) + flare(phi) / 70 + 0.03 * (noise2(phi * 21 + 1.3, rho / 3.4) - 0.5) * 2 * smooth(0, 3, rho) : (outline(phi, rho) + (flare(phi) / 70) * Math.exp(rho / 14) + crag(phi, rho)) * ribbed(phi, -rho, vessel));
 
 /**
  * The rim of the mouth and the tube behind it, as one skin: rings from the darkness at the back, forward to the rim, then outward over the cliff.
  * `aSkin`: x metres round the arch, y metres along the tube (negative inside), z is 1 inside the tube and 0 on the cliff.
  */
-export function shell(): THREE.BufferGeometry {
+export function shell(vessel = false): THREE.BufferGeometry {
   const positions: number[] = [];
   const skin: number[] = [];
   const index: number[] = [];
@@ -199,7 +210,7 @@ export function shell(): THREE.BufferGeometry {
   for (const d of depths) {
     ring((phi, j) => {
       const z = lerp(front[j] as number, mean, smooth(0, 55, d)) - d;
-      const [x, y] = arch(phi, 1, TUBE.lipZ - z, ragged(phi, -d));
+      const [x, y] = arch(phi, 1, TUBE.lipZ - z, ragged(phi, -d, vessel));
       return [x, y, z, arc(phi), -d, smooth(0, 6, d)];
     });
   }
