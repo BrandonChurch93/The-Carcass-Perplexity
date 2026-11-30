@@ -1155,6 +1155,7 @@ void main() {
   float occ = 0.6 + 0.4 * smoothstep(0.1, 0.5, h0);
   vec3 heave = vec3(0.0);
   float frost = 0.0;
+  float stockFrost = 0.0;
   float broken = 0.0;
   float wet = 1.0;
   float grainGlare = 0.0;
@@ -1162,7 +1163,11 @@ void main() {
   float flatWet = 0.0;
   if (uUnder > 1.5) {
     float reach = smoothstep(177.0, 192.0, m.y) * (1.0 - smoothstep(222.0, 231.0, m.y));
-    broken = reach * (1.0 - bank) * (1.0 - 0.82 * snow);
+    // Leave the close run by the prone pad in its original wet finish.
+    // End ahead of the fractured toe and never carry it onto the bank.
+    float stockRun = smoothstep(190.6, 191.5, m.y) * (1.0 - smoothstep(197.75, 198.46, m.y))
+      * (1.0 - raised) * (1.0 - smoothstep(0.02, 0.08, vBed.x));
+    broken = reach * (1.0 - bank) * (1.0 - 0.82 * snow) * (1.0 - stockRun);
     float focus = 1.0 - smoothstep(0.068, 0.32, grainWidth);
     if (broken > 0.004 && focus > 0.0) {
       const mat2 turn = mat2(0.78, 0.63, -0.63, 0.78);
@@ -1217,6 +1222,21 @@ void main() {
       wet = mix(1.0, (0.46 + 0.53 * smoothstep(0.14, 0.84, 0.48 * cell.w + 0.52 * basin)) * (1.0 - 0.32 * cleft),
         broken * focus);
       wet *= 1.0 - 0.24 * wash * broken * focus * (1.0 - 0.55 * sites);
+    }
+    if (stockRun > 0.0 && snow < 0.94) {
+      vec2 p = mat2(0.80, 0.60, -0.60, 0.80) * m;
+      p += vec2(vnoise(m * 0.89 + 11.4), vnoise(m * 1.11 - 5.3)) * 0.43;
+      p *= vec2(1.63, 1.08);
+      p.x += 0.82 * vnoise(vec2(floor(p.y), 8.1));
+      vec2 bounds = min(fract(p), 1.0 - fract(p));
+      float rim = min(bounds.x, bounds.y);
+      vec2 tilt = hash22(floor(p) + 22.2) - 0.5;
+      float focus = 1.0 - smoothstep(0.09, 0.54, grainWidth);
+      float edge = smoothstep(0.01, 0.15 + 0.5 * grainWidth, rim);
+      stockFrost = (1.0 - smoothstep(0.014, 0.079 + grainWidth * 0.15, rim))
+        * smoothstep(0.14, 0.72, vnoise(p * 2.0 + 11.0)) * focus * (1.0 - snow) * stockRun;
+      heave += (tilt.x * side + tilt.y * along) * (0.02 + 0.078 * edge) * focus * stockRun;
+      albedo = mix(albedo, vec3(0.50, 0.57, 0.67), stockFrost * mix(0.43, 0.31, run));
     }
     if (raised > 0.02 || vBed.x > 0.02) {
       vec2 packAt = vWorld.xz / vec2(4.5, 3.0);
@@ -1280,7 +1300,7 @@ void main() {
   float open = uUnder > 1.5 ? throughExit(vWorld, r) : 0.0;
   // Where it does not mirror the mouth it mirrors the wall over it: pale stone under the mouths' light.
   vec3 wallSeen = vec3(0.3, 0.32, 0.36) * windowLight(vWorld + r * 9.0, -r) * 3.2 / 3.14159;
-  vec3 skySeen = windowSky(r, 1.0 + 3.0 * snow + (1.0 - wet) * 2.5 + frost);
+  vec3 skySeen = windowSky(r, 1.0 + 3.0 * snow + (1.0 - wet) * 2.5 + frost + 2.0 * stockFrost);
   vec3 seen = skySeen * open + wallSeen * (1.0 - open) * (1.0 - 0.51 * broken);
   c += seen * fres * wet * (1.0 - 0.92 * snow) * (0.75 + 0.25 * smoothstep(0.2, 0.05, lum));
   if (flatWet > 0.012) {
