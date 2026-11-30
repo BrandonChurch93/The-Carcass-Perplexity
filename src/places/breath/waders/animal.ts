@@ -598,7 +598,7 @@ export class Wader {
   }
 
   /** The skin follows the bones: every vertex is where its three bones put it, by their weights. `breath` lifts the ribs, metres. */
-  private wrap(breath: number, channelFeet?: readonly Foot[]): void {
+  private wrap(breath: number): void {
     const body = this.skinned;
     const blob = this.blob;
     if (!body || !blob) return;
@@ -606,10 +606,7 @@ export class Wader {
     const E = this.boneE;
     const p = this.skin.position;
     const n = this.skin.normal;
-    const { bone, weight, local, localN, cage, legT } = body;
-    // At the channel margin the same stain continues across the low wet shelf, but not onto a foot carried clear.
-    const moistureByFoot = channelFeet?.map((foot) => (1 - smooth(0.015, 0.145, foot.y - this.env.sea)) * (1 - smooth(0.015, 0.10, foot.lift)));
-    const moisture = this.skin.heat;
+    const { bone, weight, local, localN, cage } = body;
     let o = blob.start * 3;
     for (let v = 0; v < body.count; v++) {
       let x = 0;
@@ -648,11 +645,6 @@ export class Wader {
       n[o] = nx;
       n[o + 1] = ny;
       n[o + 2] = nz;
-      // On whole skins the wetness attribute is free: only tendril tubes use it for the tuft. Read the solved foot, never alter its pose.
-      if (moistureByFoot && (legT[v] as number) > 0.62) {
-        const owner = bone[v * 3] as number;
-        moisture[blob.start + v] = owner >= 5 && owner < 13 ? (moistureByFoot[(owner - 5) % 4] as number) : 0;
-      }
       o += 3;
     }
   }
@@ -1198,8 +1190,7 @@ export class Wader {
         nz /= nl;
         bone(13 + i, pts[i * 3] as number, pts[i * 3 + 1] as number, pts[i * 3 + 2] as number, [nx, ny, nz], [ax, ay, az], [ay * nz - az * ny, az * nx - ax * nz, ax * ny - ay * nx]);
       }
-      const shadeFeet = inChannel && (plan.feeding === 'survey' || plan.feeding === 'browse');
-      this.wrap(0.008 * k * Math.sin(seconds * 1.9 + b.seed) + (lateAct ? k * lateAct.ribs : 0), shadeFeet ? feet : undefined);
+      this.wrap(0.008 * k * Math.sin(seconds * 1.9 + b.seed) + (lateAct ? k * lateAct.ribs : 0));
     }
     const last = (neck.rings - 1) * 3;
     const ex = pts[last] as number;

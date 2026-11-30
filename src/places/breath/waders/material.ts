@@ -165,6 +165,7 @@ void main() {
   float wet = 0.0;
   float wetRough = 0.22;
   float dampShank = 0.0;
+  float siltCoat = 0.0;
   float hideGraze = 0.0;
   float thin = 0.5;
   float soaked = 0.0;
@@ -294,23 +295,32 @@ void main() {
     }
     wet = max(wet, smoothstep(0.3, 0.42, legT) * horn * smoothstep(0.95, 0.6, up));
     thin = mix(0.5, 0.75, smoothstep(0.1, 0.5, neckU)) * (1.0 - 0.3 * shank);
-    // Mud on the feet of the two waders in the middle and right of the channel view. The surface sets the damp height; deposits ride the skin.
-    // The mirror intentionally keeps its previous material, as do the other shots, the dry lifted toes and the water itself.
-    if (uHideFinish.x > 0.0 && uMirror < 0.5 && closeTrio > 0.0 && vWet > 0.0 && legT > 0.62) {
-      vec2 siltUV = vec2(vRest.x + 0.63 * vRest.z, vRest.y - 0.39 * vRest.z);
-      float smear = vnoise(siltUV * vec2(23.0, 12.0) + vec2(0.31 * seed, 2.1));
-      float grains = vnoise(siltUV * vec2(53.0, 44.0) + 4.2 + 0.16 * seed);
-      float upBroken = up + 0.30 * (smear - 0.5) + 0.10 * (grains - 0.5);
-      float damp = vWet * smoothstep(0.63, 0.77, legT) * (1.0 - smoothstep(0.07, 0.64, upBroken));
-      float toe = vWet * smoothstep(0.86, 0.971, legT) * (1.0 - smoothstep(0.07, 0.33, upBroken));
-      float deposits = smoothstep(0.29, 0.72, 0.64 * smear + 0.36 * grains);
-      vec3 silt = mix(vec3(0.066, 0.052, 0.041), vec3(0.205, 0.165, 0.125), deposits);
-      albedo = mix(albedo, silt, min(0.96, damp * mix(0.48, 0.88, deposits) + 0.33 * toe));
-      albedo *= 1.0 - toe * mix(0.49, 0.15, deposits);
-      wet = max(wet, 0.88 * damp + 0.12 * toe);
-      wetRough = mix(wetRough, 0.43 + 0.19 * deposits, max(damp, toe));
-      height += mid * damp * (0.0048 * (smear - 0.5) + 0.0017 * fine * (grains - 0.5));
-      thin *= 1.0 - 0.51 * damp - 0.39 * toe;
+    // Settled silt on the two near channel waders. Height along the resting leg is a mark on the hide, not the current water or foot height.
+    // The broken upper edge and horn fissure stay on the same skin even as a foot rotates; the water's reflection pass stays untouched.
+    if (uHideFinish.x > 0.0 && uMirror < 0.5 && closeTrio > 0.0 && vLimb.y > 0.5 && legT > 0.65) {
+      vec2 siltUV = vec2(vRest.x - 0.82 * vRest.z, vRest.y + 0.32 * vRest.z);
+      float tongue = vnoise(siltUV * vec2(33.0, 10.0) + vec2(0.28 * seed, 5.3));
+      float clots = vnoise(siltUV * vec2(35.0, 31.0) + 0.17 * seed + 2.4);
+      float grits = vnoise(siltUV * vec2(82.0, 68.0) + 0.37 * seed);
+      float tideMark = legT + 0.24 * (tongue - 0.5) + 0.10 * (clots - 0.5);
+      float wicking = smoothstep(0.73, 0.89, tideMark) * smoothstep(0.65, 0.748, legT);
+      float crust = smoothstep(0.29, 0.71, 0.72 * clots + 0.28 * grits);
+      float toe = smoothstep(0.899, 0.965, legT);
+      float split = (1.0 - smoothstep(0.06, 0.38, abs(rn.z + 0.33 * (clots - 0.5)))) * smoothstep(-0.2, 0.42, rn.x);
+      // The mud-filled cleft and dabs in the horn are broader than individual grains; a few exposed plates still catch the light.
+      float chip = vnoise(siltUV * vec2(49.0, 38.0) + vec2(8.7, 0.23 * seed));
+      float fault = 1.0 - smoothstep(0.026, 0.115, abs(chip + 0.14 * (grits - 0.5) - 0.52));
+      float plates = smoothstep(0.30, 0.60, max(clots, 0.80 * chip)) * (1.0 - 0.94 * max(split, 0.82 * fault));
+      vec3 clay = mix(vec3(0.028, 0.024, 0.020), vec3(0.127, 0.099, 0.070), crust);
+      vec3 shell = mix(vec3(0.016, 0.013, 0.012), vec3(0.161, 0.128, 0.094), plates);
+      albedo = mix(albedo, mix(clay, shell, toe), max(wicking * mix(0.87, 0.97, crust), 0.99 * toe));
+      float coat = max(wicking, toe);
+      siltCoat = coat * (1.0 - 0.29 * mix(crust, plates, toe));
+      wet = mix(wet, mix(0.96, 0.73, crust), coat);
+      rough = mix(rough, 0.55 + 0.19 * crust, coat);
+      wetRough = mix(wetRough, mix(0.49 - 0.12 * crust, 0.69 - 0.27 * plates, toe), coat);
+      height += mid * (0.0075 * wicking * (clots - 0.5) + 0.002 * fine * coat * (grits - 0.5) + 0.0033 * toe * (plates - 0.6 * max(split, fault)));
+      thin *= 1.0 - 0.91 * coat;
     }
     float dampBelly = closeTrio * belly * (0.31 + 0.52 * mottle);
     rough = mix(rough, 0.46 + 0.18 * grain, dampBelly);
@@ -495,6 +505,8 @@ void main() {
   // A strand is thin all through, not only at its edge.
   edge = mix(edge, 0.24, tendril);
   colour += albedo * through * uSunColour * ((1.0 - 0.8 * uMirror) * thin * (2.3 + 0.8 * whole) * (0.3 + 0.7 * against * against) * edge * max(lit, 0.6) * (0.5 + 0.5 * occ) * mix(smoothstep(-0.2, 0.5, dot(n, uSunDir)), 0.3, tendril));
+  // Silt in the clefts absorbs the broad reflected light; exposed horn keeps a little sheen.
+  colour *= 1.0 - 0.32 * siltCoat;
   // Staged: the sun breaks through on the one far off in the vapour, so it is paler than the vapour it stands in, and it keeps its body:
   // the back that faces the sun is brightest and the belly and the side in its own shade the least.
   float veil = uVeiled.z * smoothstep(8.0, 5.0, length(vWorld.xz - uVeiled.xy));
