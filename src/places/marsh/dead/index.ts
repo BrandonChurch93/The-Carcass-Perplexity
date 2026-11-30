@@ -37,21 +37,31 @@ vec3 carcassAt(vec2 q) {
   vec2 inside = smoothstep(vec2(0.5), vec2(0.47), abs(t - 0.5));
   return vec3(t, inside.x * inside.y * uBody.w);
 }
-// How far the mud has taken it: one flank lies deeper than the other, and the hind end deepest.
+// How far the mud has taken it: one flank lies deeper and the muzzle has sunk.
 float carcassSunk(vec2 q) {
   vec2 x = q / (uBody.x / 1.14);
-  return (0.02 + 0.03 * uVar.x) * (1.0 + 0.8 * x.y * uVar.w - 0.3 * x.x);
+  return (0.023 + 0.04 * uVar.x) * max(0.28, 1.0 + 1.15 * x.y * uVar.w + 0.22 * x.x);
 }
-// (The back still stands: under its salt the hide of the back holds a dome from hip to shoulder, and it is the flank that has fallen
-// in to the ribs. cover: how far the dome stands over what the sheet has there.)
+// (The ribcage rolls into one flank. Lay the low back into the sheet rather than
+// cutting the junction into a vertical lip. The muzzle is down in the crust.)
 float carcass(vec2 q, float bl, out float cover) {
   vec3 t = carcassAt(q);
   float s = uBody.x / 1.14;
+#ifdef MENDED_FLANK
+  // The slumped flank settles its smallest ridges into the mud. Keep the shoulders and the back at their own level of detail.
+  float onRib = max(smoothstep(0.43, 0.66, t.y), smoothstep(0.06, 0.21, abs(t.y - 0.48)));
+  bl = max(bl, mix(3.5, 5.0, onRib));
+#endif
   float f = textureLod(tBodyNh, t.xy, bl).b;
   vec2 d = (t.xy - vec2(0.33, 0.44)) / vec2(0.26, 0.155);
-  float back = 0.72 * pow(max(0.0, 1.0 - dot(d, d)), 0.85) * mix(1.0, 0.8, uVar.x);
-  cover = smoothstep(0.0, 0.07, back - f) * t.z;
-  return max(0.0, max(f, back) * 0.5 * mix(1.85, 1.55, uVar.x) - carcassSunk(q)) * s * t.z;
+  float back = 0.69 * pow(max(0.0, 1.0 - dot(d, d)), 1.13) * mix(1.0, 0.85, uVar.x);
+  float blend = max(0.0, 0.13 - abs(back - f));
+  float hide = max(f, back) + blend * blend / 0.52;
+  float flank = smoothstep(0.47, 0.73, t.y);
+  float muzzle = smoothstep(0.62, 0.86, t.x);
+  float squash = mix(0.86, 0.67, uVar.x) * (1.0 - 0.26 * flank - 0.30 * muzzle);
+  cover = smoothstep(-0.02, 0.12, back - f) * t.z;
+  return max(0.0, hide * squash - carcassSunk(q)) * s * t.z;
 }
 // m: x and y as the body gives them, z how much of the spot is salt, w where the hide between the ribs is torn through.
 float domeAt(vec2 xz, float level, float bl, out vec4 m) {
@@ -87,14 +97,24 @@ float domeAt(vec2 xz, float level, float bl, out vec4 m) {
     // (Bone and torn hide show on the fallen flank alone: the other side lies whole under its salt, and no two dark places sit as a pair.)
     float open = (1.0 - cover) * smoothstep(0.42, 0.56, t.y);
     vec3 bm = textureLod(tBodyM, t.xy, bl).rgb * vec3(open, open, 1.0);
-    float on = smoothstep(0.0, 0.012, c);
+    float on = smoothstep(0.005, 0.043, c);
     float sunk = smoothstep(0.55, 0.2, bm.b) * (1.0 - cover);
-    float torn = bm.g * on;
+    float torn = bm.g * on * 0.72;
     // (Salt lies thickest on what faces the sky, the back and the tops of the masses: least on bare bone and in what hangs torn.)
-    // (Its edge on the hide is hairy: the salt creeps up in fine whiskers across the body, never in a clean line.)
-    float hair = textureLod(tSaltNh, vec2(along.x * 7.0, along.y * 0.8) + uLumps.x, max(level - 1.0, 0.0)).b;
-    float grown = mix(1.0, smoothstep(0.4, 0.6, 0.5 * knobs + 0.5 * kn + uVar.z - 0.38 - 0.6 * bm.r - 0.6 * sunk + 0.9 * (c / uBody.z - 0.72) + 0.5 * (hair - 0.5) * (1.0 - cover) + 0.7 * cover) * (1.0 - torn), on);
-    h = mix(h, max(h, 0.0) * 0.3, on) + c + on * grown * (kn - 0.2) * 0.03;
+    // The fraying edge has patchy crust across the grain, not straight white veins.
+    float crust = textureLod(tSaltNh, vec2(along.x * 5.1 + along.y * 1.1, along.y * 4.3) + uLumps.x, max(level - 1.0, 0.0)).b;
+#ifdef MENDED_FLANK
+    // Open sky from the overhead bake does not measure cavities seen from a low lens.
+    // Keep only a trace of that signal here; irregular mud and mineral clots divide the stained pockets.
+    float pocket = smoothstep(0.46, 0.68, 0.57 * kn + 0.43 * crust);
+    sunk = 0.08 * sunk + 0.33 * pocket * open * smoothstep(0.055, 0.18, c);
+#endif
+    float muzzle = smoothstep(0.61, 0.82, t.x) * (0.26 + 0.74 * smoothstep(0.36, 0.61, crust));
+    float growth = 0.50 * knobs + 0.50 * kn + uVar.z - 0.38 - 0.51 * bm.r - 0.47 * sunk
+      + 0.71 * (c / uBody.z - 0.52) + 0.61 * (crust - 0.5) * (1.0 - cover) + 0.52 * cover - 0.16 * muzzle;
+    float grown = mix(1.0, mix(0.08, 0.88, smoothstep(0.38, 0.71, growth)) * (1.0 - torn), on);
+    float bed = min(max(h, 0.0), c);
+    h += c - 0.68 * bed + on * grown * (kn - 0.2) * 0.021;
     m = vec4(bm.r * on, sunk * on, grown, torn);
   }
   // (The grid's own border lies deep under the ground: no straight edge of it shows where the ground is low.)
@@ -156,9 +176,12 @@ void main() {
   vec2 bn = (textureLod(tBodyNh, bt.xy, bl).rg - textureLod(tBodyNh, bt.xy, coarse).rg) * 2.0 * bt.z * (1.0 - 0.5 * m.z);
   bn.y *= uVar.w;
   vec2 bw = vec2(bn.x * uTurn.x - bn.y * uTurn.y, bn.x * uTurn.y + bn.y * uTurn.x) * 1.6;
-  float salt = m.z;
   float above = vWorld.y - uGround;
   vec3 geom = normalize(vec3(-hx / (2.0 * e), 1.0, -hz / (2.0 * e)));
+  // Crust collects on the upper folds rather than coating the flanks evenly.
+  // Leave the low salt bed and the separate old deposit alone.
+  float crustFace = bt.z * smoothstep(0.042, 0.16, above);
+  float salt = m.z * (1.0 - 0.38 * crustFace * (1.0 - smoothstep(0.14, 0.67, geom.y)));
   vec3 wt = geom * geom;
   wt *= wt;
   wt *= smoothstep(vec3(0.012), vec3(0.065), wt);
@@ -198,6 +221,12 @@ void main() {
   float crease = dot(texture2D(tSalt, uh).rgb / RIME_MEAN, THIRD);
   vec2 hl = (hideN.rg - 0.5) * 1.1 * (1.0 - salt);
   vec3 hideBend = vec3(bw.x - (hl.x * uTurn.x - hl.y * uTurn.y), 0.0, bw.y - (hl.x * uTurn.y + hl.y * uTurn.x));
+#ifdef MENDED_FLANK
+  // Carry some grain across the tilted skin instead of pulling its top-down print down a cliff.
+  float fallenSide = bt.z * smoothstep(0.025, 0.14, above) * (1.0 - smoothstep(0.32, 0.76, geom.y));
+  hideBend *= 1.0 - 0.62 * fallenSide;
+  lean *= 1.0 + fallenSide * (1.0 - salt) * 0.45;
+#endif
   vec3 n = normalize(geom + lean + hideBend * geom.y);
   vec3 v = normalize(cameraPosition - vWorld);
   // Salt: grey white on the knobs, the red of the brine dried in its hollows.
@@ -216,6 +245,13 @@ void main() {
   hide = mix(hide, vec3(0.2, 0.12, 0.07) * (0.7 + 0.3 * crease), 0.9 * smoothstep(0.3, 0.7, m.x));
   // (Where the hide is torn through, what is under it: dark, wet and red.)
   hide = mix(hide, vec3(0.05, 0.02, 0.015) * (0.6 + 0.6 * crease), m.w);
+#ifdef MENDED_FLANK
+  // Clots in sheltered breaks have picked up the red silt. Use the face's own section grain, not the old cavity edge.
+  float clay = smoothstep(0.60, 0.27, saltMap.x) * smoothstep(0.16, 0.47, 1.0 - salt);
+  vec3 damp = mix(vec3(0.074, 0.035, 0.024), vec3(0.176, 0.079, 0.044), smoothstep(0.65, 1.21, kl));
+  hide = mix(hide, damp, fallenSide * (0.27 + 0.63 * clay) * (1.0 - 0.66 * m.x));
+  saltC = mix(saltC, saltC * vec3(0.83, 0.65, 0.56), clay * fallenSide * 0.57);
+#endif
   vec3 albedo = mix(hide, saltC, salt);
   // The brine wicks up into the foot of it, and what ran out of the body it grew on still stains it.
   float stain = (1.0 - smoothstep(0.0, 0.22, above + 0.14 * (vnoise(xz * 3.0 + uLumps.x) - 0.5))) * (0.45 + 0.55 * vnoise(xz * 1.3 + uLumps.x * 2.0));
@@ -249,16 +285,16 @@ void main() {
   vec3 n = normalize(vNormal);
   vec3 v = normalize(cameraPosition - vWorld);
   float fleck = vnoise(vec2(vAlong * 37.0, vWorld.x * 23.0 + vWorld.z * 31.0));
-  // Yellowed horn, brown toward the point and in its cracks, crusted white where it comes out of the salt.
-  vec3 albedo = mix(vec3(0.25, 0.205, 0.145), vec3(0.11, 0.075, 0.055), clamp(0.75 * smoothstep(0.5, 1.0, vAlong) + 0.3 * fleck, 0.0, 1.0));
-  albedo = mix(albedo, vec3(0.3, 0.28, 0.26), 0.5 * smoothstep(0.34, 0.0, vAlong) * smoothstep(0.3, 0.55, fleck + 0.25));
+  // Old horn retains a little salt at the socket; clay darkens the broken ends.
+  vec3 albedo = mix(vec3(0.194, 0.143, 0.099), vec3(0.073, 0.043, 0.029), clamp(0.66 * smoothstep(0.33, 0.95, vAlong) + 0.43 * fleck, 0.0, 1.0));
+  albedo = mix(albedo, vec3(0.24, 0.212, 0.18), 0.43 * smoothstep(0.32, 0.02, vAlong) * smoothstep(0.39, 0.66, fleck + 0.15));
   // (The discard comes last: a read that takes its level from the screen after a discard is not the same twice in the software renderer.)
-  gl_FragColor = vec4(rigOut(rigShade(vWorld, n, v, albedo, 0.62, 0.6 + 0.4 * smoothstep(0.0, 0.3, vAlong))), 1.0);
+  gl_FragColor = vec4(rigOut(rigShade(vWorld, n, v, albedo, 0.83, 0.56 + 0.33 * smoothstep(0.0, 0.3, vAlong))), 1.0);
   if (uMirror > 0.5 && vWorld.y < -0.015) discard;
 }`;
 
-type Horn = { from: THREE.Vector3; over: THREE.Vector3; to: THREE.Vector3; thick: number };
-// Each feeler is a bent horn that tapers to a point: rings of six round a curve through three places.
+type Horn = { from: THREE.Vector3; over: THREE.Vector3; to: THREE.Vector3; thick: number; end: number };
+// Six-sided rings follow the remnant's curve. A blunt terminal ring closes off a fracture.
 function horns(list: Horn[]): THREE.BufferGeometry {
   const RINGS = 16;
   const SIDES = 6;
@@ -275,7 +311,7 @@ function horns(list: Horn[]): THREE.BufferGeometry {
       const tangent = h.over.clone().sub(h.from).multiplyScalar(1 - t).addScaledVector(h.to.clone().sub(h.over), t).normalize();
       const side = tangent.clone().cross(up).normalize();
       const over = side.clone().cross(tangent);
-      const radius = h.thick * (1 - 0.92 * Math.pow(t, 1.4));
+      const radius = h.thick * (1 - (1 - h.end) * Math.pow(t, 1.4));
       for (let j = 0; j < SIDES; j++) {
         const a = (j / SIDES) * TAU;
         const out = side.clone().multiplyScalar(Math.cos(a)).addScaledVector(over, Math.sin(a));
@@ -288,8 +324,19 @@ function horns(list: Horn[]): THREE.BufferGeometry {
       for (let j = 0; j < SIDES; j++) {
         const a = base + i * SIDES + j;
         const b = base + i * SIDES + ((j + 1) % SIDES);
-        index.push(a, b, a + SIDES, b, b + SIDES, a + SIDES);
+        // This ring runs clockwise when viewed along the tangent. Face out.
+        index.push(a, a + SIDES, b, b, a + SIDES, b + SIDES);
       }
+    const end = base + RINGS * SIDES;
+    const cap = position.length / 3;
+    const tipNormal = h.to.clone().sub(h.over).normalize();
+    for (let j = 0; j < SIDES; j++) {
+      const n = (end + j) * 3;
+      position.push(position[n]!, position[n + 1]!, position[n + 2]!);
+      normal.push(tipNormal.x, tipNormal.y, tipNormal.z);
+      along.push(1);
+    }
+    for (let j = 1; j < SIDES - 1; j++) index.push(cap, cap + j + 1, cap + j);
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(position, 3));
@@ -381,6 +428,7 @@ export function create(ctx: Context): Piece {
       },
       vertexShader: DOME_VERTEX,
       fragmentShader: DOME_FRAGMENT,
+      defines: index === 0 ? { MENDED_FLANK: 1 } : {},
     });
     const mesh = new THREE.Mesh(heap ? (near ? longGrid : farGrid) : near ? fineGrid : coarseGrid, material);
     // The grid lies a finger under the crust: only the mound and the knobs round it stand out of the ground.
@@ -395,20 +443,31 @@ export function create(ctx: Context): Piece {
     cards.push({ mesh, material, x: p[0], z: p[1], yaw, size });
     if (!heap) return;
     heaps++;
-    // Its feelers: out of the salt where the head went down, bent over and down to the crust, no two alike.
+    // The remaining feelers are snapped in different places, low at the lip;
+    // some endings are under the crust. Keep the draws even for buried horns.
     const cs = Math.cos(yaw);
     const sn = Math.sin(yaw);
     const place = (a: number, b: number, y: number): THREE.Vector3 => new THREE.Vector3(p[0] + cs * a - sn * b, ground + y, p[1] + sn * a + cs * b);
     const count = 6 + Math.floor(rng.range(0, 3));
     for (let f = 0; f < count; f++) {
       const side = (f + 0.5) / count - 0.5;
-      const reach = long * rng.range(0.28, 0.5);
-      const out = side * 2 * wide * rng.range(0.7, 1.3);
+      const snapped = (f + heaps) % 3 !== 1;
+      const reach = long * rng.range(0.12, 0.38) * (snapped ? 0.58 : 1);
+      const out = (side + ((f + heaps) % 3 - 1) * 0.055) * 2 * wide * rng.range(0.49, 1.17);
+      const arc = rng.range(0.34, 0.74);
+      const crown = rng.range(0.23, 0.61);
+      const tip = rng.range(-0.042, 0.023);
+      const thick = 0.020 * d.size * rng.range(0.8, 1.25);
+      if ((f + 2 * heaps) % 7 === 2) continue;
+      const toe = place(long * 0.82 + reach, out * (snapped ? 0.78 : 1), tip);
+      const floor = ctx.rig.land.height(toe.x, toe.z);
+      toe.y = Math.min(toe.y + (snapped ? 0.042 * crown : 0), floor + tip - (snapped ? 0.007 : 0.021));
       feelers.push({
-        from: place(long * 0.84, side * wide * 0.5, high * 0.5 + tall * 0.12),
-        over: place(long * 0.9 + reach * rng.range(0.35, 0.7), out * 0.6, high * 0.5 + tall * rng.range(0.25, 0.5)),
-        to: place(long * 0.9 + reach, out, rng.range(-0.03, 0.03)),
-        thick: 0.021 * d.size * rng.range(0.8, 1.25),
+        from: place(long * (0.75 + 0.10 * arc), side * wide * 0.38, high * 0.34 + tall * 0.10),
+        over: place(long * 0.81 + reach * arc, out * (0.50 + 0.38 * crown) + 0.11 * wide * (arc - 0.54), high * crown + tall * 0.08),
+        to: toe,
+        thick,
+        end: snapped ? 0.36 + 0.20 * crown : 0.08,
       });
     }
   });
