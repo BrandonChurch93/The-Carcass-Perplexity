@@ -232,8 +232,21 @@ uniform float uLichen;
 void laid(vec2 at, float size, float lod, out vec3 colour, out vec3 slopes) {
   vec2 uc = vec2(at.x / size, at.y / (size * 0.6667));
   colour = textureLod(tTusk, uc, lod).rgb;
-  vec3 nh = textureLod(tTuskN, uc, lod).rgb;
+  // Filter the packed gradients independently of the colour. Their steepest texel-scale turns otherwise print the normal sheet twice.
+  vec3 nh = textureLod(tTuskN, uc, lod + 0.82).rgb;
   slopes = vec3(nh.xy - 0.5, nh.z);
+}
+// Small pits on a spalled face: an oblique, jittered field with compact support, so neighbouring cells don't draw a border.
+vec3 pores(vec2 p, float foot, float field) {
+  vec2 cell = floor(p);
+  vec2 seed = hash22(cell + vec2(17.3, 9.6));
+  vec2 to = fract(p) - (0.26 + 0.48 * seed);
+  float size = 0.065 + 0.145 * seed.x * seed.x;
+  vec2 d = to * vec2(0.92, 1.19);
+  float rr = dot(d, d) / (size * size);
+  float well = max(0.0, 1.0 - rr);
+  float show = smoothstep(0.38, 0.64, field + 0.19 * (seed.y - 0.5)) * (1.0 - smoothstep(0.29, 0.83, foot));
+  return vec3(2.3 * well * d / size, well * well) * show;
 }
 void main() {
   vec3 n0 = normalize(vNormal + vec3(0.0, 1e-5, 0.0));
@@ -242,7 +255,6 @@ void main() {
   w *= w;
   // 0 on a broad face, 1 on the thin edge of the blade.
   float edge = smoothstep(0.3, 0.7, w.y / (w.y + w.z + 1e-4));
-  float thin = step(0.5, edge);
   float foot = max(length(dFdx(vWorld)), length(dFdy(vWorld)));
   float macro = vnoise(vWorld.xz * 0.006 + vWorld.y * 0.004) * 0.6 + vnoise(vBlade.yx * vec2(0.06, 0.027) + 5.0) * 0.4;
   float crack = clamp(vCrag.x, 0.0, 1.0);
@@ -279,24 +291,25 @@ void main() {
   vec3 sX;
   laid(layX, CROSS, log2(max(foot * 1536.0 / CROSS, 1e-6)), cX, sX);
   marks *= clamp(1.0 + 1.3 * (dot(cX, vec3(0.333)) / meanLum - 1.0), 0.45, 1.35);
-  // Beds of unlike thickness, each of its own tone; a strong one stands out as a low ledge with a dark line under it, and a ledge
-  // dies out along the face. Gone before a bed is finer than two pixels.
-  float BED = 5.2;
-  float bedAt = lay.y / BED;
-  float bc = bedAt + 0.34 * sin(bedAt * 2.1) + 0.14 * sin(bedAt * 5.3 + 1.0);
-  float bk = floor(bc);
-  float bf = bc - bk;
-  float bedPx = foot / BED;
-  float bedShow = 1.0 - smoothstep(0.2, 0.5, bedPx);
-  float bedStrong = smoothstep(0.4, 0.66, vnoise(vec2(bk * 1.7 + 0.5, lay.x * 0.021))) * bedShow;
-  float bedAbove = smoothstep(0.4, 0.66, vnoise(vec2((bk + 1.0) * 1.7 + 0.5, lay.x * 0.021))) * bedShow;
-  // bf runs upward: the lip of the bed below is at bf 0, and the dark under a ledge lies at the top of a bed, under the next.
-  float lip = bedStrong * (1.0 - smoothstep(0.0, max(0.06, 1.5 * bedPx), bf));
-  float ledge = bedAbove * smoothstep(1.0 - max(0.1, 2.0 * bedPx), 1.0, bf);
-  marks *= (1.0 + 0.24 * (hash12(vec2(bk, 3.5)) - 0.5) * bedShow) * (1.0 - 0.55 * ledge) * (1.0 + 0.16 * lip);
-  // Under a ledge the white of what roosts on it has run down the face in thin streaks, a bed or less long.
-  float strings = smoothstep(0.5, 0.7, vnoise(vec2(lay.x * 1.3, bk * 7.3)) * 0.6 + 0.4 * vnoise(vec2(lay.x * 4.1, bk * 3.1 + bc * 0.7)));
-  float streaked = bedAbove * smoothstep(0.25, 0.95, bf) * strings;
+  // Beds split into short lenses where the stone actually spalls. The sediment drapes and jogs past joints; no plate-wide jump at an integer.
+  float faults = vnoise(vec2(lay.x * 0.118 + 1.1, lay.y * 0.087));
+  float fold = vnoise(lay * vec2(0.042, 0.028) + vec2(9.4, 5.7));
+  float bedAt = (lay.y + 5.4 * (fold - 0.5) + 2.4 * (faults - 0.5)) / 5.8;
+  float bc = bedAt + 0.28 * sin(bedAt * 1.91) + 0.12 * sin(bedAt * 4.97 + 1.0);
+  float bk = floor(bc + 0.5);
+  float cut = bc - bk;
+  float bedPx = foot / 5.8;
+  float bedShow = 1.0 - smoothstep(0.095, 0.32, bedPx);
+  float bedStrong = smoothstep(0.52, 0.73, vnoise(vec2(lay.x * 0.071 + 1.5, bk * 1.7)) * 0.72 + 0.28 * faults) * bedShow;
+  float lip = bedStrong * (1.0 - smoothstep(0.038, 0.115 + 0.35 * bedPx, abs(cut - 0.095)));
+  float ledge = bedStrong * (1.0 - smoothstep(0.018, 0.10 + 0.4 * bedPx, abs(cut + 0.027)));
+  marks *= (0.90 + 0.20 * fold) * (1.0 - 0.23 * ledge) * (1.0 + 0.11 * lip);
+  vec3 pitting = vec3(0.0);
+  if (foot < 0.83) {
+    vec2 porous = mat2(0.82, 0.57, -0.57, 0.82) * (0.67 * lay) + vec2(0.86 * faults, 1.03 * fold);
+    pitting = pores(porous, foot, macro);
+  }
+  marks *= 1.0 - 0.12 * pitting.z;
   // The ways the sheet's x and y run on this face.
   vec3 du = mix(vec3(1.0, 0.0, 0.0), vec3(0.0, 0.0, 1.0), side);
   vec3 dv = vec3(0.16, 1.0, mix(0.4, 1.0, top));
@@ -304,8 +317,8 @@ void main() {
   alongW *= inversesqrt(max(dot(alongW, alongW), 1e-6));
   vec3 acrossW = dv - n0 * dot(dv, n0);
   acrossW *= inversesqrt(max(dot(acrossW, acrossW), 1e-6));
-  vec2 g = sW.xy * 2.8 + sF.xy * 2.1 * nearF;
-  vec3 lean = alongW * (g.x - 2.0 * sX.y) - acrossW * (g.y - 2.0 * sX.x + 1.2 * ledge - 0.5 * lip);
+  vec2 g = sW.xy * 2.3 + sF.xy * 1.55 * nearF + mat2(0.82, -0.57, 0.57, 0.82) * pitting.xy * 0.25;
+  vec3 lean = alongW * (g.x - 1.45 * sX.y) - acrossW * (g.y - 1.45 * sX.x + 0.45 * ledge - 0.27 * lip);
   lean -= n0 * dot(lean, n0);
   vec3 n = normalize(n0 + lean);
   float shelf = smoothstep(0.3, 0.7, n0.y);
@@ -328,10 +341,10 @@ void main() {
   albedo = mix(albedo, mix(vec3(0.5, 0.25, 0.06), crust * vec3(1.2, 1.0, 0.75), 0.5) * clamp(marks, 0.6, 1.3), 0.85 * lichen);
   // What runs down a face runs by the level way across it and the height.
   vec2 fall = vec2(mix(vBlade.w, vBlade.z, edge), vWorld.y);
-  // White lies on what looks up, where things roost, and runs down from it in thin streaks.
-  float runs = smoothstep(0.58, 0.8, vnoise(vec2(fall.x * 0.55, fall.y * 0.035 + 3.0)) * 0.65 + 0.35 * vnoise(vec2(fall.x * 1.9, fall.y * 0.11)));
-  float white = max(max(0.6 * shelf, 0.45 * runs * (1.0 - under)), 0.75 * streaked * (1.0 - under)) * smoothstep(0.42, 0.62, field + 0.1 * tone) * (1.0 - 0.6 * crack);
-  albedo = mix(albedo, vec3(0.7, 0.69, 0.66) * clamp(marks, 0.7, 1.2), white * (1.0 - 0.8 * lichen));
+  // Salt dusts an exposed shelf or flake; below it the washed mark is short, matte and confined to a few channels.
+  float runs = smoothstep(0.62, 0.79, vnoise(vec2(fall.x * 0.38 + 0.37 * faults, fall.y * 0.071 + 3.0)) * 0.65 + 0.35 * fold);
+  float white = max(0.56 * shelf, 0.29 * runs * (1.0 - under) + 0.32 * lip) * smoothstep(0.43, 0.67, field + 0.12 * tone) * (1.0 - 0.6 * crack);
+  albedo = mix(albedo, vec3(0.68, 0.665, 0.63) * clamp(marks, 0.7, 1.2), white * (1.0 - 0.8 * lichen));
   // A crack between two plates is dark, and what lies deep among its neighbours is stained.
   albedo *= mix(1.0, 0.86, crack * crack) * mix(1.0, 0.9, deep * deep);
 
