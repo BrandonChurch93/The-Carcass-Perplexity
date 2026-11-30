@@ -1,40 +1,139 @@
-# The Carcass: Windows 4K capture handoff
+# The Carcass: the 4K 60 fps film on Brandon's Windows PC
 
-State: preparation only. This file is not a freeze record, PC access authorization, or permission to start a full render. Until the Builder supplies an exact handoff checkout, approved reference-manifest digest, work-volume floor, and confirms the real preflight result, do not start the 4K run.
+This file is the order for Claude Code on Brandon's Windows desktop with the RTX 5080. Read it to the end before you run anything, and read it again from the top every time you have brought `main` in.
 
-## What the desktop is being asked to do
+The film is 11,861 frames (0 to 11860) at 3840 by 2160 and 60 frames a second, 3 minutes 17.7 seconds. The cloud machines of this project draw in software and need about a minute and a half for one such frame; a graphics card needs seconds. So the picture is drawn on this PC, in pieces, and the Builder (the agent in the cloud that made this film) checks it from the reports you push.
 
-- Produce the silent picture for 11,861 timeline frames (0–11860) at 3840×2160, 60 fps, final four-shutter tier. Capture only. No prompts, audio, captions, NVENC substitution, look changes or public media uploads.
-- Run a short hardware preflight in a detached, immutable checkout. Pick only a tested NVIDIA RTX 5080 ANGLE backend. The Linux reference uses SwiftShader; different backends need not give identical bytes, but may not change composition, geometry, dense material, cut, or the last-lit/body and first-black frames.
-- Park verified chunks on the desktop SSD. Return compact reports first; the Builder separately accepts the chunks, exact joins, mastering and release. The stock film join must not be used for release: short tails can preserve picture count but shift the timeline.
+Brandon's words for this run, 2026-11-29: "it would be awesome to go ahead and start the 4K render on my desktop PC same as we did with the solar system tonight". As with the Solar System film, nobody waits at the PC: Brandon is asleep or away and is not to be asked anything. Every decision is in this file or comes as a commit from the Builder.
 
-## Install and verify the test checkout
+## State of this file
 
-Use an isolated local SSD checkout, not the existing Solar workspace. Keep Git line-ending conversion off before checkout and check the verified picture tree, rather than treating one branch name as a pin. The Builder will give the exact checkout and manifest separately. Keep enough Git history to verify the original picture pin is an ancestor of that checkout. The isolated capture site explicitly skips audio even when the detached checkout includes the inherited mix. Do not move or delete another checkout's audio, change a tracked file, or switch commits while a test or capture is running.
+**Stage 1: set up and wait.** The two tools that test and draw the film are being checked in the cloud right now. They arrive with a commit on `main` whose message starts with the word `READY`, and this file then holds their sections. Until then do the setup (S1 to S7) and then wait as S8 says. Do not look for another way to draw the film: `npm run render:local`, `tools/windows-preflight.mjs` and the other render tools of this repository are not for this run.
 
-From PowerShell report `git rev-parse HEAD`, `git status --short`, `git config --get core.autocrlf`, `node --version`, `npm.cmd --version`, `ffmpeg -version`, `ffprobe -version`, `nvidia-smi`, `Get-PSDrive -PSProvider FileSystem`, and the active power plan. Check that FFmpeg has `libx264`. Record the exact Chrome executable and version; use the same executable for the test and capture. Install locked Node dependencies with `npm.cmd ci` in the isolated checkout. Do not sign in or change power settings unless Brandon authorizes the desktop operator to do so. Stop if software falls back, local access fails, or there is insufficient approved SSD headroom.
+## Rules that hold all night
 
-## Preflight only
+- You never change `src/`, `public/`, `config/`, `cut/`, `parts/`, `index.html`, `vite.config.ts`, `package-lock.json` or `handoff/`. The picture is locked, and the tools refuse to draw when one byte of it differs. A fault goes to the Builder as a report (S7), and the Builder answers with a commit.
+- `main` is the Builder's alone. Never push to it. Your reports go to the branch `local-render-report`, from a second clone (S7).
+- No film, clip, frame sequence or sound file goes to GitHub from this PC, in any branch or release: the repository is public. Pictures the tools write for the reports (PNG and JPG) are allowed.
+- An order of the Builder is a commit on `main` whose message starts with `READY`, `CURE`, `HALT` or `FINISH`. All other commits are the Builder's status notes: they change nothing for you, do not bring them in on their own.
+- While a test or a capture runs, never pull, never change the branch, never run `npm ci`, a build or a second test in the film's clone. The waiting tool of S8 is safe at any time: it changes no file of the working tree.
+- Use Git Bash for every command (not PowerShell, not WSL), except where a line starts with `powershell`. Run anything that takes more than a minute as a background task with its output appended to a log file, and read the end of the log every few minutes.
+- Touch nothing outside the two folders of S1 and S7. Delete nothing that this run did not make. The Solar System folders stay as they are.
+- If you are stuck, do not ask Brandon and do not stop: write what happened into the report (S7), push it, and go on waiting as S8 says. The Builder reads the branch about every 20 minutes through the night.
 
-After the Builder supplies reference SHA and green-lights the preflight, unpack the private reference bundle outside Git. Verify its exact manifest digest against the independently supplied value. It must contain exact frames from the retained look, their 960×540 context references and selected unscaled crops. Use a different vacant report directory for each backend. Set `CARCASS_BROWSER` to the approved full path when supplied. Run one at a time:
+## S1. The folder
 
-```powershell
-node tools/windows-preflight.mjs d3d11 "$manifest" "$approvedManifestSha256" "$freshD3d11ReportDir"
-node tools/windows-preflight.mjs vulkan "$manifest" "$approvedManifestSha256" "$freshVulkanReportDir"
+Make the film's clone in a new folder on the internal SSD, not on a network drive and not in a folder that OneDrive syncs. Unless Brandon's line names another place, use `C:\Users\Brandon\Desktop\The-Carcass-4K`. Keep the path short. The drive needs at least 100 GB free; the Solar System run left about 1.2 TB.
+
+```
+mkdir -p /c/Users/Brandon/Desktop/The-Carcass-4K
+cd /c/Users/Brandon/Desktop/The-Carcass-4K
+git clone --depth 1 -c core.autocrlf=false https://github.com/BrandonChurch93/The-Carcass-Perplexity.git
+cd The-Carcass-Perplexity
+git config core.autocrlf false
+git log -1 --format="%H %s"
+git status --short
 ```
 
-Report the real ANGLE backend, driver and Chrome build; latest checkout and manifest SHA; exact native sentinels, dimensions and raw guard; each frame’s render/readback timing; and the context/crop outputs plus `report.json`. A `STOP` or `LOOK` starts nothing. `CHECKS_PASS_REVIEW_REQUIRED` only means the bounded automatic checks passed. It does not certify all frames, full GOP timing, sustained capacity, repeatability, or permission to start. Report both attempted backends even if one fails. Do not substitute D3D11 or Vulkan based on the Solar schedule.
+- `-c core.autocrlf=false` matters. The picture's hashes are made from the bytes of the working tree, and a line ending changed by Git would look like a changed picture. The repository also carries a `.gitattributes` that forbids the conversion.
+- `git status --short` must print nothing.
+- The clone downloads about 2 GB, because the repository holds the film's textures, models and review pictures. `--depth 1` keeps it from fetching another 3 GB of history. Run it as a background task and wait for it.
 
-Preserve the reference manifest and return the digest and the unmodified `report.json` with its digest to the Builder through the private route. For visual review, return the scored whole-frame PNGs and native crops with their recorded digests. Whole-image and tile error plus per-channel bias are screening signals, not cross-GPU equivalence. Framing, missing material, structured seams and last-lit body readability are reviewed by eye even when those metrics pass.
+## S2. The programs
 
-Keep the short preflight supervised. Confirm the checkout, output and browser temporary profile resolve to accessible local volumes with approved free space, not a share or redirected junction; the Vite build has its own timeout before the browser window. If Chrome or the test process remains after a timeout or the receipt reports `cleanupError`, do not rerun or start the other backend. Keep the report and tell the Builder; this version does not have a separate, unattended Windows process-tree supervisor.
+```
+node --version
+git --version
+ffmpeg -version | head -1
+ffmpeg -hide_banner -encoders 2>/dev/null | grep libx264
+ffprobe -version | head -1
+nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
+df -h .
+```
 
-## Overnight gate and return
+- Node must be 22 or newer (the Solar System run had v24.13.0). `ffmpeg` must list `libx264`.
+- Whatever is missing, install with winget and open a new Git Bash after it: `winget install --id OpenJS.NodeJS.LTS -e --accept-source-agreements --accept-package-agreements`, and the same line with `Git.Git` or `Gyan.FFmpeg`.
+- `nvidia-smi` must name the RTX 5080.
 
-Before full capture, the Builder must issue the exact immutable picture pin, select one real desktop backend and executable with passing evidence, qualify the capture-only guard/resume recipe and write the approved disk thresholds, and provide an exact command. Brandon must authorize that run. Keep the PC powered, awake, cool and free of competing work during the approved window. Do not pause for a silent log while the same process runs; never start a second process, git pull, npm install, test draw, or build over an active capture.
+## S3. The packages and the pinned browser
 
-When capture tooling is cleared, use only its own staging root, with no raw-frame disk spool. Preserve only same-pin, same-backend, hash-validated MP4/sidecar/guard-receipt groups on resume. Stop and keep failed artifacts quarantined if any native raw dimensions or opacity, exact planned frame range, decoder count, timing or disk condition fails. Do not fall back to 30 fps, another encoder, older cached chunks, or a different browser or GPU backend without a new approved test.
+```
+npm ci
+node node_modules/playwright-core/cli.js install chromium
+node -e "import('playwright-core').then(p=>console.log(p.chromium.executablePath()))"
+```
 
-Return the small manifests, inventory, timings and diagnostics through the agreed private route. The Builder will specify the media transfer after the size preflight; keep the original SSD files and hashes until the Builder verifies delivery. The repo is public during the build. No clips, PCM, isolated audio, raw frames or diagnostic pictures go into Git or a public release. If no private media transfer is approved, keep files on the desktop and report their paths and checksums.
+- If PowerShell policy blocks `npm`, use `npm.cmd ci`.
+- The second line fetches Chrome for Testing 147.0.7727.15 (about 170 MB) into `%LOCALAPPDATA%\ms-playwright`. It is the very build the cloud drew the reference frames with, it sits beside the installed Chrome without touching it, and it never updates itself in the middle of the night. The tools use it by themselves when it is there.
+- The third line prints where it is. Check that the file exists and note its version: `powershell -NoProfile -Command "(Get-Item '<that path>').VersionInfo.ProductVersion"` should print `147.0.7727.15`.
+- If the download fails twice, go on without it and say so in the setup report: the tools then use the installed Chrome.
 
-After delivery the Builder performs exact silent assembly, frozen color checks and the final 22 cue bake, final mix/mux, card and viewing derivatives, and public signed-out playback only once the finished film heads the review page. There is one captioned narrative cut opening directly on picture, not two prompt variants.
+## S4. The picture is the locked one
+
+```
+node tools/desktop-identity.mjs
+```
+
+It must print `IDENTITY: OK engine=4c711b8d6f06f3f4`. If it prints `IDENTITY: WRONG`, a file of the picture differs from the Builder's: check `git status --short` and `git config core.autocrlf` (must be `false`), and if both are clean, clone again into an empty folder. Do not go on with a wrong identity; put the whole line into the setup report.
+
+## S5. Keep the PC awake
+
+Note the two old values first, then turn sleep and the display timer off. They stay off until the last order of this run says to set them back.
+
+```
+powershell -NoProfile -Command "powercfg /query SCHEME_CURRENT SUB_SLEEP STANDBYIDLE"
+powershell -NoProfile -Command "powercfg /query SCHEME_CURRENT SUB_VIDEO VIDEOIDLE"
+powershell -NoProfile -Command "powercfg /change standby-timeout-ac 0"
+powershell -NoProfile -Command "powercfg /change monitor-timeout-ac 0"
+```
+
+The film is drawn in a visible Chrome window. Leave that window alone when it appears: do not minimise it, do not cover it on purpose, and do not lock the screen.
+
+## S6. Nothing else heavy on the graphics card
+
+Look once at `nvidia-smi`. If a game, a render or another Chrome with heavy pages is using the graphics card, note it in the setup report; do not close Brandon's programs.
+
+## S7. The report clone and the setup report
+
+Reports go to the branch `local-render-report` from a second clone beside the film's clone, so the film's clone never leaves `main`:
+
+```
+cd /c/Users/Brandon/Desktop/The-Carcass-4K
+git clone --depth 1 --branch local-render-report -c core.autocrlf=false https://github.com/BrandonChurch93/The-Carcass-Perplexity.git The-Carcass-Report
+cd The-Carcass-Report
+git config core.autocrlf false
+```
+
+Write `handoff/reports/windows-rtx5080/setup.md` in that clone with: the time (Mountain Time), the commit of the film's clone, the versions of S2, the graphics card and driver, the path and version of the pinned browser (or that it is missing), the line of S4, the two old power values, the free disk, and anything of S6. Then:
+
+```
+git add -A
+git commit -m "Setup report of the Windows PC"
+git push origin local-render-report
+```
+
+Every later report is pushed the same way. If a push is refused because the branch moved, run `git pull --rebase origin local-render-report` and push again. If Git asks who you are, set `git config user.name "local"` and `git config user.email "local@render.invalid"` in the report clone only.
+
+## S8. Wait for the order
+
+In the film's clone, run this again and again until it prints a line that starts with `ORDER:`:
+
+```
+node tools/desktop-wait.mjs
+```
+
+- One call looks at `main` once a minute for at most 9 minutes and then ends with a line that starts with `WAIT:`. That is not a fault and not a reason to stop: start it again at once. The first order is expected between 9:30 and 10:30 PM Mountain Time on 2026-11-29; if it is later, go on waiting, all night if need be.
+- `ORDER: <commit> READY ...` means the tools are there. Then, with nothing running in the film's clone:
+
+```
+git rev-parse HEAD
+git fetch origin main
+git checkout -B main origin/main
+git log -1 --format="%H %s"
+git status --short
+git diff --name-only HEAD@{1} HEAD -- package-lock.json
+```
+
+- If the last line prints `package-lock.json`, run `npm ci` once more.
+- Then read this file again from the top. It will hold the sections for the test and for the capture, and you go on there without waiting for anybody.
+- An order that starts with `CURE`, `HALT` or `FINISH` before any `READY` has come is handled the same way: bring `main` in and read this file again.

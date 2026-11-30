@@ -1,0 +1,75 @@
+{
+  "schema": "the-carcass/desktop-reference/v1",
+  "frame": 3120,
+  "shot": "heart-02",
+  "unit": "heart",
+  "rawSha256": "7743971f0d7fc766ec0043b2c947fa04a44ff918409afc9b6c2a6b1c1b830e5d",
+  "peakCode": 255,
+  "files": {
+    "whole": {
+      "image": "f03120-whole.png",
+      "sha256": "958f1c211a7582aa7e54ab65711acf41fcc0d02f7c77cf3e3a71e6f6203df85f",
+      "bounds": null
+    },
+    "a": {
+      "image": "f03120-a.png",
+      "sha256": "11ff4e3721bca711d7f7944194a50b55150f7a89e7f970a17922b896202a23f1",
+      "bounds": {
+        "left": 480,
+        "top": 1350,
+        "width": 960,
+        "height": 540
+      }
+    },
+    "b": {
+      "image": "f03120-b.png",
+      "sha256": "a4735e34d05e43509839f4d734561877e4cddbb2735fee5c217de2cf714b62f7",
+      "bounds": {
+        "left": 1440,
+        "top": 810,
+        "width": 960,
+        "height": 540
+      }
+    },
+    "c": {
+      "image": "f03120-c.png",
+      "sha256": "68500a3ca813697f0cbd8cbd4997fb7ee77068c2dd429ace67ad7bfd64fd589e",
+      "bounds": {
+        "left": 2400,
+        "top": 270,
+        "width": 960,
+        "height": 540
+      }
+    }
+  },
+  "drawSeconds": 202.5,
+  "seconds": 206.5,
+  "built": {
+    "engine": "4c711b8d6f06f3f4",
+    "units": {
+      "heart": "e26939d6334ba7c1",
+      "ribs": "aed58d311ac3cc25",
+      "breath": "faeff2bfbd6618f8",
+      "marsh": "1a186ffc86fc1251",
+      "spine": "25fe5a028dbb24e3",
+      "eye": "44c0da957fe058e5",
+      "reveal": "6712278becbb3f79",
+      "film": "a811eb13089eda90"
+    }
+  },
+  "rendererBuilt": {
+    "engine": "4c711b8d6f06f3f4",
+    "units": {
+      "heart": "e26939d6334ba7c1",
+      "ribs": "aed58d311ac3cc25",
+      "breath": "faeff2bfbd6618f8",
+      "marsh": "1a186ffc86fc1251",
+      "spine": "25fe5a028dbb24e3",
+      "eye": "44c0da957fe058e5",
+      "reveal": "6712278becbb3f79",
+      "film": "a811eb13089eda90"
+    }
+  },
+  "browser": "147.0.7727.15",
+  "frameCount": 11861
+}
