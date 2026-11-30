@@ -39,7 +39,7 @@ export function create(ctx: Context): Piece {
 
   const pixel = { value: 0.001 };
   // Staged: in the view of the plumes the sun breaks through the vapour on the one far off. Where it stands, and whether.
-  const veiled = { value: new THREE.Vector3() };
+  const veiled = { value: new THREE.Vector4(0, 0, 0, NEAR_WADERS.length) };
   const pictures = {
     tHide: { value: ctx.assets.texture('waders/hide.jpg') },
     tHideNh: { value: ctx.assets.texture('waders/hide-nh.png', { kind: 'data' }) },
@@ -155,7 +155,8 @@ export function create(ctx: Context): Piece {
       const inWide = at >= wide[0] && at <= wide[1];
       rim.plan.steps = inWide ? rimSteps : nearRim ? rimNearSteps : [];
       rim.plan.stepsRef = nearRim ? RIM_KEY : WIDE_KEY;
-      veiled.value.set(MIST.x, MIST.z, misted ? 1 : 0);
+      rim.plan.rimFeedAt = nearRim ? RIM_KEY : undefined;
+      veiled.value.set(MIST.x, MIST.z, misted ? 1 : 0, NEAR_WADERS.length);
       // On the rim the skin at the root of the one hind leg folds over on itself: drawn from both sides there, the fold is skin and not a hole.
       material.side = nearRim ? THREE.DoubleSide : THREE.FrontSide;
       const out = inWide ? 1.5 : 1;
