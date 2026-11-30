@@ -3,7 +3,7 @@ import { WALL_ROCK_GLSL } from '../land/rock';
 import { MOUTH } from '../layout';
 import { MELT_GLSL, SHEET_GLSL } from '../lake/sheet';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
-import { FAN_FROM, FAN_HEAD, FAN_POOL, TUBE } from './path';
+import { FAN_FROM, FAN_HEAD, FAN_POOL, LIP, TUBE } from './path';
 import { COLLAR } from './shape';
 
 const f = (v: number): string => (Number.isInteger(v) ? `${v}.0` : `${v}`);
@@ -204,7 +204,43 @@ void main() {
   gl_Position = throughWindow(position, aSkin.z);
 }`;
 
-export const ROCK_FRAGMENT = /* glsl */ `
+const ROOF_RECEIVER = /* glsl */ `
+// Irradiance from one reach of the river, approximated by a disk of the same footprint.
+// Neither a back face of the rock nor the underside of the melt contributes.
+float roofDisk(vec3 p, vec3 n, vec2 centre, float radius) {
+  vec3 to = vec3(centre.x, ${f(TUBE.floor)}, centre.y) - p;
+  float d2 = max(dot(to, to), 1e-5);
+  vec3 ray = to * inversesqrt(d2);
+  float area = radius * radius;
+  float facing = dot(n, ray);
+  return (area / (d2 + area)) * (facing * smoothstep(0.0, 0.20, facing)) * max(-ray.y, 0.0);
+}
+
+// In the vessel shot the inner west roof shows two ribs beyond the shallow collar.
+// They see different lengths of the existing river, while the cracked recesses stay in shade.
+vec3 roofLight(vec3 p, vec3 geom, vec3 dressed, float d, float rib, float crack) {
+  if (d <= 4.4 || d >= 49.0) return vec3(0.0);
+  float west = 1.0 - smoothstep(${f(MOUTH.x - 49)}, ${f(MOUTH.x - 8)}, p.x);
+  float high = smoothstep(${f(TUBE.floor + 11)}, ${f(TUBE.floor + 34)}, p.y);
+  float depth = smoothstep(4.4, 12.0, d) * (1.0 - smoothstep(29.0, 49.0, d));
+  float roof = mix(0.3, 1.0, smoothstep(0.03, 0.72, -geom.y));
+  float seen = west * high * depth * roof;
+  if (seen < 1e-4) return vec3(0.0);
+  vec3 face = normalize(mix(geom, dressed, 0.46));
+  float throat = roofDisk(p, face, vec2(${f(LIP[0])}, ${f(LIP[1])}), 11.5) * riverOpen(4.0);
+  float first = roofDisk(p, face, vec2(riverX(16.0), ${f(TUBE.lipZ - 16)}), 10.5) * riverOpen(16.0);
+  float second = roofDisk(p, face, vec2(riverX(34.0), ${f(TUBE.lipZ - 34)}), 10.0) * riverOpen(34.0);
+  float fractures = vnoise(vec2(p.x - 0.43 * p.z, p.y + 0.7 * p.z) / 8.0 + 11.0);
+  float shelter = mix(0.08, 1.0, smoothstep(0.27, 0.67, rib)) * (1.0 - 0.78 * crack);
+  shelter *= mix(0.62, 1.0, smoothstep(0.29, 0.71, fractures));
+  vec3 spill = blackbody(1465.0) * (2.65 * throat + 3.0 * first) + blackbody(1370.0) * 4.0 * second;
+  return 3.14159 * seen * shelter * spill;
+}`;
+
+const rockFragment = (vessel: boolean): string => {
+  const deepThrow = vessel ? ' + (hidden ? vec3(0.0) : roofLight(vWorld, n, deepN, d, deepRib, 0.0))' : '';
+  const shallowThrow = vessel ? 'roofLight(vWorld, normalize(vNormal), n, d, rib, crack)' : 'vec3(0.0)';
+  return /* glsl */ `
 precision highp float;
 varying vec3 vWorld;
 varying vec3 vNormal;
@@ -216,7 +252,8 @@ ${RIG_GLSL}
 ${WINDOW_FRAGMENT}
 ${TUBE_GLSL}
 ${WALL_ROCK_GLSL}
-${TORN_GLSL}
+${TORN_GLSL}${vessel ? ROOF_RECEIVER : ''}
+
 void main() {
   gDx = dFdx(vWorld);
   gDy = dFdy(vWorld);
@@ -242,7 +279,7 @@ void main() {
     float deepRibIn = 0.7 * vnoise(vec2(deepAlong, deepLay + 0.22)) + 0.3 * vnoise(vec2(deepAlong * 3.1 + 3.0, (deepLay + 0.22) * 2.6));
     vec3 deepN = normalize(n + vec3(0.0, 0.0, 1.0) * (deepRibIn - deepRib) * 7.0);
     float deepRough = (0.75 + 0.5 * vnoise(vSkin.xy / 1.7 + 11.0)) * (0.8 + 0.4 * vnoise(vSkin.xy / 0.45 + 5.0));
-    deepC = vec3(0.075) * (0.25 + 1.5 * smoothstep(0.3, 0.72, deepRib)) * deepRough * (tubeDark(d) + riverLight(vWorld, deepN, d)) / 3.14159 * (1.0 - smoothstep(95.0, 130.0, d));
+    deepC = vec3(0.075) * (0.25 + 1.5 * smoothstep(0.3, 0.72, deepRib)) * deepRough * (tubeDark(d) + riverLight(vWorld, deepN, d)${deepThrow}) / 3.14159 * (1.0 - smoothstep(95.0, 130.0, d));
   }
   if (inside > 0.5 && d > 26.0) {
     if (!hidden) c = deepC;
@@ -270,7 +307,7 @@ void main() {
       float crack = smoothstep(0.03, 0.0, abs(vnoise(vec2(vSkin.x / 4.3, lay * 0.9 + 7.0)) - 0.5)) * smoothstep(0.35, 0.6, vnoise(vSkin.xy / 8.0 + 21.0));
       cliff *= 1.0 - broken * max(0.8 * hollow, 0.7 * crack);
       cliff *= mix(1.0, (0.62 + 0.8 * rib) * (0.6 + 0.8 * vnoise(vSkin.xy / 14.0 + 7.0)), broken);
-      c = mix(rockShade(vWorld, n, v, cliff, 1.0, vec3(0.0), d), deepC, deepOn);
+      c = mix(rockShade(vWorld, n, v, cliff, 1.0, ${shallowThrow}, d), deepC, deepOn);
     }
     if (collar > 0.0) {
       // The land's rock, read with the slopes taken at the top: the same rock under the same light as the wall.
@@ -284,6 +321,10 @@ void main() {
   // Last, so that no texture is read beside a pixel already thrown away.
   if (ragged || hidden) discard;
 }`;
+};
+
+export const ROCK_FRAGMENT = rockFragment(false);
+export const VESSEL_ROCK_FRAGMENT = rockFragment(true);
 
 const CURRENT_VERTEX = /* glsl */ `
 uniform float uTime;
