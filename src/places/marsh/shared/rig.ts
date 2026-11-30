@@ -4,6 +4,7 @@
 // the Heart's rig runs here; nothing in the marsh glows and nothing drifts.
 import * as THREE from 'three';
 import { rockHeight } from './anchors';
+import { stagedSeconds } from './stage';
 
 /** The ground the cameras stand on: 512 m round the seep pool, in cells of half a metre. */
 export const LAND = { minX: -256, maxX: 256, minZ: -256, maxZ: 256, width: 1024, height: 1024 };
@@ -177,6 +178,7 @@ export function createRig(t0: number): Rig {
   blank.needsUpdate = true;
   const uniforms: Record<string, THREE.IUniform> = {
     uTime: { value: 0 },
+    uShotTime: { value: 0 },
     uPulse: { value: 0 },
     uSolo: { value: 0 },
     tLand: { value: null },
@@ -299,6 +301,7 @@ export function createRig(t0: number): Rig {
     bake,
     setTime: (seconds) => {
       (uniforms.uTime as THREE.IUniform<number>).value = seconds;
+      (uniforms.uShotTime as THREE.IUniform<number>).value = stagedSeconds();
       (uniforms.uPulse as THREE.IUniform<number>).value = 0.5 + 0.5 * Math.sin(seconds * 1.05);
     },
     beforeSample: (renderer, camera) => {

@@ -92,7 +92,7 @@ void main() {
   // The raining cloud's belly lies over the far picture's own bellies too: the veil hangs from it.
   c *= 1.0 - 0.45 * belly;
   // The overcast thickens as the rain comes on (the air pass greys the far air with it).
-  c *= duskAt(uTime);
+  c *= duskAt(uShotTime);
   gl_FragColor = vec4(rigPlain(c), 1.0);
 }`;
 
