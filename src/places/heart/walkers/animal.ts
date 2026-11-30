@@ -3,6 +3,7 @@
 // the legs from hip to pad, the neck from the shoulders to what it reaches for, and the tendrils that hang from its end.
 import type { Skin, Tube } from './skin';
 import { Crown, CROWN_NECK_TRIM, CROWN_ROOT_SIDES, crownAngles, rootAngle, rootCut, rootWeave } from './crown';
+import { bearingHock } from './hind';
 
 export type V3 = [number, number, number];
 
@@ -75,6 +76,10 @@ export interface Plan {
   early?(seconds: number): number;
   /** Metres by which pad `j`, if it is in the air at a given time, is lifted over what its build has it lift, at the middle of its swing. None: 0. */
   stepUp?(seconds: number, j: number): number;
+  /** The near hind knee folds by the progress of its swing, not the height of its toe. */
+  hindSweep?(seconds: number, swing: number): number | undefined;
+  /** One loaded hind toe can hold the crust while the heel and hock turn above it. */
+  hindHold?(seconds: number): { toe: number; heel: number; hock: number } | undefined;
   /** How many times as far as its build has it the body leans off a lifting pad, at a given time. None: 1. */
   weight?(seconds: number): number;
   /** How many times as deep as its build has it the body sinks on a pad that has just landed, at a given time. None: 1. */
@@ -198,6 +203,8 @@ interface LegTable {
   local: Float32Array;
   /** First ring of the pad. */
   pad: number;
+  /** Offset of the foremost vertex on the lowest pad rim, in the plane of that rim. */
+  toe: [number, number];
   /** Per ring: how far the bone bows from the straight line between its joints, forward and across, metres. */
   bow: Float32Array;
   /** Strands of sinew that stand off a shaft, from knuckle to knuckle. */
@@ -644,7 +651,7 @@ export class Animal {
     const pad = along.length;
     const rings = pad + PAD.length;
     const tube = this.skin.tube(rings, LEG_SIDES);
-    const table: LegTable = { tube, bone: new Int8Array(rings), joint: new Int8Array(rings).fill(-1), value: new Float32Array(rings), local: new Float32Array(rings * LEG_SIDES * 2), pad, bow: new Float32Array(rings * 2), sinews: [] };
+    const table: LegTable = { tube, bone: new Int8Array(rings), joint: new Int8Array(rings).fill(-1), value: new Float32Array(rings), local: new Float32Array(rings * LEG_SIDES * 2), pad, toe: [0, 0], bow: new Float32Array(rings * 2), sinews: [] };
     const starts = [0, S1, S2, S3, S4];
     const p1 = hash(seed, 1) * 6.28;
     const p2 = hash(seed, 2) * 6.28;
@@ -736,6 +743,10 @@ export class Animal {
         const twist = (p1 + (0.1 * s) / k) * (1 - shape);
         table.local[(i * LEG_SIDES + n) * 2] = lx * Math.cos(twist) - ly * Math.sin(twist);
         table.local[(i * LEG_SIDES + n) * 2 + 1] = lx * Math.sin(twist) + ly * Math.cos(twist);
+        if (i === rings - 2) {
+          const v = (i * LEG_SIDES + n) * 2;
+          if (n === 0 || (table.local[v] as number) > table.toe[0]) table.toe = [table.local[v] as number, table.local[v + 1] as number];
+        }
       }
       for (let n = 0; n <= LEG_SIDES; n++) {
         const sole = inPad && (PAD[i - pad] as [number, number])[0] <= 0.02 ? 0.6 : 1;
@@ -1145,25 +1156,62 @@ export class Animal {
         cz + f[2] * leg.fore * b.hipFore + r[2] * leg.side * b.hipSide + u[2] * b.hipUp,
       ];
       // The pad turns on the ankle: flat on the crust when it stands, toe down while it is in the air.
-      const cq = Math.cos(foot.pitch);
-      const sq = Math.sin(foot.pitch);
-      const axis: V3 = [foot.fx * sq, cq, foot.fz * sq];
+      const hold = j === 2 && foot.w < 0 ? plan.hindHold?.(seconds) : undefined;
+      let padForward: V3 | undefined;
+      let fx = foot.fx;
+      let fz = foot.fz;
+      if (hold) {
+        const ahead = env.drift(foot.from[0] + fx, foot.from[1] + fz, seconds);
+        const dx = ahead[0] - foot.x;
+        const dz = ahead[1] - foot.z;
+        const d = Math.hypot(dx, dz) || 1;
+        fx = lerp(fwd[0], dx / d, hold.toe);
+        fz = lerp(fwd[2], dz / d, hold.toe);
+        const l = Math.hypot(fx, fz) || 1;
+        fx /= l;
+        fz /= l;
+        padForward = [fx, 0, fz];
+      }
+      const cq = Math.cos(foot.pitch + (hold?.heel ?? 0));
+      const sq = Math.sin(foot.pitch + (hold?.heel ?? 0));
+      const axis: V3 = [fx * sq, cq, fz * sq];
       // A pad that carries weight is pressed into the crust; it comes up out of it as the weight goes off it.
-      const sole: V3 = [foot.x, -0.025 * k * (1 - foot.unload) * (1 - smooth(0, 0.1 * k, foot.lift)) + foot.lift + b.padR * sq * 0.95, foot.z];
+      const spread = 0.84 + 0.16 * foot.load;
+      const rim = 0.8 + 0.2 * foot.load;
+      const sole: V3 = [foot.x, -0.025 * k * (1 - foot.unload) * (1 - smooth(0, 0.1 * k, foot.lift)) + foot.lift + b.padR * Math.sin(foot.pitch) * 0.95, foot.z];
+      if (hold) {
+        const row = (table.tube.rings - 2) * 2;
+        const fore = table.toe[0] + (table.bow[row] as number);
+        const side = table.toe[1] + (table.bow[row + 1] as number);
+        const anchor = env.drift(foot.from[0] + foot.fx * fore - foot.fz * side, foot.from[1] + foot.fz * fore + foot.fx * side, seconds);
+        const u = table.toe[0] * spread * rim + (table.bow[row] as number);
+        const v = table.toe[1] * spread * rim + (table.bow[row + 1] as number);
+        // The visible toe, not the pad centre, stays on the same crust. Pitching about it can raise the heel.
+        sole[0] = lerp(sole[0], anchor[0] - fx * cq * u + fz * v, hold.toe);
+        sole[2] = lerp(sole[2], anchor[1] - fz * cq * u - fx * v, hold.toe);
+        sole[1] += sq * u;
+      }
       const ankle: V3 = [sole[0] + axis[0] * this.ankle, sole[1] + axis[1] * this.ankle, sole[2] + axis[2] * this.ankle];
       // The leg bows out and away from the body, each leg a little its own way; a lifted one bends forward at the knee.
       const turnOut = 0.5 + 0.6 * hash(j, b.seed + 44);
-      const lifted = smooth(0, 0.5 * k, foot.lift);
+      const lifted = (j === 2 && foot.w >= 0 ? plan.hindSweep?.(seconds, foot.w) : undefined) ?? smooth(0, 0.5 * k, foot.lift);
       const out: V3 = [
         right[0] * leg.side * 0.8 + fwd[0] * (leg.fore * turnOut + 1.4 * lifted),
         0.12,
         right[2] * leg.side * 0.8 + fwd[2] * (leg.fore * turnOut + 1.4 * lifted),
       ];
-      const [knee, hock, end] = this.bones(hip, ankle, out);
+      let [knee, hock, end] = this.bones(hip, ankle, out);
+      if (hold && hold.hock > 0) {
+        const settled = bearingHock(hip, knee, hock, ankle, this.femur, this.tibia, this.meta, hold.hock);
+        if (settled) {
+          [knee, hock] = settled;
+          end = ankle;
+        }
+      }
       // If the leg is at full stretch the ankle is where the bones put it, and the pad with it.
       const base: V3 = [end[0] - axis[0] * this.ankle, end[1] - axis[1] * this.ankle, end[2] - axis[2] * this.ankle];
       // The toes splay as the weight comes onto them and draw together as it goes off.
-      this.writeLeg(table, [hip, knee, hock, end, base], fwd, 0.84 + 0.16 * foot.load, 0.8 + 0.2 * foot.load);
+      this.writeLeg(table, [hip, knee, hock, end, base], fwd, spread, rim, padForward);
       // Grit leaves the pad all the time it is in the air and falls to the crust: each crumb's place under the pad drops one again and again,
       // most of them in the first seconds, while the cake shakes loose, fewer after.
       for (const g of this.grit) {
@@ -1250,7 +1298,7 @@ export class Animal {
     return { feet: feet.map((p) => ({ x: p.x, z: p.z, lift: p.lift, age: p.age, hard: p.hard, load: p.load })), body: { x: cx, z: cz, yaw: at.yaw }, tuft: { x: tuft[0], y: tuft[1], z: tuft[2] } };
   }
 
-  private writeLeg(table: LegTable, nodes: V3[], fwd: V3, spread: number, rim: number): void {
+  private writeLeg(table: LegTable, nodes: V3[], fwd: V3, spread: number, rim: number, padForward?: V3): void {
     const { skin } = this;
     const tube = table.tube;
     const dirs: V3[] = [];
@@ -1298,10 +1346,13 @@ export class Animal {
       tx /= tl;
       ty /= tl;
       tz /= tl;
-      const dot = fwd[0] * tx + fwd[1] * ty + fwd[2] * tz;
-      let nx = fwd[0] - tx * dot;
+      const aim = padForward && i >= table.pad ? smooth(table.pad, table.pad + 3, i) : 0;
+      const fx = aim > 0 && padForward ? lerp(fwd[0], padForward[0], aim) : fwd[0];
+      const fz = aim > 0 && padForward ? lerp(fwd[2], padForward[2], aim) : fwd[2];
+      const dot = fx * tx + fwd[1] * ty + fz * tz;
+      let nx = fx - tx * dot;
       let ny = fwd[1] - ty * dot;
-      let nz = fwd[2] - tz * dot;
+      let nz = fz - tz * dot;
       const nl = Math.hypot(nx, ny, nz) || 1;
       nx /= nl;
       ny /= nl;

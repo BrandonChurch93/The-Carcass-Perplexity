@@ -397,7 +397,18 @@ export function makePlan(index: number, b: Build, env: Env, t0: number): Plan {
     // Once the hind pad has taken its weight the hero straightens its legs and stands to its full height over its pool, as the picture has it,
     // and gives that height up again as it leans off the fore pad that goes next.
     const tall = index === 1 ? (s: number): number => 0.5 * pulse(s, 10.25, 10.8, 11.3, 12.0) : undefined;
-    return { sigma, body, neck: cues ? (s) => perform(s, neck(s)) : neck, brace, fidget, lag, early, stepUp, weight, sink, heft, tall, halfStep: none, habit, dig: c.role === 'tastes' || c.role === 'stands' ? 0 : dig, dip: c.role === 'tastes' || c.role === 'stands' ? 0 : 0.3 * k, range: turning ? 1.3 * k : 1.0 * k };
+    const hindSweep = index === 1 ? (s: number, w: number): number | undefined =>
+      s > 7.9 && s < 10.25 ? smooth(0, 0.27, w) * (1 - smooth(0.66, 1, w)) : undefined : undefined;
+    // Once the authored rise has finished, the outside toe holds through the next fore step and until the camera cuts.
+    const hindHold = index === 1 ? (s: number) => {
+      const toe = pulse(s, 10.9, 11.16, 14.48, 14.9);
+      return toe > 0 ? {
+        toe,
+        heel: 0.085 * pulse(s, 11.55, 12.23, 12.55, 13.1),
+        hock: 0.76 * pulse(s, 11.04, 11.55, 12.32, 13.12),
+      } : undefined;
+    } : undefined;
+    return { sigma, body, neck: cues ? (s) => perform(s, neck(s)) : neck, brace, fidget, lag, early, stepUp, weight, sink, heft, tall, hindSweep, hindHold, halfStep: none, habit, dig: c.role === 'tastes' || c.role === 'stands' ? 0 : dig, dip: c.role === 'tastes' || c.role === 'stands' ? 0 : 0.3 * k, range: turning ? 1.3 * k : 1.0 * k };
   }
 
   // One that walks: on a line on the crust, a few steps and a rest, so that its mean speed is the staged one.
