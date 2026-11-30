@@ -77,7 +77,10 @@ void viewRay(out vec3 ro, out vec3 rd, out float far, out float veil) {
 // Air that is looked through toward the low sun throws its light forward and burns; away from the sun it stands in its own shade.
 vec3 hazeColour(vec3 d) {
   float sunward = dot(normalize(d.xz + vec2(1e-5, 0.0)), normalize(uSunDir.xz));
-  return skyRadiance(normalize(vec3(d.x, clamp(d.y, 0.0, 1.0), d.z))) * (0.7 + 0.6 * smoothstep(0.2, 1.0, sunward));
+  vec3 ray = normalize(vec3(d.x, max(d.y, 0.0), d.z + 1e-6));
+  vec3 skyShade = mix(uSkyHorizon, uSkyZenith, pow(ray.y, 0.45)) * vec3(0.76, 0.91, 1.09);
+  vec3 skyLit = skyRadiance(ray);
+  return mix(skyShade, skyLit, smoothstep(0.48, 0.93, sunward)) * (0.7 + 0.6 * smoothstep(0.2, 1.0, sunward));
 }
 
 // The low steam of the flats is not even: it lies in banks a hundred metres and more across that drift down the wind and change as
@@ -134,7 +137,12 @@ float hazeDepth(vec3 ro, vec3 rd, float t, float banks) {
   float y1;
   float span = airSpan(ro, rd, t, y0, y1);
   float low = span - 40.0 * (1.0 - exp(-span / 40.0));
-  return low * uHaze.x * banks * layerOver(y0, y1, uHaze.y) + span * (uHaze.z * layerOver(y0, y1, uHaze.w) + HIGH_HAZE.x * layerOver(y0, y1, HIGH_HAZE.y));
+  // The east side opens out past the shelf. This pocket lets the shadowed cliff read behind the near banks.
+  float offshore = smoothstep(0.01, 0.63, rd.x) * (1.0 - 160.0 / max(span, 160.0));
+  float groundAir = low * uHaze.x * banks * layerOver(y0, y1, uHaze.y);
+  float middleAir = span * uHaze.z * layerOver(y0, y1, uHaze.w);
+  float highAir = span * HIGH_HAZE.x * layerOver(y0, y1, HIGH_HAZE.y);
+  return mix(groundAir + middleAir + highAir, 0.63 * groundAir + 0.56 * middleAir + 0.76 * highAir, offshore);
 }
 
 float bumpAt(float b, float centre, float width) {
@@ -294,6 +302,45 @@ bool bodyAt(int i, vec3 ro, vec3 rd, float far, out float thick, out float at, o
   sunward = m;
   mid = ro + rd * at;
   return true;
+}
+
+vec4 shelfFog(int i, vec3 ro, vec3 rd, vec3 qa, vec3 qb, float at, float span, vec3 skyGrey, vec3 skyGlow, vec3 sunLight, float phase) {
+  vec4 D = uBodyD[i];
+  vec4 C = uBodyC[i];
+  vec2 crosswind = vec2(-WINDV.y, WINDV.x);
+  vec3 scale = vec3(0.56 / C.z, 1.0 / C.z, 0.1);
+  vec3 sunQ = scale * vec3(dot(uSunDir.xz, WINDV), dot(uSunDir.xz, crosswind), uSunDir.y) * (1.4 + 0.045 * C.z);
+  float direct = sunCloud(ro.xz + rd.xz * at) * min(phase, 2.4) * D.z;
+  float through = 1.0;
+  vec3 light = vec3(0.0);
+  for (int k = 0; k < 5; k++) {
+    float f = (float(k) + 0.5) / 5.0;
+    vec3 qn = mix(qa, qb, f);
+    vec3 p = ro + rd * (at + (f - 0.5) * span);
+    float up = clamp(0.5 + 0.5 * qn.y, 0.0, 1.0);
+    vec3 q = scale * vec3(dot(p.xz, WINDV) - uTime * mix(0.9, 2.5, up), dot(p.xz, crosswind), p.y - D.w * uTime) + D.y;
+    vec4 curl = textureLod(tNoise, q, 0.0);
+    vec3 warped = q * 1.55 + vec3(0.32, 0.61, 0.77) + 0.28 * (curl.gab - 0.5);
+    vec4 rag = textureLod(tNoise, warped, 0.0);
+    float support = 1.0 - dot(qn, qn);
+    qn.y += (0.7 * curl.g + 0.3 * rag.a - 0.5) * 1.25;
+    qn.z += (curl.a - 0.5) * 0.65;
+    float shape = 1.0 - dot(qn, qn);
+    float edge = smoothstep(0.0, 0.65, shape) * smoothstep(0.0, 0.24, support);
+    float torn = smoothstep(0.33 + 0.11 * C.w, 0.58 + 0.12 * C.w, 0.59 * curl.r + 0.24 * rag.r + 0.17 * curl.a);
+    float rho = uBodyB[i].w * edge * torn;
+    if (rho < 1e-5) continue;
+    vec4 land = landAt(p.xz);
+    rho *= smoothstep(land.r - 0.05, land.r + 0.4, p.y);
+    float transmit = exp(-rho * span / 5.0);
+    float rim = clamp(0.8 + 4.0 * (curl.r - textureLod(tNoise, q + sunQ, 0.0).r), 0.33, 1.34);
+    float cap = smoothstep(0.15, 0.87, up + 0.4 * (curl.a - 0.5));
+    vec3 shade = skyGrey * vec3(1.15, 1.26, 1.46) * (0.77 + 1.13 * cap) + skyGlow * 0.23;
+    vec3 lit = sunLight * (direct * sunSeen(land, p.y) * rim * (0.06 + 0.16 * cap));
+    light += through * (1.0 - transmit) * (shade + lit);
+    through *= transmit;
+  }
+  return vec4(VAPOUR_ALBEDO * light, through);
 }
 
 void main() {
@@ -526,6 +573,19 @@ void main() {
     vec3 qb;
     float span;
     if (!bodyAt(i, ro, rd, far, thick, at, sunward, mid, qa, qb, span)) continue;
+    if (D.x > 1.1 && D.x < 1.5) {
+      vec4 deck = shelfFog(i, ro, rd, qa, qb, at, span, skyGrey, skyGlow, sunLight, phase);
+      if (deck.a < 0.9998) {
+        float here = air * hazeDepth(ro, rd, at, banks);
+        float seg = exp(-max(here - done, 0.0));
+        colour += through * (1.0 - seg) * haze;
+        through *= seg;
+        done = max(done, here);
+        colour += through * deck.rgb;
+        through *= deck.a;
+      }
+      continue;
+    }
     vec4 C = uBodyC[i];
     if (D.x < 0.5 && uBodyB[i].y > 1.2) {
       // The plume of a smaller shaft is not one reading at its middle (that was a pale disc that kept its face to the lens): the ray
