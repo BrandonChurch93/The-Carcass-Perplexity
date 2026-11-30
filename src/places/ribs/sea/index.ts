@@ -186,13 +186,17 @@ export function create(ctx: Context): Piece {
   const ringList: Ring[] = Array.from({ length: MAX_RINGS }, () => ({ x: 0, z: 0, phase: 0, strength: 0 }));
   const ringCount = { value: 0 };
   const front = { value: 0 };
+  const gateShoal = shotSpan('ribs-06');
+  const rightShoal = STATIONS.foreground[7] as [number, number, number];
+  // The silt trails just downstream and inward of the right-hand stone drift.
+  const gateContact = { value: new THREE.Vector3(rightShoal[0] - 0.9, rightShoal[1] + 1.2, 0) };
   // The depth of the solid things, drawn first by the engine, which hands it to every shader material as `tSeen` and says in `uSeen` when it holds this sample's.
   const wetSeen: { value: THREE.Texture | null } = { value: null };
   const wetOn = { value: 0 };
   const poolMaterial = new THREE.ShaderMaterial({
     vertexShader: POOL_VERTEX,
     fragmentShader: POOL_FRAGMENT(MAX_RINGS),
-    uniforms: { ...rig.uniforms, ...shared, uRings: { value: rings }, uRingCount: ringCount, uPoolLevel: { value: LEVELS.pool }, uFront: front, uBoreHeight: { value: BORE_HEIGHT }, uDrain: { value: new THREE.Vector2(DRAIN, DRAIN_REACH) }, tFoamPic: { value: foamPicture }, tWetSeen: wetSeen, uWetSeen: wetOn },
+    uniforms: { ...rig.uniforms, ...shared, uRings: { value: rings }, uRingCount: ringCount, uPoolLevel: { value: LEVELS.pool }, uFront: front, uBoreHeight: { value: BORE_HEIGHT }, uDrain: { value: new THREE.Vector2(DRAIN, DRAIN_REACH) }, tFoamPic: { value: foamPicture }, tWetSeen: wetSeen, uWetSeen: wetOn, uGateContact: gateContact },
     transparent: true,
     depthWrite: false,
     blending: THREE.CustomBlending,
@@ -375,9 +379,12 @@ export function create(ctx: Context): Piece {
       pools.material = loopPhase() === null ? poolMaterial : poolLoop;
       const frontZ = boreFront(run);
       front.value = frontZ;
+      // The #4 runout brings these pools back into view after the same gate-pressure handoff as the bore.
+      gateContact.value.z = loopPhase() === null && staged >= gateShoal.from && staged <= gateShoal.to
+        ? THREE.MathUtils.smoothstep(run - BORE, 1.09, 1.36) : 0;
 
       ringCount.value = staged >= feeding.from && staged <= feeding.to ? MAX_RINGS : 0;
-      variant(poolMaterial, { RIBS_RINGS: ringCount.value > 0 });
+      variant(poolMaterial, { RIBS_RINGS: ringCount.value > 0, RIBS_GATE_CONTACT: gateContact.value.z > 0 });
       for (const ring of ringList) {
         ring.strength = 0;
         ring.stand = undefined;
