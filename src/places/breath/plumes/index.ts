@@ -121,7 +121,7 @@ export function create(ctx: Context): Piece {
   const grown: Grown[] = bushes.map((bush) => grow(bush, rng, floor));
   // The close lens sees closed strands on the same stalks; every other shot retains its stock growth.
   const heroRng = ctx.rng('gill-plumes');
-  const heroGrown = bushes.slice(0, 2).map((bush) => grow(bush, heroRng, floor, true));
+  const heroGrown = bushes.slice(0, 2).map((bush) => grow(bush, heroRng, floor, true, true));
 
   const rimRng = ctx.rng('gill-plume-rim');
   // The low ones on the plate are sprigs: a few stems. The tall ones are bushes of coral, each of its own build.
@@ -174,7 +174,10 @@ export function create(ctx: Context): Piece {
       defines: g.locked ? gust : g.solid ? { FROND_VOLUME: 1 } : veil ? { RIM_VEIL: 1 } : gust,
       side: g.solid ? THREE.FrontSide : THREE.DoubleSide,
     });
-    const stemMaterial = new THREE.ShaderMaterial({ vertexShader: STEM_VERTEX, fragmentShader: STEM_FRAGMENT, uniforms: own, defines: gust });
+    const stemMaterial = new THREE.ShaderMaterial({
+      vertexShader: STEM_VERTEX, fragmentShader: STEM_FRAGMENT, uniforms: own,
+      defines: g.crown.length ? { ...gust, CROWN_TISSUE: 1 } : gust,
+    });
     materials.push(threadMaterial, stemMaterial);
     into.add(new THREE.Mesh(g.threads, threadMaterial), new THREE.Mesh(g.stems, stemMaterial));
     return { glow: glowOf, shade: shadeOf };
@@ -235,7 +238,8 @@ export function create(ctx: Context): Piece {
     lumps.push(g);
     const m = new THREE.Mesh(g, holdfastMaterial);
     m.frustumCulled = false;
-    (hangBushes.includes(b) ? hangGroup : rimBushes.includes(b) ? (rimBushes.indexOf(b) >= RIM_GROWTH.length ? domeGroup : rimGroup) : homeOf(bushes.indexOf(b))).add(m);
+    const i = bushes.indexOf(b);
+    (i >= 0 && i < 2 ? bladeGroup : hangBushes.includes(b) ? hangGroup : rimBushes.includes(b) ? (rimBushes.indexOf(b) >= RIM_GROWTH.length ? domeGroup : rimGroup) : homeOf(i)).add(m);
   }
   lump.dispose();
 
@@ -333,6 +337,9 @@ export function create(ctx: Context): Piece {
   const hangSpan = shotSpan('breath-02');
   const heroSpan = shotSpan('breath-03');
   const lipDiscs = rig.contactDiscs(4);
+  const crownMarks = heroGrown.flatMap((g) => g.crown);
+  const crownDiscs = rig.contactDiscs(crownMarks.length);
+  crownMarks.forEach((c, i) => rig.setDisc(crownDiscs, i, c.x, c.z, c.radius, c.strength, c.stretch, c.yaw));
 
   let height = 0;
   const size = new THREE.Vector2();
@@ -367,6 +374,7 @@ export function create(ctx: Context): Piece {
       heroGroup.visible = !low;
       lockGroup.visible = lipGust.value > 0.5;
       bladeGroup.visible = !lockGroup.visible;
+      crownDiscs.visible = lockGroup.visible;
       domeGroup.visible = shown;
       for (let i = 0; i < 2; i++) {
         const b = bushes[i] as Bush;
@@ -406,6 +414,8 @@ export function create(ctx: Context): Piece {
       for (const g of dropGeometries) g.dispose();
       for (const m of dropMaterials) m.dispose();
       holdfastMaterial.dispose();
+      crownDiscs.removeFromParent();
+      crownDiscs.dispose();
       for (const g of lumps) g.dispose();
     },
   };
