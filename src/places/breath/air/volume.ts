@@ -432,7 +432,10 @@ void main() {
       vec3 litSun = vec3(0.0);
       float thru = 1.0;
       float spent = uSpent * uShow.w;
-      vec3 lightWay = normalize(uSunDir + vec3(0.0, 0.7, 0.0));
+      vec3 lightWay = normalize(uSunDir + vec3(0.0, 0.17, 0.0));
+      vec2 crosswind = vec2(-WINDV.y, WINDV.x);
+      vec3 cool = skyGrey * vec3(1.19, 1.32, 1.54) + skyGlow * 0.16;
+      vec3 warm = skyGrey * vec3(1.57, 1.57, 1.52) + skyGlow * 0.65;
       bool asked = false;
       float underWas = 0.0;
       for (int i = 0; i < ${STEPS}; i++) {
@@ -460,11 +463,17 @@ void main() {
             vec3 q = p - vec3(WINDV.x * 0.35, 0.8, WINDV.y * 0.35) * uTime;
             q.xz -= WINDV * (0.2 * max(p.y + 1.0, 0.0));
             if (under < 16.0) {
-              lumps = textureLod(tNoise, q.xzy / 23.0 + 0.19, 0.0).g;
-              float small = textureLod(tNoise, q.xzy / 7.3 + 0.61, 0.0).r;
+              vec3 broad = q.xzy / 23.0 + 0.19;
+              vec4 folds = textureLod(tNoise, broad, 0.0);
+              vec3 narrow = vec3(dot(q.xz, WINDV) / 13.0, dot(q.xz, crosswind) / 7.8, q.y / 4.6);
+              vec4 strands = textureLod(tNoise, narrow + 0.61 + 0.18 * (folds.abg - 0.5), 0.0);
               // A billow's side toward the light is thinner that way than where it stands: it is lit, and its far side is dark.
-              edge = clamp(1.0 + 5.0 * (lumps - textureLod(tNoise, (q + lightWay * 3.0).xzy / 23.0 + 0.19, 0.0).g), 0.5, 1.9);
-              lumps += 0.28 * (small - 0.5);
+              float ahead = textureLod(tNoise, broad + lightWay.xzy * (3.0 / 23.0), 0.0).g;
+              edge = mix(0.38, 1.74, smoothstep(-0.09, 0.09, folds.g - ahead));
+              lumps = folds.g + 0.39 * (strands.r - 0.5) + 0.14 * (strands.a - 0.5);
+              // Thin the folds a little more below the lip so the lowest bend holds a gap in backlight.
+              float cavity = 1.0 - smoothstep(-7.5, -1.0, p.y);
+              lumps -= (0.048 + 0.060 * cavity) * (1.0 - smoothstep(0.25, 0.47, strands.r));
             }
             cut = smoothstep(1.5, -3.0, out0 - leanOut(p.y, way, surgeHere));
             // The hollow between two heaps sees less of the sky than a heap's crown.
@@ -492,8 +501,13 @@ void main() {
         underWas = under;
         if ((cut <= 0.0 && sheet <= 0.0) || fade <= 0.0) continue;
         vec4 land = landAt(p.xz);
-        // The rim's shadow in the vapour is three metres deep: light gets about in it.
-        float sun = smoothstep(-2.6, 1.2, p.y - land.b) * sunCloud(p.xz);
+        // The rim stops low sun while the exposed crown catches it. Beneath the lip the sky is a smaller, cooler source.
+        float penumbra = smoothstep(-1.28, 0.65, p.y - land.b);
+        float sun = penumbra * sunCloud(p.xz);
+        float cap = smoothstep(-3.5, 1.1, p.y) * (0.24 + 0.76 * penumbra);
+        float opening = mix(mix(0.74, 1.0, land.g), 1.0, smoothstep(-7.5, 2.0, p.y));
+        vec3 domeLight = mix(cool, warm, cap) * opening;
+        float crown = (0.82 + 0.30 * smoothstep(0.35, 0.67, lumps)) * (0.87 + 0.13 * edge);
         // Down the shaft the sky closes to a disc overhead, and what lies deep under the top is in the shade of what lies over it.
         float sunk = max(exp(min(p.y + 0.5, 0.0) / 5.0), 0.08);
         // The top is smooth, but the vapour under it thickens and darkens within a stride: a step that took it at one depth drew
@@ -506,7 +520,7 @@ void main() {
           float sunTau = 3.0 * v.y + sheetSun * sheet / max(v.x + sheet, 1e-5);
           float gone = exp(-rho * dl / 4.0);
           float w = thru * (1.0 - gone);
-          litSky += w * (skyGrey * 1.6 + skyGlow * 0.6) * (sunk * edge * (0.15 + 0.85 * exp(-4.0 * v.y) * sky));
+          litSky += w * domeLight * (sunk * crown * (0.15 + 0.85 * exp(-4.0 * v.y) * sky));
           litSun += w * sunLight * (sun * edge * (0.1 * min(phase, 1.9) * exp(-1.5 * sunTau) + (0.012 + 0.04 * toSun * toSun) * exp(-0.22 * sunTau)));
           thru *= gone;
         }
