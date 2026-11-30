@@ -104,6 +104,7 @@ export function create(ctx: HeartContext): HeartPiece {
     uLift: { value: 1 },
     uBranch: { value: new THREE.Vector4(...BREAK) },
     uSlab: { value: 0 },
+    uBedPress: { value: new THREE.Vector2() },
     uFlare: { value: 0 },
     uSeam: { value: 0 },
     tSkin: { value: ctx.assets.texture('mat/crust-skin.jpg', anis) },
@@ -308,6 +309,8 @@ export function create(ctx: HeartContext): HeartPiece {
     const drop = ramp(SETTLE_AT + 0.04, SETTLE_AT + 0.75, seconds);
     uGiveFront.value.set(-0.084 * fore - 0.064 * drop, -0.17 * fore - 0.16 * drop, 0.069 * fore + 0.08 * drop);
     uGiveRear.value.set(0.112 * rear + 0.063 * drop, -0.149 * rear - 0.149 * drop, -0.063 * rear - 0.086 * drop);
+    // Shallow sags beside the hull and on the other side of the apron follow the same load. The seats and tear are outside both sags.
+    shared.uBedPress.value.set(-0.031 * fore - 0.016 * drop, -0.023 * rear - 0.012 * drop);
     // The hull tips toward the split as it goes down: its far end by a hand's width, its end under the legs by half of that.
     for (const body of bodies) {
       body.position.y = HULL_AT[1] - 0.5 * SETTLE_DROP * now.down;
