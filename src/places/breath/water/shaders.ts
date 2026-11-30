@@ -21,6 +21,7 @@ uniform sampler2D tWave;
 uniform sampler2D tRipple;
 uniform float uSea;
 uniform float uHigh;
+uniform float uContactClose;
 uniform vec2 uWind;
 uniform sampler2D tMirror;
 uniform sampler2D tRings;
@@ -65,6 +66,7 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot, vec2 dx, ve
   vec3 toEye = cameraPosition - vWorld;
   float far = length(toEye);
   vec3 v = toEye / far;
+  float contacts = uContactClose * (1.0 - smoothstep(26.0, 44.0, far));
   float above = uSea - land.r;
   float open = mix(land.g, 1.0, clamp(above / 30.0, 0.0, 1.0)) * (1.0 - (far < 60.0 ? contactDrawn(vWorld) * smoothstep(60.0, 45.0, far) : 0.0) * smoothstep(4.0, 0.0, above));
   float sunHere = sunSeen(land, uSea + 0.3) * sunCloud(xz);
@@ -221,6 +223,17 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot, vec2 dx, ve
     a016 *= 1.0 - 0.24 * wideWaves;
     a008 *= 1.0 - 0.33 * wideWaves;
   }
+  // In the shallows among the feeding waders the short cross-wave interrupts the long grazing-light runs.
+  // It is strongest where the current still goes through and dies on the smallest shelves.
+  float feedingWater = contacts * deep * (0.45 + 0.55 * inStream) * (1.0 - smoothstep(0.040, 0.095, foot));
+  if (feedingWater > 0.0) {
+    vec2 p = xz - vec2(-51.0, -27.0) + (vec2(bend1, bend2) - 0.5) * vec2(0.12, 0.18);
+    vec2 axis = turned(uWind, 1.18 + 0.23 * (bend1 - 0.5));
+    vec4 sideWave = windPacket(p, axis, stream, dx, dy, 0.46, feedingWater * (0.025 + 0.018 * gust), 16.7, 0.56 * shore);
+    slope += sideWave.xy;
+    a1 *= 1.0 - 0.16 * feedingWater;
+    a04 *= 1.0 - 0.24 * feedingWater;
+  }
   // Well beyond the channel the long aligned crests fall below a pixel before they run together into bands.
   a5 *= 1.0 - 0.68 * uHigh * smoothstep(62.0, 190.0, far);
   float k5 = 1.0 - smoothstep(1.3, 5.3, foot);
@@ -244,17 +257,26 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot, vec2 dx, ve
   float part = bend2;
   vec2 aside = vec2(0.0);
   if (nearBy > 0.0) aside = (vec2(vnoise(xz * 4.3 + 0.3 * gone), part) - 0.5) * nearBy;
-  vec4 rings = texture2D(tRings, gl_FragCoord.xy / uFrame + (slope * vec2(0.012, 0.03) + aside * vec2(0.02, 0.016)) * min(1.0, 8.0 / far));
+  vec2 screen = gl_FragCoord.xy / uFrame;
+  vec2 ringOffset = (slope * vec2(0.012, 0.03) + aside * vec2(0.02, 0.016)) * min(1.0, 8.0 / far);
+  vec4 rings = texture2D(tRings, screen + ringOffset * (1.0 - 0.54 * contacts));
   float held = clamp(rings.a, 0.0, 1.0);
+  if (contacts > 0.0) {
+    // The phase can bend with the wind; the skin's wet root cannot. Read that coverage where the source put it.
+    vec4 roots = texture2D(tRings, screen);
+    held = mix(held, clamp(roots.a, 0.0, 1.0), contacts);
+    rings.rg = mix(rings.rg, roots.rg, 0.83 * contacts * smoothstep(0.015, 0.43, held));
+    rings.b = max(rings.b, 0.85 * contacts * roots.b);
+  }
   float arcs = 1.0 - smoothstep(0.34, 0.56, part);
   // Where a ring is steep, and hard against a leg or a mop, the water is worked into small steep faces.
   float stirred = min(1.0, smoothstep(0.04, 0.2, rings.b) + smoothstep(0.0, 0.25, held));
   // From the high wide view a ring is a faint thing: whole circles metres wide round every animal read as a pressed record.
-  slope += rings.rg * (2.4 * (0.05 + 0.95 * arcs) * (1.0 - 0.55 * uHigh));
+  slope += rings.rg * mix(2.4 * (0.05 + 0.95 * arcs) * (1.0 - 0.55 * uHigh), 1.66 * (0.21 + 0.79 * arcs), contacts);
 #ifdef COLLAR
   // The lifted surface: its slope is taken from the same height the vertex stage lifted it by.
-  float h0 = collarHeight(vAway, vSrc, vDrift, uTime);
-  vec2 lifted = vec2(collarHeight(vAway + vec2(0.003, 0.0), vSrc, vDrift, uTime) - h0, collarHeight(vAway + vec2(0.0, 0.003), vSrc, vDrift, uTime) - h0) / 0.003;
+  float h0 = collarHeight(vAway, vSrc, vDrift, uTime, uContactClose);
+  vec2 lifted = vec2(collarHeight(vAway + vec2(0.003, 0.0), vSrc, vDrift, uTime, uContactClose) - h0, collarHeight(vAway + vec2(0.0, 0.003), vSrc, vDrift, uTime, uContactClose) - h0) / 0.003;
   slope += lifted;
   // Froth: a broken line where the water parts round the leg, thicker in its lee, and bits of it carried off down the stream.
   float cd = length(vAway);
@@ -266,7 +288,13 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot, vec2 dx, ve
   float cTail = smoothstep(0.45, 0.95, cLee) * exp(-cOut / 0.3);
   float cEvent = 4.0 * vSrc.y * (1.0 - vSrc.y);
   float cHug = cLeg * exp(-cOut / (0.045 + 0.05 * max(cLee, 0.0) + 0.1 * cEvent)) + (1.0 - cLeg) * (1.0 - smoothstep(0.6 * vSrc.x, 2.4 * vSrc.x, cd)) * 0.7;
-  flecks = max(flecks, vSrc.y * smoothstep(0.5, 0.72, cBits * (0.4 + 0.6 * max(cHug, 0.9 * cTail)) + 0.42 * cHug));
+  float cFlecks = vSrc.y * smoothstep(0.5, 0.72, cBits * (0.4 + 0.6 * max(cHug, 0.9 * cTail)) + 0.42 * cHug);
+  if (uContactClose > 0.5) {
+    float beadWidth = exp(-cOut / (0.013 + 0.022 * cEvent));
+    float stirredTuft = (1.0 - cLeg) * 0.74 * cFlecks;
+    cFlecks = stirredTuft + cLeg * vSrc.y * cEvent * beadWidth * 0.42 * smoothstep(0.53, 0.8, cBits);
+  }
+  flecks = max(flecks, cFlecks);
   stirred = max(stirred, vSrc.y * min(1.0, 3.0 * length(lifted)));
 #endif
   vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
@@ -322,8 +350,30 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot, vec2 dx, ve
 
   // What stands in the water is mirrored in it, broken by the waves: the image is read a little aside, more along the line of sight than across it.
   float low = 1.0 - smoothstep(3.0, 7.0, cameraPosition.y - uSea);
-  vec2 at = gl_FragCoord.xy / uFrame + vec2(slope.x * 0.05, slope.y * 0.12) * smoothstep(0.0, 6.0, far) * min(1.0, 14.0 / far);
+  float reachMirror = smoothstep(0.0, 6.0, far) * min(1.0, 14.0 / far);
+  vec2 mirrorOffset = vec2(slope.x * 0.05, slope.y * 0.12) * reachMirror;
+  float fixedRoot = smoothstep(0.018, 0.83, held);
+  if (contacts > 0.0) {
+    // Pin the image to the leg where it enters. Over the open surface limit the tilt softly and spread the image a little between crests.
+    vec2 shifted = vec2(slope.x * 0.028, slope.y * 0.063) * reachMirror;
+    shifted /= 1.0 + abs(shifted) / vec2(0.0075, 0.015);
+    mirrorOffset = mix(mirrorOffset, shifted * (1.0 - 0.94 * fixedRoot), contacts);
+  }
+  vec2 at = screen + mirrorOffset;
   vec4 image = texture2D(tMirror, at);
+  if (contacts > 0.0 && fixedRoot < 0.98) {
+    // Small facets spread the reflection on both sides of its boundary. Filtering only inside its alpha made a hard dark edge.
+    float spreadImage = (1.0 - fixedRoot) * (0.70 + 0.30 * smoothstep(0.02, 0.24, rings.b + rough));
+    vec2 along = vec2(4.6, 7.6) / uFrame * spreadImage;
+    vec2 across = vec2(-4.5, 3.5) / uFrame * spreadImage;
+    vec4 halo0 = texture2D(tMirror, at + along);
+    vec4 halo1 = texture2D(tMirror, at - along);
+    // Read the cross facets too where a reflected edge might cross them, not in the open water beyond them.
+    if (max(image.a, max(halo0.a, halo1.a)) > 0.001) {
+      vec4 blurred = 0.26 * image + 0.19 * (halo0 + halo1) + 0.18 * (texture2D(tMirror, at + across) + texture2D(tMirror, at - across));
+      image = mix(image, blurred * (1.0 - 0.14 * spreadImage), 0.84 * contacts * spreadImage);
+    }
+  }
   // The image is of things in the shade of their own bodies, seen from below: darker than what stands over it.
   mirror = mirror * (1.0 - mix(0.85, 0.96, low) * image.a) + mix(0.4, 0.26, low) * image.rgb;
 
@@ -362,9 +412,9 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot, vec2 dx, ve
   alpha = max(alpha, 0.6 * meet);
   colour *= 1.0 - 0.7 * meet;
   // The same round a leg or a wet mop that stands in it (the waders folder says where): a dark line where the water climbs it.
-  float touch = smoothstep(0.1, 0.55, held);
-  alpha = max(alpha, 0.9 * touch);
-  colour *= 1.0 - 0.85 * touch;
+  float touch = mix(smoothstep(0.1, 0.55, held), smoothstep(0.25, 0.93, held), contacts);
+  alpha = max(alpha, mix(0.9, 0.60, contacts) * touch);
+  colour *= 1.0 - mix(0.85, 0.47, contacts) * touch;
   // Looked down on, the water mirrors little, and still the image of what stands in it is seen: the animal is between the sky and
   // the water under it, so the silt there is in its shade and the bed is hidden by it.
   colour = mix(colour * (1.0 - 0.35 * image.a), mix(0.4, 0.26, low) * image.rgb, mix(0.5, 0.75, low) * image.a);
