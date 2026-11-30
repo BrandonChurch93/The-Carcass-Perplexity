@@ -387,8 +387,8 @@ void main() {
     }
   }
 
-#ifdef RIBS_COLONY_VEIL
-  // These lifted banks share the opaque depth on both the rock and sky side of each silhouette.
+#if defined(RIBS_COLONY_VEIL) || defined(RIBS_BORE_VEIL)
+  // The lifted banks are clipped at the same opaque depth the base air uses.
   localVeils(sum, trans, ro, rd, span, ambient, sunlit);
 #endif
 

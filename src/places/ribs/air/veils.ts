@@ -3,7 +3,7 @@ import { keySeconds, WIND } from '../shared/anchors';
 const f = (v: number): string => Number.isInteger(v) ? `${v}.0` : String(v);
 
 export const VEILS_GLSL = /* glsl */ `
-#ifdef RIBS_COLONY_VEIL
+#if defined(RIBS_COLONY_VEIL) || defined(RIBS_BORE_VEIL)
 float bankPrimitive(float q) {
   float qq = q * q;
   return q * (1.0 + qq * (-0.6666667 + 0.2 * qq));
@@ -55,6 +55,7 @@ void localVeils(inout vec3 sum, inout float trans, vec3 ro, vec3 rd, float reach
   float baseTrans = trans;
   vec3 baseFill = sum / max(0.001, 1.0 - baseTrans);
   vec3 shine = sunlit * (0.38 + 0.62 * weatherAperture(rd, 0.67));
+#ifdef RIBS_COLONY_VEIL
   vec3 wind = bankDrift(${f(keySeconds('ribs-3'))});
   // Back scud hangs in the open aisle, well behind the shoulder.
   integrateBank(sum, trans, ro, rd, reach, vec3(379.0, 161.0, -1480.0) + wind * 0.56,
@@ -64,6 +65,18 @@ void localVeils(inout vec3 sum, inout float trans, vec3 ro, vec3 rd, float reach
       vec3(174.0, 61.0, 113.0), vec4(-0.37, -0.12, 0.017, 1.73), vec4(0.32, 0.45, 0.60, 0.024), ambient, shine, baseFill, baseTrans);
   integrateBank(sum, trans, ro, rd, reach, vec3(178.0, 267.0, -817.0) + wind,
       vec3(154.0, 115.0, 143.0), vec4(0.38, -0.18, 0.022, 2.84), vec4(0.34, 0.46, 0.60, 0.035), ambient, shine, baseFill, baseTrans);
+#elif defined(RIBS_BORE_VEIL)
+  vec3 wind = bankDrift(${f(keySeconds('ribs-4'))});
+  // All support hangs high and far behind the wave. The long hook at the back takes the heavy scud,
+  // but the nearer hook only grazes the underside of a thinner sheet; the gap and the tip read between.
+  integrateBank(sum, trans, ro, rd, reach, vec3(220.0, 371.0, -2414.0) + 0.53 * wind,
+      vec3(195.0, 109.0, 208.0), vec4(-0.15, 0.20, 0.0104, 4.28), vec4(0.45, 0.59, 0.76, 0.038), ambient, shine, baseFill, baseTrans);
+  integrateBank(sum, trans, ro, rd, reach, vec3(193.0, 244.0, -1907.0) + 0.71 * wind,
+      vec3(107.0, 64.0, 130.0), vec4(-0.29, 0.14, 0.0065, 5.36), vec4(0.62, 0.72, 0.86, 0.12), ambient, shine, baseFill, baseTrans);
+  // A separate shred drifts in the open aisle, not over the left plume or the warm curl.
+  integrateBank(sum, trans, ro, rd, reach, vec3(128.0, 142.0, -1662.0) + wind,
+      vec3(81.0, 38.0, 96.0), vec4(0.12, -0.16, 0.0048, 6.42), vec4(0.71, 0.82, 0.98, 0.15), ambient, shine, baseFill, baseTrans);
+#endif
 }
 #endif
 `;
