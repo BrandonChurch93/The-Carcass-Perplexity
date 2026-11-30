@@ -50,9 +50,6 @@ const HOLDFAST_FRAGMENT = /* glsl */ `
 precision highp float;
 varying vec3 vWorld;
 varying vec3 vNormal;
-#ifdef LIP_GUST
-uniform float uLipGust;
-#endif
 ${NOISE_GLSL}
 ${RIG_GLSL}
 void main() {
@@ -67,12 +64,7 @@ void main() {
   n = normalize(n + 1.6 * vec3(w0 - fbm(q + vec2(0.3, 0.0)), 0.0, w0 - fbm(q + vec2(0.0, 0.3))));
   float crease = smoothstep(0.3, 0.55, w0);
   vec3 albedo = mix(vec3(0.1, 0.03, 0.035), vec3(0.46, 0.2, 0.19), fold) * (0.8 + 0.4 * vnoise(vWorld.xz * 60.0 + vWorld.y * 40.0)) * (0.4 + 0.6 * crease);
-#ifdef LIP_GUST
-  albedo = mix(albedo, albedo * vec3(0.51, 0.43, 0.36), uLipGust);
-  vec3 colour = rigShade(vWorld, n, v, albedo, mix(0.28, 0.51, uLipGust * (1.0 - 0.42 * crease)), 0.3 + 0.7 * fold);
-#else
   vec3 colour = rigShade(vWorld, n, v, albedo, 0.28, 0.3 + 0.7 * fold);
-#endif
   // Under the bush the lit rock throws its warm light back up into it.
   colour += albedo * uSunColour * (0.07 * sunAt(vec3(vWorld.x, vWorld.y + 4.0, vWorld.z)) * (0.6 - 0.4 * n.y));
   gl_FragColor = vec4(rigOut(colour), 1.0);
@@ -184,7 +176,6 @@ export function create(ctx: Context): Piece {
   const lump = new THREE.IcosahedronGeometry(1, 4);
   const lumps: THREE.BufferGeometry[] = [];
   const holdfastMaterial = new THREE.ShaderMaterial({ vertexShader: RIG_VERTEX, fragmentShader: HOLDFAST_FRAGMENT, uniforms: { ...rig.uniforms } });
-  const lipHoldfastMaterial = new THREE.ShaderMaterial({ vertexShader: RIG_VERTEX, fragmentShader: HOLDFAST_FRAGMENT, uniforms: { ...rig.uniforms, uLipGust: lipGust }, defines: { LIP_GUST: 1 } });
   const group = new THREE.Group();
   const rimGroup = new THREE.Group();
   const hangGroup = new THREE.Group();
@@ -209,7 +200,6 @@ export function create(ctx: Context): Piece {
   for (const g of hangGrown) meshes(g, hangGroup, 0.6);
   group.add(rimGroup, hangGroup, heroGroup, domeGroup, southGroup, lipGroup, wideGroup);
   for (const b of [...bushes, ...rimBushes, ...hangBushes]) {
-    const grip = b.habit === 'sweep' && b.detail >= 1;
     const g = lump.clone();
     const at = g.getAttribute('position') as THREE.BufferAttribute;
     const seed = rng.range(0, 50);
@@ -225,21 +215,13 @@ export function create(ctx: Context): Piece {
       const swell = 0.8 + 0.6 * roots * (1 - 0.6 * Math.max(y, 0)) + 0.12 * Math.sin(y * 4 + x * 2 + seed * 2.1);
       const r = 0.075 * b.tall * swell;
       // A foot spread on the rock: wide, low, and set as low as the lowest rock under it, so that it never hangs over a hollow.
-      const px = b.x + x * r * 1.9;
-      const pz = b.z + z * r * 1.9;
-      const rock = grip ? 0.76 * floor(px, pz) + 0.24 * low : low;
-      at.setXYZ(i, px, rock - 0.004 * b.tall + y * r * (grip ? 0.62 : 0.75), pz);
+      at.setXYZ(i, b.x + x * r * 1.9, low - 0.004 * b.tall + y * r * 0.75, b.z + z * r * 1.9);
       // The lump is smooth: its normal is the ball's, flattened as the lump is.
-      const ny = y / (grip ? 0.62 : 0.75);
-      const dx = grip ? (floor(px + 0.045, pz) - floor(px - 0.045, pz)) / 0.09 : 0;
-      const dz = grip ? (floor(px, pz + 0.045) - floor(px, pz - 0.045)) / 0.09 : 0;
-      const nx = x / 1.7 - 0.76 * dx * ny;
-      const nz = z / 1.7 - 0.76 * dz * ny;
-      const nl = Math.hypot(nx, ny, nz) || 1;
-      (g.getAttribute('normal') as THREE.BufferAttribute).setXYZ(i, nx / nl, ny / nl, nz / nl);
+      const nl = Math.hypot(x / 1.7, y / 0.75, z / 1.7) || 1;
+      (g.getAttribute('normal') as THREE.BufferAttribute).setXYZ(i, x / 1.7 / nl, y / 0.75 / nl, z / 1.7 / nl);
     }
     lumps.push(g);
-    const m = new THREE.Mesh(g, grip ? lipHoldfastMaterial : holdfastMaterial);
+    const m = new THREE.Mesh(g, holdfastMaterial);
     m.frustumCulled = false;
     (hangBushes.includes(b) ? hangGroup : rimBushes.includes(b) ? (rimBushes.indexOf(b) >= RIM_GROWTH.length ? domeGroup : rimGroup) : homeOf(bushes.indexOf(b))).add(m);
   }
@@ -409,7 +391,6 @@ export function create(ctx: Context): Piece {
       for (const g of dropGeometries) g.dispose();
       for (const m of dropMaterials) m.dispose();
       holdfastMaterial.dispose();
-      lipHoldfastMaterial.dispose();
       for (const g of lumps) g.dispose();
     },
   };

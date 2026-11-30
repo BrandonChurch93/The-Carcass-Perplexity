@@ -142,7 +142,6 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
   const close = bush.detail >= 1;
   const middle = !close && bush.detail >= 0.5;
   const far = !close && !middle;
-  const grip = close && habit === 'sweep';
   const bushPhase = rng.range(0, 6.283);
   const leanDir: V3 = [Math.sin(lean), 0, -Math.cos(lean)];
   // Far off a strip is thinner than a pixel: there the bush is grown of fewer, thicker strips, which read the same from there.
@@ -222,14 +221,9 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
         const rr = r * (1 + 0.2 * Math.sin(a * 2 + seed + v * 4) + 0.1 * Math.sin(a * 3 + seed * 3));
         const q: V3 = [p[0] + nx * rr, p[1] + ny * rr, p[2] + nz * rr];
         stemPosition.push(q[0], q[1], q[2]);
-        if (grip && flesh > 0.1) {
-          // The cambium's ribs have a real curved cross section, rather than a round highlight pasted over a scalloped tube.
-          const slope = r * (0.4 * Math.cos(a * 2 + seed + v * 4) + 0.3 * Math.cos(a * 3 + seed * 3));
-          const profile = unit([rr * nx - slope * (over[0] * Math.cos(a) - side[0] * Math.sin(a)), rr * ny - slope * (over[1] * Math.cos(a) - side[1] * Math.sin(a)), rr * nz - slope * (over[2] * Math.cos(a) - side[2] * Math.sin(a))]);
-          stemNormal.push(...profile);
-        } else stemNormal.push(nx, ny, nz);
+        stemNormal.push(nx, ny, nz);
         stemVane.push(along, k / sides, seed, flesh * (still ? 1 - 0.4 * smooth(0.4, 1, v) : 1 - smooth(0.03, 0.32, v)));
-        stemSway.push(still ? 0 : (c.u[i] as number), 0, still && grip ? 1 : 0, phase);
+        stemSway.push(still ? 0 : (c.u[i] as number), 0, 0, phase);
         stemTint.push(1, 1, reachOf(q), extent);
       }
     }
@@ -252,14 +246,12 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
     // An end that would go into the rock lies on it.
     const end: V3 = [a[0] + b[0] + c[0], a[1] + b[1] + c[1], a[2] + b[2] + c[2]];
     const f = floor(end[0], end[2]) + 0.015;
-    const clearance = Math.max(0, f - end[1]);
-    c[1] += clearance;
+    if (end[1] < f) c[1] += f - end[1];
     tA.push(a[0], a[1], a[2], half);
     tB.push(b[0], b[1], b[2], tone);
     tC.push(c[0], c[1], c[2], rng.next());
     tSway.push(u0, u1, tremble, phase);
-    // The close-shot root fibril bends into the bed; leave the shared precomputed canopy and its dripping tips unchanged.
-    tTint.push(1, 1, level, level < 0 ? f - 0.015 - end[1] - clearance - tall * (0.002 + 0.005 * tone) : 0);
+    tTint.push(1, 1, level, 0);
     // A blade: the normal of the frond it lies in, and how thick it is against its width. 1 is a round thread.
     tFace.push(face[0], face[1], face[2], thick);
     return at;
@@ -294,7 +286,6 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
   // they were when it was hair.
   const bladeStream = new Rng(Math.floor(Math.abs(bush.x * 1009 + bush.z * 9176 + tall * 31)) + 17);
   const skirtStream = new Rng(Math.floor(Math.abs(bush.x * 9181 - bush.z * 1009 + tall * 71)) + 53);
-  const rootStream = new Rng(Math.floor(Math.abs(bush.x * 5179 + bush.z * 7477 + tall * 89)) + 103);
   /** The branchlets along a limb from `v0` of the way, each with its filaments. `scale`: how long they are against the bush's longest. */
   const featherOf = (c: Path, v0: number, phase: number, scale: number, tone0: number, blades: boolean): void => {
     // Weeping fronds are fewer and fleshy.
@@ -478,18 +469,8 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
     const phase = rng.range(0, 6.283);
     const tone0 = rng.range(0.25, 0.75);
     const stalk = path(from, d0, d1, length, close ? 26 : middle ? 16 : 10, coral ? rng.range(1.0, 1.9) : habit === 'fountain' ? rng.range(0.9, 1.3) : weep ? rng.range(2.0, 3.0) * (skirtArch ? 0.63 : lowArch ? 0.68 : middleArch ? 0.82 : 1) : rng.range(2.4, 3.2), coral ? rng.range(0.15, 0.3) : rng.range(0.1, 0.22), 0, 1, true);
-    let socket = stalk;
-    if (grip) {
-      // The exposed stalk emerges from an embedded foot. Leave the canopy and its first fork at their authored heights.
-      const sink = Math.max(0, from[1] - floor(from[0], from[2]) + 0.016 * tall);
-      socket = { ...stalk, points: stalk.points.slice(), tangents: stalk.tangents.slice() };
-      const a: V3 = [from[0], from[1] - sink, from[2]];
-      const b = stalk.points[1] as V3;
-      socket.points[0] = a;
-      socket.tangents[0] = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
-    }
     const thick = tall * (coral ? 0.011 : 0.013) * (0.75 + 0.5 * (length / tall)) * rng.range(0.85, 1.15);
-    tube(socket, thick, tall * 0.0012, coral ? 0.25 : habit === 'fountain' ? 0.35 : 0.6, phase, close ? 9 : middle ? 6 : 4);
+    tube(stalk, thick, tall * 0.0012, coral ? 0.25 : habit === 'fountain' ? 0.35 : 0.6, phase, close ? 9 : middle ? 6 : 4);
     // Its branches: none on the bare foot of the stalk, the longest a third of the way up, shorter to the end, as a feather's.
     const bare = coral ? build.bare * rng.range(0.8, 1.2) : habit === 'hang' ? rng.range(0.32, 0.42) : rng.range(0.06, 0.11);
     const gap = (close ? 0.06 : middle ? 0.085 : 0.13) * (coral ? 1.3 * build.fork : habit === 'fountain' ? 1.3 : habit === 'hang' ? 0.7 : 1) * rng.range(0.85, 1.15);
@@ -548,54 +529,19 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
   }
   // The toes of the holdfast: they leave it low, thick as a wrist, and go into the cracks of the rock.
   const toes = close ? 12 : middle ? 6 : 0;
-  const bedGrip = (c: Path, thick: number, crown: number, headY: number): void => {
-    const end = c.points.length - 1;
-    for (let i = 0; i <= end; i++) {
-      const p = c.points[i] as V3;
-      const v = i / end;
-      const skin = floor(p[0], p[2]);
-      const pinch = Math.min(floor(p[0] + 0.06, p[2]), floor(p[0] - 0.06, p[2]), floor(p[0], p[2] + 0.06), floor(p[0], p[2] - 0.06));
-      const embed = thick * (0.54 - 0.7 * v ** 1.7) - 0.015 * tall * smooth(0.68, 1, v);
-      const tendon = skin + (pinch - skin) * smooth(0.13, 0.92, v) * 0.6 + embed;
-      const blend = smooth(0, 0.28, v);
-      p[1] = headY * (1 - blend) + tendon * blend + crown * (1 - smooth(0, 0.34, v)) * Math.sin(v * Math.PI);
-    }
-    for (let i = 0; i <= end; i++) {
-      const a = c.points[Math.max(0, i - 1)] as V3;
-      const b = c.points[Math.min(end, i + 1)] as V3;
-      c.tangents[i] = unit([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
-    }
-  };
   for (let t = 0; t < toes; t++) {
-    const spoke = ((t + rng.next()) / toes) * Math.PI * 2;
-    const azimuth = grip ? spoke + 0.24 * Math.sin(spoke * 2 + bushPhase) + 0.15 * Math.sin(spoke * 5 - bushPhase) : spoke;
+    const azimuth = ((t + rng.next()) / toes) * Math.PI * 2;
     const from: V3 = [bush.x, bush.y + 0.03 * tall, bush.z];
     const e0 = rng.range(-0.3, 0.05);
     const a1 = azimuth + rng.range(-0.9, 0.9);
-    const length = tall * (close ? rng.range(0.14, 0.3) : rng.range(0.1, 0.2));
-    const c = path(from, [Math.sin(azimuth) * Math.cos(e0), Math.sin(e0), -Math.cos(azimuth) * Math.cos(e0)], [Math.sin(a1) * 0.45, -0.9, -Math.cos(a1) * 0.45], length * (grip ? 1.12 + 0.18 * Math.sin(bushPhase + spoke * 2.3) : 1), grip ? 17 : 12, 0.7, close ? 0.3 : 0.1, 0, 0, false);
-    if (!grip) c.points.forEach((p, i) => {
+    const c = path(from, [Math.sin(azimuth) * Math.cos(e0), Math.sin(e0), -Math.cos(azimuth) * Math.cos(e0)], [Math.sin(a1) * 0.45, -0.9, -Math.cos(a1) * 0.45], tall * (close ? rng.range(0.14, 0.3) : rng.range(0.1, 0.2)), 12, 0.7, close ? 0.3 : 0.1, 0, 0, false);
+    c.points.forEach((p, i) => {
       // It lies on the rock and its end goes into it.
       const f = floor(p[0], p[2]);
       const v = i / 12;
       p[1] = Math.min(Math.max(p[1], f - 0.03 * tall), f + 0.04 * tall * (1 - smooth(0.0, 0.25, v)) - 0.006 * tall) - 0.07 * tall * smooth(0.45, 1, v);
     });
-    const thick = tall * (close ? rng.range(0.014, 0.026) : rng.range(0.012, 0.022));
-    if (grip) bedGrip(c, thick, 0.04 * tall, from[1]);
-    tube(c, thick, tall * 0.002, 0.85, 0, close ? 10 : 7, true);
-    if (grip && t % 3 !== 1) {
-      // A subsidiary root breaks across a lower seam before it pinches into the rock.
-      rng = rootStream;
-      const at = on(c, rng.range(0.29, 0.62));
-      const turn = (t % 2 === 0 ? -1 : 1) * rng.range(0.35, 0.79);
-      const exit = Math.atan2(at.t[0], -at.t[2]) + turn;
-      const fromDir = unit([Math.sin(exit), 0.02, -Math.cos(exit)]);
-      const toDir = unit([Math.sin(exit + turn * 0.55), -0.46, -Math.cos(exit + turn * 0.55)]);
-      const tendril = path(at.p, fromDir, toDir, c.length * rng.range(0.34, 0.62), 11, 0.85, 0.21, 0, 0, false);
-      bedGrip(tendril, thick * 0.41, 0, at.p[1]);
-      tube(tendril, thick * 0.42, tall * 0.0008, 0.63, 0, 7, true);
-      rng = stream;
-    }
+    tube(c, tall * (close ? rng.range(0.014, 0.026) : rng.range(0.012, 0.022)), tall * 0.002, 0.85, 0, close ? 10 : 7, true);
   }
   // By the lens the holdfast is fibrous: fine roots leave it all round, lie on the rock and go down into its cracks.
   if (bladed && !weep) {
@@ -611,7 +557,7 @@ export function grow(bush: Bush, stream: Rng, floor: (x: number, z: number) => n
       const slope = (floor(x + Math.sin(az1) * long, z - Math.cos(az1) * long) - 0.012 * tall - from[1]) / long;
       const d0 = unit([Math.sin(az), slope + rng.range(0.1, 0.4), -Math.cos(az)]);
       const d1 = unit([Math.sin(az1), slope - rng.range(0.3, 0.6), -Math.cos(az1)]);
-      lay(from, d0, d1, long, tall * 0.0015 * rng.range(0.6, 1.8), rng.range(0.1, 0.9), 0, 0, -1, 0, grip ? -1 : 1);
+      lay(from, d0, d1, long, tall * 0.0015 * rng.range(0.6, 1.8), rng.range(0.1, 0.9), 0, 0, -1, 0, 1);
     }
     rng = stream;
   }
