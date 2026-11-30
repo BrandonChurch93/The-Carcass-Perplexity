@@ -1,0 +1,19 @@
+# The Carcass: one-still look guide
+Use `agent/p14-look-polish` (Print V3 and Lens V2). All features start off. None is a film-wide switch.
+In a disposable branch, copy one example key/value below into the `look` object in `src/places/<unit>/index.ts`. For Ribs, use `look: { ...ribsLook(neutralLook()), <key>: <value> }`. The proposal JSON is a recipe, not a runtime override.
+On Chrome 147.0.7727.15: `npm run -s still -- --frame N --format uhd --tier final --force`. Save the PNG before changing the key, force the identical control, and compare native pixels against stock and the approved picture. Leave the legacy keys alone.
+These are tested starting values, not universal safety ranges or shader limits. Place teams should start with one change at a time, then check combinations on their merged scene at 3840 wide with a fresh eye.
+
+- `"printShoulder": [1.95, 9]` rolls off lava or snow with a shared RGB scale. Tested starts: Heart `[1.95,9]`, Spine `[2,3]` (exposed peak, headroom). Lower settings can flatten hot texture; `[1.65,6]` with toe `-0.22` failed Heart native M3 at 0.7425. Off: omit.
+- `"printToe": -0.065` reshapes near-black separation without moving the midpoint. Start at Heart −0.065 or Spine +0.15 with its shoulder. A more positive toe lowers the darkest slope within the new curve; compare to legacy. Ribs −0.045 plus split lifted recesses but fell under .75 M3 at f2081; keep the toe off there. Off: omit or `0`.
+- `"printSplitTone": [[-0.008,0.002,0.012],[0.01,0.003,-0.01]]` biases shadow and highlight RGB while holding display luma before quantization. Start inside ±0.02 per channel. Isolated ±.32 at Eye f8780 made the shelf orange and added over 256,000 clipped pixels. Off: omit or two zero triplets.
+- `"printVignette": 0.055` replaces stock falloff with lens-like corner light loss. Start at 5.5% or leave it alone. At .60, Reveal f10027 visibly lost coastline and cloud separation at the corners. Off: omit or `0` to retain legacy.
+- `"printGrain": [0.010,1.5]` replaces stock grain with soft midtone texture while retaining dither. Start at 0.008–0.010 peak-to-peak and 1.5 px pitch at UHD. `[.060,3]` visibly mottled the Heart's haze. Eye's grain plus highlight split added clips at f8780; keep both off there. Off: omit or amplitude `0`.
+- `"lensBloom": [0.075,0.70,0.19]` replaces legacy bloom with tight glow and faint skirt. Heart/Spine starts span 0.055–0.075 gain, 0.70–1.10 exposed luma threshold and 0.17–0.19 skirt. The Breath's bloom-plus-split trial added glint clipping at f5253; keep stock bloom there. Off: omit or gain `0`.
+- `"halation": 0.08` puts a thin warm return on the dark side of a strong light. Start at 0.055–0.08, tested with bloom; too much looks like an orange outline, not a soft light edge. Off: omit or `0`.
+- `"focusDiscs": true` smooths the fine-blur onset and rejects far colour at near silhouettes with the stock aperture points. Only does work with an open aperture; check soft contours and near texture. Off: omit or `false`; no numeric control.
+- Sampler stays stock with four raster positions, four shutter times and stock lens points. The scratch alternatives are not shipped or exposed as settings. No averaging change.
+
+Place witnesses at final/UHD: Ribs 2081 (wet shade); Heart 2722 (lava); Breath 5253 (channel shade, trial bloom rejected); Marsh 6158 (frond hatch); Spine 7234 (snow); Eye 8780 (wet shelf clips); Reveal 10027 (cold ocean and limb). See `LOOK-PROPOSALS.md` for measured M3 keys.
+Once set in a place, the print and bloom run on its beauty frames, with grain changing each frame. Halo only shows near strong lights; discs need an open lens. Nothing turns on a film-global effect.
+Guard the blue pool at Eye 8412, Eye 9540 against Reveal 9541, and the dark final body at Reveal 11743. Detail passing alone does not make a closer match. Keep a feature off if there is no visible benefit or if the crop regresses.

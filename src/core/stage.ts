@@ -7,6 +7,10 @@ export interface Lens {
 }
 
 export interface Look {
+  /** Highlight-only bloom: scene-linear gain, exposed 709 luminance threshold, and optional share in the wide skirt (default 0.18). */
+  lensBloom?: [gain: number, threshold: number, skirt?: number];
+  /** Blend the fine aperture taps in continuously and reject distant colour at near silhouettes. */
+  focusDiscs?: boolean;
   exposure: number;
   bloom: number;
   bloomRadius: number;
@@ -19,6 +23,18 @@ export interface Look {
   knee?: [number, number];
   /** The curve of what glows. A pixel whose brightest channel, after exposure, lies above the first number passes to a filmic curve laid on each channel, fully by the second number; the third is that curve's exposure against the look's. Absent: one curve for everything. */
   fire?: [number, number, number];
+  /** Exposed scene-linear shoulder start and headroom above it. A smaller headroom gives stronger compression. */
+  printShoulder?: [start: number, headroom: number];
+  /** Near-black display luma slope is one minus this amount. Positive deepens the toe; negative opens separation. */
+  printToe?: number;
+  /** Signed relative sRGB biases in shadows and highlights, clamped to ±0.32 and projected off Rec. 709 display luma. */
+  printSplitTone?: [shadows: [number, number, number], highlights: [number, number, number]];
+  /** Fraction of exposed linear light lost at the corners (0 to 0.6), with a cosine-to-the-fourth lens falloff. */
+  printVignette?: number;
+  /** Peak-to-peak full-scale sRGB grain before filtering and the luma envelope. The pitch in UHD pixels defaults to 1.5. */
+  printGrain?: [amplitude: number, pitchUhd?: number];
+  /** Gain (0 to 0.18) on the exposed-linear warm scatter immediately outside a bright source. */
+  halation?: number;
 }
 
 export const neutralLook = (): Look => ({
