@@ -53,7 +53,7 @@ def crust(rng, rows, cols, width):
     return np.clip(result, -2.4, 2.4)
 
 
-def bake(level, master_width):
+def bake(level, master_width, pixels_only=False):
     rows = WIDTH * 9 // 16
     size = WIDTH, rows
     texel = master_width * KM / WIDTH
@@ -86,6 +86,8 @@ def bake(level, master_width):
     rgba = np.stack((0.5 + 0.49 * np.tanh(gain * slope_x),
                      0.5 + 0.49 * np.tanh(gain * slope_y),
                      run), axis=-1)
+    if pixels_only:
+        return rgba
     path = OUTPUT / f"talus-{level}.jpg"
     Image.fromarray(np.round(rgba * 255).astype(np.uint8)).save(path, quality=89, subsampling=0, optimize=True)
     print(f"{path.name}: {path.stat().st_size:,} bytes at {texel:.3f} km/px")
@@ -93,7 +95,7 @@ def bake(level, master_width):
 
 def bake_cradle(level, master_width):
     """Separate runoff from the painted intermediate ridge band on the two close maps."""
-    width = 3584 if level == "d" else 2560
+    width = 3072 if level == "d" else 2560
     resolution = width / 2560
     rows = width * 9 // 16
     texel = master_width * KM / width
@@ -131,16 +133,33 @@ def bake_cradle(level, master_width):
     grade = np.clip(np.hypot(dx, dy) * 185 * resolution, 0.0, 1.0)
     foot = (1.0 - grade) * np.clip((broad - working + 0.014) / 0.064, 0.0, 1.0)
     run = 0.72 * headwaters + 0.34 * gullies + 0.15 * ravines
-    threads = np.maximum(0.0, run - gaussian_filter(run, 3.3 * resolution))
-    transport = np.clip(0.37 * run + 2.65 * threads, 0.0, 1.0) * dry
+    threads = np.maximum(0.0, run - gaussian_filter(run, 3.0 * resolution))
+    # A structure tensor distinguishes connected linear gullies from round pockets.
+    # The broad field routes water and sets incision, but never paints the bare shelf.
+    ty, tx = np.gradient(gaussian_filter(run, 0.62 * resolution))
+    xx = gaussian_filter(tx * tx, 2.4 * resolution)
+    xy = gaussian_filter(tx * ty, 2.4 * resolution)
+    yy = gaussian_filter(ty * ty, 2.4 * resolution)
+    linearity = np.hypot(xx - yy, 2.0 * xy) / (xx + yy + 1e-6)
+    threads *= np.clip((linearity - 0.26) / 0.52, 0.0, 1.0)
+    transport = np.clip(4.4 * threads - 0.035, 0.0, 1.0) * dry * (0.20 + 0.80 * grade)
     incision = (0.012 * headwaters + 0.034 * gullies + 0.023 * ravines) * (0.3 + 0.7 * erodible)
     incision *= 0.25 + 0.75 * grade
     fan = 0.023 * foot * ravines * (0.35 + 0.65 * erodible)
     worn = divide + 0.69 * displaced - incision + fan
     sy, sx = np.gradient(gaussian_filter(worn, 0.62 * resolution))
     gain = 13.5 * resolution / max(texel * resolution, 0.055) ** 0.65
-    rgba = np.stack((0.5 + 0.49 * np.tanh(gain * sx),
-                     0.5 + 0.49 * np.tanh(gain * sy), transport), axis=-1)
+    repaired = np.stack((0.5 + 0.49 * np.tanh(gain * sx),
+                         0.5 + 0.49 * np.tanh(gain * sy)), axis=-1)
+    # Existing relief still owns the escarpment. Pack only a partial normal correction
+    # under the same narrow runoff used for the ground colour.
+    original = bake(level, master_width, pixels_only=True)
+    old = np.stack([np.asarray(Image.fromarray(original[:, :, channel].astype(np.float32))
+                              .resize((width, rows), Image.Resampling.BICUBIC))
+                    for channel in range(2)], axis=-1)
+    mix = (np.clip((transport - 0.07) / 0.34, 0.0, 1.0) * 0.58)[..., None]
+    gradients = old + (repaired - old) * mix
+    rgba = np.dstack((np.clip(gradients, 0.0, 1.0), transport))
     path = OUTPUT / f"talus-{level}.jpg"
     Image.fromarray(np.round(rgba * 255).astype(np.uint8)).save(path, quality=89, subsampling=0, optimize=True)
     print(f"{path.name}: {path.stat().st_size:,} bytes at {texel:.3f} km/px")
