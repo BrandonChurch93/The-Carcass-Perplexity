@@ -33,6 +33,45 @@ function courseBack(arc: number, depth: number): number {
   return 0.3 * hash(k, 39) + (0.35 + 0.6 * hash(k, 5)) * smooth((bay - 0.1) / 0.55) + 0.07 * noise3(arc * 0.9, k * 2.9, 4.1);
 }
 
+// Separate slides in the wall rock, not another set of courses. Each scar has a short bevel on its sheared side, a floor that
+// kinks, and an open end where the bed thins. `x` is measured along the wall, `d` down it, both in metres.
+function slide(x: number, d: number, width: number, tall: number, slope: number, seed: number) {
+  const corner = noise3(x * 0.38, d * 0.55, seed);
+  const step = d - slope * x + 0.31 * noise3(x * 0.49 + seed, 7.1, 1.4);
+  const side = Math.min(x + width + 0.32 * d, width - x - 0.5 * d);
+  const roof = step + 0.86 * tall - 0.14 * Math.max(x, 0);
+  const floor = tall - step - 0.22 * Math.max(-x, 0);
+  const inside = smooth(Math.min(side / 0.68, roof / 0.32, floor / 0.62));
+  const rim = smooth((0.57 - Math.abs(floor + 0.13 + 0.1 * corner)) / 0.46) * smooth(side / 0.83) * smooth(roof);
+  return [inside * (0.84 + 0.15 * corner), rim, corner] as const;
+}
+
+const between = (x: number, a: number, b: number, fade: number) => smooth((x - a) / fade) * smooth((b - x) / fade);
+
+function scars(deg: number, depth: number, protection: number) {
+  const left = between(deg, 18, 62, 7) * between(depth, 3.4, 19, 2.8);
+  const right = between(deg, 60, 110, 7) * between(depth, 2.5, 34, 3.7);
+  const west = 0.48 * between(deg, -67, -29, 9) * between(depth, 2, 12, 3);
+  const gate = Math.max(left, right, west) * protection;
+  if (gate === 0) return { gate, recess: 0, cut: 0, lip: 0 };
+  const a = slide((deg - 39) * RAD * 32, depth - 10.2, 9.4, 2.38, -0.19, 11);
+  const b = slide((deg - 84) * RAD * 32, depth - 10.3, 8.3, 3.48, 0.61, 27);
+  const c = slide((deg - 87) * RAD * 30, depth - 22, 6.9, 2.73, -0.48, 46);
+  const x = deg * RAD * 32;
+  // Thin spalls on two lower edges. Their seams are oblique and have different throws; the pieces do not tile.
+  const chips = Math.max(a[1] * smooth((a[2] + 0.35) / 0.87), c[1] * smooth((c[2] + 0.39) / 0.7));
+  const recess = sat(Math.max(a[0], 0.86 * b[0], 0.78 * c[0]));
+  const lip = Math.max(0.7 * a[1], b[1], 0.7 * c[1]);
+  const split = (deg - 91) * RAD * 34 - 0.29 * (depth - 14) + 0.28 * noise3(x * 0.43, depth * 0.45, 51);
+  const joint = smooth(1 - Math.abs(split) * 2.2) * between(depth, 6.4, 22.1, 2.1) * right;
+  return {
+    gate,
+    recess: gate * recess,
+    cut: gate * (0.88 * recess + 0.29 * joint - 0.13 * lip - 0.18 * chips),
+    lip: gate * sat(lip * 0.82 + 0.22 * chips),
+  };
+}
+
 export interface WallPoint {
   at: [number, number, number];
   /** Metres round the shaft and metres down from the top of the wall: the stains are laid by the first, the top beds by the second. */
@@ -41,6 +80,8 @@ export interface WallPoint {
   /** How near an arch the place is, 0 to 1, and how much of the sky overhead the place sees. */
   relief: number;
   open: number;
+  /** Exposed wall, recess, and fresh mineral edge; the hoop and top joints carry zero. */
+  fracture: [number, number, number];
 }
 
 /** The point of the wall at a bearing (radians) and a depth under the brim (metres). The arches are not of this mesh (land/arches.ts):
@@ -72,8 +113,19 @@ export function wallPoint(b: number, depth: number): WallPoint {
   const [back, broad, drape] = shaped(deg);
   // The tiers carried on round the side that fell: each a band that stands a stride out of the wall.
   const band = bandAt(deg, y);
-  const r = r0 + 0.03 - inset * 0.6 - 12 * down + back * (1 - 0.5 * over.back) * (1 - band) + 2.3 * over.back + broad - drape * (1 - band) - 0.95 * band;
-  return { at: [Math.sin(b) * r, y, -Math.cos(b) * r], u: deg * RAD * 30, v: depth, relief: over.on, open: (1 - 0.88 * over.shut) * (1 - 0.3 * sat(back / 0.9)) };
+  // Give the existing lit brim, synthetic bands and arch attachments their own unchanged skin.
+  const protection = (1 - smooth(over.on / 0.36)) * (1 - smooth(band / 0.31));
+  const scar = scars(deg, depth, protection);
+  const course = back * (1 - 0.38 * scar.gate);
+  const r = r0 + 0.03 - inset * 0.6 - 12 * down + course * (1 - 0.5 * over.back) * (1 - band) + 2.3 * over.back + broad - drape * (1 - band) - 0.95 * band + scar.cut;
+  return {
+    at: [Math.sin(b) * r, y, -Math.cos(b) * r],
+    u: deg * RAD * 30,
+    v: depth,
+    relief: over.on,
+    open: (1 - 0.88 * over.shut) * (1 - 0.3 * sat(back / 0.9)) * (1 - 0.33 * scar.recess),
+    fracture: [scar.gate, scar.recess, scar.lip],
+  };
 }
 
 /** The top of the arch of the nth tier down from the brim at a bearing (degrees): where a fallen block can lie. */
@@ -91,6 +143,7 @@ export function buildWall(): { ribs: THREE.BufferGeometry[]; wall: THREE.BufferG
   const position = new Float32Array(count * 3);
   const uv = new Float32Array(count * 2);
   const occ = new Float32Array(count);
+  const fracture = new Uint8Array(count * 3);
   // Rows even in depth, as the wall had them. Laid along the wall's own outline instead (tried: evenly, and thick where it turns) they
   // took the lines off the tops of the ribs, but they made the ribs' tops and edges, most of what the far lens sees of the shaft, a mesh
   // of triangles a few pixels across, and that cost 3 to 6 s a sample at 4221.
@@ -104,6 +157,9 @@ export function buildWall(): { ribs: THREE.BufferGeometry[]; wall: THREE.BufferG
       uv[k * 2] = q.u;
       uv[k * 2 + 1] = q.v;
       occ[k] = q.open;
+      fracture[k * 3] = Math.round(255 * q.fracture[0]);
+      fracture[k * 3 + 1] = Math.round(255 * q.fracture[1]);
+      fracture[k * 3 + 2] = Math.round(255 * q.fracture[2]);
     }
   }
   // What the rock over a point leaves it of the sky. The wall here stands in its own shade, so a ledge shows by this and not by the sun:
@@ -138,6 +194,7 @@ export function buildWall(): { ribs: THREE.BufferGeometry[]; wall: THREE.BufferG
   wall.setAttribute('position', new THREE.BufferAttribute(position, 3));
   wall.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   wall.setAttribute('occ', new THREE.BufferAttribute(occ, 1));
+  wall.setAttribute('fracture', new THREE.BufferAttribute(fracture, 3, true));
   wall.setIndex(new THREE.BufferAttribute(new Uint32Array(all), 1));
   wall.computeVertexNormals();
   wall.computeBoundingSphere();

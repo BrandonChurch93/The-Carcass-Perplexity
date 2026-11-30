@@ -22,6 +22,7 @@ export const KIND = { trunk: 0, limb: 0.3, cord: 1, hoof: 2 } as const;
 interface Skin {
   position: number[];
   uv: number[];
+  paper: number[];
   data: number[];
   index: number[];
   /** Each skin swept: its first point, its rings and its sides. The first and the last point round a ring are one place. */
@@ -108,6 +109,8 @@ function sweep(skin: Skin, path: readonly V3[], rings: number, sides: number, ki
       const round = (j / sides) * 2 * Math.PI * 0.5 * (q.wide + q.tall + 0.02);
       if (swap) skin.uv.push(round, run);
       else skin.uv.push(run, round);
+      // These stay in the animal's own sweep: metres along, turns around, local stretch, and fraction of the limb or strand.
+      skin.paper.push(run, j / sides, out, t);
       skin.data.push(typeof kind === 'number' ? kind : kind(t), occ * lerp(0.5, 1, smooth(0.62 + 0.5 * s0)), 0);
     }
   }
@@ -191,7 +194,7 @@ export interface Body {
 
 /** The whole animal, set into the world by `place` (its own metres to the world; y is given over the rock at that place). */
 export function buildBody(place: (p: V3) => V3, random: () => number, k: number): Body {
-  const skin: Skin = { position: [], uv: [], data: [], index: [], seams: [] };
+  const skin: Skin = { position: [], uv: [], paper: [], data: [], index: [], seams: [] };
 
   // The trunk: fallen in. Its back is away from the lens, its belly toward it. The ribs stand through the hide from the shoulder to the
   // last rib, the flank behind them has gone down to the rock, and the hip and the shoulder are the two high points left.
@@ -390,6 +393,7 @@ export function buildBody(place: (p: V3) => V3, random: () => number, k: number)
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
   geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(skin.uv.map((v) => v * k)), 2));
+  geometry.setAttribute('aPaper', new THREE.BufferAttribute(new Float32Array(skin.paper), 4));
   geometry.setAttribute('aData', new THREE.BufferAttribute(data, 4));
   geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(skin.index), 1));
   geometry.computeVertexNormals();

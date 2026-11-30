@@ -141,6 +141,9 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
+const PIT_VERTEX = ROCK_VERTEX.replace('attribute float occ;', 'attribute float occ;\nattribute vec3 fracture;\nvarying vec3 vFracture;')
+  .replace('vOcc = occ;', 'vOcc = occ;\n  vFracture = fracture;');
+
 const COMMON = /* glsl */ `
 precision highp float;
 varying vec3 vWorld;
@@ -548,6 +551,19 @@ void main() {
   vec2 fromBar = p.xz - vec2(-50.2, -22.4);
   float bar = exp(-(0.12 * fromBar.x * fromBar.x + fromBar.y * fromBar.y) / 5.5) * smoothstep(-0.05, 0.1, over);
   albedo = mix(albedo, albedo * vec3(0.3, 0.33, 0.3), 0.85 * bar);
+  // Only the exposed stones on the lens-side right of the foreground bar. The pool stones and submerged bed keep their own
+  // material. Water remains in the pits; the little highs between them show grey, matte stone rather than one black lobe.
+  float feedStone = 0.0;
+  float wetPocket = 0.0;
+  if (-50.1 < p.x && p.x < -42.5 && -25.25 < p.z && p.z < -20.5 && bar > 0.0) {
+    feedStone = bar * smoothstep(-50.1, -48.5, p.x) * smoothstep(-42.5, -44.5, p.x)
+      * smoothstep(-25.25, -24.10, p.z) * smoothstep(-20.5, -21.7, p.z);
+    float pocks = smoothstep(0.28, 0.73, 0.65 * mf.b + 0.35 * mn.b - 0.15 * (a.g - 0.5));
+    wetPocket = (1.0 - pocks) * (0.54 + 0.46 * damp);
+    vec3 feedFace = mix(vec3(0.073, 0.081, 0.075), vec3(0.22, 0.206, 0.170), pocks);
+    feedFace *= mix(0.75, 1.27, clamp(0.53 + 0.26 * (tone - 1.0) + 0.35 * (a.r - 0.5), 0.0, 1.0));
+    albedo = mix(albedo, feedFace, 0.78 * feedStone);
+  }
   // Where the dead one lies its stain has run into the rock: dark, a little red, in the lows of the grain.
   // Pale dust lies in the hollows of the dry plate's grain.
   albedo = mix(albedo, vec3(0.5, 0.47, 0.42), 0.55 * dryPad * smoothstep(0.5, 0.22, mn.b) * near * (1.0 - porous));
@@ -580,10 +596,14 @@ void main() {
   if (mineral > 0.0) {
     // Mineral blooms form on high pores facing up, not along an equal-height stripe.
     vec2 cq = benchCrust(p.xz * vec2(0.89, 1.08) + vec2(5.1, -2.3));
-    vec3 grains = texture2D(tCrust, cq).rgb;
-    vec4 cut = texture2D(tCrustN, cq);
+    // Match the projected footprint without asking for implicit derivatives inside a branch.
+    float grainFoot = max(max(length(dpx), length(dpy)), 1e-5);
+    float cl = log2(max(1.0, grainFoot * float(textureSize(tCrustN, 0).x) / 2.3));
+    vec3 grains = textureLod(tCrust, cq, cl).rgb;
+    vec4 cut = textureLod(tCrustN, cq, cl);
     vec2 bq = vec2(0.85 * p.x + 0.23 * p.z, p.z - 0.36 * p.x);
-    vec4 pores = texture2D(tGravelN, bq / 0.93);
+    float pl = log2(max(1.0, grainFoot * float(textureSize(tGravelN, 0).x) / 0.93));
+    vec4 pores = textureLod(tGravelN, bq / 0.93, pl);
     float grit = clamp(dot(grains / uCrustMean, vec3(0.3333)) + 0.34 * (pores.b - 0.5), 0.34, 1.81);
     float dryTop = smoothstep(0.03, 0.32, over + 0.14 * (cut.b - 0.45)) * smoothstep(0.48, 0.91, n.y);
     salt = dryTop * smoothstep(0.18, 0.68, cut.b + 0.31 * (grit - 1.0) + 0.20 * (field.b - 0.3));
@@ -600,6 +620,7 @@ void main() {
   float rough = mix(mix(mix(0.9, 0.36, damp), 0.04, film), 0.95, under);
   rough = mix(rough, mix(0.81, 0.98, max(benchDustMask, 1.0 - damp)), porous);
   rough = mix(rough, 0.75 + 0.21 * salt, mineral);
+  rough = mix(rough, 0.77 - 0.43 * wetPocket, feedStone);
   // The shade of a hollow, of the gap between two plates, of the gap between two stones.
   float occ = mix(mix(0.4, 0.65, porous), 1.0, smoothstep(0.2, 0.52, field.b)) * vOcc * mix(1.0, 0.55 + 0.45 * smoothstep(0.1, 0.55, padHigh), inPad) * mix(1.0, 0.62 + 0.55 * crustHigh, hand) * (1.0 - 0.45 * slabCrack);
   // The sun: every edge and every stone throws its own shadow down the shelf, baked in the map at its own fineness.
@@ -628,6 +649,7 @@ void main() {
   // Near the lens the sheen is not a sheet: it lies in the lows of the grain and breaks on its highs, so wet rock is dark with bright points.
   float gloss = mix(1.0, smoothstep(0.62, 0.3, mn.b) * (1.0 - 0.8 * pit * close), mix(near, 0.0, film));
   gloss *= 1.0 - 0.75 * bar;
+  gloss = mix(gloss, 0.12 + 0.39 * wetPocket, feedStone);
   gloss *= mix(1.0, smoothstep(0.7, 0.3, crustHigh), hand * (1.0 - film));
   // Farther off the plate's own cracks and seams break it: the wet lies in the low places and glitters, the seams between are dull.
   gloss *= mix(clamp(1.6 * (mark - 0.55), 0.15, 1.0), 1.0, film);
@@ -733,6 +755,7 @@ void main() {
 // pale only in its top beds under the brim. All of the pattern is laid in the world's metres (three ways, by the face), so none can stretch.
 export const PIT_FRAGMENT = /* glsl */ `
 ${COMMON}
+varying vec3 vFracture;
 uniform float uBone;
 uniform sampler2D tMat;
 uniform sampler2D tMatN;
@@ -795,7 +818,8 @@ void main() {
   float bedAt = p.y / 0.34 + 3.0 * (a.r - 0.5) + 1.4 * (b.a - 0.5) + 0.5 * (c.r - 0.5);
   float bedIn = fract(bedAt);
   float bedLone = fract(sin(floor(bedAt) * 12.9898 + 2.3) * 43758.5453);
-  float bedSeen = smoothstep(0.8, 0.3, fwidth(bedAt)) * (1.0 - up);
+  float stone = vFracture.x;
+  float bedSeen = smoothstep(0.8, 0.3, fwidth(bedAt)) * (1.0 - up) * (1.0 - 0.88 * stone);
   float browOn = brow * smoothstep(0.3, 0.6, face);
   // The terrace's crust comes over the brim as a lip, a finger deep in one place and a forearm in the next, broken off ragged, the wall
   // dark in its shade under it: with the wall dark from the brim down, its top was one clean line against the terrace.
@@ -834,6 +858,19 @@ void main() {
   albedo = mix(albedo, vec3(0.27, 0.245, 0.2) * tone * (0.75 + 0.5 * height), 0.85 * lip);
   rough = mix(mix(0.3, 0.75, max(topBeds, smoothstep(1.8, 0.7, under))), mix(0.16, 0.5, browOn), wetRun);
   occ *= 0.75 + 0.5 * height;
+  // Water maps the face in short connected films. It darkens the shale but does not turn the whole wall into one lacquered sheet;
+  // the edge of a new joint is the only pale part. The broken shelf carries a little mineral only where it faces the opening.
+  if (stone > 0.0) {
+    float film = smoothstep(0.30, 0.73, 0.46 * b.g + 0.37 * c.a + 0.17 * a.r) * (1.0 - 0.58 * up);
+    float pore = smoothstep(0.23, 0.74, height + 0.18 * (c.r - 0.5));
+    vec3 shale = mix(vec3(0.048, 0.045, 0.040), vec3(0.105, 0.099, 0.088), clamp(0.45 * b.b + 0.31 * c.r + 0.24 * pore, 0.0, 1.0));
+    shale *= (0.68 + 0.41 * tone) * (1.0 - 0.48 * film) * (1.0 - 0.20 * vFracture.y);
+    shale *= mix(vec3(1.02, 1.0, 0.97), vec3(0.83, 0.96, 0.98), slime * 0.60);
+    float edge = vFracture.z * (0.23 + 0.77 * smoothstep(0.18, 0.73, up)) * (0.65 + 0.35 * pore);
+    albedo = mix(albedo, shale, 0.92 * stone);
+    albedo = mix(albedo, vec3(0.255, 0.235, 0.204) * (0.75 + 0.25 * tone), 0.72 * edge);
+    rough = mix(rough, mix(0.68, 0.33, film), stone);
+  }
   // The tiers carried on round the side that fell: bands of the arches' own stone, cream with rust in it, and under each the wall is
   // rust-dark and wet with what runs off it.
   float bearing = degrees(atan(p.x, -p.z));
@@ -1175,8 +1212,8 @@ export function createRock(uniforms: Record<string, THREE.IUniform>, rng: Rng, s
   });
   const tile = bakeRock(rng);
   const made: THREE.ShaderMaterial[] = [];
-  const make = (fragmentShader: string, extra: Record<string, THREE.IUniform> = {}, side: THREE.Side = THREE.FrontSide): THREE.ShaderMaterial => {
-    const m = new THREE.ShaderMaterial({ vertexShader: ROCK_VERTEX, fragmentShader, uniforms: { ...uniforms, tRock: { value: tile }, ...extra }, side, toneMapped: false });
+  const make = (fragmentShader: string, extra: Record<string, THREE.IUniform> = {}, side: THREE.Side = THREE.FrontSide, vertexShader = ROCK_VERTEX): THREE.ShaderMaterial => {
+    const m = new THREE.ShaderMaterial({ vertexShader, fragmentShader, uniforms: { ...uniforms, tRock: { value: tile }, ...extra }, side, toneMapped: false });
     made.push(m);
     return m;
   };
@@ -1203,7 +1240,7 @@ export function createRock(uniforms: Record<string, THREE.IUniform>, rng: Rng, s
         THREE.DoubleSide,
       ),
     bone: (amount, pale, dark, surface, side) => make(BONE_FRAGMENT, { uBone: { value: amount }, uPale: { value: new THREE.Vector3(...pale) }, uDark: { value: new THREE.Vector3(...dark) }, ...of(surface) }, side),
-    pit: (amount, surface) => make(PIT_FRAGMENT, { uBone: { value: amount }, ...of(surface) }, THREE.DoubleSide),
+    pit: (amount, surface) => make(PIT_FRAGMENT, { uBone: { value: amount }, ...of(surface) }, THREE.DoubleSide, PIT_VERTEX),
     hoop: (face, tall, skin) =>
       make(
         HOOP_FRAGMENT,

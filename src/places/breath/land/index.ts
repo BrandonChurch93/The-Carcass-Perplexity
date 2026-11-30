@@ -11,7 +11,7 @@ import { createRock, type Surface } from './rock';
 import { block } from './ribs';
 import { FACE, archTop } from './arches';
 import { buildWall } from './wall';
-import { collar, heap, mergeGeometries, open, talusHeight } from './shapes';
+import { collar, heap, mergeGeometries, open, talusHeight, talusSurface } from './shapes';
 import { farSheet, midSheet } from './sheets';
 import { scatter } from './stones';
 
@@ -135,10 +135,9 @@ export function create(ctx: Context): Piece {
     const slope = r > rimRadius(b) - 1 ? 0.12 : 0.62;
     blocks.push(block(i + 1, [lerp(1.6, 11, big) * rs.range(0.8, 1.25), h, lerp(1.2, 6.5, big) * rs.range(0.8, 1.2)], [x, y, z], [slope + rs.range(-0.25, 0.35), -b + rs.range(-0.9, 0.9), rs.range(-0.3, 0.3)], 34));
   }
-  // On the ledge in the rubble: three great blocks side by side where the band stopped them, each leaning on the slope behind it.
+  // On the ledge in the rubble: the two blocks that stopped with the slab, still leaning on the slope behind it.
   for (const [bearing, long, tall, deep, yaw] of [
     [90, 7.5, 3.3, 4.6, 0.5],
-    [98, 9.5, 3.9, 5.4, -0.35],
     [106, 6.5, 3.0, 4.2, 0.8],
   ] as const) {
     const b = bearing * RAD;
@@ -147,6 +146,15 @@ export function create(ctx: Context): Piece {
     const z = -Math.cos(b) * r;
     blocks.push(block(90 + bearing, [long, tall, deep], [x, talusHeight(x, z) + tall * 0.22, z], [0.28, -b + yaw, 0.12 * yaw], 40));
   }
+  // A slab of the wall bed, broken off across its thickness. The back lands into the hummock and the near end shows its plate
+  // across the top of the fan. Use the actual lumpy surface, not its underlying slope, to place the contact.
+  const slide = 97.5 * RAD;
+  const rim = rimRadius(slide);
+  const r = rim - 0.27 * (rim - 9);
+  const sx = Math.sin(slide) * r;
+  const sz = -Math.cos(slide) * r;
+  const sy = talusSurface(sx, sz, (rim - 0.2 - r) / (rim - 5.2)).height;
+  const shaleSlab = block(188, [6.9, 1.54, 3.15], [sx, sy + 0.58, sz], [-0.24, 0.10, 0.11], 58);
   // On the hoops: pieces of the ring above that stopped on the one below. Each lies flat on the top of a hoop, sunk a hand into the grit
   // there, with the lesser pieces that came down with it beside it. Where no hoop is under one it is not laid: hung on the wall at a
   // guessed depth they were bricks in the air.
@@ -177,6 +185,8 @@ export function create(ctx: Context): Piece {
   // tiers' bedded sheet they were striped like a sweet.
   const fallen = rock.bone(0.72, [0.56, 0.51, 0.43], [0.26, 0.225, 0.18], { ...tile('crust', [0.307, 0.255, 0.218], 5.5) }, THREE.FrontSide);
   slabs.add(mesh(mergeGeometries(blocks), fallen));
+  const cleft = rock.bone(0.60, [0.45, 0.425, 0.38], [0.18, 0.16, 0.135], tile('crust', [0.307, 0.255, 0.218], 3.1));
+  slabs.add(mesh(shaleSlab, cleft));
   slabs.add(mesh(heap(), rubble));
 
   ctx.scene.add(ctx.parts.built('slabs', slabs));
