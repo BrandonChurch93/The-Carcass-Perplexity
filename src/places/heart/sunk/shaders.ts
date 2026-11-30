@@ -92,6 +92,16 @@ uniform vec4 uField;
 // The line of the break in the local frame (from x, z to x, z), and how far the slab has gone down, 0 to 1.
 uniform vec4 uBranch;
 uniform float uSlab;
+#if !defined(AFAR) && !defined(RIM)
+uniform vec2 uBedPress;
+varying vec2 vBedGrade;
+// Metres of sag and its two slopes. The raised rim of neither collar is in these compact support ellipses.
+vec3 bedPressure(vec2 offset, vec2 radius, float fall) {
+  vec2 p = offset / radius;
+  float k = max(0.0, 1.0 - dot(p, p));
+  return fall * vec3(k * k, -4.0 * k * p / radius);
+}
+#endif
 ${NOISE_GLSL}
 ${RIG_GLSL}
 void main() {
@@ -123,7 +133,18 @@ void main() {
   // height, each corner on the flank of a rope stood a finger over or under its neighbour and the seam ran as a zigzag.
   float carried = dot(g, onLine - l);
   #endif
-  vec4 w = modelMatrix * vec4(onLine.x, position.y + carried - fall * side * hang, onLine.y, 1.0);
+  float height = position.y + carried - fall * side * hang;
+  #if !defined(AFAR) && !defined(RIM)
+  vec3 press = vec3(0.0);
+  if (uBedPress.x + uBedPress.y < 0.0) {
+    press = bedPressure(l - vec2(-2.56, 3.62), vec2(1.25, 0.76), uBedPress.x)
+          + bedPressure(l - vec2(1.42, 2.15), vec2(1.20, 0.69), uBedPress.y);
+  }
+  height += press.x;
+  g += press.yz;
+  vBedGrade = press.yz;
+  #endif
+  vec4 w = modelMatrix * vec4(onLine.x, height, onLine.y, 1.0);
   vWorld = w.xyz;
   #ifdef RIM
   vec3 n = vec3(0.0, 1.0, 0.0);
@@ -147,6 +168,9 @@ uniform float uSlab;
 uniform float uFlare;
 // How hot the seam stands before the slab goes: it warms through the near shot, and jumps each time the crust gives.
 uniform float uSeam;
+#if !defined(AFAR) && !defined(RIM)
+varying vec2 vBedGrade;
+#endif
 ${NOISE_GLSL}
 ${RIG_GLSL}
 ${COMMON}
@@ -193,6 +217,9 @@ void main() {
   vec4 mk = texture2D(tMask, fieldUv(l));
   vec4 ln = texture2D(tLines, fieldUv(l));
   vec2 grad = (rl.rg - 0.5) * 2.0 * uField.w;
+  #ifndef AFAR
+  grad += vBedGrade;
+  #endif
   // The slab that broke off leans down toward the break.
   vec2 across = vec2(-(uBranch.w - uBranch.y), uBranch.z - uBranch.x);
   grad += normalize(across) * vBreak.z;

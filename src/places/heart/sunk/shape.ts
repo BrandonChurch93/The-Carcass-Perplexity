@@ -822,6 +822,60 @@ function dataTexture(data: Uint8Array, n: number): THREE.DataTexture {
 
 export const SLOPE_RANGE = 3;
 
+// Low tongues between the broken backs of the big folds, each running down the apron at a different angle.
+const APRON_RUNS = [
+  { x: -4.47, z: 7.18, turn: -0.48, half: 0.72, long: 0.95, fill: 0.29 },
+  { x: -2.73, z: 8.13, turn: 0.60, half: 0.94, long: 1.18, fill: 0.42 },
+  { x: -0.35, z: 8.72, turn: -0.69, half: 0.62, long: 1.06, fill: 0.33 },
+];
+
+/** The benchward apron folded over cooler crust. Its crests flattened and the low skin ran on between them. */
+function bedApron(height: Float32Array, folded: Float32Array, n: number, cell: number): void {
+  const bed = blur(height, n, 13);
+  const footings = blur(bed, n, 11);
+  for (let j = 0; j < n; j++) {
+    const z = FIELD.cz - FIELD.half + (j + 0.5) * cell;
+    // Leave the tear and the foot collars as they are. The apron beside the slab beds out past the slab's hinge.
+    const forward = smooth(5.8, 6.63, z) * smooth(11.1, 9.05, z);
+    const pastHeel = smooth(0.92, 1.58, z) * smooth(4.92, 2.96, z);
+    if (forward <= 0 && pastHeel <= 0) continue;
+    for (let i = 0; i < n; i++) {
+      const x = FIELD.cx - FIELD.half + (i + 0.5) * cell;
+      const across = forward * smooth(-8.9, -6.15, x) * smooth(2.8, 0.65, x);
+      const heel = pastHeel * smooth(0.78, 1.56, x) * smooth(4.92, 3.62, x);
+      if (across <= 0 && heel <= 0) continue;
+      const slabSpan = smooth(-7.99, -7.61, x) * smooth(-4.29, -4.59, x);
+      const clearHinge = 1 - slabSpan * (1 - smooth(6.77, 7.15, z));
+      const k = j * n + i;
+      const cover = smooth(0.24, 0.73, folded[k] as number);
+      if (cover <= 0) continue;
+      // Adjacent lobes bed at different widths and depths. Interrupted lips remain where two faces parted as they cooled.
+      const sway = 0.29 * (noise2(x * 0.65 + 19, z * 0.81 + 91) - 0.5);
+      const finger = smooth(0.24, 0.76, noise2((x + sway) * 1.57 + z * 0.32 + 41, z * 0.85 + 38));
+      const source = height[k] as number;
+      const shelf = bed[k] as number;
+      let laid = cover * (across * clearHinge * (0.66 + 0.28 * finger) + heel * (0.38 + 0.22 * finger));
+      let run = 0;
+      const bank = cover * across * clearHinge;
+      if (bank > 0) {
+        for (const lobe of APRON_RUNS) {
+          const dz = (z - lobe.z) / lobe.long;
+          if (Math.abs(dz) >= 1) continue;
+          const dx = (x - lobe.x - lobe.turn * dz - 0.28 * dz * dz + sway) / (lobe.half * (1 - 0.34 * dz));
+          const p = dx * dx + dz * dz;
+          if (p >= 1) continue;
+          const tongue = (1 - p) * (1 - p) * bank;
+          // The low flow borrows the height of the surrounding skin. It is not a new ridge perched on top of an old one.
+          run += lobe.fill * tongue;
+          laid += (1 - laid) * tongue * 0.85;
+        }
+      }
+      const target = mix(shelf, footings[k] as number, run);
+      height[k] = mix(source, target, laid);
+    }
+  }
+}
+
 export function bakeField(field: (x: number, z: number) => FieldPoint): Baked {
   const n = FIELD.size;
   const cell = (2 * FIELD.half) / n;
@@ -846,6 +900,7 @@ export function bakeField(field: (x: number, z: number) => FieldPoint): Baked {
       tone[j * n + i] = p.tone;
     }
   }
+  bedApron(height, folded, n, cell);
   // The rent is 1 to 3 cells of the field wide and lies on the steep flank of a rope, where the sheet itself is in facets a
   // cell wide: a line that thin is drawn along them in steps, as a zigzag, however its own edge is eased. Its heat is spread
   // over the skin beside it by a bell 3 cells wide, a hand each way, so what is seen is a patch of skin that glows dull from
