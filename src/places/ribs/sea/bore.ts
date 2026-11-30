@@ -189,7 +189,15 @@ vec4 boreAt(float x, float a) {
   float wrack = beside * (0.13 + reach * reach * 1.32);
   p.y += uDrive * toe * (roll * roll * (0.21 + 0.4 * beside) + wrack) * (1.0 - smoothstep(14.0, 43.0, advance));
   if (a < 0.0) p.y -= 0.16 * uDrive * smoothstep(29.0 + 20.0 * big, 44.0, advance);
-  if (a > 0.0 && a < ${f(FACE)}) z += uDrive * T * (0.12 + 0.17 * c) * fallFold(x, a);
+  if (a > 0.0 && a < ${f(FACE)}) {
+    float q = a / ${f(FACE)};
+    z += uDrive * T * (0.12 + 0.17 * c) * fallFold(x, a);
+    // A convex roll covers the hollow beneath it, but stops before the crest and the source of the spray.
+    float reach = smoothstep(0.46, 0.64, q) * (1.0 - smoothstep(0.65, 0.745, q));
+    float hollow = smoothstep(0.17, 0.32, q) * (1.0 - smoothstep(0.34, 0.52, q));
+    float peel = 0.72 + 0.28 * sin(x * 0.052 + 1.4 * sin(x * 0.019) + 0.37 * uTime);
+    z += uDrive * T * peel * ((0.29 - 0.11 * c) * reach - (0.12 - 0.03 * c) * hollow);
+  }
 #endif
   float bed = max(texture2D(tLand, (vec2(x, z) - uLandRect.xy) * uLandRect.zw).r, uPoolLevel);
   float base = a < 0.0 ? p.y : ${f(SWELL)} * T * 0.95;
@@ -341,6 +349,8 @@ void main() {
 #ifndef CURTAIN
 #ifdef BORE_CONTACT
   float faceLace = 0.0;
+  float downsheet = 0.0;
+  float skim = 0.0;
 #endif
   // The face is water at work, and the sheets give only its large form: how white it is at each place. The white itself is broken water
   // photographed (the foam tile) at two sizes, running down the face at the pace water falls; on the dark band between the falling lip
@@ -369,6 +379,25 @@ void main() {
     vec3 water = vec3(0.094, 0.108, 0.08) * (0.75 + 0.8 * lum);
     // Its thickest lumps stand in the sun.
     vec3 foamed = mix(vec3(0.2, 0.235, 0.225), vec3(0.95, 0.96, 0.95), smoothstep(0.2, 0.85, n)) * (0.7 + 0.3 * white) * (1.0 + 0.9 * white * smoothstep(0.45, 0.95, n));
+#ifdef BORE_CONTACT
+    // Foamy knots ride falling ribbons between folds; the dark water does not carry a white copy of the whole picture.
+    float fall = smoothstep(0.18, 0.46, t) * (1.0 - smoothstep(0.77, 0.90, t)) * uDrive;
+    // Read by fall time, rather than height: a point on a ribbon moves down with increasing speed and fades into the pile.
+    float drop = max(0.90 - t, 0.0);
+    float flight = 1.82 * (sqrt(drop + 0.04) - 0.2);
+    float arc = 0.10 * sin(x * 0.19 + 3.45 * drop) + 0.045 * sin(x * 0.47 - 4.0 * drop);
+    float sliding = dot(texture2D(tFoamPic, vec2(x / 13.4 + arc, 0.57 * (flight - uTime) + 0.29)).rgb, vec3(0.3333));
+    float run = smoothstep(0.35, 0.74, mix(sliding, streak, 0.27) + 0.21 * (heads - 0.6));
+    downsheet = fall * run;
+    show = mix(show, show * (0.34 + 0.57 * run) + 0.12 * run * (1.0 - show), fall);
+    water = mix(water, vec3(0.115, 0.152, 0.13) * (0.63 + 0.66 * lum), fall);
+    foamed *= 1.0 - fall * (0.23 - 0.13 * run);
+    // The skin lies just below the untouched crest. It opens in patches where the wave has not yet aerated.
+    float breakAge = curlAt(x, 0.0);
+    float centre = 0.892 + 0.032 * (heads - 0.55) - 0.041 * breakAge;
+    skim = uDrive * (1.0 - smoothstep(0.018, 0.075, abs(t - centre)))
+      * smoothstep(0.20, 0.69, 0.55 * big + 0.45 * streak + 0.27 * (1.0 - breakAge));
+#endif
     pic = mix(water, foamed, show);
     lum = dot(pic, vec3(0.3, 0.5, 0.2));
   }
@@ -438,13 +467,22 @@ void main() {
   // The picture has its own form: the built face lights it broadly, and only the dark water takes the sky's glint.
   vec3 nf = normalize(mix(n, vec3(0.0, 0.45, 0.89), 0.6 + 0.3 * foam));
 #ifdef BORE_CONTACT
-  nf = normalize(mix(nf, n, 0.32 * fold));
+  float returnFace = uDrive * smoothstep(0.32, 0.62, t) * (1.0 - smoothstep(0.74, 0.86, t));
+  nf = normalize(mix(nf, n, 0.32 * fold + 0.42 * returnFace));
 #endif
   // Under the falling lip the face is in its shade: a dark trough before the white of the run-out.
   float trough = smoothstep(0.02, 0.16, t) * (1.0 - smoothstep(0.3, 0.62, t)) * step(0.0, a);
   // The dark water is torn and aerated, not glass: the sun lies on it as a broad sheen, never as bright threads.
   vec3 col = rigShade(vWorld, nf, v, pic * 0.8 * (1.0 - 0.22 * trough), mix(uLast > 0.5 ? 0.58 : 0.3, 1.0, foam), 1.0 - 0.3 * trough);
   col += pic * (uSunColour * 0.12 * sun + lightUp * 0.1) / 3.14159;
+#ifdef BORE_CONTACT
+  // Light through a little thickness of the curling skin, not a white stripe painted onto the solid crest.
+  float grazing = 1.0 - abs(dot(n, v));
+  float backlit = smoothstep(-0.10, 0.66, dot(-v, uSunDir));
+  vec3 through = (lightUp * 0.28 + uSunColour * sun * (0.11 + 0.53 * backlit) * vec3(0.82, 0.72, 0.51)) / 3.14159;
+  col += downsheet * (0.06 + 0.16 * grazing) * (lightUp + 0.25 * uSunColour * sun) / 3.14159;
+  col = mix(col, through + 0.23 * col, skim * (0.45 + 0.29 * grazing));
+#endif
   if (a < 0.0) {
     vec3 nw = normalize(n + vec3(texture2D(tFoam, g / 7.1 + vec2(0.0, uTime * 0.2)).rg + texture2D(tFoam, g.yx / 2.9 - vec2(uTime * 0.3, 0.0)).gr - 1.0, 0.0).xzy * 0.2);
     vec3 r = reflect(-v, nw);
