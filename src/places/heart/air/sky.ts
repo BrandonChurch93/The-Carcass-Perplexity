@@ -1,6 +1,4 @@
-// The sky of the Heart: a dome that shows the same dusk the rig lights every surface with (skyRadiance), with the slow structure of a real one:
-// a picture of thin high cloud for the large shapes, streaks of noise for the small ones, a pale band over the rim, and under them the smoke
-// of the place in banks.
+// The dome carries high cirrus; a world-space smoke deck below it has its own extinction, wind shear and light.
 import * as THREE from 'three';
 import type { HeartContext } from '../shared/context';
 import { RIG_GLSL } from '../shared/glsl';
@@ -23,7 +21,7 @@ ${RIG_GLSL}
 
 // Thin cloud on a level sheet far above: long streaks that close up toward the horizon as real ones do.
 float streaks(vec3 d, float t) {
-  vec2 q = d.xz / (max(d.y, 0.0) + 0.11);
+  vec2 q = cameraPosition.xz / 3400.0 + d.xz / (max(d.y, 0.0) + 0.11);
   q = mat2(0.83, -0.56, 0.56, 0.83) * q;
   q += vec2(t * 0.0021, t * 0.0006);
   vec2 bend = textureLod(tNoise, vec3(q * 0.05, 0.37), 0.0).ga - 0.5;
@@ -34,35 +32,51 @@ float streaks(vec3 d, float t) {
   return a * 0.55 + b * 0.3 + c * 0.15;
 }
 
-// The smoke of the place hangs under the dusk as a deck some 700 m up, fed by the plume: banks drawn out along the high wind, with open air
-// between them. Their middles are dark against the sky, their thin edges pass it, and the fire of the lake lights their undersides, most over
-// the open lava of the east. It stands in the world, so every lens sees the same banks from its own place, and it rides the wind.
-// rgb: the fire's light on its underside. a: how much of the sky it hides.
-const float DECK_HIGH = 700.0;
-const vec2 DECK_ALONG = vec2(0.6, 0.8);
-const float DECK_SPEED = 9.0;
-const vec3 DECK_FIRE = vec3(650.0, -60.0, 1500.0);
-const vec3 DECK_GLOW = vec3(0.15, 0.072, 0.038);
-const vec3 DECK_BODY = vec3(0.5, 0.47, 0.45);
-vec4 deck(vec3 d, float t) {
-  if (d.y < 0.015) return vec4(0.0);
-  vec2 at = cameraPosition.xz + d.xz * ((DECK_HIGH - cameraPosition.y) / d.y);
-  vec2 q = vec2(dot(at, DECK_ALONG) - DECK_SPEED * t, dot(at, vec2(-DECK_ALONG.y, DECK_ALONG.x)));
-  vec2 bend = textureLod(tNoise, vec3(q / 9000.0, 0.21), 0.0).ga - 0.5;
-  q += bend * 1300.0;
-  float large = textureLod(tNoise, vec3(q.x / 6400.0, q.y / 2700.0, 0.43), 0.0).g;
-  vec4 lumps = textureLod(tNoise, vec3(q.x / 2100.0 + 0.3, q.y / 1250.0, 0.77), 0.0);
-  float fine = textureLod(tNoise, vec3(q.x / 560.0, q.y / 340.0 + 0.7, 0.13), 0.0).r;
-  float n = large + 0.34 * (lumps.r - 0.4) + 0.1 * (fine - 0.4);
-  float thick = smoothstep(0.6, 0.78, n);
-  // A sheet seen aslant is looked through for longer; far off it goes into the air and the pale band over the rim.
-  float a = 1.0 - exp(-2.2 * thick * min(1.0 / d.y, 4.0));
-  a *= smoothstep(0.015, 0.055, d.y);
-  vec2 off = at - DECK_FIRE.xy;
-  float fire = 1.0 / (1.0 + dot(off, off) / (DECK_FIRE.z * DECK_FIRE.z));
-  // The underside is in lumps: each catches the fire on its low side, and the thick middle of a bank takes less of it than its rim.
-  float under = (0.35 + 1.3 * lumps.r) * (1.15 - 0.5 * thick);
-  return vec4(DECK_GLOW * (fire * under), a);
+const float DECK_BASE = 300.0;
+const float DECK_TOP = 850.0;
+const float DECK_FAR = 6500.0;
+const vec2 DECK_WIND = vec2(0.74, 0.67261);
+
+vec3 deckCoord(vec3 p, float height, float t) {
+  vec2 at = p.xz - vec2(840.0, -1230.0) - DECK_WIND * (10.0 + 17.0 * height) * t;
+  return vec3(dot(at, DECK_WIND) / 2670.0, (p.y - DECK_BASE) / 980.0, dot(at, vec2(-DECK_WIND.y, DECK_WIND.x)) / 1530.0);
+}
+
+vec3 deck(vec3 d, float t, vec3 sky) {
+  if (d.y <= 0.015) return sky;
+  float first = max((DECK_BASE - cameraPosition.y) / d.y, 0.0);
+  float last = min((DECK_TOP - cameraPosition.y) / d.y, DECK_FAR);
+  if (last <= first) return sky;
+  float dt = (last - first) / 5.0;
+  float through = 1.0;
+  vec3 scattered = vec3(0.0);
+  for (int i = 0; i < 5; ++i) {
+    float range = first + (float(i) + 0.5) * dt;
+    vec3 p = cameraPosition + d * range;
+    float height = clamp((p.y - DECK_BASE) / (DECK_TOP - DECK_BASE), 0.0, 1.0);
+    vec3 q = deckCoord(p, height, t);
+    vec4 field = textureLod(tNoise, q + vec3(0.17, 0.19, 0.32), 0.0);
+    vec3 eddies = vec3(field.g - 0.5, 0.0, field.a - 0.5) * 0.31;
+    vec4 curls = textureLod(tNoise, (q + eddies) * vec3(1.89, 1.4, 1.85) + vec3(0.31, 0.1, 0.48), 0.0);
+    float mass = smoothstep(0.42, 0.63, 0.60 * field.g + 0.28 * curls.r + 0.12 * field.a);
+    // A broken, lower deck and a thinner sheet considerably higher. Their structure rides different wind speeds.
+    float lower = smoothstep(0.0, 0.16, height) * (1.0 - smoothstep(0.32, 0.60, height));
+    float upper = smoothstep(0.36, 0.70, height) * (1.0 - smoothstep(0.81, 1.0, height));
+    float profile = lower + upper * (0.25 + 0.40 * curls.g);
+    float sigma = 0.0030 * mass * profile * (1.0 - smoothstep(3100.0, DECK_FAR, range));
+    float alpha = 1.0 - exp(-sigma * dt);
+
+    // Density a short way up toward the pale western sky shadows the side away from it.
+    float west = textureLod(tNoise, q + vec3(0.13, 0.24, 0.37), 0.0).g;
+    float shade = smoothstep(0.32, 0.68, west) * (1.0 - 0.26 * height);
+    vec2 fireFrom = (p.xz - vec2(960.0, 0.0)) / 1420.0;
+    float glow = (1.0 - smoothstep(0.08, 0.72, height)) / (1.0 + dot(fireFrom, fireFrom));
+    vec3 soot = mix(vec3(0.81, 0.85, 0.91), vec3(0.35, 0.42, 0.52), shade);
+    vec3 light = sky * soot + vec3(0.125, 0.052, 0.025) * glow * (1.0 - 0.45 * mass);
+    scattered += through * alpha * light;
+    through *= 1.0 - alpha;
+  }
+  return scattered + through * sky;
 }
 
 void main() {
@@ -75,7 +89,7 @@ void main() {
   float az = atan(d.x, -d.z);
 
   // The picture, wrapped round the horizon and mirrored so that it has no seam. Only its structure is kept: each point over the picture's own blurred self.
-  vec2 uv = vec2(az / 2.2 + 0.31, el / 0.95 + 0.02);
+  vec2 uv = vec2((az + 0.00028 * uTime) / 2.2 + 0.31, el / 0.95 + 0.02);
   uv.x = abs(fract(uv.x * 0.5) * 2.0 - 1.0);
   uv.y = clamp(uv.y, 0.004, 0.996);
   vec3 pic = texture2D(tSky, uv).rgb;
@@ -84,7 +98,7 @@ void main() {
   float lum = dot(ratio, vec3(0.3, 0.5, 0.2));
   ratio = mix(vec3(lum), ratio, 0.55);
   float high = smoothstep(0.95, 0.6, el) * smoothstep(-0.02, 0.05, el);
-  c *= mix(vec3(1.0), pow(ratio, vec3(1.7)), high);
+  c *= mix(vec3(1.0), ratio, high);
 
   // Streaks: where they are thin and low they still hold a little of the light that has left the ground; higher they are only darker than the sky.
   float n = streaks(d, uTime);
@@ -92,7 +106,7 @@ void main() {
   float low = smoothstep(0.55, 0.06, d.y);
   vec3 held = vec3(1.34, 1.22, 1.12);
   vec3 dark = vec3(0.72, 0.74, 0.8);
-  c *= mix(vec3(1.0), mix(dark, held, low), cover * 0.75);
+  c *= mix(vec3(1.0), mix(dark, held, low), cover * 0.42);
   float veil = smoothstep(0.3, 0.6, n);
   c *= 1.0 + 0.1 * (veil - 0.5) * low;
 
@@ -100,9 +114,7 @@ void main() {
   float band = exp(-pow((el - 0.12) / 0.14, 2.0));
   float west = 0.5 - 0.5 * dot(normalize(d.xz + 1e-5), normalize(uWarmDir.xz));
   c *= 1.0 + band * (0.14 + 0.18 * west);
-  vec4 smoke = deck(d, uTime);
-  c = mix(c, c * DECK_BODY + smoke.rgb, smoke.a);
-  gl_FragColor = vec4(rigOut(c), 1.0);
+  gl_FragColor = vec4(rigOut(deck(d, uTime, c)), 1.0);
 }`;
 
 export interface Sky {

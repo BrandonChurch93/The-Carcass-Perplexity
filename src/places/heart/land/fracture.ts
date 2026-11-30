@@ -13,6 +13,8 @@ export interface Joints {
   seed: number;
   /** How wide the joints themselves show, metres: the sky is closed off along every joint and deepest where a block stands back beside one that does not. */
   crease?: number;
+  /** The bed of the joint is cut back this far, metres, rather than darkened on a flat face. Requires a crease width. */
+  incise?: number;
 }
 
 function hash(i: number, j: number, k: number, seed: number): number {
@@ -96,20 +98,22 @@ export function jointAt(x: number, y: number, z: number, j: Joints): [number, nu
 
 /**
  * Cuts the blocks into a mesh that carries `aSlope` and `aLand`. `weight(x, y, z, ny)` says how much of the cut a vertex takes, 0 to 1
- * (`ny` is how far its normal looks up). The normals are made again from the cut mesh, and a block that stands back loses some of its sky.
+ * (`ny` is how far its normal looks up). `rebate` sets a larger, signed setback across the seam in metres.
+ * The normals are made again from the cut mesh, and the recessed blocks and seams lose some of their sky.
  */
-export function fracture(g: THREE.BufferGeometry, sets: readonly Joints[], weight: (x: number, y: number, z: number, ny: number) => number): void {
+export function fracture(g: THREE.BufferGeometry, sets: readonly Joints[], weight: (x: number, y: number, z: number, ny: number) => number, rebate?: (x: number, y: number, z: number) => number): void {
   const p = g.getAttribute('position') as THREE.BufferAttribute;
   const n = g.getAttribute('aSlope') as THREE.BufferAttribute;
   const land = g.getAttribute('aLand') as THREE.BufferAttribute | undefined;
-  const total = sets.reduce((s, j) => s + j.depth, 0);
+  const total = sets.reduce((s, j) => s + j.depth + (j.incise ?? 0), 0);
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i);
     const y = p.getY(i);
     const z = p.getZ(i);
     const w = weight(x, y, z, n.getY(i));
     if (w <= 0) continue;
-    let back = 0;
+    const cut = rebate?.(x, y, z) ?? 0;
+    let back = cut;
     let crease = 0;
     let rim = 0;
     for (const j of sets) {
@@ -121,7 +125,9 @@ export function fracture(g: THREE.BufferGeometry, sets: readonly Joints[], weigh
       back += j.depth * own;
       // A joint is a dark line; the corner under or beside a block that stands proud is the darkest of the face.
       const at = Math.max(0, 1 - gap / j.crease);
-      crease = Math.max(crease, at * at * Math.min(1, 0.22 + (Math.max(0, own - other) * j.depth) / 1.2));
+      const incise = j.incise ?? 0;
+      back += incise * at * at;
+      crease = Math.max(crease, at * at * Math.min(1, (incise > 0 ? 0.44 : 0.22) + (Math.max(0, own - other) * j.depth) / 1.2));
       // The edge of a block that stands proud of its neighbour is broken pale and open to everything: the lit line beside the dark one.
       const edge = Math.max(0, 1 - Math.abs(gap / j.crease - 0.9) / 0.6);
       rim = Math.max(rim, edge * Math.min(1, (Math.max(0, other - own) * j.depth) / 1.2));
