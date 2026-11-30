@@ -4,8 +4,9 @@ import type { Context } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
 import { vnoise } from '../shared/noise';
 import { smooth } from '../layout';
-import { onAxis, streamAcross } from './height';
+import { axisOf, onAxis, streamAcross } from './height';
 import { LOD_GLSL } from './lod';
+import { ATLAS_BANK_SEATS, bankFoot, FAN_BANK_SEATS, onDryRightBank, type BankHeight } from './wideBank';
 
 const VERTEX = /* glsl */ `
 attribute vec3 aStone;
@@ -95,7 +96,7 @@ const fract = (x: number): number => x - Math.floor(x);
 const hash = (a: number, b: number): number => fract(Math.sin(a * 127.1 + b * 311.7) * 43758.5453);
 
 /** Parallel fracture planes above an irregular perimeter, with a narrow damaged bevel below the bedding face. */
-function chip(key: number, fine = false): THREE.BufferGeometry {
+function chip(key: number, fine = false, splitBench = false): THREE.BufferGeometry {
   const points: THREE.Vector3[] = [];
   const sides = 5 + Math.floor(hash(key, 1) * 4);
   const turn = hash(key, 2) * Math.PI * 2;
@@ -132,7 +133,7 @@ function chip(key: number, fine = false): THREE.BufferGeometry {
   const base = new THREE.Vector3();
   const work = new THREE.Vector3();
   const smoothN = new THREE.Vector3();
-  const tiers = 4;
+  const tiers = splitBench ? 7 : 4;
   function locate(p: THREE.Vector3, j: number, k: number): void {
     p.copy(a).addScaledVector(edgeB, j / tiers).addScaledVector(edgeC, k / tiers);
     const coarseBite = vnoise(p.x * 3.1 + key * 2.4 + p.y * 2.0, p.z * 3.1 + p.y);
@@ -140,6 +141,12 @@ function chip(key: number, fine = false): THREE.BufferGeometry {
     work.set(p.x, 0.46 + p.y * 0.8, p.z).normalize();
     const bite = 0.125 * (coarseBite - 0.56) + 0.055 * (weather - 0.56);
     p.addScaledVector(work, bite);
+    if (splitBench) {
+      const wear = smooth(0.08, 0.43, p.y);
+      const crack = p.x * 0.72 + p.z * 0.48 + 0.27 * (coarseBite - 0.5) - 0.13;
+      const cut = (1 - smooth(0.015, 0.22, Math.abs(crack))) * smooth(0.31, 0.71, weather);
+      p.y += wear * (0.17 * (coarseBite - 0.5) - 0.16 * cut);
+    }
   }
   function triangle(u: THREE.Vector3, v: THREE.Vector3, w: THREE.Vector3): void {
     n.subVectors(v, u).cross(work.subVectors(w, u)).normalize().lerp(base, 0.48).normalize();
@@ -176,9 +183,9 @@ function chip(key: number, fine = false): THREE.BufferGeometry {
   return geometry;
 }
 
-type Seat = { x: number; z: number; radius: number; wet: number; fixed: boolean };
+type Seat = { x: number; z: number; radius: number; wet: number; fixed: boolean; packed?: boolean; wedgeLift?: number };
 
-export function createFanScree(ctx: Context, sheets: Record<string, THREE.IUniform>, ground: (x: number, z: number) => number, depth: string): { mesh: THREE.Mesh; shade: THREE.InstancedMesh; dispose: () => void } {
+export function createFanScree(ctx: Context, sheets: Record<string, THREE.IUniform>, ground: BankHeight, receiver: BankHeight, depth: string): { mesh: THREE.Mesh; shade: THREE.InstancedMesh; dispose: () => void } {
   const material = new THREE.ShaderMaterial({
     uniforms: { ...ctx.rig.uniforms, tFace: sheets.tFace as THREE.IUniform, tFaceNh: sheets.tFaceNh as THREE.IUniform },
     vertexShader: VERTEX,
@@ -237,6 +244,41 @@ export function createFanScree(ctx: Context, sheets: Record<string, THREE.IUnifo
     const off = 2.1 + 1.2 * smooth(48, 82, along) + 0.77 * radius + 0.9 * hash(i, 19);
     place(along, streamAcross(along) + side * off, radius, 0.9, false);
   }
+  // The lower edge sheds flakes into two interrupted trains. Start beneath the parent, then let a
+  // few smaller chips escape downhill. Keep the original seats' order and variation unchanged.
+  const boulders = [...FAN_BANK_SEATS, ...ATLAS_BANK_SEATS.map(([a, c]) => [a, c, 2.05] as const)];
+  boulders.forEach(([a, c, r], k) => {
+    const [x, z] = onAxis(a, c);
+    const foot = bankFoot(receiver, x, z, r);
+    const slope = Math.hypot(foot.gx, foot.gz);
+    if (slope < 0.2) return;
+    const dx = -foot.gx / slope;
+    const dz = -foot.gz / slope;
+    const side = hash(k + 900, 52) < 0.5 ? -1 : 1;
+    const placePacked = (reach: number, across: number, radius: number, wet: number): void => {
+      const wx = x + reach * dx - across * dz;
+      const wz = z + reach * dz + across * dx;
+      if (onDryRightBank(wx, wz)) seats.push({ x: wx, z: wz, radius, wet, fixed: false, packed: true });
+    };
+    // One or two load-bearing flakes interrupt the outline; smaller scree spills round them.
+    if (k === FAN_BANK_SEATS.length) {
+      // Fitted between the receiver and the exposed downhill face of the upper buff atlas block.
+      const [wx, wz] = onAxis(87.10, 36.10);
+      seats.push({ x: wx, z: wz, radius: r * 0.31, wet: 0.38, fixed: false, packed: true, wedgeLift: 0.235 });
+    } else {
+      placePacked(r * 0.79, r * 0.28 * side, r * 0.19, 0.38);
+    }
+    placePacked(r * 0.94, r * 0.47 * side, r * 0.126, 0.20);
+    for (let j = 0; j < 22; j++) {
+      const key = k * 31 + j + 1100;
+      const fold = j % 2 ? -1 : 1;
+      const t = hash(key, 51);
+      const reach = r * (0.44 + 0.83 * t);
+      const across = r * (fold * (0.21 + 0.23 * t) + 0.47 * (hash(key, 52) - 0.5));
+      const radius = (0.10 + 0.52 * (1 - 0.60 * t) * hash(key, 53) ** 1.45) * (0.85 + 0.12 * r);
+      placePacked(reach, across, radius, (0.08 + 0.41 * hash(key, 54)) * (1 - 0.48 * t));
+    }
+  });
   const templates = Array.from({ length: 25 }, (_, i) => chip(i + 1));
   const heroes = Array.from({ length: 24 }, (_, i) => chip(37 + i, true));
   const pos: number[] = [];
@@ -247,22 +289,43 @@ export function createFanScree(ctx: Context, sheets: Record<string, THREE.IUnifo
   const dummy = new THREE.Object3D();
   const v = new THREE.Vector3();
   const normal = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+  const grade = new THREE.Vector3();
+  const tilt = new THREE.Quaternion();
   const shade = ctx.rig.contactDiscs(seats.filter((s) => s.radius >= 0.84).length);
   let shadow = 0;
   seats.forEach((s, i) => {
+    const [a, c] = axisOf(s.x, s.z);
+    const fit = onDryRightBank(s.x, s.z) && FAN_BANK_SEATS.some(([fa, fc, r]) => Math.abs(a - fa) < 0.12 && Math.abs(c - fc) < 0.12 && Math.abs(s.radius - r) < 0.09);
     const forms = s.fixed ? heroes : templates;
-    const template = forms[Math.floor(hash(i, 21) * forms.length)] as THREE.BufferGeometry;
+    const form = Math.floor(hash(i, 21) * forms.length);
+    const weathered = s.fixed && fit && Math.abs(a - 94) < 0.09 ? chip(37 + form, true, true) : undefined;
+    const template = weathered ?? (forms[form] as THREE.BufferGeometry);
     const p = template.getAttribute('position');
     const n = template.getAttribute('normal');
     const e = Math.max(0.55, s.radius * 0.75);
-    const y = ground(s.x, s.z);
-    const gx = (ground(s.x + e, s.z) - ground(s.x - e, s.z)) / (2 * e);
-    const gz = (ground(s.x, s.z + e) - ground(s.x, s.z - e)) / (2 * e);
+    const bed = s.packed || fit ? bankFoot(receiver, s.x, s.z, s.radius) : undefined;
+    const oldY = s.packed ? 0 : ground(s.x, s.z);
+    const y = s.packed && bed ? bed.y : bed ? THREE.MathUtils.clamp(bed.y, oldY - 0.25 * s.radius, oldY + 0.06 * s.radius) : oldY;
+    const gx = bed?.gx ?? (ground(s.x + e, s.z) - ground(s.x - e, s.z)) / (2 * e);
+    const gz = bed?.gz ?? (ground(s.x, s.z + e) - ground(s.x, s.z - e)) / (2 * e);
     const lean = s.fixed ? 0.84 : 0.5;
-    const flat = s.fixed ? 0.62 + 0.24 * hash(i, 26) : 0.37 + 0.35 * hash(i, 26);
+    const flat = s.packed ? 0.52 + 0.21 * hash(i, 26) : s.fixed ? 0.62 + 0.24 * hash(i, 26) : 0.37 + 0.35 * hash(i, 26);
     const slope = Math.min(1.4, Math.hypot(gx, gz));
-    dummy.position.set(s.x, y - s.radius * (0.07 + 0.1 * hash(i, 25) + 0.23 * slope), s.z);
-    dummy.rotation.set(Math.atan(gz) * lean + 0.34 * (hash(i, 23) - 0.5), hash(i, 22) * Math.PI * 2, -Math.atan(gx) * lean + 0.38 * (hash(i, 24) - 0.5), 'XZY');
+    const sink = s.packed ? 0.13 + 0.07 * slope : 0.07 + 0.1 * hash(i, 25) + 0.23 * slope + (fit ? 0.079 : 0);
+    dummy.position.set(s.x, y - s.radius * sink + (s.wedgeLift ?? 0), s.z);
+    const yaw = hash(i, 22) * Math.PI * 2;
+    const jitterX = 0.34 * (hash(i, 23) - 0.5);
+    const jitterZ = 0.38 * (hash(i, 24) - 0.5);
+    if (bed) {
+      // Align the broad bedding face with the receiver instead of canting its downhill edge up.
+      const lay = s.packed ? 0.77 : s.fixed ? 0.51 : 0.62;
+      grade.set(-gx * lay, 1, -gz * lay).normalize();
+      dummy.rotation.set(jitterX * 0.5, yaw, jitterZ * 0.5, 'XZY');
+      dummy.quaternion.premultiply(tilt.setFromUnitVectors(up, grade));
+    } else {
+      dummy.rotation.set(Math.atan(gz) * lean + jitterX, yaw, -Math.atan(gx) * lean + jitterZ, 'XZY');
+    }
     dummy.scale.set(s.radius * (1.05 + 0.34 * hash(i, 29)), s.radius * flat, s.radius * (0.64 + 0.44 * hash(i, 28)));
     dummy.updateMatrix();
     normalMatrix.getNormalMatrix(dummy.matrix);
@@ -274,6 +337,7 @@ export function createFanScree(ctx: Context, sheets: Record<string, THREE.IUnifo
       tone.push(p.getY(j) + 0.24, 0.12 + 0.78 * hash(i, 27), s.wet);
       local.push(p.getX(j) * dummy.scale.x, p.getY(j) * dummy.scale.y, p.getZ(j) * dummy.scale.z);
     }
+    weathered?.dispose();
     if (s.radius >= 0.84) {
       ctx.rig.setDisc(shade, shadow++, s.x, s.z, 1.15 * s.radius, 0.44, 1.28, dummy.rotation.y);
     }

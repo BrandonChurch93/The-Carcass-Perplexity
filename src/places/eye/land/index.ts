@@ -20,6 +20,7 @@ import { createKnobs } from './knob';
 import { createFanScree } from './fan';
 import { createDryMineral } from './dryMineral';
 import { createShoreChips, SHINGLE_GLSL } from './shoreShingle';
+import { ATLAS_BANK_SEATS, bankFoot, bankReceiver } from './wideBank';
 
 export const PARTS: readonly string[] = ['land', 'brow', 'scree', 'stream'];
 
@@ -316,7 +317,8 @@ export function create(ctx: Context): Piece {
     const [along, across] = axisOf(x, z);
     return landHeight(x, z) + outcropAt(along, across);
   };
-  const fan = createFanScree(ctx, block, groundAt, NEAR_DEPTH);
+  const receiver = bankReceiver(patch.geometry);
+  const fan = createFanScree(ctx, block, groundAt, receiver, NEAR_DEPTH);
   const rightKnob = knobs.meshes[1];
 
   const browMaterial = new THREE.ShaderMaterial({ uniforms: { ...ctx.rig.uniforms, ...rock }, vertexShader: RIG_VERTEX, fragmentShader: BROW_FRAGMENT, side: THREE.DoubleSide });
@@ -573,6 +575,9 @@ export function create(ctx: Context): Piece {
       { detail: 2, smoothing: 3, list: [] },
       { detail: 1, smoothing: 3, list: [] },
     ];
+    const up = new THREE.Vector3(0, 1, 0);
+    const grade = new THREE.Vector3();
+    const tilt = new THREE.Quaternion();
     for (const s of [...(stones[0] as Stone[]), ...(stones[1] as Stone[]), ...inStream]) {
       // On the broken ground the large blocks are the bedrock's own slabs: only loose stone lies on it.
       const [sa, sc] = axisOf(s.x, s.z);
@@ -607,8 +612,18 @@ export function create(ctx: Context): Piece {
         // On a slope it is sunk by as much again as its downhill side would stand clear.
         const clear = rng.range(0.06, 0.36);
         dummy.position.set(s.x, ground + sy * (s.bed === undefined ? clear : -s.bed) - 0.28 * half * Math.min(1, Math.hypot(gx, gz)) - (s.lie === 0 ? 1 : 0), s.z);
-        dummy.rotation.set(rng.range(-0.4, 0.4), rng.range(0, Math.PI * 2), rng.range(-0.4, 0.4));
+        dummy.rotation.set(rng.range(-0.4, 0.4), rng.range(0, Math.PI * 2), rng.range(-0.4, 0.4), 'XYZ');
         dummy.scale.set(half * rng.range(0.8, 1.3), sy, half * rng.range(0.8, 1.3));
+        const [sa, sc] = axisOf(s.x, s.z);
+        const fit = !s.wet && s.size > 2.2 && ATLAS_BANK_SEATS.some(([a, c]) => Math.abs(a - sa) < 0.085 && Math.abs(c - sc) < 0.085)
+          ? bankFoot(receiver, s.x, s.z, Math.max(dummy.scale.x, dummy.scale.z)) : undefined;
+        if (fit) {
+          const scale = Math.max(dummy.scale.x, dummy.scale.z);
+          dummy.position.y = Math.min(dummy.position.y - 0.21 * scale, fit.y - 0.27 * scale);
+          grade.set(-0.62 * fit.gx, 1, -0.62 * fit.gz).normalize();
+          dummy.rotation.set(0.42 * dummy.rotation.x, dummy.rotation.y, 0.42 * dummy.rotation.z, 'XYZ');
+          dummy.quaternion.premultiply(tilt.setFromUnitVectors(up, grade));
+        }
         dummy.updateMatrix();
         dummy.matrix.toArray(placed, i * 16);
         tints[i * 3] = rng.next();
@@ -616,9 +631,9 @@ export function create(ctx: Context): Piece {
         tints[i * 3 + 2] = rng.next();
         // The stone it is, and eight more if it stands in the stream.
         seats[i * 4] = (Math.floor(rng.next() * 8) % 8) + (s.wet ? 8 : 0);
-        seats[i * 4 + 1] = ground;
-        seats[i * 4 + 2] = gx;
-        seats[i * 4 + 3] = gz;
+        seats[i * 4 + 1] = fit?.y ?? ground;
+        seats[i * 4 + 2] = fit?.gx ?? gx;
+        seats[i * 4 + 3] = fit?.gz ?? gz;
       });
       // The stones go to the lens in lots, each lot the stones of one stretch of ground: a lot the lens does not hold is not drawn, and
       // raising a stone is where its cost lies. The crater is cut in sectors of 20 degrees about the lake, the spur in lengths of 40 m.
