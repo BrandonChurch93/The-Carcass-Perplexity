@@ -83,7 +83,7 @@ function table(rows: [number, number][], at: number): number {
 
 const SPACING = 0.5;
 // The stream leaves the floor where the wall under it begins, which is further back on the west side.
-const LIP: [number, number] = [MOUTH.x - 22, TUBE.lipZ - 4];
+export const LIP: [number, number] = [MOUTH.x - 22, TUBE.lipZ - 4];
 
 /** The river inside the tube keeps to the west of its axis. */
 const inside = (d: number): [number, number] => [TUBE.axis(d) - 16 + 6 * Math.sin(d * 0.045 + 1), TUBE.lipZ - d];
