@@ -8,6 +8,7 @@ import { RIG_GLSL } from '../shared/glsl';
 import { POWDER_GLSL } from './powder';
 import { SEA_GLSL, SEA_MARCH_GLSL, SEA_SHADE_GLSL } from './sea';
 import { SKY_GLSL } from './sky';
+import { STONE_WAKE_GLSL } from './wake';
 
 export const VOLUME_FRAGMENT = /* glsl */ `
 precision highp float;
@@ -104,6 +105,7 @@ vec3 skyOn(float up, vec3 rd) {
   return cold + uWarmColour * (0.035 * toward * toward * up);
 }
 ${POWDER_GLSL}
+${STONE_WAKE_GLSL}
 
 #if RIDGE_GUSTS == 1
 // Wind lifts little banks off the lee-side snowfield. Integrate into the scene depth, not along the image's azimuth;
@@ -233,6 +235,10 @@ ${SEA_MARCH_GLSL}
 
 ${SEA_SHADE_GLSL}
 
+#if RIDGE_GUSTS == 1
+  float wakeGust = stoneGust();
+#endif
+
   // The spindrift: snow that runs over the ground in the gale, in streaks, a few metres deep. It is found where the ray meets the ground,
   // and its depth along the ray is that of a layer lying on a slope seen at this angle.
   if (far < 1400.0 && uShow.w * uStage.x > 0.0) {
@@ -257,6 +263,13 @@ ${SEA_SHADE_GLSL}
         float lee = step(0.0, b.x) * smoothstep((1.25 - 0.6 * torn) * uClear.z, 0.35 * uClear.z, abs(b.y)) * exp(-b.x / (4.0 * uClear.z));
         met = (1.0 + 1.1 * struck) * (1.0 - 0.6 * lee);
       }
+#if RIDGE_GUSTS == 1
+      if (wakeGust > 0.0 && far > 5.0 && far < 42.0) {
+        vec2 sideOfStone = stoneFlow(hit.xz, downW);
+        float openSnow = stoneFaceGap(hit) * (1.0 - smoothstep(0.14, 0.31, above));
+        met *= 1.0 - 0.88 * wakeGust * stoneLee(sideOfStone) * openSnow;
+      }
+#endif
       a.x -= uWind.w * 0.7 * uTime;
       float n = 0.6 * noise(vec3(a.x / 90.0, a.y / 13.0, 0.3)).g + 0.4 * noise(vec3(a.x / 21.0, a.y / 3.7, 0.7)).a;
       float column = smoothstep(0.5, 0.78, n) * 3.2 / max(abs(rd.y) + 0.12, 0.15) * exp(-max(above, 0.0) / 2.5) * met;
@@ -275,6 +288,16 @@ ${SEA_SHADE_GLSL}
       through *= kept;
     }
   }
+
+#if RIDGE_GUSTS == 1
+  if (wakeGust > 0.0 && uShow.w * uStage.x > 0.0 && far > 5.0) {
+    vec4 wake = stoneWake(ro, rd, seaAt > 0.0 ? min(seaAt, far) : far, wakeGust);
+    if (wake.a < 1.0) {
+      light = light * wake.a + wake.rgb;
+      through *= wake.a;
+    }
+  }
+#endif
 
   // Near the dead one (spine-03) the running snow is held off, so the body and the burn are seen: uClear is the place, its z the reach (0 when not staged).
   // The plumes: snow torn off each crest and carried down the gale, long and ragged, thinning as it goes.
