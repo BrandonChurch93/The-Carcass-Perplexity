@@ -1098,11 +1098,16 @@ export class Bodies {
     const tipSide: V3 = [tipWay[1] * tipUp[2] - tipWay[2] * tipUp[1], tipWay[2] * tipUp[0] - tipWay[0] * tipUp[2], tipWay[0] * tipUp[1] - tipWay[1] * tipUp[0]];
     const root = ((neck[NECK_RINGS - 2] as (typeof neck)[number]).r / PX) * size;
     this.n = (v0 + AT.tuft) * 3;
+    const comb = p.wetTip ?? 0;
     for (let s = 0; s < STRANDS; s++) {
       const k1 = hash1(s * 3.1 + p.seed * 91);
       const k2 = hash1(s * 7.7 + p.seed * 53 + 2);
       const k3 = hash1(s * 1.3 + p.seed * 17 + 5);
-      const load = (p.wetTip ?? 0) * smooth(0.43, 0.78, k3);
+      const load = comb > 0 ? comb * smooth(0.43, 0.78, k3) : 0;
+      // The close pull resolves both the strong outer tendrils and the finer ones drawn up between them.
+      // Fade back to the ordinary tuft before the next gesture, including when the lens is held.
+      const spare = comb > 0 ? comb * (0.31 + 0.69 * (1 - smooth(0.12, 0.72, k2))) : 0;
+      const set = comb * (k1 - 0.48);
       const round = ((s + 0.5 * k1) / STRANDS) * Math.PI * 2;
       const off = 0.25 + 0.6 * Math.sqrt(k2);
       const ox = (tipUp[0] * Math.cos(round) + tipSide[0] * Math.sin(round)) * off;
@@ -1137,8 +1142,10 @@ export class Bodies {
         const water = load * smooth(0.46, 0.96, part) * (0.81 + 0.19 * k1);
         if (r > 0) {
           const fall = 0.06 + 0.3 * part + 0.16 * water;
-          const ca = lean2 * Math.cos(curlAt + part * curl * 6.2832) * (0.3 + 0.7 * part);
-          const cb = lean2 * Math.sin(curlAt + part * curl * 6.2832) * (0.3 + 0.7 * part);
+          const turn = curlAt + part * curl * 6.2832 + set * 1.72 * part * part;
+          const freeness = 0.3 + 0.7 * part + 0.15 * spare * part * part;
+          const ca = lean2 * Math.cos(turn) * freeness;
+          const cb = lean2 * Math.sin(turn) * freeness;
           const inward = 0.3 * part * part;
           wx = wx + (ox * 0.1 + tipSide[0] * (sway * part + ca) + tipUp[0] * (swayZ * part + cb) - tipWay[0] * inward + p.trail[0] * part) * 0.6;
           wy = wy - fall + p.trail[1] * part * 0.6;
@@ -1147,7 +1154,7 @@ export class Bodies {
           wx /= wl;
           wy /= wl;
           wz /= wl;
-          const reach = each * (1 + 0.22 * water);
+          const reach = each * (1 + 0.22 * water + 0.14 * set * part);
           x += wx * reach;
           y += wy * reach;
           z += wz * reach;
@@ -1171,9 +1178,10 @@ export class Bodies {
         const sx = wy * pz - wz * py;
         const sy = wz * px - wx * pz;
         const sz = wx * py - wy * px;
-        const w = thick * (1 - 0.7 * part) * (r === STRAND_RINGS - 1 ? 0.3 : 1) * (1 + 0.83 * water);
+        const fine = spare > 0 ? spare * smooth(0.15, 0.80, part) * (0.58 + 0.33 * k1) : 0;
+        const w = thick * (1 - 0.7 * part) * (r === STRAND_RINGS - 1 ? 0.3 : 1) * (1 + 0.83 * water) * (1 - 0.63 * fine);
         if (p.wetTip !== undefined) for (let side = 0; side < STRAND_SIDES; side++) this.mix[this.n + side * 3] = -water;
-        this.ring(x, y, z, px, py, pz, sx, sy, sz, w, w, STRAND_SIDES, COS.strand, SIN.strand);
+        this.ring(x, y, z, px, py, pz, sx, sy, sz, w, w * (1 - 0.31 * fine), STRAND_SIDES, COS.strand, SIN.strand);
       }
     }
 
