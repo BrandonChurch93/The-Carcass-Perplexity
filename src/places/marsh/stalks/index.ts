@@ -693,6 +693,9 @@ export function create(ctx: Context): Piece {
     const closeW: Wild[] = [];
     const blades = new Fronds(true);
     const beads = new Fronds(true);
+    const lensBlades = new Fronds(true);
+    const lensLocks = new Fronds(true);
+    const lensBeads = new Fronds(true, true);
     const buds: ClosedBud[] = [];
     // The air has combed their plumes the way the approved picture has them: across the lens to its right, a little away from it.
     const want = Math.atan2(K2_RIGHT[1] + 0.3 * K2_DIR[1], K2_RIGHT[0] + 0.3 * K2_DIR[0]);
@@ -717,7 +720,13 @@ export function create(ctx: Context): Piece {
       plumeDrawn(w, own);
       const length = (s.kind === 0 ? 0.52 : s.kind === 3 ? 0.46 : 0.6) * s.size * (0.75 + 0.5 * ((seed * 71.3) % 1));
       if (s.kind === 1) buds.push({ stem: w, length, azimuth: comb });
-      else plumeOf(blades, beads, w, ctx.rng('stalks-plume-' + closeW.length), length, comb);
+      else {
+        const filamentRng = ctx.rng('stalks-plume-' + closeW.length);
+        // Work the tall key crown only. The low, lens-side foliage beneath it stays as photographed.
+        const nearKeyCrown = s.kind === 0 && s.phase === 1.9 && Math.hypot(s.x - K2_AT[0], s.z - K2_AT[1]) < 2.3;
+        if (nearKeyCrown) plumeOf(lensBlades, lensBeads, w, filamentRng, length, comb, lensLocks);
+        else plumeOf(blades, beads, w, filamentRng, length, comb);
+      }
     }
     // A few insects touch each of these trunks. Contacts belong to their own stem, not the rest of the stand.
     const closeLines = lines(closeW);
@@ -728,7 +737,12 @@ export function create(ctx: Context): Piece {
       if (row === undefined) return;
       grips.find((grip) => grip[row + 3] === 0)?.set([...p, width], row);
     };
-    closeSet.add(stemMesh(ctx, growth, closeW.length, closeLines, 150, 28, 2, false, 'colony'), frondMesh(ctx, growth, blades, 24, { wet: 1 }), dropMesh(ctx, growth, beads), closedBudMesh(ctx, buds));
+    closeSet.add(
+      stemMesh(ctx, growth, closeW.length, closeLines, 150, 28, 2, false, 'colony'),
+      frondMesh(ctx, growth, blades, 24, { wet: 1 }), dropMesh(ctx, growth, beads), closedBudMesh(ctx, buds),
+      frondMesh(ctx, growth, lensBlades, 26, { wet: 1, wetCrown: true }),
+      frondMesh(ctx, growth, lensLocks, 29, { wet: 1, wetCrown: true, keel: true }), dropMesh(ctx, growth, lensBeads),
+    );
     // Seen from the other shots they are far off, and are made as the far ones are.
     const plain = new Fronds();
     const less = ctx.rng('stalks-close-far');
