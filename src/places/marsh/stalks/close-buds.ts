@@ -45,14 +45,25 @@ void main() {
   float damp = smoothstep(0.41, 0.79, run * 0.60 + brush * 0.28 + pore * 0.12);
   float thin = vBract.x * smoothstep(0.33, 0.98, vBract.y);
   vec3 wine = mix(vec3(0.060, 0.010, 0.009), vec3(0.165, 0.034, 0.022), brush * 0.57 + 0.25 * vBract.w + 0.18 * run);
-  wine = mix(wine, vec3(0.120, 0.048, 0.027), vBract.z * (0.46 + 0.38 * brush));
+  wine = mix(wine, vec3(0.120, 0.048, 0.027), min(vBract.z, 1.0) * (0.46 + 0.38 * brush));
   wine *= (0.69 + 0.36 * fibre) * (0.87 + 0.23 * pore) * (1.0 - 0.20 * damp);
   wine += ridge * vec3(0.039, 0.016, 0.012);
   float root = smoothstep(-0.11, 0.48, vHusk.y);
   float occ = mix(0.51, 0.98, root) * mix(0.83, 1.0, smoothstep(0.04, 0.84, vBract.y));
   float mineral = smoothstep(0.71, 0.91, pore) * smoothstep(0.52, 0.83, brush) * (0.25 + 0.75 * ridge);
   wine += mineral * vec3(0.42, 0.30, 0.24);
-  vec3 c = rigShade(vWorld, n, v, wine, mix(0.92, 0.54, damp * (0.35 + 0.55 * fibre + 0.10 * ridge)), occ);
+  float collar = smoothstep(1.1, 1.8, vBract.z);
+  float chips = vnoise3(vHusk * vec3(83.0, 79.0, 83.0) + 31.0 * vBract.w);
+  float cracked = vnoise3(vHusk * vec3(19.0, 19.0, 19.0) + 13.0 * vBract.w);
+  float lip = 1.0 - smoothstep(0.035, 0.16, abs(vHusk.y + 0.048 + 0.11 * (cracked - 0.5)));
+  float nearRind = smoothstep(0.36, 0.74, 0.60 * cracked + 0.24 * pore + 0.16 * lip);
+  vec3 oldFibre = mix(vec3(0.058, 0.026, 0.014), vec3(0.146, 0.074, 0.039), brush * 0.29 + 0.27 * fibre + 0.44 * cracked);
+  vec3 rind = mix(oldFibre, vec3(0.32, 0.25, 0.20), nearRind * (0.24 + 0.47 * lip + 0.16 * chips));
+  rind *= (0.75 + 0.47 * chips) * (0.86 + 0.25 * pore);
+  wine = mix(wine, oldFibre, (1.0 - smoothstep(-0.04, 0.14, vHusk.y)) * 0.84);
+  wine = mix(wine, rind, collar);
+  float rough = mix(0.92, 0.54, damp * (0.35 + 0.55 * fibre + 0.10 * ridge));
+  vec3 c = rigShade(vWorld, n, v, wine, mix(rough, 0.90 - 0.25 * damp, collar), mix(occ, 0.74 + 0.13 * nearRind, collar));
   c += wine * vec3(1.0, 0.43, 0.33) * skyIrradiance(-n) * (0.11 * thin * occ / 3.14159);
   gl_FragColor = vec4(rigOut(c), 1.0);
 }`;
@@ -78,7 +89,8 @@ export function closedBudMesh(ctx: Context, buds: readonly ClosedBud[]): THREE.M
     const phase = seed * 54.7;
     const radius = (s: number): number => {
       const t = THREE.MathUtils.clamp(s, 0, 1);
-      return Math.max(0.009, (0.50 + 1.46 * t) * Math.pow(1 - t, 0.65));
+      const hilt = lerp(0.14, 1.0, ramp(s, -0.24, 0.11));
+      return Math.max(0.009, (0.50 + 1.46 * t) * Math.pow(1 - t, 0.65) * hilt);
     };
     const point = (a: number, s: number, extra: number, curl: number, press: number, dry: number, tint: number): void => {
       const t = Math.max(0, s);
@@ -102,7 +114,7 @@ export function closedBudMesh(ctx: Context, buds: readonly ClosedBud[]): THREE.M
     const coreRows = 31;
     const around = 64;
     for (let j = 0; j <= coreRows; j++) {
-      const s = lerp(-0.18, 1, j / coreRows);
+      const s = lerp(-0.21, 1, j / coreRows);
       for (let i = 0; i < around; i++) point((i / around) * tau, s, 0, 0, 0.42, 0, seed);
       if (j < coreRows) for (let i = 0; i < around; i++) {
         const a = core + j * around + i;
@@ -114,6 +126,37 @@ export function closedBudMesh(ctx: Context, buds: readonly ClosedBud[]): THREE.M
     point(0, 1.003, -0.009, 0, 0.64, 0, seed);
     const ring = core + coreRows * around;
     for (let i = 0; i < around; i++) ix.push(ring + i, ring + ((i + 1) % around), top);
+
+    // The outer sheath starts inside the trunk and follows the wet bark up to the bracts.
+    // Unequal scales lie into the husk rather than ending at a level cut across its foot.
+    const collars = 7;
+    for (let k = 0; k < collars; k++) {
+      const mold = 0.5 + 0.5 * Math.sin(k * 31.37 + phase);
+      const hue = 0.5 + 0.5 * Math.sin(k * 23.41 + phase * 0.72);
+      const a0 = (k / collars) * tau + 0.17 * (hue - 0.5) + phase;
+      const start = p.length / 3;
+      const rows = 16;
+      const sides = 9;
+      for (let j = 0; j <= rows; j++) {
+        const t = j / rows;
+        for (let i = 0; i <= sides; i++) {
+          const f = (2 * i) / sides - 1;
+          const wedge = (1.0 - f * f);
+          const rag = Math.sin(11 * f + phase + 5 * k) * 0.012 + Math.sin(27 * f - 3 * k) * 0.008;
+          const s = lerp(-0.40 + 0.18 * mold, 0.09 + 0.15 * hue, t) - 0.075 * t * t * Math.abs(f) + rag;
+          const a = a0 + (0.80 - 0.47 * ramp(t, 0.24, 1.0)) * f + 0.14 * t * t * (hue - 0.5);
+          const shoulder = ramp(t, 0.04, 0.52) * (1.0 - ramp(t, 0.51, 0.98));
+          const outside = lerp(0.48, radius(s) + 0.015, ramp(t, 0.31, 0.95));
+          point(a, s, outside - radius(s) + shoulder * (0.10 + 0.20 * wedge + 0.085 * mold - 0.06 * Math.max(0, f) + 0.64 * rag), shoulder * wedge, t, 2, hue);
+        }
+        if (j >= rows) continue;
+        for (let i = 0; i < sides; i++) {
+          const a = start + j * (sides + 1) + i;
+          const d = a + sides + 1;
+          ix.push(a, a + 1, d, a + 1, d + 1, d);
+        }
+      }
+    }
 
     const bracts = 8;
     for (let k = 0; k < bracts + 3; k++) {
