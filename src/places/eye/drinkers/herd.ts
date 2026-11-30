@@ -3,7 +3,7 @@
 import { KEYS, SHORE_HEADING } from '../cameras';
 import { DEG, at, shoreAt } from '../layout';
 import type { Rng } from '../../../core/rng';
-import { bell, SHORE_BEATS, WIDE_BEATS, WIDE_REPLANT, type ShoreRole, type WideRole } from './acting';
+import { bell, REPLANT_SECONDS, SHORE_BEATS, WIDE_BEATS, WIDE_REPLANT, type ShoreRole, type WideRole } from './acting';
 import { goneAt, paceAt, stepAt, wayAt, type Gait } from './gait';
 import { restHoof, standing, type Build, type Hoof, type Pose, type V3 } from './skeleton';
 
@@ -380,7 +380,7 @@ export function standPose(d: Drinker, t: number, ground: Ground, reach: number):
     // it there. It has made the move by its key if the move is before the key, so it stands at the key as it was placed.
     for (const move of d.moves ?? []) {
       if (move.leg !== k) continue;
-      const done = ease(move.at, move.at + 0.6, t);
+      const done = ease(move.at, move.at + REPLANT_SECONDS, t);
       const far = done - (move.at < d.key ? 1 : 0);
       hx += move.by[0] * s * far;
       hz += move.by[1] * s * far;

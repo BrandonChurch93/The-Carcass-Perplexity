@@ -12,6 +12,7 @@ export interface Beat {
 }
 
 export const WIDE_REPLANT = { leg: 3, at: 2.27, by: [-0.10, 0.33] as [number, number] };
+export const REPLANT_SECONDS = 0.6;
 
 export const WIDE_BEATS: Record<WideRole, readonly Beat[]> = {
   walker: [],
