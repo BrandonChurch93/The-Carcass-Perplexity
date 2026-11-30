@@ -11,7 +11,7 @@ import { loopPhase, stagedSeconds } from '../shared/stage';
 import { chopTexture, feetTexture, foamTexture } from './chop';
 import { createBore, type BoreSite } from './bore';
 import { contactRings } from './contacts';
-import { POOL_FRAGMENT, POOL_LOOP_FRAGMENT, POOL_VERTEX, SEA_FRAGMENT, SEA_OPENING_FRAGMENT, SEA_OPENING_VERTEX, SEA_VERTEX, SLAM_RETURN_FRAGMENT, SLAM_RETURN_VERTEX } from './shaders';
+import { LANDING_SILL_WINDOW, POOL_FRAGMENT, POOL_LOOP_FRAGMENT, POOL_VERTEX, SEA_FRAGMENT, SEA_LANDING_FRAGMENT, SEA_LANDING_VERTEX, SEA_OPENING_FRAGMENT, SEA_OPENING_VERTEX, SEA_VERTEX, SLAM_RETURN_FRAGMENT, SLAM_RETURN_VERTEX } from './shaders';
 import { Spray, rand } from './spray';
 import { Spindrift } from './spindrift';
 import { Burst, STRIKE_CARDS, type Strike } from './strike';
@@ -142,6 +142,11 @@ export function create(ctx: Context): Piece {
     vertexShader: SEA_OPENING_VERTEX,
     fragmentShader: SEA_OPENING_FRAGMENT,
     uniforms: openingUniforms,
+  });
+  const seaLanding = new THREE.ShaderMaterial({
+    vertexShader: SEA_LANDING_VERTEX,
+    fragmentShader: SEA_LANDING_FRAGMENT,
+    uniforms: { ...openingUniforms, uPoolLevel: { value: LEVELS.pool } },
   });
   const sea = new THREE.Mesh(seaDisc(), seaMaterial);
   sea.frustumCulled = false;
@@ -437,6 +442,8 @@ export function create(ctx: Context): Piece {
     },
     beforeSample: (_renderer, camera) => {
       eye.copy(camera.position);
+      // Outside the close approach use the unaltered opening program, including the OR strike and flyers' opening light.
+      if (sea.material === seaOpening && eye.z > LANDING_SILL_WINDOW.in && eye.z < LANDING_SILL_WINDOW.out) sea.material = seaLanding;
       if (spindrift.mesh.visible) {
         camera.getWorldDirection(ahead);
         const flat = Math.hypot(ahead.x, ahead.z) || 1;
@@ -451,6 +458,7 @@ export function create(ctx: Context): Piece {
       sea.geometry.dispose();
       seaMaterial.dispose();
       seaOpening.dispose();
+      seaLanding.dispose();
       slamFilm.geometry.dispose();
       slamFilmMaterial.dispose();
       pools.geometry.dispose();
