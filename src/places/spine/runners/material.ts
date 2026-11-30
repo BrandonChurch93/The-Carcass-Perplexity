@@ -50,12 +50,33 @@ vec3 runnerLight(vec3 p, vec3 n) {
 }`;
 
 export const BONES_GLSL = /* glsl */ `
+#ifdef CANAL_WALKER
+uniform mat4 uBones[16];
+uniform vec3 uAnkles[4];
+uniform float uPawBlend;
+uniform vec3 uCoatDrag;
+#else
 uniform mat4 uBones[12];
+#endif
 uniform vec4 uGround;
 // b: the two bones of a place and the weight of the first.
 mat4 boneOf(vec3 b) {
   return uBones[int(b.x + 0.5)] * b.z + uBones[int(b.y + 0.5)] * (1.0 - b.z);
 }
+#ifdef CANAL_WALKER
+mat4 pawBone(int i, vec3 p, float claw) {
+  mat4 leg = uBones[i];
+  if (i < 8) return leg;
+  vec3 d = p - uAnkles[i - 8];
+  // Keep the ankle seam with the shank. Only the pad and the toes roll independently.
+  float follows = max(claw, smoothstep(-0.012, 0.048, d.x) * (1.0 - smoothstep(0.015, 0.087, d.y)));
+  return leg + follows * (uBones[i + 4] - leg);
+}
+mat4 walkerBone(vec3 b, vec3 p, float claw) {
+  if (uPawBlend < 0.001) return boneOf(b);
+  return pawBone(int(b.x + 0.5), p, claw) * b.z + pawBone(int(b.y + 0.5), p, claw) * (1.0 - b.z);
+}
+#endif
 // The ground under an animal is a plane: its height at the world's origin, and its slope along x and z.
 float groundY(vec3 p) {
   return uGround.x + dot(uGround.yz, p.xz);
@@ -92,7 +113,11 @@ varying vec3 vRest;
 varying vec3 vRestNormal;
 flat varying float vKind;
 void main() {
+#ifdef CANAL_WALKER
+  mat4 bone = walkerBone(aBones, position, step(5.5, aKind) * (1.0 - step(6.5, aKind)));
+#else
   mat4 bone = boneOf(aBones);
+#endif
   vec4 w = modelMatrix * bone * vec4(position, 1.0);
   vNormal = normalize(mat3(modelMatrix) * mat3(bone) * normal);
   // The dead one's wound is a hollow in its flank, not a mark on it: the hide is gone there and the lens looks into the body.
@@ -361,11 +386,22 @@ varying vec3 vFrostLight;
 varying vec4 vAt;
 varying vec4 vInfo;
 void main() {
+#ifdef CANAL_WALKER
+  mat4 bone = modelMatrix * walkerBone(aLockBones.xyz, aRoot, 0.0);
+#else
   mat4 bone = modelMatrix * boneOf(aLockBones.xyz);
+#endif
   float size = length(modelMatrix[0].xyz);
   vec3 r = (bone * vec4(aRoot, 1.0)).xyz;
   vec3 c = (bone * vec4(aCtrl, 1.0)).xyz;
   vec3 e = (bone * vec4(aTip, 1.0)).xyz;
+#ifdef CANAL_WALKER
+  // The roots stay with the skin. The loose flank follows a fraction of a stride later.
+  float flank = 1.0 - step(1.5, aLockBones.w);
+  vec3 drag = mat3(modelMatrix) * uCoatDrag * flank;
+  c += 0.27 * drag;
+  e += drag;
+#endif
   float seed = aCard.y;
   float hair = aStrand.x;
   float hairAng = fract(aStrand.y + seed * 7.0);
