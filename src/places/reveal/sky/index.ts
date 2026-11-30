@@ -441,23 +441,36 @@ void main() {
   vec2 from = at - uRim;
   float along = dot(from, outflow);
   float across = dot(from, crosswind);
-  float present = smoothstep(-0.6, 3.4, along) * (1.0 - smoothstep(18.0, 47.0, along));
+  float present = smoothstep(-0.6, 3.4, along) * (1.0 - smoothstep(28.0, 47.0, along));
   if (present <= 0.0 || abs(across) > 15.0) {
     gl_FragColor = vec4(0.0);
     return;
   }
   float handoff = smoothstep(53.0, 66.0, uViewKm) * (1.0 - smoothstep(135.0, 222.0, uViewKm));
-  float travel = along - uTime * 3.1;
-  vec2 gust = textureLod(uCloudTile, vec2(travel / 29.0 + 0.22, across / 19.0 + 0.48), lod).rg - 0.5;
-  float grown = smoothstep(4.0, 33.0, along);
-  float turn = 2.15 * sin(along * 0.16) + grown * (-3.0 + 5.8 * gust.x);
-  float fold = smoothstep(-0.49, 0.45, 1.2 * gust.y + 0.54 * sin(travel * 0.46 + 0.9));
-  float signedWidth = (across - turn) / (0.55 + (0.041 + 0.032 * fold) * along);
-  float lee = signedWidth + 0.66 + 0.46 * gust.x;
-  float ridge = (0.17 + 0.43 * fold) * exp(-1.48 * signedWidth * signedWidth);
-  float base = (0.13 + 0.14 * fold) * exp(-0.39 * lee * lee);
-  vec3 section = vec3(base + ridge, ridge, -signedWidth * ridge * dot(crosswind, normalize(uSunDir.xz)));
-  gl_FragColor = steamLight(at, section * present * (0.85 + 0.3 * gust.y), handoff);
+  // Advection bends the stream as a whole. It does not stamp high contrast flecks across the water.
+  float span = max(along, 0.0);
+  float drift = 0.41 * sin(span * 0.104 - uTime * 0.36 + 0.5) + 0.13 * sin(span * 0.23 - uTime * 0.59);
+  float swell = (span - 12.0) / 9.0;
+  float bend = (span - 23.0) / 9.0;
+  float head = exp(-swell * swell);
+  float turn = 2.0 * (1.0 - exp(-span / 7.0)) - 0.063 * span - 2.6 * exp(-bend * bend);
+  turn += 1.18 * smoothstep(5.0, 35.0, span) * drift;
+  float eddyLod = max(5.0, lod + 2.5);
+  vec2 eddy = textureLod(uCloudTile, vec2((span - uTime * 2.2) / 103.0 + 0.61, (across - turn) / 28.0 + 0.17), eddyLod).rg;
+  float turbulence = smoothstep(0.25, 0.73, eddy.x * 0.74 + eddy.y * 0.26);
+  float mixing = smoothstep(3.0, 17.0, span);
+  float width = (0.58 + 0.79 * head) * (1.0 - 0.24 * smoothstep(19.0, 43.0, span)) * mix(1.0, 0.83 + 0.35 * turbulence, mixing);
+  float filament = (across - turn) / width;
+  float rift = (span - 18.4 - 3.0 * drift) / 4.2;
+  float breakUp = mix(1.0, (0.38 + 0.62 * turbulence) * (1.0 - 0.54 * exp(-rift * rift)), mixing);
+  float ridge = (0.23 + 0.11 * head) * breakUp * exp(-0.028 * span - 1.42 * filament * filament);
+  // A thin strand peels into the lee and disperses before the longer one.
+  float off = (across - turn + 0.65 + 2.85 * smoothstep(8.0, 32.0, span)) / (0.69 + 0.16 * head);
+  float peel = 0.091 * smoothstep(8.0, 16.0, span) * (1.0 - smoothstep(15.0, 33.0, span)) * (0.66 + 0.34 * turbulence) * exp(-1.12 * off * off);
+  float veil = (0.040 + 0.038 * turbulence) * exp(-0.043 * span - 0.18 * (filament + 0.72) * (filament + 0.72));
+  float sunlight = dot(crosswind, normalize(uSunDir.xz));
+  vec3 section = vec3(veil + ridge + peel, ridge + 0.48 * peel, -(filament * ridge + 0.43 * off * peel) * sunlight);
+  gl_FragColor = steamLight(at, section * present, handoff);
 }`;
 
 // Three streamlines peel apart as they rise. Little eddies travel inside the streamlines instead of turning the vents on and off.
