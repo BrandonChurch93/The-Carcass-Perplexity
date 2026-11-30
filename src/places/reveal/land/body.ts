@@ -91,7 +91,16 @@ export const BODY_GROUND = /* glsl */ `
   float saltGuard = smoothstep(1.0, 1.85, dot(saltLip, saltLip));
   vec2 lowerShelf = (xz - vec2(52.0, 595.0)) / vec2(445.0, 168.0);
   float shelfGuard = smoothstep(0.92, 1.65, dot(lowerShelf, lowerShelf));
-  highCountry = smoothstep(1380.0, 1408.0, uViewKm) * inWide * daylight * inland * land * saltGuard * shelfGuard;
+  // The north shelf already has stained fans and darker wet ground around its tributaries.
+  // Keep that relief and material below the upper ribs and out around the east coast.
+  // The world-space feather follows the shelf's change of width, and the high forks keep the new bake.
+  float shelfToe = mix(-558.0, -450.0, smoothstep(190.0, 650.0, xz.x));
+  float upperShelf = smoothstep(-630.0, -480.0, xz.x) *
+    (1.0 - smoothstep(1270.0, 1520.0, xz.x)) *
+    (1.0 - smoothstep(shelfToe - 64.0, shelfToe + 74.0, xz.y)) *
+    (1.0 - smoothstep(0.185, 0.325, broad));
+  highCountry = smoothstep(1380.0, 1408.0, uViewKm) * inWide * daylight * inland * land * saltGuard * shelfGuard *
+    (1.0 - upperShelf);
   if (highCountry > 0.0) {
     // Two registered fields, each with its own eight-texel gutter.
     vec2 at = vec2((clamp(uvWide.x, 0.0, 1.0) * 2032.0 + 8.0) / 4096.0, clamp(uvWide.y, 0.0, 1.0));
