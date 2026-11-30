@@ -133,3 +133,34 @@ These are the exact scene heads drawn for the notes, not a claim that the final 
 On exact `e20e4e1534ae18dfec5b46ef58265ea1714c301c`, the same shoulder and tight bloom are live; the toe and remaining five optional fields are off. Forced final/UHD draws at f2722, f3477 and f4006 each contain zero code-255 pixels in each of the three RGB channels. The peak channel codes are respectively `[251,236,182]`, `[251,238,190]`, `[251,240,195]`. In the native boxes, the warm seam edge stays defined at f2722, the lit channel and dark restored bank remain distinct at f3477, and the warm curtain, darker breaks and closed east crown hold at f4006. Keep both values. This is a three-key check on the requested lake-restore pin, not a new render of those keys on later scene heads.
 
 The two cut frames f2507 and f4220, forced separately at final/preview on that same restore pin, match their minute-140 Heart counterparts byte for byte. The restore does not invalidate the earlier cut isolation on those two stills.
+
+## Minute 200: GitHub polish heads
+
+Fetched at 15:50:01 UTC. The Heart's look literal on `5c54292743d3b7170624f4df28ce3669c4d6a7bb` is unchanged from the requested lake-restore pin. The other six units use the stock print and lens. No unit has enabled the repaired focus discs or either optional stock override.
+
+| Field | Ribs | Heart | Breath | Marsh | Spine | Eye | Reveal |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Pin | `d17dd44eb6de` | `5c54292743d3` | `df4c4ea02c19` | `c0fa19c71fc5` | `34c5b7be87fb` | `11c5bdf14921` | `fc41b55c6807` |
+| `lensBloom` | off | `[0.075, 0.7, 0.19]` | off | off | off | off | off |
+| `focusDiscs` | off | off | off | off | off | off | off |
+| `printShoulder` | off | `[1.95, 9]` | off | off | off | off | off |
+| `printToe` | off | off | off | off | off | off | off |
+| `printSplitTone` | off | off | off | off | off | off | off |
+| `printVignette` | off | off | off | off | off | off | off |
+| `printGrain` | off | off | off | off | off | off | off |
+| `halation` | off | off | off | off | off | off | off |
+| Stock `vignette` | `0.16` | `0.06` | `0.1` | `0.1` | `0.14` | `0.14` | `0.1` |
+| Stock `grain` | `0.006` | `0.006` | `0.006` | `0.006` | `0.006` | `0.006` | `0.006` |
+
+All twelve cut sides were forced at final/preview on the respective exact heads. They were cached before the checkpoint; the GitHub read matched all seven full pins. The six paired stills show no visible grain, corner or black-weight jump attributable to the print or lens.
+
+| Frames | Cut | Final witness |
+| --- | --- | --- |
+| 2506 / 2507 | Ribs / Heart | The bore and foreground water cut to dark basalt and a warm seam. The light changes with the scene; the incoming Heart frame matches its minute-140 PNG. |
+| 4220 / 4221 | Heart / Breath | A local hot fall cuts to directional sun over the shelf, not a radial corner change. The outgoing Heart frame matches its minute-140 PNG. |
+| 5617 / 5618 | Breath / Marsh | The warm backlit shelf cuts to the overcast brine horizon. The flatter contrast belongs to the mist and sky. |
+| 7014 / 7015 | Marsh / Spine | Pale brine cuts to deep storm cloud, white snow and a localized bolt, with no separate change at the corners. |
+| 8304 / 8305 | Spine / Eye | The outgoing ice wall shades the left corner; the open Eye basin has no corresponding wall. The difference follows the composition. |
+| 9540 / 9541 | Eye / Reveal | Each exact-head PNG matches its respective minute-140 PNG byte for byte. The shifting clouds do not lift or crush the lake opening. Mean luma is 107.64 / 107.68 display codes. |
+
+**Look-only decision:** Go on all seven units as set: Heart keeps its two values; Ribs, Breath, Marsh, Spine, Eye and Reveal stay stock. Neither of the two reported optional-field faults is active. This is not a claim that every frame, or the assembled film, is ready to render.
