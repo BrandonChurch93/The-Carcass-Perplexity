@@ -9,6 +9,7 @@ import type { Context, Piece } from '../shared/context';
 import { NOISE_GLSL, RIG_GLSL, RIG_VERTEX } from '../shared/glsl';
 import { grow, type Bush, type Grown, type Tip } from './sprays';
 import { DROP_FRAGMENT, DROP_VERTEX, STEM_FRAGMENT, STEM_VERTEX, THREAD_FRAGMENT, THREAD_VERTEX } from './shaders';
+import { LOCK_FRAGMENT, LOCK_VERTEX } from './lock-shaders';
 
 export const PARTS: readonly string[] = ['gill-plumes'];
 
@@ -118,6 +119,9 @@ export function create(ctx: Context): Piece {
   for (const [x, z, tall] of SEEDLINGS) if (floor(x, z) > SEA_LEVEL + 0.03) bushes.push({ x, y: floor(x, z), z, tall: tall * 0.7, lean: Math.atan2(-x, z), detail: 0.5, habit: 'fountain', full: 0.45 });
 
   const grown: Grown[] = bushes.map((bush) => grow(bush, rng, floor));
+  // The close lens sees closed strands on the same stalks; every other shot retains its stock growth.
+  const heroRng = ctx.rng('gill-plumes');
+  const heroGrown = bushes.slice(0, 2).map((bush) => grow(bush, heroRng, floor, true));
 
   const rimRng = ctx.rng('gill-plume-rim');
   // The low ones on the plate are sprigs: a few stems. The tall ones are bushes of coral, each of its own build.
@@ -165,7 +169,11 @@ export function create(ctx: Context): Piece {
     const shadeOf = { value: 1 };
     const own = { ...uniforms, uBush: { value: g.root }, uTall: { value: g.tall }, uGlow: glowOf, uShade: shadeOf, uStagger: { value: stagger } };
     const gust = stagger > 0 ? { LIP_GUST: 1 } : {};
-    const threadMaterial = new THREE.ShaderMaterial({ vertexShader: THREAD_VERTEX, fragmentShader: THREAD_FRAGMENT, uniforms: own, defines: g.solid ? { FROND_VOLUME: 1 } : veil ? { RIM_VEIL: 1 } : gust, side: g.solid ? THREE.FrontSide : THREE.DoubleSide });
+    const threadMaterial = new THREE.ShaderMaterial({
+      vertexShader: g.locked ? LOCK_VERTEX : THREAD_VERTEX, fragmentShader: g.locked ? LOCK_FRAGMENT : THREAD_FRAGMENT, uniforms: own,
+      defines: g.locked ? gust : g.solid ? { FROND_VOLUME: 1 } : veil ? { RIM_VEIL: 1 } : gust,
+      side: g.solid ? THREE.FrontSide : THREE.DoubleSide,
+    });
     const stemMaterial = new THREE.ShaderMaterial({ vertexShader: STEM_VERTEX, fragmentShader: STEM_FRAGMENT, uniforms: own, defines: gust });
     materials.push(threadMaterial, stemMaterial);
     into.add(new THREE.Mesh(g.threads, threadMaterial), new THREE.Mesh(g.stems, stemMaterial));
@@ -180,6 +188,9 @@ export function create(ctx: Context): Piece {
   const rimGroup = new THREE.Group();
   const hangGroup = new THREE.Group();
   const heroGroup = new THREE.Group();
+  const bladeGroup = new THREE.Group();
+  const lockGroup = new THREE.Group();
+  heroGroup.add(bladeGroup, lockGroup);
   const domeGroup = new THREE.Group();
   // The one on the south lip is cut by the right edge of the wide lens of breath-01, as in its picture: it is kept dark there, as the others are.
   const southGroup = new THREE.Group();
@@ -193,7 +204,8 @@ export function create(ctx: Context): Piece {
     return Math.hypot(b.x - s.x, b.z - s.z) < SOUTH_CLUMP;
   };
   const homeOf = (i: number): THREE.Group => (i < 2 ? heroGroup : i === SOUTH ? southGroup : WIDE_TUFTS.includes(i) || bySouth(i) ? group : lipGroup);
-  grown.forEach((g, i) => meshes(g, homeOf(i), i < 2 ? 1.5 : i === 5 || i === SOUTH ? 0.4 : 1, i < 2 ? 1 : 0));
+  grown.forEach((g, i) => meshes(g, i < 2 ? bladeGroup : homeOf(i), i < 2 ? 1.5 : i === 5 || i === SOUTH ? 0.4 : 1, i < 2 ? 1 : 0));
+  for (const g of heroGrown) meshes(g, lockGroup, 1.5, 1);
   const wideGroup = new THREE.Group();
   const massGlow = rimGrown.map((g) => meshes(g, wideGroup));
   coralGrown.forEach((g, i) => meshes(g, i >= RIM_GROWTH.length ? domeGroup : rimGroup, 0.77, 0, true));
@@ -230,7 +242,7 @@ export function create(ctx: Context): Piece {
   // The wet ends drip: at the point of a lock a drop hangs and swells, lets go and falls, each on its own slow beat. One set of them for
   // the bushes that are always there and one each for the staged ones, shown with them.
   const drops = ctx.rng('gill-plume-drops');
-  const dropsOf = (all: Grown[], share: number, dropStream = drops): THREE.BufferGeometry => {
+  const dropsOf = (all: Grown[], share: number, dropStream = drops, scale = 1): THREE.BufferGeometry => {
     const geometry = new THREE.BufferGeometry();
     const fields: Record<'aA' | 'aB' | 'aC' | 'aSway' | 'aTint' | 'aDrop' | 'aBush', number[]> = { aA: [], aB: [], aC: [], aSway: [], aTint: [], aDrop: [], aBush: [] };
     const position: number[] = [];
@@ -262,7 +274,7 @@ export function create(ctx: Context): Piece {
         if (dropStream.next() > (run * share) / Math.max(1, open.length)) continue;
         const every = dropStream.range(2.2, 8);
         const offset = dropStream.range(0, 11);
-        const size = 0.007 + 0.022 * dropStream.next() ** 2.2;
+        const size = (0.007 + 0.022 * dropStream.next() ** 2.2) * scale;
         const x = tip.a[0] + tip.b[0] + tip.c[0];
         const z = tip.a[2] + tip.b[2] + tip.c[2];
         const ground = floor(x, z);
@@ -282,7 +294,7 @@ export function create(ctx: Context): Piece {
   // Only the bushes a lens comes close to have drops that can be seen.
   const nearOnes = grown.filter((_g, i) => (bushes[i] as Bush).detail >= 1);
   const rimDrops = ctx.rng('gill-plume-rim-drops');
-  const dropGeometries = [dropsOf(nearOnes, 150), dropsOf(coralGrown.slice(0, 3), 7, rimDrops), dropsOf(hangGrown, 90)];
+  const dropGeometries = [dropsOf(nearOnes, 150), dropsOf(coralGrown.slice(0, 3), 7, rimDrops), dropsOf(hangGrown, 90), dropsOf(heroGrown, 91, ctx.rng('gill-lock-beads'), 0.81)];
   const dropMaterialOf = (stagger: number): THREE.ShaderMaterial => new THREE.ShaderMaterial({
     vertexShader: DROP_VERTEX,
     fragmentShader: DROP_FRAGMENT,
@@ -299,8 +311,8 @@ export function create(ctx: Context): Piece {
   });
   // The drops of the two tall ones leave limbs that move stalk by stalk, as those do.
   const dropMaterials = [dropMaterialOf(1), dropMaterialOf(0)];
-  [heroGroup, rimGroup, hangGroup].forEach((into, i) => {
-    const dropMesh = new THREE.Mesh(dropGeometries[i] as THREE.BufferGeometry, dropMaterials[i === 0 ? 0 : 1] as THREE.ShaderMaterial);
+  [bladeGroup, rimGroup, hangGroup, lockGroup].forEach((into, i) => {
+    const dropMesh = new THREE.Mesh(dropGeometries[i] as THREE.BufferGeometry, dropMaterials[i === 0 || i === 3 ? 0 : 1] as THREE.ShaderMaterial);
     dropMesh.frustumCulled = false;
     dropMesh.renderOrder = 20;
     into.add(dropMesh);
@@ -353,6 +365,8 @@ export function create(ctx: Context): Piece {
       rimGroup.visible = shown;
       wideGroup.visible = wide;
       heroGroup.visible = !low;
+      lockGroup.visible = lipGust.value > 0.5;
+      bladeGroup.visible = !lockGroup.visible;
       domeGroup.visible = shown;
       for (let i = 0; i < 2; i++) {
         const b = bushes[i] as Bush;
@@ -384,7 +398,7 @@ export function create(ctx: Context): Piece {
       height = h;
     },
     dispose: () => {
-      for (const g of [...grown, ...rimGrown, ...coralGrown, ...hangGrown]) {
+      for (const g of [...grown, ...heroGrown, ...rimGrown, ...coralGrown, ...hangGrown]) {
         g.threads.dispose();
         g.stems.dispose();
       }

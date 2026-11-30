@@ -1,0 +1,57 @@
+export const MINERAL = /* glsl */ `
+uniform sampler2D tMat;
+uniform sampler2D tMatN;
+uniform vec3 uMean;
+uniform vec2 uMat;
+void main() {
+  vec3 p = vWorld;
+  vec3 v = normalize(cameraPosition - p);
+  vec3 gn = normalize(vNormal);
+  vec3 radial = vec3(p.x, 0.0, p.z) / max(length(p.xz), 1.0);
+  vec3 tangent = vec3(-radial.z, 0.0, radial.x);
+  float cap = smoothstep(0.50, 0.84, abs(dot(gn, tangent)));
+  vec2 profile = vec2(vUv.x + cap * 0.83 * (length(p.xz) - 26.0), p.y) / uMat.x;
+  vec2 crown = mat2(0.86, -0.51, 0.51, 0.86) * p.xz / uMat.x + 0.21;
+  float top = smoothstep(0.31, 0.89, abs(gn.y));
+  vec2 dp = max(abs(dFdx(profile)), abs(dFdy(profile)));
+  vec2 dc = max(abs(dFdx(crown)), abs(dFdy(crown)));
+  float lodFace = log2(max(max(dp.x, dp.y) * 1024.0, 1.0));
+  float lodCrown = log2(max(max(dc.x, dc.y) * 1024.0, 1.0));
+  vec3 dataFace = textureLod(tMatN, profile, lodFace).rgb;
+  vec3 dataTop = textureLod(tMatN, crown, lodCrown).rgb;
+  vec3 data = mix(dataFace, dataTop, top);
+  vec3 pigment = mix(textureLod(tMat, profile, lodFace).rgb, textureLod(tMat, crown, lodCrown).rgb, top);
+  vec4 bed = texture2D(tRock, vec2(vUv.x / 17.3, p.y / 8.9));
+  vec4 veins = texture2D(tRock, vec2(vUv.x * 0.17 + 0.26 * bed.r, p.y * 0.16 + 0.4 * bed.a));
+  vec3 basis = normalize(mix(tangent, -radial, cap));
+  vec2 grad = (dataFace.rg - 0.5) * (0.86 * uMat.y);
+  vec2 gradTop = (dataTop.rg - 0.5) * (0.86 * uMat.y);
+  vec3 relief = mix(basis * grad.x + vec3(0.0, grad.y, 0.0), vec3(gradTop.x, 0.0, gradTop.y), top);
+  vec3 n = normalize(gn - (relief - gn * dot(relief, gn)));
+
+  float fall = max(0.0, -p.y);
+  float belly = 1.0 - smoothstep(-0.57, 0.59, gn.y);
+  float occlusion = clamp(vOcc, 0.0, 1.0);
+  float embed = smoothstep(0.24, 0.69, vUv.y);
+  float drift = 0.56 * bed.a + 0.31 * veins.r + 0.13 * (1.0 - data.b);
+  float rust = smoothstep(0.48, 0.68, drift + 0.07 * belly);
+  float seep = smoothstep(0.39, 0.72, drift + 0.12 * belly + 0.10 * (1.0 - occlusion));
+  float damp = clamp(0.08 + 0.38 * seep + 0.18 * belly + 0.19 * embed + 0.18 * smoothstep(6.0, 32.0, fall), 0.0, 1.0);
+  float tone = clamp(dot(pigment / uMean, vec3(0.299, 0.587, 0.114)), 0.50, 1.46);
+  float spall = smoothstep(0.25, 0.74, 0.44 * bed.r + 0.37 * data.b + 0.19 * veins.g);
+  vec3 bone = mix(vec3(0.28, 0.272, 0.252), vec3(0.58, 0.55, 0.502), spall);
+  vec3 stain = mix(vec3(0.31, 0.185, 0.103), vec3(0.138, 0.132, 0.109), smoothstep(0.55, 0.76, drift));
+  vec3 albedo = mix(bone, stain, 0.78 * rust) * (0.49 + 0.51 * tone);
+  albedo = mix(albedo, vec3(0.19, 0.173, 0.135) * (0.74 + 0.45 * tone), embed * (0.17 + 0.44 * seep));
+  albedo *= mix(vec3(1.0), vec3(0.62, 0.65, 0.59), damp);
+  albedo *= (1.0 + 0.09 * cap * (1.0 - rust)) * (0.77 + 0.23 * smoothstep(0.25, 0.75, occlusion));
+  float rough = mix(0.74, 0.36, damp) + cap * 0.12;
+  float sky = 1.0 / (1.0 + fall * fall / mix(1050.0, 760.0, top));
+  vec4 land = landAt(p.xz);
+  vec3 colour = rigShadeOn(land, p, n, v, albedo, rough, sky * occlusion);
+  // Low sunlight reflected from the opposite shelf reaches these faces, not the bottom of the shaft.
+  vec3 bounce = (0.46 * uSkyHorizon * uFill + 0.25 * uGlowColour) * (1.0 - sky);
+  bounce += uSunColour * (0.16 * exp(-fall / 22.0) * (0.87 + 0.13 * gn.y));
+  colour += albedo * bounce * occlusion * (0.67 + 0.33 * (1.0 - damp));
+  gl_FragColor = vec4(rigOut(colour), 1.0);
+}`;

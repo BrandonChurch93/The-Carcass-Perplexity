@@ -5,9 +5,9 @@ import * as THREE from 'three';
 import type { Rng } from '../../../core/rng';
 import { PLATE, PLATE_TURN, SEA } from '../land';
 import { RIG_GLSL } from '../shared/glsl';
-import { BAND_GLSL } from './arches';
 import { BENCH_GLSL } from './bench';
 import type { NearMap } from './field';
+import { MINERAL } from './hoop-mineral';
 
 const SIZE = 512;
 
@@ -141,7 +141,7 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
-const PIT_VERTEX = ROCK_VERTEX.replace('attribute float occ;', 'attribute float occ;\nattribute vec3 fracture;\nvarying vec3 vFracture;')
+const PIT_VERTEX = ROCK_VERTEX.replace('attribute float occ;', 'attribute float occ;\nattribute vec4 fracture;\nvarying vec4 vFracture;')
   .replace('vOcc = occ;', 'vOcc = occ;\n  vFracture = fracture;');
 
 const COMMON = /* glsl */ `
@@ -730,19 +730,15 @@ void main() {
   gl_FragColor = vec4(rigOut(colour), 1.0);
 }`;
 
-// The main shaft: its dark wet wall (uBone 0) and the pale arches that stand out of it (uBone 1). An arch is smooth mineral, wet all over
-// from the steam, so it carries the sky as a sheen; iron in the seep has marbled it with rust, in veins and in runs down its flanks; where
-// it meets the wall it is green with damp, and dust lies on its top. The wall is nearly black with wet, green where the seep keeps it,
-// pale only in its top beds under the brim. All of the pattern is laid in the world's metres (three ways, by the face), so none can stretch.
+// The main shaft's wall: dark shale with irregular cleavage and traces of mineral where the modeled spans key into it. The
+// material's broad fields follow the wall in metres; the small mineral relief is projected in world space and does not stretch.
 export const PIT_FRAGMENT = /* glsl */ `
 ${COMMON}
-varying vec3 vFracture;
-uniform float uBone;
+varying vec4 vFracture;
 uniform sampler2D tMat;
 uniform sampler2D tMatN;
 uniform vec3 uMean;
 uniform vec2 uMat;
-${BAND_GLSL}
 void main() {
   vec3 p = vWorld;
   vec3 v = normalize(cameraPosition - p);
@@ -789,24 +785,23 @@ void main() {
   // the face below it. Taken for a ledge, with no beds and no runs, it lay in the sun as one smooth pale sheet round the rim.
   float brow = smoothstep(1.5, 0.9, under);
   float up = face * (1.0 - brow);
-  vec4 a = texture2D(tRock, laid / mix(vec2(41.0, 17.0), vec2(23.0, 19.0), uBone));
-  vec4 b = texture2D(tRock, laid / mix(vec2(19.0, 7.3), vec2(8.3, 7.1), uBone) + 0.35 * a.ra);
+  vec4 a = texture2D(tRock, laid / vec2(41.0, 17.0));
+  vec4 b = texture2D(tRock, laid / vec2(19.0, 7.3) + 0.35 * a.ra);
   vec4 c = texture2D(tRock, vec2(vUv.x / 3.1, p.y / 4.2) + 0.3 * b.ar);
   vec3 albedo;
   float rough;
   float occ = vOcc;
-  // The wall is bedded stone: level beds a hand to a forearm thick that dip and wander a little, each broken off at its own place.
-  float bedAt = p.y / 0.34 + 3.0 * (a.r - 0.5) + 1.4 * (b.a - 0.5) + 0.5 * (c.r - 0.5);
-  float bedIn = fract(bedAt);
-  float bedLone = fract(sin(floor(bedAt) * 12.9898 + 2.3) * 43758.5453);
+  // Two scales of broken cells carry the cleavage; dark joints end within a block rather than ruling its full width.
+  float bedIn = min(b.b + 0.31 * c.r, c.b + 0.36 * b.g);
+  float bedLone = 0.67 * b.g + 0.33 * c.g;
   float stone = vFracture.x;
-  float bedSeen = smoothstep(0.8, 0.3, fwidth(bedAt)) * (1.0 - up) * (1.0 - 0.88 * stone);
+  float bedSeen = (1.0 - up) * (1.0 - 0.83 * stone);
   float browOn = brow * smoothstep(0.3, 0.6, face);
   // The terrace's crust comes over the brim as a lip, a finger deep in one place and a forearm in the next, broken off ragged, the wall
   // dark in its shade under it: with the wall dark from the brim down, its top was one clean line against the terrace.
   float lipDeep = 0.03 + 0.34 * smoothstep(0.3, 0.7, b.r + 0.5 * (c.a - 0.5)) * (0.5 + 0.5 * bedLone);
   float lip = smoothstep(lipDeep, 0.7 * lipDeep, under);
-  float bedFoot = bedSeen * smoothstep(0.22, 0.0, bedIn) * (0.4 + 0.6 * bedLone);
+  float bedFoot = bedSeen * (1.0 - smoothstep(0.08, 0.23, bedIn)) * (0.32 + 0.68 * bedLone);
   // The picture's own blocks are held down: at full strength, on courses, the wall was laid masonry with moss in the joints.
   n = normalize(n - mix(0.55, 1.5, brow) * uMat.y * (lean - n * dot(lean, n)));
   float tone = clamp(1.0 + 0.6 * (grey - 1.0), 0.5, 1.5);
@@ -831,9 +826,9 @@ void main() {
   albedo *= mix(1.0, 0.5, wetRun) * mix(1.0, 0.46 + 0.3 * height, browOn) * mix(0.45, 1.0, smoothstep(lipDeep, lipDeep + 0.12 + 0.4 * b.r, under));
   albedo = mix(albedo, vec3(0.3, 0.27, 0.2) * tone, 0.16 * smoothstep(0.66, 0.8, streak) * (1.0 - up));
   // The beds: one is not the tone of the next, and the foot of each is shut in under the lip of the one above.
-  albedo *= mix(1.0, 0.55, bedFoot) * mix(1.0, 0.72 + 0.56 * bedLone, 0.7 * bedSeen);
-  n = normalize(n + vec3(0.0, bedSeen * mix(0.16, -0.8 - 0.9 * browOn, smoothstep(0.22 + 0.2 * browOn, 0.0, bedIn)) * (0.4 + 0.6 * bedLone), 0.0));
-  occ *= mix(1.0, 0.6, bedFoot);
+  albedo *= mix(1.0, 0.71, bedFoot) * mix(1.0, 0.82 + 0.36 * bedLone, 0.58 * bedSeen);
+  n = normalize(n + vec3(0.0, 0.06 * bedSeen - 0.32 * bedFoot * (1.0 + browOn), 0.0));
+  occ *= mix(1.0, 0.76, bedFoot);
   // A ledge holds what falls: grit, paler than the face.
   albedo = mix(albedo, vec3(0.2, 0.185, 0.16) * tone, 0.6 * smoothstep(0.6, 0.9, up));
   albedo = mix(albedo, vec3(0.27, 0.245, 0.2) * tone * (0.75 + 0.5 * height), 0.85 * lip);
@@ -852,25 +847,11 @@ void main() {
     albedo = mix(albedo, vec3(0.255, 0.235, 0.204) * (0.75 + 0.25 * tone), 0.72 * edge);
     rough = mix(rough, mix(0.68, 0.33, film), stone);
   }
-  // The short continuations at the wall are the same grey-brown mineral as the freestanding hoops, not cream caps.
-  // Leave the shale between the bands and the separately seated fall of blocks to their own materials.
-  float bearing = degrees(atan(p.x, -p.z));
-  float band = smoothstep(0.03, 0.3, bandOn(bearing, p.y));
-  float underBand = bandOn(bearing, p.y + 1.25) * (1.0 - band);
-  vec3 trav = mix(vec3(0.25, 0.240, 0.224), vec3(0.44, 0.419, 0.385), smoothstep(0.3, 0.7, a.r + 0.4 * (grey - 1.0)));
-  // Its rust is flowstone's: marbled patches that wander, darker at the heart, and runs under the lip. Ruled bed by bed it was a striped sweet.
-  vec4 lie = texture2D(tRock, vec2(vUv.x / 13.0, p.y / 4.6) + 0.3 * b.ar);
-  float flow = smoothstep(0.46, 0.66, lie.a + 0.5 * (b.a - 0.5) + 0.2 * (c.a - 0.5));
-  trav = mix(trav, mix(vec3(0.31, 0.255, 0.208), vec3(0.154, 0.128, 0.105), smoothstep(0.62, 0.8, lie.a + 0.5 * (b.a - 0.5))), 0.69 * flow);
-  trav *= 0.86 + 0.28 * lie.g;
-  float tierDepth = smoothstep(2.5, 17.0, -p.y + 1.7 * (lie.g - 0.5));
-  float bandFilm = clamp(0.13 + 0.38 * wetRun + 0.25 * flow + 0.25 * tierDepth - 0.19 * face, 0.0, 1.0);
-  trav *= tone * mix(1.0, 0.8, bedFoot) * mix(1.0, 0.86 + 0.28 * bedLone, 0.5 * bedSeen);
-  trav *= mix(vec3(1.0), vec3(0.46, 0.53, 0.57), bandFilm);
-  albedo = mix(albedo, trav, band);
-  albedo = mix(albedo, vec3(0.108, 0.078, 0.061) * tone, 0.6 * underBand);
-  rough = mix(rough, mix(0.59, 0.31, bandFilm), band);
-  rough = mix(rough, 0.14, 0.7 * underBand);
+  // The contact tint is interpolated from the geometry that makes the buttress, never painted across the gap in a broken span.
+  float seam = vFracture.a * (0.27 + 0.73 * smoothstep(0.35, 0.72, 0.55 * c.r + 0.45 * b.a));
+  vec3 cement = mix(vec3(0.19, 0.18, 0.16), vec3(0.23, 0.135, 0.082), iron) * tone;
+  albedo = mix(albedo, cement * (1.0 - 0.44 * wetRun), 0.67 * seam);
+  rough = mix(rough, 0.54 - 0.23 * wetRun, 0.52 * seam);
 
   // Down the shaft: the land map says where the pit is. A face there sees the sky as a disc overhead, smaller the deeper it is.
   vec4 land = landAt(p.xz);
@@ -1180,9 +1161,11 @@ export interface RockKit {
   shelf: THREE.ShaderMaterial;
   wall(plate: THREE.Texture, relief: THREE.Texture, top: Surface, grain: Surface, beds: Surface): THREE.ShaderMaterial;
   bone(amount: number, pale: [number, number, number], dark: [number, number, number], of: Surface, side?: THREE.Side): THREE.ShaderMaterial;
-  /** The main shaft: 0 its wall, 1 its arches. */
-  pit(amount: number, of: Surface): THREE.ShaderMaterial;
-  /** A hoop of the main shaft: the sheet of its bedded face (`metres` wide, `tall` high) and of its skin. */
+  /** The wall of the main shaft. */
+  pit(of: Surface): THREE.ShaderMaterial;
+  /** Independently shaded mineral faces, undersides and shear ends. */
+  mineral(of: Surface): THREE.ShaderMaterial;
+  /** The existing cap of the rim: the sheet of its bedded face and of its outer skin. */
   hoop(face: Surface, tall: number, skin: Surface): THREE.ShaderMaterial;
   dispose(): void;
 }
@@ -1234,7 +1217,8 @@ export function createRock(uniforms: Record<string, THREE.IUniform>, rng: Rng, s
         THREE.DoubleSide,
       ),
     bone: (amount, pale, dark, surface, side) => make(BONE_FRAGMENT, { uBone: { value: amount }, uPale: { value: new THREE.Vector3(...pale) }, uDark: { value: new THREE.Vector3(...dark) }, ...of(surface) }, side),
-    pit: (amount, surface) => make(PIT_FRAGMENT, { uBone: { value: amount }, ...of(surface) }, THREE.DoubleSide, PIT_VERTEX),
+    pit: (surface) => make(PIT_FRAGMENT, of(surface), THREE.DoubleSide, PIT_VERTEX),
+    mineral: (surface) => make(`${COMMON}\n${MINERAL}`, of(surface)),
     hoop: (face, tall, skin) =>
       make(
         HOOP_FRAGMENT,
