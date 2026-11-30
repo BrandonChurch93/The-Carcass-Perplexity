@@ -102,7 +102,10 @@ void main() {
     // sheet over a range. Nor over water: the relief holds the shelf and the sounds a little over its sea level.)
     // The height sets where the vapour fills, not whether there is vapour. Bring the optical depth to zero at the soft pool edge.
     float held = smoothstep(0.004, 0.16, pool);
-    fogIs = 7.0 * max(0.415 + 0.14 * pool - height, 0.0) * smoothstep(0.34, 0.41, height) * held * (0.55 + 0.45 * smoothstep(0.7, 1.3, fogVeil));
+    float column = 0.415 + 0.15 * pool - height;
+    float skin = smoothstep(0.0, 0.022, column);
+    float fibre = mix(0.57, 1.0, smoothstep(0.59, 1.29, fogVeil));
+    fogIs = 7.0 * max(column, 0.0) * skin * smoothstep(0.34, 0.413, height) * held * fibre;
   }
   float fogA = 0.8 * (1.0 - exp(-1.2 * fogIs)) * uArrive;
   vec2 fogSlope = vec2(0.0);
@@ -418,6 +421,7 @@ vec4 steamLight(vec2 at, vec3 section, float visible) {
 const RIM_FRAGMENT = /* glsl */ `
 ${STEAM_GLSL}
 uniform vec2 uRim;
+uniform sampler2D uMatVeil;
 void main() {
   vec2 at = vWorld.xz;
   float lod = steamFootprint(at, 19.0);
@@ -433,16 +437,24 @@ void main() {
   }
   float handoff = smoothstep(53.0, 66.0, uViewKm) * (1.0 - smoothstep(135.0, 222.0, uViewKm));
   float travel = along - uTime * 3.1;
-  vec2 gust = textureLod(uCloudTile, vec2(travel / 29.0 + 0.22, across / 19.0 + 0.48), lod).rg - 0.5;
+  // Coarse roll carries the whole ridge. Stretch the photographic fringe downwind, not across the wisp as stipple.
+  vec2 gust = textureLod(uCloudTile, vec2(travel / 33.0 + 0.22, across / 28.0 + 0.48), lod + 3.35).rg - 0.5;
   float grown = smoothstep(4.0, 33.0, along);
-  float turn = 2.15 * sin(along * 0.16) + grown * (-3.0 + 5.8 * gust.x);
-  float fold = smoothstep(-0.49, 0.45, 1.2 * gust.y + 0.54 * sin(travel * 0.46 + 0.9));
-  float signedWidth = (across - turn) / (0.55 + (0.041 + 0.032 * fold) * along);
-  float lee = signedWidth + 0.66 + 0.46 * gust.x;
-  float ridge = (0.17 + 0.43 * fold) * exp(-1.48 * signedWidth * signedWidth);
-  float base = (0.13 + 0.14 * fold) * exp(-0.39 * lee * lee);
+  float turn = 2.15 * sin(along * 0.16) + grown * (-3.0 + 4.4 * gust.x);
+  vec2 veilAt = vec2(travel / 34.0 + 0.21, (across - 0.72 * turn) / 11.0 + 0.57);
+  float fibres = dot(textureLod(uMatVeil, veilAt, lod + 1.25).rgb, vec3(0.3, 0.55, 0.15));
+  float fold = smoothstep(0.10, 0.51, fibres + 0.18 * gust.y);
+  float roll = 0.5 + 0.5 * sin(0.21 * travel - 0.20 * (across - turn) + 1.2 * gust.x);
+  float bunch = smoothstep(0.13, 0.81, 0.51 * roll + 0.49 * fold);
+  float width = (0.58 + mix(0.043, 0.057, grown) * along) * mix(1.0, 0.88 + 0.28 * bunch, grown);
+  float signedWidth = (across - turn - 0.7 * grown * (bunch - 0.5)) / width;
+  float lee = signedWidth + 0.72 + 0.36 * gust.x;
+  float fall = 1.0 - 0.30 * smoothstep(22.0, 45.0, along);
+  float ridge = (0.44 + 0.21 * gust.y) * mix(1.0, 0.48 + 0.66 * bunch, grown) * exp(-1.48 * signedWidth * signedWidth) * fall;
+  float cap = mix(1.0, 0.37 + 0.63 * fold, grown * smoothstep(0.42, 1.57, abs(signedWidth)));
+  float base = (0.09 + 0.17 * fold) * exp(-0.37 * lee * lee) * fall * cap;
   vec3 section = vec3(base + ridge, ridge, -signedWidth * ridge * dot(crosswind, normalize(uSunDir.xz)));
-  gl_FragColor = steamLight(at, section * present * (0.85 + 0.3 * gust.y), handoff);
+  gl_FragColor = steamLight(at, section * present, handoff);
 }`;
 
 // Three streamlines peel apart as they rise. Little eddies travel inside the streamlines instead of turning the vents on and off.

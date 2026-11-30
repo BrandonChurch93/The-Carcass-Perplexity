@@ -95,6 +95,11 @@ def bake(root, output):
     r, _, xx, zz = wind(x, z)
     a = 0.94 * xx - 0.342 * zz + 96.0 * turning + 13.0 * local
     b = 0.342 * xx + 0.94 * zz + 116.0 * synoptic + 41.0 * turning + 14.0 * local
+    # Where the offshore front meets the colder air north of the island chain, the strands tear obliquely into patches.
+    north_sea = 1.0 - smooth(0.16, 1.0, ((x - 1020.0) / 680.0) ** 2 + ((z + 930.0) / 520.0) ** 2)
+    stagger = north_sea * (0.32 + 0.68 * smooth(-0.64, 0.65, 0.69 * local + 0.31 * finer))
+    a += stagger * (48.0 * local + 25.0 * synoptic)
+    b += stagger * (97.0 * turning + 20.0 * finer)
     # Three air masses: narrow streaming fronts, slow cellular fields, and clear dry pools between them.
     inflow = (1.0 - smooth(1380.0, 2920.0, r)) * smooth(1010.0, 1490.0, r)
     active = smooth(-0.92, 0.66, 0.54 * synoptic + 0.29 * turning + 0.17 * local + 0.48 * inflow)
@@ -102,6 +107,7 @@ def bake(root, output):
     slow = smooth(-0.25, 0.70, 0.59 * synoptic - 0.54 * turning + 0.15 * finer - 0.50 * inflow)
     south_sea = np.exp(-(((x + 1450.0) / 1160.0) ** 2 + ((z - 1250.0) / 950.0) ** 2))
     slow = 1.0 - (1.0 - slow) * (1.0 - 0.68 * south_sea)
+    slow = 1.0 - (1.0 - slow) * (1.0 - 0.48 * stagger)
 
     def photo(name, u, v):
         luminance = np.asarray(Image.open(mat / name).convert('L'), dtype='f') / 255.0
@@ -113,7 +119,8 @@ def bake(root, output):
     threads = photo('streaks.jpg', (a + 0.28 * b) / 870.0 + 0.11, (b - 0.18 * a) / 478.0 + 0.29)
     cells = photo('popcorn.jpg', (0.62 * a + 0.78 * b) / 940.0 + 0.32, (-0.78 * a + 0.62 * b) / 860.0 + 0.68)
     knots = photo('popcorn.jpg', (0.87 * a - 0.50 * b) / 425.0 + 0.55, (0.50 * a + 0.87 * b) / 438.0 + 0.25)
-    fronts = 0.48 * lead + 0.33 * loose + 0.19 * threads
+    fronts = (0.48 * lead + 0.33 * loose + 0.19 * threads) * (1.0 - 0.58 * stagger)
+    fronts += (0.54 * loose + 0.18 * threads + 0.28 * cells) * (0.58 * stagger)
     bank = gaussian_filter(0.71 * fronts + 0.29 * cells, 7.4, mode='nearest')
     strand = np.maximum(fronts - 0.285, 0.0) ** 1.57
     stratiform = np.maximum(bank - 0.237, 0.0) ** 1.2
