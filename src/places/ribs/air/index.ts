@@ -30,7 +30,11 @@ varying vec3 vDir;
 void main() {
   vDir = position;
   vec4 p = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.0);
+#ifdef RIBS_STORM_LAYERS
+  gl_Position = vec4(p.xy, p.w * 0.999998, p.w);
+#else
   gl_Position = p.xyww;
+#endif
 }`;
 
 const SKY_FRAGMENT = /* glsl */ `
@@ -38,9 +42,58 @@ precision highp float;
 varying vec3 vDir;
 ${RIG_GLSL}
 uniform sampler2D tFar;
+
+#ifdef RIBS_STORM_LAYERS
+float cloudMip(vec2 uv) {
+  vec2 a = dFdx(uv);
+  vec2 b = dFdy(uv);
+  return clamp(0.5 * log2(max(dot(a, a), dot(b, b)) * 262144.0 + 1e-5), 0.0, 8.0);
+}
+
+vec4 stormBank(vec2 uv, float opening, float cutoff, float weight, float horizon) {
+  float level = cloudMip(uv);
+  vec3 mass = textureLod(tCloudShade, uv, level).rgb;
+  vec3 shred = textureLod(tCloudShade, uv * 2.31 + vec2(0.19, 0.52), level + 1.2).rgb;
+  float dense = 0.64 * (1.0 - mass.r) + 0.26 * mass.g + 0.10 * shred.b - 0.17 * opening;
+  float load = max(dense - cutoff, 0.0);
+  float cover = (1.0 - exp(-load * weight)) * horizon;
+  float relief = smoothstep(-0.28, 0.33, mass.b - shred.r + 0.07);
+  float thin = smoothstep(0.0, 0.06, load) * exp(-15.0 * load);
+  vec3 base = mix(uSkyZenith * 0.24, uSkyZenith * 0.68, relief);
+  vec3 edge = vec3(1.0, 0.91, 0.74) * (opening * thin) * (0.47 + 3.85 * relief);
+  return vec4(base + edge, cover);
+}
+
+vec3 stormSky(vec3 d) {
+  float opening = weatherAperture(d, 0.0);
+  // Oblique sections through deep banks, rather than looking along a flat sheet at the horizon.
+  vec3 a = cameraPosition + d * 8750.0;
+  vec3 b = cameraPosition + d * 3900.0;
+  vec2 deckAt = vec2(a.x + 0.21 * a.z, 1.21 * a.y - 0.12 * a.z) / 7800.0 - uCloudShade.xy;
+  vec2 scudAt = vec2(b.x - 0.31 * b.z, 1.45 * b.y + 0.16 * b.z) / 6100.0 + vec2(0.42, 0.21) - uScud.x * vec2(0.0023, 0.0051);
+  vec4 deck = stormBank(deckAt, opening, 0.37, 5.1, smoothstep(0.04, 0.19, d.y));
+  vec4 scud = stormBank(scudAt, opening, 0.51, 4.9, smoothstep(0.055, 0.19, d.y));
+  vec3 high = skyCloud(d);
+  float bright = smoothstep(0.065, 0.24, dot(high, vec3(0.25, 0.52, 0.23)));
+  high *= mix(0.68, 1.42, opening);
+  float glancing = smoothstep(0.012, 0.16, uSkyBreak.y);
+  float gold = smoothstep(0.12, 0.26, uSkyBreak.y) * (1.0 - smoothstep(0.29, 0.35, uSkyBreak.y));
+  vec3 rim = mix(vec3(1.04, 1.01, 0.94), vec3(1.52, 1.20, 0.72), gold);
+  high += rim * (opening * opening * (0.10 + 1.27 * bright) * glancing * smoothstep(0.015, 0.067, d.y));
+  return mix(mix(high, deck.rgb, deck.a), scud.rgb, scud.a);
+}
+#endif
+
 void main() {
   vec3 d = normalize(vDir);
+#ifdef RIBS_STORM_LAYERS
+  vec3 c = stormSky(d);
+#ifdef RIBS_STORM_ENTRY
+  c = mix(skyDome(d), c, uSkyTurn.w);
+#endif
+#else
   vec3 c = skyDome(d);
+#endif
   // Beyond the last blades that are built, down the strait: the far pairs and the light at the end of them, a picture on the dome.
   float az = atan(d.x, -d.z);
   vec2 fu = vec2(0.5 + az / 0.41, 0.455 + asin(clamp(d.y, -1.0, 1.0)) / 0.2307);
@@ -175,6 +228,11 @@ void main() {
   // The air takes the sun's own warmth only toward the sun: across its light and away from it the mist is the sky's cool silver.
   vec3 sunAir = mix(vec3(0.82, 0.93, 1.06) * dot(uSunColour, vec3(0.3, 0.5, 0.2)), uSunColour, 0.3 * smoothstep(0.8, 0.98, mu));
   vec3 sunlit = sunAir * (uScatter.y * phase) * uShowCloud;
+  if (uSkyTurn.w > 0.0) {
+    float window = uSkyTurn.w * weatherAperture(rd, 1.0);
+    ambient *= 1.0 - 0.13 * uSkyTurn.w + 0.10 * window;
+    sunlit += uSunColour * (0.046 * window * uShowCloud);
+  }
   vec3 sum = vec3(0.0);
   float trans = 1.0;
   float t0 = 0.0;
@@ -320,6 +378,7 @@ export function create(ctx: Context): Piece {
     uniforms: { ...ctx.rig.uniforms, tFar: { value: ctx.assets.texture('mat/far.jpg', { repeat: false }) } },
     side: THREE.BackSide,
     depthTest: false,
+    depthFunc: THREE.LessDepth,
     depthWrite: false,
   });
   const dome = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), sky);
@@ -421,8 +480,15 @@ export function create(ctx: Context): Piece {
       }
       count.value = n;
       variant(volume, { RIBS_LOOP: driftAt.z > 0, RIBS_SOURCES: n > 0, RIBS_FOG: fog.x > 0 });
-      // The dome's second sheet of scud (shared/glsl.ts, skyDome) is the card loop's alone.
-      variant(sky, { RIBS_LOOP: (ctx.rig.uniforms.uScud as THREE.IUniform<THREE.Vector3>).value.z > 0 });
+      const clearing = (ctx.rig.uniforms.uSkyTurn as THREE.IUniform<THREE.Vector4>).value.w;
+      // The denser sky only shades uncovered pixels, before the transparent water and spray.
+      sky.depthTest = clearing > 0;
+      dome.renderOrder = clearing > 0 ? 8 : -10;
+      variant(sky, {
+        RIBS_LOOP: (ctx.rig.uniforms.uScud as THREE.IUniform<THREE.Vector3>).value.z > 0,
+        RIBS_STORM_LAYERS: clearing > 0,
+        RIBS_STORM_ENTRY: clearing > 0 && clearing < 1,
+      });
     },
     solo: (part) => {
       showAir.value = part === 'ribs/cloud' ? 0 : 1;
