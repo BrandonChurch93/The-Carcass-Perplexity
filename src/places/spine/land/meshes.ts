@@ -2,10 +2,11 @@
 // the spires built round the fins of the layout, and the canal: its wall, the rock over its mouths, and its floor.
 import * as THREE from 'three';
 import type { Rng } from '../../../core/rng';
-import { EXIT, FIN_DEEP, FIN_ROOT, FIN_SECTION, FLOOR, MOUTH_S, S_MAX, S_MIN, canalInFin, canalL, fin, finAxes, first, flare, frameAt, locate, sheetAt, type Spire } from '../ridge';
+import { EXIT, FIN_DEEP, FIN_ROOT, FIN_SECTION, FLOOR, MOUTH_S, S_MAX, S_MIN, canalFloorFrame, canalInFin, canalL, fin, finAxes, first, flare, frameAt, locate, sheetAt, type Spire } from '../ridge';
 import { SHEETS, type SheetData } from '../shared/sheets';
 import { FIELD_FROM, FIELD_TO, FIELD_WIDE, driftAt } from './drift';
 import { height, heightAt, landAt, slab, vnoise } from './height';
+import { bedEase, canalBed, canalToe } from './canal-bed';
 
 interface Extra {
   normals?: number[];
@@ -662,19 +663,24 @@ export function canalFloor(): THREE.BufferGeometry {
   const index: number[] = [];
   const uv: number[] = [];
   const half: number[] = [];
+  const toe: number[] = [];
+  const material: number[] = [];
   const ACROSS = 20;
   // A row every 0.62 m: the drifts have a shape of their own under a lens that stands 0.7 m over the ice.
   const rows: number[] = [];
   for (let d = D_LIST[0] as number; d <= (D_LIST[D_LIST.length - 1] as number) + 1e-6; d += 0.625) rows.push(d);
   rows.forEach((d, i) => {
-    const f = frameAt(MOUTH_S + d);
+    const f = canalFloorFrame(d);
     const w = 0.79 * flare(d) + 0.6;
     const c = canalL(d);
     for (let a = 0; a <= ACROSS; a++) {
       const x = (a / ACROSS) * 2 - 1;
       // Closer rows of points toward the walls, where the banks are.
       const l = w * Math.sign(x) * (1 - Math.pow(1 - Math.abs(x), 1.4));
-      pos.push(f.x + f.nx * (c + l), FLOOR + 0.03 + floorRise(l, d, w), f.z + f.nz * (c + l));
+      const [lift, rock, shade] = canalToe(d, l, w);
+      pos.push(f.x + f.nx * (c + l), FLOOR + 0.03 + floorRise(l, d, w) + lift, f.z + f.nz * (c + l));
+      toe.push(lift);
+      material.push(rock, shade);
       // Across the floor from wall to wall, -1 to 1, and metres along it.
       uv.push(l / w, d);
       half.push(w);
@@ -693,6 +699,113 @@ export function canalFloor(): THREE.BufferGeometry {
   g.setAttribute('aHalf', new THREE.Float32BufferAttribute(half, 1));
   g.setIndex(index);
   g.computeVertexNormals();
+  const stock = g.getAttribute('normal').array;
+  const across = ACROSS + 1;
+  const row = (d: number): number => Math.round((d - (rows[0] as number)) / 0.625);
+  // Fine strips only on the banks near the far mouth. The walked middle and
+  // sleepers' shelf keep their triangles; the left apron runs into the wall.
+  const patches = [
+    [row(178.125), row(223.125), 11, ACROSS],
+    [row(202.5), row(223.125), 0, 7],
+  ] as const;
+  // Keep the bank relief and material weights of the previous draw. These
+  // tapers refer to the legacy folded strips, not the swept positions above.
+  const folded: number[] = [];
+  for (let i = patches[0][0]; i < patches[0][1]; i++) {
+    const d = rows[i] as number, next = rows[i + 1] as number;
+    const a = frameAt(MOUTH_S + d), b = frameAt(MOUTH_S + next);
+    const c = canalL(d), e = canalL(next);
+    const dx = (b.x + b.nx * e) - (a.x + a.nx * c);
+    const dz = (b.z + b.nz * e) - (a.z + a.nz * c);
+    if (a.tx * dx + a.tz * dz < 0) folded.push(0.5 * (d + next));
+  }
+  const normals = Array.from(stock);
+  const seam = new Array<number>(pos.length / 3).fill(0);
+  const refined: number[] = [];
+  for (let i = 0; i < rows.length - 1; i++) {
+    for (let j = 0; j < ACROSS; j++) {
+      if (patches.some(([a, b, c, d]) => i >= a && i < b && j >= c && j < d)) continue;
+      const k = (i * ACROSS + j) * 6;
+      refined.push(...index.slice(k, k + 6));
+    }
+  }
+  const FINE = 6;
+  for (const [r0, r1, c0, c1] of patches) {
+    const rn = (r1 - r0) * FINE, cn = (c1 - c0) * FINE;
+    const vertices: number[] = [];
+    for (let a = 0; a <= rn; a++) {
+      for (let b = 0; b <= cn; b++) {
+        if (a === 0 || a === rn || b === 0 || b === cn) {
+          // Use the actual stock rim vertices, not new collinear vertices.
+          // The one fine cell next to each rim fans into that coarse edge.
+          vertices.push((r0 + Math.round(a / FINE)) * across + c0 + Math.round(b / FINE));
+          continue;
+        }
+        const i = r0 + Math.floor(a / FINE), j = c0 + Math.floor(b / FINE);
+        const s = (a % FINE) / FINE, t = (b % FINE) / FINE;
+        const p = i * across + j, q = p + across;
+        const ia = s + t < 1 ? p : q + 1;
+        const wa = Math.abs(1 - s - t), wb = s + t < 1 ? t : 1 - s, wc = s + t < 1 ? s : 1 - t;
+        const at = (arr: ArrayLike<number>, n: number, k: number): number =>
+          wa * (arr[ia * n + k] as number) + wb * (arr[(p + 1) * n + k] as number) + wc * (arr[q * n + k] as number);
+        const u = at(uv, 2, 0), d = at(uv, 2, 1), w = at(half, 1, 0);
+        const y = at(pos, 3, 1), l = u * w, rise = floorRise(l, d, w);
+        const [relief, rock, pocket] = canalBed(d, l, w, rise);
+        let foldDist = Infinity;
+        for (const f of folded) foldDist = Math.min(foldDist, Math.abs(d - f));
+        const crossRim = bedEase(0, 1.3, Math.min(b, cn - b) / FINE);
+        const oldAlong = c0 === 0 ? Math.min(d - 205.625, 223.125 - d) / 0.625 : Math.min(a, rn - a) / FINE;
+        const rim = bedEase(0, 1.35, oldAlong) * crossRim
+          * bedEase(0.62, 1.18, foldDist);
+        const bank = bedEase(l < 0 ? 2.65 : 1.35, l < 0 ? 3.25 : 1.95, Math.abs(l));
+        const coToe = at(toe, 1, 0);
+        const [toeLift, toeRock, toeShade] = canalToe(d, l, w);
+        const toeTrim = bedEase(0, 0.9, Math.min(a, rn - a) / FINE) * crossRim;
+        const edgeRock = at(material, 2, 0), edgeShade = at(material, 2, 1);
+        vertices.push(pos.length / 3);
+        pos.push(at(pos, 3, 0), y + rim * (relief + 0.8 * bank * (FLOOR + 0.03 + rise - y + coToe))
+          + toeTrim * (toeLift - coToe), at(pos, 3, 2));
+        uv.push(u, d);
+        half.push(w);
+        material.push(Math.max(rock * rim, edgeRock + toeTrim * (toeRock - edgeRock)),
+          Math.max(pocket * rim, edgeShade + toeTrim * (toeShade - edgeShade)));
+        seam.push(Math.max(rim, bedEase(0.0, 0.035, toeLift) * toeTrim));
+        normals.push(at(stock, 3, 0), at(stock, 3, 1), at(stock, 3, 2));
+      }
+    }
+    const tri = (a: number, b: number, c: number): void => {
+      if (a !== b && b !== c && a !== c) refined.push(a, b, c);
+    };
+    for (let a = 0; a < rn; a++) {
+      for (let b = 0; b < cn; b++) {
+        const k = a * (cn + 1) + b;
+        const p = vertices[k] as number, q = vertices[k + 1] as number;
+        const r = vertices[k + cn + 1] as number, s = vertices[k + cn + 2] as number;
+        tri(p, q, r);
+        tri(q, s, r);
+      }
+    }
+  }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aHalf', new THREE.Float32BufferAttribute(half, 1));
+  g.setAttribute('aBed', new THREE.Float32BufferAttribute(material, 2));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+  g.setIndex(refined);
+  g.computeVertexNormals();
+  const fine = g.getAttribute('normal');
+  for (let i = 0; i < seam.length; i++) {
+    const w = seam[i] as number;
+    if (w === 0) {
+      fine.setXYZ(i, normals[i * 3] as number, normals[i * 3 + 1] as number, normals[i * 3 + 2] as number);
+      continue;
+    }
+    const x = (normals[i * 3] as number) * (1 - w) + fine.getX(i) * w;
+    const y = (normals[i * 3 + 1] as number) * (1 - w) + fine.getY(i) * w;
+    const z = (normals[i * 3 + 2] as number) * (1 - w) + fine.getZ(i) * w;
+    const len = Math.hypot(x, y, z) || 1;
+    fine.setXYZ(i, x / len, y / len, z / len);
+  }
   g.computeBoundingSphere();
   return g;
 }
@@ -892,7 +1005,7 @@ export function crag(rng: Rng, at: readonly [number, number, number], wide: numb
   for (let j = 0; j < RINGS; j++) {
     for (let a = 0; a < SEG; a++) {
       const p = j * (SEG + 1) + a;
-      index.push(p, p + SEG + 1, p + 1, p + 1, p + SEG + 1, p + SEG + 2);
+      index.push(p, p + 1, p + SEG + 1, p + 1, p + SEG + 2, p + SEG + 1);
     }
   }
   const g = new THREE.BufferGeometry();

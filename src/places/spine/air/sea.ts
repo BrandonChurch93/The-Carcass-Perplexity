@@ -2,8 +2,18 @@
 // its light. volume.ts lays the three pieces into its shader where they stood; everything here reads only what that shader declares
 // before them (noise, ridgeAt, the rig, the dome's cloud).
 import * as THREE from 'three';
+import { keySeconds, STRIKES } from '../shared/anchors';
 import type { Context } from '../shared/context';
 import { bakeHeaps } from './heaps';
+
+const TELE_ROLL_FROM = (keySeconds('spine-3') + 10 / 60).toFixed(8);
+const TELE_ROLL_FULL = (keySeconds('spine-3') + 28 / 60).toFixed(8);
+const TELE_ROLL_FADE = ((STRIKES[4] as number) - 17 / 60).toFixed(8);
+const TELE_ROLL_OUT = ((STRIKES[4] as number) - 5 / 60).toFixed(8);
+
+const LEE_SHELF_FROM = (keySeconds('spine-2') - 80 / 60).toFixed(8);
+const LEE_SHELF_DIM = ((STRIKES[2] as number) - 20 / 60).toFixed(8);
+const LEE_SHELF_OUT = ((STRIKES[2] as number) - 1 / 60).toFixed(8);
 
 /** The pictures the sea is read from. The air folder lays them among the volume's uniforms and disposes of them with it. */
 export function seaUniforms(ctx: Context): { uniforms: Record<string, THREE.IUniform>; dispose(): void } {
@@ -254,16 +264,157 @@ vec4 seaCrowns(vec3 ro, vec3 rd, float until) {
   }
   return vec4(c, 1.0 - kept);
 }
+
+#if PLATE == 0
+// Lee billows are bounded in world metres and turn over at several heights. Their skirts haze away before the old deck.
+vec4 leeShelf(vec3 ro, vec3 rd, float end_) {
+  vec3 light = vec3(0.0);
+  float kept = 1.0;
+  vec2 sun = vec2(cos(DUSK_AZ), sin(DUSK_AZ));
+  vec2 side = vec2(sun.y, -sun.x);
+  float t0 = 2650.0;
+  float age = uTime - ${LEE_SHELF_FROM};
+  for (int i = 0; i < 23; i++) {
+    float ds = min(210.0 + 0.065 * t0, end_ - t0);
+    if (ds <= 0.0 || kept < 0.03) break;
+    float t = t0 + 0.5 * ds;
+    t0 += ds;
+    vec3 p = ro + rd * t;
+    float reach = dot(p.xz, sun);
+    float near_ = 1.0 - smoothstep(4900.0, 6500.0, reach);
+    float mid_ = smoothstep(4700.0, 6600.0, reach) * (1.0 - smoothstep(9100.0, 11800.0, reach));
+    float field = smoothstep(2300.0, 3850.0, reach) * near_ + mid_ + smoothstep(8900.0, 11500.0, reach) * (1.0 - smoothstep(15300.0, 19100.0, reach));
+    float h = (p.y + 19.0 - 57.0 * near_ - 32.0 * mid_) / (163.0 - 34.0 * near_ - 10.0 * mid_);
+    if (h < -0.23 || h > 1.31 || field < 1e-4) continue;
+    vec3 scale = vec3(1520.0 - 906.0 * near_ - 490.0 * mid_, 156.0 - 53.0 * near_, 1990.0 - 950.0 * near_ - 329.0 * mid_);
+    vec3 q = vec3(dot(p.xz, side) - age * (14.0 - 41.0 * near_ + 24.0 * mid_), p.y - age * (4.5 + 8.0 * mid_), reach - age * (28.0 + 14.0 * near_ + 27.0 * mid_)) / scale;
+    q += vec3(0.67 - 0.21 * near_, 0.21 + 0.46 * mid_, 0.41 + 0.29 * near_);
+    vec4 body = noise(q);
+    vec3 churn = q * 2.1 + 0.13 * (body.gba - 0.5) + vec3(0.43, 0.28 - 0.027 * age, 0.17 - 0.018 * age);
+    vec4 plume = noise(churn);
+    float bent = h - 0.48 * (body.b - 0.47) - 0.2 * (plume.b - 0.49);
+    float bulge = (bent - 0.39) * 1.1;
+    float core = body.r + 0.38 * (plume.r - 0.48) - 0.33 - bulge * bulge;
+    float density = field * smoothstep(-0.035, 0.29, core) * smoothstep(-0.23, 0.12, h);
+    if (density < 1e-5) continue;
+    float alpha = 1.0 - exp(-0.0085 * ds * density);
+    vec4 toward = noise(q + vec3(-0.02, 0.13, 0.18));
+    float litCurl = plume.r - noise(churn + vec3(-0.03, 0.14, 0.24)).r;
+    float facing = smoothstep(-0.18, 0.25, 0.77 * (body.r - toward.r) + 0.49 * litCurl + 0.07);
+    float top_ = smoothstep(0.12, 0.99, bent);
+    float key = clamp((0.13 + 0.46 * top_) * (0.15 + 1.12 * facing) + 0.13 * smoothstep(0.43, 0.8, plume.r), 0.0, 1.0);
+    vec3 shade = mix(vec3(0.034, 0.041, 0.062), vec3(0.128, 0.146, 0.181), key);
+    shade = mix(shade, vec3(0.058, 0.074, 0.107), 0.47 * smoothstep(5800.0, 18200.0, t));
+    light += kept * alpha * shade;
+    kept *= 1.0 - alpha;
+  }
+  return vec4(light, 1.0 - kept);
+}
+#endif
+
+#if PLATE == 1
+// The field is signed around a rounded body, not a fog gradient. Small rising cells carve the head as the body passes them.
+float teleCondensation(vec3 q, float h, vec4 body, float age, out float lint) {
+  vec3 curl = vec3(body.g, body.b, body.a) - 0.5;
+  lint = noise(q * vec3(1.6, 1.39, 1.73) + 0.12 * curl + vec3(0.17, -0.039 * age, 0.43 - 0.024 * age)).r;
+  float lift = 0.32 * (body.r - 0.44) + 0.17 * (body.b - 0.49);
+  float roundBody = (h - 0.38 - lift) * 1.07;
+  return 0.82 * body.r + 0.18 * body.a - 0.43 - roundBody * roundBody + 0.56 * (lint - 0.48);
+}
+// The long lens crosses lower banks at several distances. Light faces the dusk; farther banks scatter through the same slate air.
+vec4 teleSeaBanks(vec3 ro, vec3 rd, float end_) {
+  vec3 sum = vec3(0.0);
+  float kept = 1.0;
+  float begin = 2140.0;
+  vec2 galeAxis = vec2(0.2, 0.98);
+  vec2 crossAxis = vec2(0.98, -0.2);
+  vec2 toLight = vec2(cos(DUSK_AZ), sin(DUSK_AZ));
+  vec3 towards = normalize(vec3(dot(toLight, crossAxis) * 0.87 - 0.25, 0.41, dot(toLight, galeAxis) * 0.87 - 0.25));
+  float age = uTime - ${TELE_ROLL_FROM};
+  for (int i = 0; i < 36; i++) {
+    float span = min(63.0 + 0.046 * begin, end_ - begin);
+    if (span <= 0.0 || kept < 0.015) break;
+    float t = begin + 0.5 * span;
+    begin += span;
+    vec3 p = ro + rd * t;
+    float nearBank = 1.0 - smoothstep(4400.0, 5100.0, p.x);
+    float midBank = smoothstep(4400.0, 5100.0, p.x) * (1.0 - smoothstep(7700.0, 9100.0, p.x));
+    float inner = smoothstep(2140.0, 2680.0, p.x) * (1.0 - smoothstep(3890.0, 5200.0, p.x));
+    float outer = smoothstep(4650.0, 5600.0, p.x) * (1.0 - smoothstep(7250.0, 9000.0, p.x));
+    float beyond = smoothstep(8450.0, 9900.0, p.x);
+    float field = inner + outer + beyond;
+    float floor_ = -147.0 + 116.0 * nearBank + 83.0 * midBank;
+    float tall = 186.0 + 43.0 * nearBank + 24.0 * midBank;
+    float h = (p.y - floor_) / tall;
+    if (h > 1.48 || h < -0.42 || field < 0.001) continue;
+
+    // The crown shears over its foot; the fine billows rise through the broad advected body instead of sliding on it.
+    float shear = 18.0 + 22.0 * nearBank + 34.0 * midBank + 14.0 * smoothstep(0.0, 1.0, h);
+    float crossDrift = 5.0 - 39.0 * nearBank + 22.0 * midBank;
+    vec3 scale = vec3(1530.0 - 670.0 * nearBank - 350.0 * midBank, 235.0 - 128.0 * nearBank + 25.0 * midBank, 1140.0 - 820.0 * nearBank - 405.0 * midBank);
+    vec3 q = vec3(dot(p.xz, crossAxis) - age * crossDrift, p.y - (5.0 + 6.0 * midBank) * age, dot(p.xz, galeAxis) - age * shear) / scale;
+    q += vec3(0.11 + 0.41 * midBank, 0.37, 0.35 + 0.32 * nearBank);
+    vec4 body = noise(q);
+    float lint;
+    float core = teleCondensation(q, h, body, age, lint);
+    if (core < -0.13) continue;
+    // Project only microstructure through the volume. Its body still comes from the advecting, three-dimensional density.
+    vec2 grainAt = vec2(0.21 * q.x - 0.34 * q.z + 0.55 * q.y, 0.29 * q.x + 0.34 * q.z + 0.57 * q.y);
+    vec3 grain = textureLod(tSeaNh, grainAt + vec2(0.37, 0.55), 1.7 + 1.8 * smoothstep(3100.0, 15100.0, t)).rgb;
+    core += (0.24 + 0.07 * nearBank) * (grain.b - 0.43);
+    float density = field * smoothstep(-0.058, 0.225, core) * smoothstep(-0.35, 0.14, h);
+    if (density < 1e-5) continue;
+
+    float cover = 1.0 - exp(-0.0066 * span * density);
+    float lightRun = 38.0 + 0.014 * t;
+    vec3 qLight = q + towards * (lightRun / scale);
+    float lightLint;
+    float blocked = teleCondensation(qLight, h + lightRun * towards.y / tall, noise(qLight), age, lightLint);
+    float facing = smoothstep(0.24, 0.81, 0.36 + (core - blocked) * 4.1 + dot(grain.rg - 0.5, vec2(1.0, 1.3)));
+    float crown = smoothstep(0.21, 0.99, h);
+    float open = exp(-8.0 * max(blocked, 0.0));
+    float key = (0.020 + 1.02 * crown * crown * crown) * facing * facing * open;
+    // Scattering fills torn crown edges. It does not turn the whole upper half of the cloud into one light floor.
+    float filling = 0.004 + crown * crown * (0.015 + 0.105 * smoothstep(0.45, 0.77, lint));
+    vec3 shade = mix(vec3(0.00046, 0.00105, 0.00395), vec3(0.046, 0.061, 0.102), key + filling);
+    shade = mix(shade, vec3(0.0012, 0.0021, 0.0058), 0.38 * smoothstep(4350.0, 15100.0, t));
+    if (uStrikeAt.w > 0.0) {
+      vec3 atBolt = uStrikeAt.xyz - p;
+      float flash = uStrikeAt.w * SEA_KEY / (1.0 + dot(atBolt, atBolt) / (SEA_KEY_REACH * SEA_KEY_REACH));
+      shade += STRIKE_COLOUR * min(flash * (0.35 + 0.65 * crown), 0.08);
+    }
+    sum += kept * cover * shade;
+    kept *= 1.0 - cover;
+  }
+  return vec4(sum, 1.0 - kept);
+}
+#endif
 `;
 
 /** In main, first: the march of the view ray to the deck. It leaves seaAt, the distance to it, or under zero. */
 export const SEA_MARCH_GLSL = /* glsl */ `
+  bool walkSea = true;
+#if PLATE == 1
+  // Leave both keyed flashes and the sky above the sea untouched.
+  float teleSea = 0.0;
+  if (uShow.y > 0.0 && through > 0.01 && uTime > ${TELE_ROLL_FROM} && uTime < ${TELE_ROLL_OUT} && rd.y < 0.0 && far > 2140.0) {
+    vec2 uvTele;
+    plateAt(atan(rd.z, rd.x), asin(clamp(rd.y, -1.0, 1.0)), uvTele);
+    // The plate's vertical atlas edge is not an edge of the vapour.
+    teleSea = uPlate.w * (1.0 - smoothstep(0.44, 0.5, abs(uvTele.x - 0.5))) * (1.0 - smoothstep(0.237, 0.272, uvTele.y));
+    teleSea *= smoothstep(${TELE_ROLL_FROM}, ${TELE_ROLL_FULL}, uTime) * (1.0 - smoothstep(${TELE_ROLL_FADE}, ${TELE_ROLL_OUT}, uTime));
+    // The near rock keeps its own haze. Only the outer, sparse part of the banks can cross farther silhouettes.
+    if (far <= 50000.0) teleSea *= 0.38 * smoothstep(5500.0, 8300.0, far);
+    // The new banks and their distant air are opaque as a whole, so an open ray below the slit need not trace both decks.
+    walkSea = far <= 50000.0 || teleSea < 1.0;
+  }
+#endif
   // The cloud under the crest: a surface with a soft top, found by walking to it.
   float seaAt = -1.0;
   // Whether the ray came to a head of the deck, or only to the level it lies at far out.
   float seaCeil = BANK_TOP + (rd.z < 0.0 ? WALL_TOP : 0.0);
   float tSea = ro.y > seaCeil ? (rd.y < -1e-4 ? (seaCeil - ro.y) / rd.y : 1e9) : 0.0;
-  if (tSea < far && uShow.y > 0.0) {
+  if (walkSea && tSea < far && uShow.y > 0.0) {
     float t = tSea;
     float fall = max(-rd.y, 0.0) + 0.6;
     // A long lens sees a far head as large as a short one sees a near head: it reads the deck as finely, and its haze stands as much farther off.
@@ -388,6 +539,25 @@ export const SEA_MARCH_GLSL = /* glsl */ `
 
 /** In main, after the storm's air is measured: the deck's light, laid over what stands behind it. */
 export const SEA_SHADE_GLSL = /* glsl */ `
+#if PLATE == 1
+  if (teleSea > 0.0) {
+    vec4 banks = teleSeaBanks(ro, rd, min(15100.0, far - 120.0));
+    // The last open rays have the same atmospheric return whether the old horizon march hit or missed its far limit.
+    if (far > 50000.0) {
+      vec3 beyond = (ro + rd * 17700.0 - vec3(5.0, 13.0, 26.0) * (uTime - ${TELE_ROLL_FROM})) / vec3(2560.0, 610.0, 1830.0);
+      vec4 last = noise(beyond + vec3(0.28, 0.65, 0.34));
+      float hazeKey = smoothstep(0.27, 0.72, 0.8 * last.r + 0.2 * last.a);
+      vec3 air = mix(vec3(0.00053, 0.00112, 0.0036), vec3(0.0016, 0.0028, 0.0068), hazeKey);
+      air += STRIKE_COLOUR * min(0.004 * uStrikeTop.w, 0.022);
+      banks.rgb += (1.0 - banks.a) * air;
+      banks.a = 1.0;
+      seaGone = max(seaGone, teleSea);
+      stormAir *= 1.0 - teleSea;
+    }
+    light += through * teleSea * banks.rgb;
+    through *= 1.0 - teleSea * banks.a;
+  }
+#endif
   // The far towers of the deck stand before whatever the ray meets behind them: the deck's own far level, the land, the sky.
   if (uShow.y > 0.0 && rd.y < 0.05 && through > 0.01 && uInvProjection[1][1] > 0.29) {
     // (Before the land it is thick, before the deck's own heads thin: laid whole on them it took their modelling.)
@@ -402,6 +572,29 @@ export const SEA_SHADE_GLSL = /* glsl */ `
     light += through * crowns.rgb * (1.0 - stormSide(rd));
     through *= 1.0 - hid;
   }
+#if PLATE == 0
+  if (uShow.y > 0.0 && uTime > ${LEE_SHELF_FROM} && uTime < ${LEE_SHELF_OUT} && far > 2650.0 && rd.y < -0.003 && rd.y > -0.034 && through > 0.01) {
+    // Fade below the orange lane and into the nearer deck; the keyed stroke keeps its original return.
+    float stage = smoothstep(${LEE_SHELF_FROM}, ${LEE_SHELF_FROM} + 0.23, uTime) * (1.0 - smoothstep(${LEE_SHELF_DIM}, ${LEE_SHELF_OUT}, uTime));
+    float weight = 0.95 * stage * (1.0 - smoothstep(-0.0105, -0.003, rd.y)) * smoothstep(-0.034, -0.0175, rd.y) * (1.0 - stormSide(rd));
+    if (weight > 0.001) {
+      float end_ = min(far, seaAt > 0.0 ? min(19500.0, seaAt) : 19500.0);
+      vec4 banks = leeShelf(ro, rd, end_);
+      // A miss and a strike on a very distant head see the same low cloud behind the nearer shapes.
+      if (far > 50000.0) {
+        float match = seaAt > 0.0 ? smoothstep(9500.0, 19500.0, seaAt) : 1.0;
+        float tail = (1.0 - banks.a) * match;
+        vec3 at = (ro + rd * 21900.0 - vec3(17.0, 8.0, 35.0) * (uTime - ${LEE_SHELF_FROM})) / vec3(3500.0, 485.0, 2810.0);
+        float air = smoothstep(0.29, 0.8, noise(at + vec3(0.2, 0.53, 0.71)).r);
+        vec3 last = mix(vec3(0.055, 0.068, 0.091), vec3(0.085, 0.101, 0.126), air);
+        banks.rgb += tail * last;
+        banks.a += tail;
+      }
+      light += through * weight * banks.rgb;
+      through *= 1.0 - weight * banks.a;
+    }
+  }
+#endif
   if (seaAt > 0.0 && through > 0.01) {
     float t = seaAt;
     vec3 p = ro + rd * t;

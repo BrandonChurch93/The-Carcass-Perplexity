@@ -62,6 +62,10 @@ function ridgeTexture(): THREE.DataTexture {
 }
 
 const STRIKE_FROM = secondsInPlace(UNIT, shotById('spine-04').first);
+const SHELF_ENTRY = secondsInPlace(UNIT, 7688);
+const SHELF_FULL = secondsInPlace(UNIT, 7700);
+const SHELF_RELEASE = secondsInPlace(UNIT, 7855);
+const SHELF_END = secondsInPlace(UNIT, 7868);
 // The storm as a marched body of cloud (storm.ts), or as the dome's pictures: the pictures stand until the marched storm has their mass.
 const STORM_MARCHED: boolean = false;
 const CARCASS_FROM = secondsInPlace(UNIT, shotById('spine-03').first);
@@ -101,7 +105,7 @@ export function create(ctx: Context): Piece {
   const volume = new THREE.ShaderMaterial({
     vertexShader: QUAD_VERTEX,
     fragmentShader: VOLUME_FRAGMENT,
-    defines: { PLATE: 0 },
+    defines: { PLATE: 0, RIDGE_GUSTS: 0 },
     uniforms: {
       ...ctx.rig.uniforms,
       ...volumeUniforms(),
@@ -141,21 +145,22 @@ export function create(ctx: Context): Piece {
       // Staged by shot: inside the canal the gale does not reach, so no spindrift runs over its floor.
       stage.x = stagedSeconds() >= INSIDE_FROM - 1e-4 ? 0 : 1;
       // Staged by shot: the veil is thinner for the long lens of the strike (spine-04), which looks through 900 m of it, and inside the canal;
-      // the flakes do not fly inside the canal, only out beyond its far mouth (0.5), where the veil is thicker for the storm seen from shelter; by the dead one (spine-03) the running snow is held off 10 m round it and the veil is a fifth, so the spire behind keeps its rock.
+      // the flakes do not fly inside the canal, only out beyond its far mouth (0.5), where the veil is thicker for the storm seen from shelter.
+      // By the dead one (spine-03), the first spire stands ahead of this veil; the needles beyond it fall away into the weather.
       const inStrike = stagedSeconds() >= STRIKE_FROM - 1e-4 && stagedSeconds() < INSIDE_FROM - 1e-4;
       const inCarcass = stagedSeconds() >= CARCASS_FROM - 1e-4 && stagedSeconds() < STRIKE_FROM - 1e-4;
-      stage.y = stagedSeconds() >= INSIDE_FROM - 1e-4 ? 2.2 : inStrike ? 0.2 : inCarcass ? 0.22 : 1;
+      stage.y = stagedSeconds() >= INSIDE_FROM - 1e-4 ? 2.2 : inStrike ? 0.2 : inCarcass ? 0.58 : 1;
       // Staged by shot: the strike's own sky and sea (the plate) are compiled into the air only for its shot (spine-04); a software renderer
       // pays for them on every pixel otherwise.
       const plateOn = inStrike ? 1 : 0;
-      if (volume.defines.PLATE !== plateOn) {
+      const ridgeGusts = inCarcass ? 1 : 0;
+      if (volume.defines.PLATE !== plateOn || volume.defines.RIDGE_GUSTS !== ridgeGusts) {
         volume.defines.PLATE = plateOn;
+        volume.defines.RIDGE_GUSTS = ridgeGusts;
         volume.needsUpdate = true;
       }
       stage.z = stagedSeconds() >= INSIDE_FROM - 1e-4 ? 0.5 : 1;
       clear.z = inCarcass ? 3.5 : 0;
-      // Staged by shot: by the dead one (spine-03) scud races low past the spires.
-      stage.w = inCarcass ? 1 : 0;
       // Staged by shot: the whole sky's picture is turned toward the lee, so that the storm stands behind what the lens looks at and the clear
       // dusk is low at the frame's edge: by 19 degrees under the kites (spine-02), by 14 in the canal's mouth (spine-05).
       const inKites = stagedSeconds() >= KITES_FROM - 1e-4 && stagedSeconds() < CARCASS_FROM - 1e-4;
@@ -165,8 +170,9 @@ export function create(ctx: Context): Piece {
       skyStage.x = (inKites ? 0.33 : stagedSeconds() >= INSIDE_FROM - 1e-4 ? 0.25 : 0) - 0.0069 * (secondsInPlace(UNIT, keyAt) - 12);
       // Staged by shot: in the long lens of the strike (spine-04) the bloom about the stroke is a sixth of the lights' own size, as its picture has it.
       skyStage.z = inStrike ? 0.085 : 0;
-      // Staged by shot: for that lens the dome's pictures are laid four times smaller, so that its cloud has masses and edges at the size the lens sees.
-      skyStage.w = 0;
+      // The nearer shelf passes behind the third spire after the strike, out before the next one. The key flash and dusk strip keep the plate.
+      const s = stagedSeconds();
+      skyStage.w = THREE.MathUtils.smoothstep(s, SHELF_ENTRY, SHELF_FULL) * (1 - THREE.MathUtils.smoothstep(s, SHELF_RELEASE, SHELF_END));
       // The strike's own sky stands behind its long lens: its lit cloud behind the struck tip, its horizon on the sea's.
       plate.set(Math.atan2(strikeTip[2] - strikeStand[2], strikeTip[0] - strikeStand[0]), -0.009, ((STRIKE_FOV * 16) / 9) * 1.2 * (Math.PI / 180), inStrike ? 1 : 0);
       // Staged by shot: by the dead one (spine-03) the lens is opened for the dusk (the rig's sky light is opened by the same there).

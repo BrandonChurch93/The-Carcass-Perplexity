@@ -2,7 +2,7 @@
 // body of cloud marched in its own pass (storm.ts) and laid over both. Only the long lens of the strike keeps a picture (mat/strikesky), which
 // flows: it is drawn twice, carried a little way along a field of slow eddies and faded from one copy to the next.
 import * as THREE from 'three';
-import { DUSK, WIND } from '../shared/anchors';
+import { DUSK, WIND, strikeStand } from '../shared/anchors';
 import type { Context } from '../shared/context';
 import { RIG_GLSL } from '../shared/glsl';
 import { STORM_SHAPE_GLSL } from './storm';
@@ -22,7 +22,7 @@ void main() {
 /** The dome's cloud, for the dome and for whatever has to fade into it (the air pass): radiance toward d. */
 export const SKY_GLSL = /* glsl */ `
 // Staged by shot: x turns the storm wall round the horizon, radians; y opens the lens; z is the size of the bloom about a stroke, as a share of
-// the lights' own radii (0 for the whole of them); w lays the pictures so many times smaller for a long lens (0 for their own size).
+// the lights' own radii (0 for the whole of them); w lets the late shelf stand behind the third spire after the stroke.
 uniform vec4 uSkyStage;
 // Staged by shot: the sky of the strike as one picture behind the long lens (mat/strikesky). x is the heading of its lit cloud, y the height of
 // its horizon, both radians; z is how many radians its width takes; w is 1 while it stands.
@@ -316,6 +316,40 @@ vec3 skyPainted(vec3 from, vec3 d, float foot) {
   return c;
 }
 
+const vec3 SHELF_ANCHOR = vec3(${strikeStand.map((m) => m.toFixed(2)).join(', ')});
+
+// The late sky seen by the long lens: two kinds of billow separated by kilometres. The near shelf shears with height, with
+// erosion carried inside it rather than pasted to the silhouette. Shelves take light away; they do not add a flash to the sky or the rig.
+float shelfBillow(vec3 p, vec2 forward, vec2 span, float t, float near) {
+  float shear = smoothstep(-12.0, 108.0, p.y);
+  vec2 flow = p.xz - GALE * ((11.0 + near * (18.0 + 23.0 * shear)) * t);
+  vec3 q = vec3(dot(flow, span) / mix(760.0, 420.0, near), p.y / mix(370.0, 215.0, near), dot(flow, forward) / mix(3400.0, 1490.0, near));
+  q += vec3(0.09, 0.31, 0.24);
+  vec4 bank = textureLod(tNoise, q, 0.0);
+  // Only the near shelf has resolved breaks. Its fine vapour climbs out of the body, while the distant mass turns much slower.
+  float fine = near > 0.5 ? textureLod(tNoise, q * vec3(2.1, 2.9, 2.0) + vec3(0.37, 0.11 - 0.031 * t, t * 0.041), 0.0).b : bank.b;
+  return smoothstep(0.36, 0.69, 0.68 * bank.r + 0.18 * bank.g + 0.14 * fine);
+}
+
+vec3 lateShelf(vec3 base, vec3 eye, vec3 ray, float plateY, float strength) {
+  // The warm seam and its near-black underside belong to the plate; the moving weather starts well above them.
+  float room = smoothstep(0.435, 0.62, plateY) * (1.0 - smoothstep(0.006, 0.035, base.r - base.b));
+  if (room <= 0.0) return base;
+  vec2 forward = vec2(cos(uPlate.x), sin(uPlate.x));
+  vec2 span = vec2(-forward.y, forward.x);
+  vec3 from = eye - SHELF_ANCHOR;
+  vec3 stride = ray / max(dot(ray.xz, forward), 0.25);
+  vec3 march = from - stride * dot(from.xz, forward);
+  float t = uTime - 11.4;
+  float face = shelfBillow(march + stride * 2360.0, forward, span, t, 1.0);
+  float back = shelfBillow(march + stride * 2810.0, forward, span, t, 1.0);
+  float crown = smoothstep(0.02, 0.35, face - back);
+  float close = smoothstep(0.23, 0.72, 0.63 * face + 0.37 * back) * (1.0 - 0.44 * crown);
+  float distant = shelfBillow(march + stride * 5800.0, forward, span, t, 0.0);
+  float trans = exp(-strength * room * (0.75 * close + 0.15 * distant));
+  return base * mix(vec3(0.97, 0.95, 1.0), vec3(1.0), trans) * trans;
+}
+
 void main() {
   vec3 d = normalize(vDir);
   float foot = length(fwidth(d));
@@ -426,6 +460,7 @@ void main() {
     // And it is a glow under the cloud's deck, not a stripe: the warm of the picture read soft stands in the air about the band.
     vec3 heldSoft = plateCloud(uvQ, 5.0);
     c += vec3(0.085, 0.036, 0.014) * (plateOn * clamp((heldSoft.r - heldSoft.b) * 14.0, 0.0, 1.0));
+    if (uSkyStage.w > 0.0) c = lateShelf(c, cameraPosition, d, uvQ.y, uSkyStage.w * plateOn);
   }
   // (No far spire is drawn on the dome. Behind the strike's long lens three stood against the band, dark blades with their feet in the
   // air over the sea: the far ridge is built in every shot, and the picture is held with no spire in it.)
