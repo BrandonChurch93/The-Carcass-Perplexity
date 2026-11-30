@@ -99,8 +99,19 @@ export const BODY_GROUND = /* glsl */ `
     (1.0 - smoothstep(1270.0, 1520.0, xz.x)) *
     (1.0 - smoothstep(shelfToe - 64.0, shelfToe + 74.0, xz.y)) *
     (1.0 - smoothstep(0.185, 0.325, broad));
+  // The tributaries west of the shelf and beyond the salt divide run in old shallow fans.
+  // Carry the old bank grain around those fans, not onto the mountain forks or across the red outflow.
+  float westFan = smoothstep(-925.0, -755.0, xz.x) *
+    (1.0 - smoothstep(-450.0, -315.0, xz.x)) *
+    smoothstep(-990.0, -865.0, xz.y) * (1.0 - smoothstep(-620.0, -505.0, xz.y)) *
+    (1.0 - smoothstep(0.18, 0.29, broad));
+  float eastDivide = mix(815.0, 1010.0, smoothstep(-110.0, 75.0, xz.y));
+  float eastFans = smoothstep(eastDivide - 45.0, eastDivide + 45.0, xz.x) *
+    (1.0 - smoothstep(1670.0, 1820.0, xz.x)) *
+    smoothstep(-545.0, -415.0, xz.y) * (1.0 - smoothstep(150.0, 255.0, xz.y)) *
+    (1.0 - smoothstep(0.19, 0.31, broad));
   highCountry = smoothstep(1380.0, 1408.0, uViewKm) * inWide * daylight * inland * land * saltGuard * shelfGuard *
-    (1.0 - upperShelf);
+    (1.0 - max(upperShelf, max(eastFans, westFan)));
   if (highCountry > 0.0) {
     // Two registered fields, each with its own eight-texel gutter.
     vec2 at = vec2((clamp(uvWide.x, 0.0, 1.0) * 2032.0 + 8.0) / 4096.0, clamp(uvWide.y, 0.0, 1.0));
