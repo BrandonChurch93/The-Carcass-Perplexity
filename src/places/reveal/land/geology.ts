@@ -34,10 +34,12 @@ void weatheredRock(vec2 xz, float pixelKm, float elevation, float broad, vec2 ma
                    inout vec2 slope, inout vec3 ground) {
   vec3 facies = rockField(xz / 31.0 + 6.2);
   vec3 fault = rockField(xz / 16.0 - 4.7);
-  float pitch = 1.15 + 1.65 * facies.x;
-  vec2 strike = vec2(cos(pitch), sin(pitch));
-  vec2 dip = vec2(-strike.y, strike.x);
-  float across = dot(xz, strike);
+  // Bend the bedding phase locally rather than rotating the whole map around
+  // its origin. Local changes in strike then stay local, even far from (0, 0).
+  const vec2 strike = vec2(-0.3933, 0.9194);
+  const vec2 dip = vec2(-strike.y, strike.x);
+  float across = dot(xz, strike) + 5.0 * (facies.x - 0.5) + 1.8 * (fault.x - 0.5);
+  vec2 acrossGrad = strike + (5.0 / 31.0) * facies.yz + (1.8 / 16.0) * fault.yz;
   float datum = 14.0 * mix(elevation, broad, 0.16) + dot(xz, dip) * 0.012 + 1.5 * fault.x;
   vec3 thickBed = rockField(vec2(across / 10.0, datum * 0.86) + vec2(27.7, -9.3));
   vec3 thinBed = rockField(vec2(across / 2.7, datum * 2.25) + vec2(8.9, 2.3));
@@ -58,8 +60,8 @@ void weatheredRock(vec2 xz, float pixelKm, float elevation, float broad, vec2 ma
   slope = mix(slope, 1.85 * massSlope, slumped);
   vec2 heightGrad = 2.9 * mapSlope + 0.012 * dip + 0.094 * fault.yz;
   slope += weight * (0.24 + 0.76 * roughness) *
-    (slab * (0.20 * (0.1 * strike * thickBed.y + 0.86 * heightGrad * thickBed.z) +
-             0.065 * fine * (0.37 * strike * thinBed.y + 2.25 * heightGrad * thinBed.z)) +
+    (slab * (0.20 * (0.1 * acrossGrad * thickBed.y + 0.86 * heightGrad * thickBed.z) +
+             0.065 * fine * (0.37 * acrossGrad * thinBed.y + 2.25 * heightGrad * thinBed.z)) +
      (0.08 + 0.20 * fan) * grit * gravel.yz);
 
   float wear = 0.93 + 0.21 * ledge - 0.27 * hollow + 0.20 * grit * (cobble - 0.31) + 0.15 * fine * (thinBed.x - 0.5) * slab;
