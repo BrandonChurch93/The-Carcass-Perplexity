@@ -422,11 +422,19 @@ vec3 tearOrigin(float seed) {
 float tearFront(float phase) {
   return 1.0 - 2.0 * phase * phase;
 }
-float tearGap(vec3 at, vec4 life) {
-  vec3 from = tearOrigin(life.y);
+float tearAngle(vec3 at, vec3 from) {
   vec3 side = normalize(cross(from, vec3(0.0, 1.0, 0.0)));
-  float a = atan(dot(at, side), dot(at, cross(side, from)) + 1e-6);
+  return atan(dot(at, side), dot(at, cross(side, from)) + 1e-6);
+}
+float tearGap(vec3 at, vec3 from, float a, vec4 life) {
   return dot(at, from) + life.w * life.w * (0.18 * sin(a * 3.0 + life.y * 20.0) + 0.09 * sin(a * 5.0 - life.y * 45.0));
+}
+float tearRag(float a, float seed) {
+  float uneven = a + 0.088 * sin(a * 3.0 + seed * 21.0) + 0.036 * sin(a * 5.0 - seed * 49.0);
+  return 0.61 * sin(uneven * 13.0 + seed * 35.0) + 0.39 * sin(uneven * 21.0 - seed * 47.0);
+}
+float tearWeak(float a, float seed) {
+  return 0.56 * sin(a * 4.0 + seed * 31.0) + 0.44 * sin(a * 9.0 - seed * 59.0);
 }`;
 
 export const DOME_VERTEX = /* glsl */ `
@@ -453,17 +461,25 @@ void main() {
   if (aLife.w > 0.0) {
     vec3 from = tearOrigin(aLife.y);
     vec3 at = normalize(position);
-    vec3 side = normalize(cross(from, vec3(0.0, 1.0, 0.0)));
-    float a = atan(dot(at, side), dot(at, cross(side, from)) + 1e-6);
-    float toEdge = abs(tearGap(at, aLife) - tearFront(aLife.w));
-    float seam = exp(-toEdge * (13.0 - 5.0 * aLife.w));
-    float slack = smoothstep(0.05, 0.6, aLife.w);
-    float fold = 0.62 * sin(a * 6.0 + toEdge * 11.0 + aLife.y * 13.0)
-      + 0.38 * sin(a * 11.0 - aLife.y * 17.0 + toEdge * 16.0);
-    q += slack * (at * (0.052 * fold + 0.061 * exp(-toEdge * 39.0)) + (at * dot(at, from) - from) * 0.085 * seam) * held;
-    float collapse = smoothstep(0.17, 0.95, aLife.w);
-    q.y *= 1.0 - collapse * (0.52 + 0.36 * seam);
-    q.xz *= 1.0 + 0.11 * collapse;
+    float a = tearAngle(at, from);
+    float phase = aLife.w;
+    float edge = tearGap(at, from, a, aLife) - tearFront(phase);
+    float weak = tearWeak(a, aLife.y);
+    float d = edge * (6.0 - 1.4 * phase);
+    float narrow = exp(-d * d);
+    float pull = smoothstep(0.018, 0.63, phase) * narrow * (1.0 - smoothstep(0.02, 0.16, edge)) * held;
+    vec3 tangent = at * dot(at, from) - from;
+    tangent *= inversesqrt(max(dot(tangent, tangent), 1e-6));
+    // The taut wall stays where it was until the rupture reaches it. Around the moving front small folds pull back at different rates.
+    q += tangent * pull * (0.034 + 0.013 * weak);
+    q += at * pull * (0.013 + 0.011 * sin(a * 7.0 - phase * 5.0));
+    // Wider spans follow the moving film down, but its drawn-out sections curl and drop much earlier.
+    float droop = smoothstep(0.21, 0.67, phase + 0.11 * weak) * narrow * held;
+    q.y -= (pull * (0.038 + 0.018 * weak) + droop * (0.074 + 0.038 * weak)) * position.y;
+    q.xz += 0.026 * tangent.xz * droop * weak;
+    float sag = smoothstep(0.34, 0.99, phase + 0.087 * weak) * (0.63 + 0.18 * narrow) * held;
+    q.y *= 1.0 - 0.85 * sag;
+    q.xz *= 1.0 + 0.094 * sag;
   }
 #endif
   vec4 w = modelMatrix * instanceMatrix * vec4(q, 1.0);

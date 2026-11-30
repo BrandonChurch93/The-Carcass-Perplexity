@@ -944,7 +944,8 @@ export class Beast {
       return (1 - up(l)) * Math.min(1, Math.max(0, 0.3 + 0.7 * up((l + 2) % 4) + (l < 2 ? -2 : 2) * (d.shift / k) + stress));
     };
     this.padLoads.set(load(0), load(1), load(2), load(3));
-    (u.uBank as THREE.IUniform<number>).value = support ? 1 : 0;
+    const bank = d.acted > 0 && support !== null;
+    (u.uBank as THREE.IUniform<number>).value = bank ? 1 : 0;
     (u.uTurned as THREE.IUniform<THREE.Vector2>).value.set(d.acted > 0 && d.under !== 0 ? 1 : 0, d.under);
     (u.uMud as THREE.IUniform<number>).value = d.acted > 0 ? d.mud : -1e9;
     (u.uSeconds as THREE.IUniform<number>).value = seconds;
@@ -954,7 +955,7 @@ export class Beast {
     (fu.uCurl as THREE.IUniform<number>).value = d.curl[0] ?? 1;
     (fu.uFloor as THREE.IUniform<number>).value = d.floor;
     (fu.uTrail as THREE.IUniform<number>).value = support?.trail ?? 0;
-    (fu.uTrailMud as THREE.IUniform<number>).value = support ? 1 : 0;
+    (fu.uTrailMud as THREE.IUniform<number>).value = bank ? 1 : 0;
 
     const s = this.stood;
     va.set(0, 0, 0).applyMatrix4(m.multiplyMatrices(this.world, this.trunk));

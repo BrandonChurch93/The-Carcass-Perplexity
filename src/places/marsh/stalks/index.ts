@@ -130,6 +130,9 @@ export function create(ctx: Context): Piece {
   const uGrove = { value: new THREE.Vector2(1, 1) };
   const uHead = { value: 1 };
   const uViewH = { value: 2160 };
+  const uSeepGap = { value: 0 };
+  const seepGap = new Set<Wild>();
+  let seepContacts: ((open: boolean) => void) | null = null;
   const crowns: THREE.Mesh[][] = [];
   const salt = ctx.assets.texture('wallowers/salt.jpg', { kind: 'colour', anisotropy: 4 });
   // Those the lens of the colony stands among are built whole; every other one is the photograph of a stalk, on cards.
@@ -482,13 +485,16 @@ export function create(ctx: Context): Piece {
           const head = (1.25 - 0.5 * back) * (0.8 + 0.35 * band.next()) * headFor(h) * (kind === 1 ? 0.5 : 1);
           const turn = band.range(0, TAU);
           if (seed > 0.68 || ctx.rig.land.height(x, z) < -0.1) continue;
-          wilds.push({
+          const w: Wild = {
             ...like, x, y: levelAt(x, z), z, h, dx: Math.cos(yaw), dz: Math.sin(yaw), lean: 0.45 * band.range(0.03, 0.45), R: band.range(0.02, 0.042) * Math.pow(h / 2.2, 0.4),
             kind, phase: band.range(0, TAU), seed, bowA: band.range(0, TAU), bowM: band.range(0.04, 0.28),
             kinkT: kinks ? band.range(0.25, 0.8) : 2, kinkM: kinks ? band.range(0.12, 0.45) : 0, kinkA: band.range(0, TAU), swayA: band.range(0, TAU),
             age: kind === 2 ? 2 : band.range(0, 0.7), stain: band.range(0.12, 1.1), uvo: band.range(0, 2), fork: [0, 0, 0], collar: band.range(0.5, 1.2),
             cards: kind === 2 ? [] : [[turn, 0.3, head, 0.2, 0, 0, band.next() < 0.12 ? 0.5 : 0, 0]], crown: undefined, foot: true, bare: false,
-          });
+          };
+          wilds.push(w);
+          // A break between banks on the salt shelf, outside the wader's opening.
+          if (c === 10 && k >= 3 && k <= 5) seepGap.add(w);
         }
       }
     }
@@ -499,14 +505,33 @@ export function create(ctx: Context): Piece {
       const aside = ((w.x - k3[0]) * ASIDE[0] + (w.z - k3[1]) * ASIDE[1]) / Math.max(ahead, 1);
       if (!w.bare && ahead > 7.5 && ahead < 70 && aside > -0.42 && aside < 0.28 && (w.h + 0.6) / ahead > 0.1) wilds.splice(i, 1);
     }
+    // A narrow way through the two clumps on the line to the far wader. The roots on either side
+    // stay, as do the plants behind it. In other shots nothing in these clumps is taken away.
+    for (const w of wilds) {
+      if (!w.foot) continue;
+      const x = w.x - K1_AT[0];
+      const z = w.z - K1_AT[1];
+      const along = x * K1_DIR[0] + z * K1_DIR[1];
+      const cross = z * K1_DIR[0] - x * K1_DIR[1];
+      if (Math.hypot(along - 20.39, cross - 3.18) < 0.14 ||
+          Math.hypot(along - 20.15, cross - 2.93) < 0.11 ||
+          Math.hypot(along - 19.12, cross - 2.86) < 0.11 ||
+          Math.hypot(along - 21.33, cross - 3.19) < 0.11 ||
+          Math.hypot(along - 26.97, cross - 4.33) < 0.13) seepGap.add(w);
+    }
     // The red of the brine climbs a foot, not a stalk: on a short one it stops low, and the stalk above it is pale.
     for (const w of wilds) {
       w.R = trunkOf(w);
       w.stain = Math.min(w.stain, 0.16 * w.h);
     }
     const feet = wilds.filter((w) => w.foot || w.quiver === 0);
+    // Contacts combine by maximum. Put those in the gap at the end of the same draw.
+    const keptFeet = feet.filter((w) => !seepGap.has(w));
+    const keep = keptFeet.length;
+    for (const w of feet) if (seepGap.has(w)) keptFeet.push(w);
     const shade = ctx.rig.contactDiscs(feet.length);
-    feet.forEach((w, i) => {
+    seepContacts = (open) => { shade.count = open ? keep : feet.length; };
+    keptFeet.forEach((w, i) => {
       if (w.foot) ctx.rig.setDisc(shade, i, w.x, w.z, Math.max(0.12, w.R * 6.5), 0.7);
       else ctx.rig.setDisc(shade, i, w.x + w.dx * w.h * 0.5, w.z + w.dz * w.h * 0.5, w.R * 3.5, 0.6, (w.h * 0.5) / (w.R * 3.5), Math.atan2(-w.dz, w.dx));
     });
@@ -536,7 +561,7 @@ export function create(ctx: Context): Piece {
         const ground = ctx.rig.land.height(w.x, w.z);
         const thick = w.R * (w.low ? 1.2 : 1);
         foot.set([w.x, Math.max(0, ground), w.z, thick * collars.range(2.3, 4.2) + 0.015], i * 4);
-        foot2.set([thick * collars.range(0.8, 2.1), collars.next(), ground < 0 ? 1 : 0, 0], i * 4);
+        foot2.set([thick * collars.range(0.8, 2.1), collars.next(), ground < 0 ? 1 : 0, seepGap.has(w) ? 1 : 0], i * 4);
       });
       const ring = new THREE.BufferGeometry();
       const rp: number[] = [];
@@ -553,7 +578,7 @@ export function create(ctx: Context): Piece {
       ring.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
       ring.setIndex(ri);
       const collarMaterial = new THREE.ShaderMaterial({
-        uniforms: { ...ctx.rig.uniforms, tSalt: { value: salt } },
+        uniforms: { ...ctx.rig.uniforms, tSalt: { value: salt }, uSeepGap },
         vertexShader: COLLAR_VERTEX,
         fragmentShader: COLLAR_FRAGMENT,
         side: THREE.DoubleSide,
@@ -582,6 +607,7 @@ export function create(ctx: Context): Piece {
       };
       SHOTS.forEach((shot, which) => {
         const isWide = shot.id === 'marsh-01';
+        const isSeep = shot.id === 'marsh-03';
         const skin = isWide ? 'wide' : 'stock';
         const from = lensOf[shot.id] ?? reach;
         const nearF = new Fronds();
@@ -590,14 +616,15 @@ export function create(ctx: Context): Piece {
         const own = ctx.rng('stalks-fronds-' + shot.id);
         const sees = seesOf[shot.id] ?? ((): boolean => true);
         const fineIn = (w: Wild): number => (isWide ? wideFine(from(w)) : fineOf(from(w)));
+        const keeps = (w: Wild): boolean => !isSeep || !seepGap.has(w);
         // A head outside the wedge is still grown, into a list that is never drawn, so that every head that is seen keeps its own strands.
         const unseen = new Fronds();
-        for (const w of wilds) crownOf(from(w) < 22 ? nearF : !sees(w) ? unseen : from(w) < 60 ? midF : farF, w, own, fineIn(w), broadOf(from(w)), false, 0, isWide);
+        for (const w of wilds) crownOf(!keeps(w) ? unseen : from(w) < 22 ? nearF : !sees(w) ? unseen : from(w) < 60 ? midF : farF, w, own, fineIn(w), broadOf(from(w)), false, 0, isWide);
         // The stems the same way: by the lens of the shot the ledges of the bark are the mesh, far off a stem is a plain tube.
-        const closeW = wilds.filter((w) => from(w) < 7);
-        const nearW = wilds.filter((w) => from(w) >= 7 && from(w) < 22);
-        const farW = wilds.filter((w) => from(w) >= 22 && from(w) < 90 && sees(w));
-        const awayW = wilds.filter((w) => from(w) >= 90 && sees(w));
+        const closeW = wilds.filter((w) => keeps(w) && from(w) < 7);
+        const nearW = wilds.filter((w) => keeps(w) && from(w) >= 7 && from(w) < 22);
+        const farW = wilds.filter((w) => keeps(w) && from(w) >= 22 && from(w) < 90 && sees(w));
+        const awayW = wilds.filter((w) => keeps(w) && from(w) >= 90 && sees(w));
         const meshes = [
           frondMesh(ctx, growth, nearF, 7, { wet: 0.5, still: isWide }), frondMesh(ctx, growth, midF, 4, { small: true, still: isWide }), frondMesh(ctx, growth, farF, 2, { small: true, still: isWide }),
           stemMesh(ctx, growth, closeW.length, lines(closeW), 150, 24, 2, false, skin), stemMesh(ctx, growth, nearW.length, lines(nearW), 24, 9, 1, false, skin), stemMesh(ctx, growth, farW.length, lines(farW), 6, 5, 0, true, skin), stemMesh(ctx, growth, awayW.length, lines(awayW), 3, 4, 0, true, skin),
@@ -825,7 +852,11 @@ export function create(ctx: Context): Piece {
         for (const m of meshes) m.visible = i === on;
       });
       if (wideShade) wideShade.visible = inWide;
-      const among = SHOTS[on]?.id === 'marsh-02';
+      const shotId = SHOTS[on]?.id;
+      const gap = shotId === 'marsh-03';
+      seepContacts?.(gap);
+      uSeepGap.value = gap ? 1 : 0;
+      const among = shotId === 'marsh-02';
       closeSet.visible = among;
       closeFar.visible = !among;
       bodies.visible = among;
