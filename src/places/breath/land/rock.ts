@@ -548,6 +548,21 @@ void main() {
   vec2 fromBar = p.xz - vec2(-50.2, -22.4);
   float bar = exp(-(0.12 * fromBar.x * fromBar.x + fromBar.y * fromBar.y) / 5.5) * smoothstep(-0.05, 0.1, over);
   albedo = mix(albedo, albedo * vec3(0.3, 0.33, 0.3), 0.85 * bar);
+  // The high faces at the bar's lens-side end are rinsed stone, not an unbroken coat of weed. Keep the low pores
+  // dark, leave the pool and every foot at the tide wet, and let the edge shift with the stone's own higher grain.
+  float feedStone = 0.0;
+  float feedCrest = 0.0;
+  if (-49.80 < p.x && p.x < -44.85 && -26.95 < p.z && p.z < -21.83 && over > 0.023) {
+    float across = smoothstep(-49.80, -48.95, p.x) * (1.0 - smoothstep(-46.05, -44.85, p.x));
+    float mainBank = smoothstep(-25.27, -24.32, p.z) * (1.0 - smoothstep(-22.36, -21.83, p.z));
+    float shoulder = 0.33 * smoothstep(-26.95, -26.36, p.z) * (1.0 - smoothstep(-24.50, -23.90, p.z));
+    feedStone = across * max(mainBank, shoulder) * smoothstep(0.023, 0.123, over) * (1.0 - 0.92 * film);
+    float grainCrest = smoothstep(0.23, 0.78, 0.52 * mn.b + 0.35 * mf.b + 0.13 * field.b + 0.17 * (a.r - 0.5));
+    feedCrest = grainCrest * mix(0.45, 1.0, smoothstep(0.19, 0.79, gn.y));
+    vec3 feedFace = mix(vec3(0.049, 0.057, 0.053), vec3(0.228, 0.211, 0.182), feedCrest);
+    feedFace *= clamp(0.84 + 0.38 * (tone - 1.0) + 0.26 * (broadStain - 0.72) + 0.12 * (a.g - 0.5), 0.63, 1.2);
+    albedo = mix(albedo, feedFace, 0.82 * feedStone);
+  }
   // Where the dead one lies its stain has run into the rock: dark, a little red, in the lows of the grain.
   // Pale dust lies in the hollows of the dry plate's grain.
   albedo = mix(albedo, vec3(0.5, 0.47, 0.42), 0.55 * dryPad * smoothstep(0.5, 0.22, mn.b) * near * (1.0 - porous));
@@ -600,6 +615,7 @@ void main() {
   float rough = mix(mix(mix(0.9, 0.36, damp), 0.04, film), 0.95, under);
   rough = mix(rough, mix(0.81, 0.98, max(benchDustMask, 1.0 - damp)), porous);
   rough = mix(rough, 0.75 + 0.21 * salt, mineral);
+  rough = mix(rough, mix(0.45, 0.84, feedCrest), feedStone);
   // The shade of a hollow, of the gap between two plates, of the gap between two stones.
   float occ = mix(mix(0.4, 0.65, porous), 1.0, smoothstep(0.2, 0.52, field.b)) * vOcc * mix(1.0, 0.55 + 0.45 * smoothstep(0.1, 0.55, padHigh), inPad) * mix(1.0, 0.62 + 0.55 * crustHigh, hand) * (1.0 - 0.45 * slabCrack);
   // The sun: every edge and every stone throws its own shadow down the shelf, baked in the map at its own fineness.
@@ -624,6 +640,7 @@ void main() {
   sheen *= 1.0 - 0.8 * stain;
   sheen *= 1.0 - porous * (0.84 + 0.13 * benchDustMask);
   sheen *= 1.0 - mineral * (0.65 + 0.25 * salt);
+  sheen *= 1.0 - 0.54 * feedStone * feedCrest;
   // Rock is rough even wet: it never mirrors the sky whole as the pool does, or wet rock near the lens would stand pale as sand.
   // Near the lens the sheen is not a sheet: it lies in the lows of the grain and breaks on its highs, so wet rock is dark with bright points.
   float gloss = mix(1.0, smoothstep(0.62, 0.3, mn.b) * (1.0 - 0.8 * pit * close), mix(near, 0.0, film));
