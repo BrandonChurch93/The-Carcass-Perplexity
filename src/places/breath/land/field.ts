@@ -2,13 +2,14 @@
 // The mesh is displaced from it and the shader takes the normal, the sun's shadow and the hollows from it, never from a flat face.
 // tNear: r height (metres), g the height above which the sun is seen there, b how hollow the place is (0.5 level, less in a hollow or at the
 // foot of a step, more on a crest), a the tone of a loose stone (0 where there is none).
-// tNearS: r, g the slope on x and z, b 1 where water stands, a the close benches' porous crust.
+// tNearS: r, g the slope on x and z, b 1 where water stands, a close porous crust (+) or west treads (-).
 import * as THREE from 'three';
 import type { Rng } from '../../../core/rng';
-import { DEPTH, FINE, POOL, RELIEF, bearingOf, ground, inFine, noise2, plateAt, rimRadius, smooth, smoothGround, padAt } from '../land';
+import { DEPTH, FINE, POOL, RELIEF, bearingOf, inFine, noise2, plateAt, rimRadius, smooth, smoothGround, padAt, stockGround, westTreads } from '../land';
 import { SEA_LEVEL, SHADOW_RUN, SUN_DIR } from '../shared/anchors';
 import { BENCH_AREAS, benchClearance, benchCoverage, benchRelief } from './bench';
 import { refineBench } from './refine-bench';
+import { WEST_BELT } from './west-treads';
 
 export interface NearMap {
   texture: THREE.DataTexture;
@@ -80,12 +81,12 @@ export function bakeNear(rng: Rng): NearMap {
         if (r < rim) {
           // Inside the shaft the map holds the rim's own height, so that the slope at the brim is the shelf's and not a cliff's.
           const k = r > 0.001 ? (rim * 1.001) / r : 0;
-          h[j * n + i] = k > 0 ? ground(x * k, z * k) : 0;
+          h[j * n + i] = k > 0 ? stockGround(x * k, z * k) : 0;
           hole[j * n + i] = 1;
           continue;
         }
       }
-      h[j * n + i] = ground(x, z);
+      h[j * n + i] = stockGround(x, z);
     }
   }
 
@@ -139,8 +140,9 @@ export function bakeNear(rng: Rng): NearMap {
     // None on the plate the dead wader lies on.
     if (padAt(x, z) > 0) continue;
     // The loose stone lies where it fell: at the foot of a broken edge. One in fourteen has rolled out onto the open plate.
-    const here = ground(x, z);
-    const foot = Math.max(ground(x + 0.4, z), ground(x - 0.4, z), ground(x, z + 0.4), ground(x, z - 0.4)) - here > 0.1;
+    // Keep the exact scatter sequence elsewhere, regardless of the new west-bank slope.
+    const here = stockGround(x, z);
+    const foot = Math.max(stockGround(x + 0.4, z), stockGround(x - 0.4, z), stockGround(x, z + 0.4), stockGround(x, z - 0.4)) - here > 0.1;
     if (plateAt(x, z) < POOL + 0.03) continue;
     if (rng.next() > (foot ? 0.8 : 0.03)) continue;
     // Cobbles of a hand or two; a few as big as a head.
@@ -148,11 +150,29 @@ export function bakeNear(rng: Rng): NearMap {
     stamp(x, z, radius, radius * (0.45 + 0.4 * squash), squash, turn, tone);
   }
 
-  // The porous close benches use sampled rock relief at the same world positions as the material.
-  // Leave the canonical walking surface and the tide alone: this field is the dry drawn surface only.
   const bench = new Uint8Array(n * n);
   let stock: Float32Array | undefined = h.slice();
   const bare = stock;
+  // Apply the same displacement as ground() without re-rolling the bed's cobbles.
+  const west = new Uint8Array(n * n);
+  const ii0 = Math.floor((WEST_BELT.minX - FINE.minX) / cell);
+  const ii1 = Math.ceil((WEST_BELT.maxX - FINE.minX) / cell);
+  const jj0 = Math.floor((WEST_BELT.minZ - FINE.minZ) / cell);
+  const jj1 = Math.ceil((WEST_BELT.maxZ - FINE.minZ) / cell);
+  for (let j = jj0; j <= jj1; j++) {
+    const z = FINE.minZ + (j + 0.5) * cell;
+    for (let i = ii0; i <= ii1; i++) {
+      const x = FINE.minX + (i + 0.5) * cell;
+      const k = j * n + i;
+      const w = westTreads.coverage(x, z);
+      if (!w || hole[k]) continue;
+      west[k] = Math.round(255 * w);
+      const laid = stockGround(x, z);
+      h[k] = (h[k] as number) + (westTreads.height(x, z, laid) - laid);
+    }
+  }
+  // The porous close benches use sampled rock relief at the same world positions as the material.
+  // This extra dry relief does not affect the canonical walking surface or the tide.
   for (const [cx, cz, rx, rz] of BENCH_AREAS) {
     const i0 = Math.floor((cx - rx - FINE.minX) / cell);
     const i1 = Math.ceil((cx + rx - FINE.minX) / cell);
@@ -233,7 +253,9 @@ export function bakeNear(rng: Rng): NearMap {
       b[k * 4 + 1] = (zd - zu) / (2 * cell);
       // The pool: where the plate's hollow holds water.
       b[k * 4 + 2] = hole[k] || stone[k] || padAt(FINE.minX + (i + 0.5) * cell, FINE.minZ + (j + 0.5) * cell) > 0 ? 0 : plateAt(FINE.minX + (i + 0.5) * cell, FINE.minZ + (j + 0.5) * cell) < POOL + 0.012 ? 1 : 0;
-      b[k * 4 + 3] = (bench[k] as number) / 255;
+      const mineral = (west[k] as number) / 255;
+      if (mineral > 0.5) b[k * 4 + 2] *= 1 - smooth((mineral - 0.5) / 0.5);
+      b[k * 4 + 3] = (bench[k] as number) > 0 ? (bench[k] as number) / 255 : mineral > 0 ? -mineral : 0;
     }
   }
   const texture = dataTexture(a, n);
