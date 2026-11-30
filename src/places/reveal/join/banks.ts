@@ -100,6 +100,23 @@ float bankColumn(float opacity, float camA, float air) {
   return 1.0 - pow(max(1.0 - opacity, 1e-4), mass);
 }
 
+// A tongue in the bank's own plane runs north of the socket while the slower flanks stay behind.
+// The broad falloff keeps the map monotone along the wind; this moves the existing heads, rather than repainting new ones.
+vec3 bankAdvection(vec2 p, float camA) {
+  if (camA <= 1.155) return vec3(p, 0.0);
+  float pace = smoothstep(1.155, 1.445, camA);
+  float reach = 1.0 - smoothstep(0.19, 0.88, abs(p.x - 0.295));
+  float run = 0.310 * pace * reach;
+  float carry = 1.0 - smoothstep(0.160, 0.85, abs(p.y - 0.035 + 0.5 * run));
+  return vec3(p + vec2(0.035 * pace, run) * carry * vec2(reach, 1.0), pace * reach * carry);
+}
+
+// Keep the transported heads in the northern part of the deck, but do not carry a new wall in from the south.
+float bankOpening(vec3 passage) {
+  float south = smoothstep(0.11, 0.32, passage.y);
+  return mix(-0.105, 0.27, south) * passage.z;
+}
+
 vec3 bankTransport(vec2 q, float above, float heightAcross, vec2 sunSide, float soft, float opacity, float swell) {
   // The downward view is linear on the bank plane. Use its raster footprint, not the more conservative silhouette footprint.
   float lod = log2(max(2.0 * (above + 0.5 * BANK_RELIEF) * BANK_TILE / uBankRasterRows, 0.125));
@@ -150,11 +167,14 @@ vec4 banksOver(vec3 ro, vec3 rd, float far) {
     float lod = log2(max(reach * max(above, 0.0) * BANK_TILE, 1.0));
     // Where the ray meets the deck: on its top. The heads stand to the top and the folds
     // between them lie lower, so a leaning ray meets a fold a little farther on: the heads slide against the folds as the lens moves.
-    vec2 q = from - lean * above;
-    vec2 h = bankHeads(q, lod, true, soft);
-    q = from - lean * (above + BANK_RELIEF * (1.0 - h.y));
+    vec2 at = from - lean * above;
+    vec2 h = bankHeads(bankAdvection(at, camA).xy, lod, true, soft);
+    at = from - lean * (above + BANK_RELIEF * (1.0 - h.y));
+    vec3 passage = bankAdvection(at, camA);
+    vec2 q = passage.xy;
     h = bankHeads(q, lod, true, soft);
-    float alpha = bankStands(q, h.x, camA, 0.0);
+    float kept = bankOpening(passage);
+    float alpha = bankStands(at, h.x, camA, kept);
     if (alpha > 0.0) {
       // One low sun: a head is lit where the cloud a little way toward the sun stands no higher, and in its own shade on the other side.
       // How far toward the sun the eye compares: by how much of the deck it sees, so a head has a lit and a shaded side at any height.
@@ -174,7 +194,7 @@ vec4 banksOver(vec3 ro, vec3 rd, float far) {
       // A bank is lit on its side toward the sun and in its own shade on the other, and so is the edge of the deck.
       lit += 0.8 * clamp(h.x - hs.x, -0.3, 0.3) + 0.55 * clamp(h.x - hb.x, -0.3, 0.3);
       // The edge of an open place is a side of cloud: lit where it faces the sun, in shade where it faces away.
-      lit += 0.5 * clamp(alpha - bankStands(q + sunSide * 0.02 * span, hs.x, camA, 0.0), -1.0, 1.0);
+      lit += 0.5 * clamp(alpha - bankStands(at + sunSide * 0.02 * span, hs.x, camA, kept), -1.0, 1.0);
       // What is left at the last is thin and in shade.
       float late = smoothstep(0.35, 0.8, above);
       lit *= 1.0 - 0.55 * late;
@@ -194,8 +214,8 @@ vec4 banksOver(vec3 ro, vec3 rd, float far) {
         colour = mix(colour, transport, smoothstep(1.065, 1.11, camA));
       }
       // The banks come as the mist over them goes: thin at first, whole by the time the mist is gone.
-      float air = bankSocketAir(q, camA);
-      if (air > 0.0) alpha = bankStands(q, h.x, camA, 0.29 * air);
+      float air = bankSocketAir(at, camA);
+      if (air > 0.0) alpha = bankStands(at, h.x, camA, 0.29 * air + kept);
       alpha *= come;
       alpha *= 1.0 - 0.6 * late;
       alpha = bankColumn(alpha, camA, air);
@@ -207,11 +227,12 @@ vec4 banksOver(vec3 ro, vec3 rd, float far) {
   float shadeIn = uBankShadow * come * smoothstep(1.0, 1.1, camA);
   vec2 g = from + lean * (floorA - camA);
   if (shadeIn > 0.0 && tr > 0.02 && floorA < 0.45) {
-    vec2 q = g + sunSide * 0.42 * (BANK_TOP - floorA);
+    vec2 at = g + sunSide * 0.42 * (BANK_TOP - floorA);
+    vec3 passage = bankAdvection(at, camA);
     float lod = log2(max(reach * (camA - floorA) * BANK_TILE, 1.0));
-    vec2 h = bankHeads(q, lod + 2.6, false, 1.0);
-    float air = bankSocketAir(q, camA);
-    float shadow = bankStands(q, h.x, camA, 0.29 * air) * (1.0 - 0.6 * smoothstep(0.35, 0.8, above));
+    vec2 h = bankHeads(passage.xy, lod + 2.6, false, 1.0);
+    float air = bankSocketAir(at, camA);
+    float shadow = bankStands(at, h.x, camA, 0.29 * air + bankOpening(passage)) * (1.0 - 0.6 * smoothstep(0.35, 0.8, above));
     tr *= 1.0 - 0.62 * shadeIn * bankColumn(shadow, camA, air);
   }
   return vec4(sum, tr);
