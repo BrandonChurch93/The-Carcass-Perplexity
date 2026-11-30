@@ -70,4 +70,9 @@ export function perchWeight(p: Pose, stance: Stance, t: number): void {
     p.tuck[lead] = Math.max(0.02, Math.min(1, (p.tuck[lead] as number) + (fan ? -0.64 : yield0 ? 0.23 : -0.12) * near));
     p.tuck[follow] = Math.max(0.02, Math.min(1, (p.tuck[follow] as number) + (fan ? -0.27 : 0.19) * far));
   }
+  if (p.drape) {
+    // The loaded flank closes against the body. Slack runs into the other hem a moment after the pelvis yields.
+    p.drape[lead] = Math.max(0.06, (p.drape[lead] as number) * (1 - (fan ? 0.71 : 0.48) * near));
+    p.drape[follow] = Math.min(1.14, (p.drape[follow] as number) + (fan ? 0.23 : 0.48 + 0.19 * r) * far);
+  }
 }

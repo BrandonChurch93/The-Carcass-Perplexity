@@ -165,6 +165,10 @@ export function roostPose(p: Pose, s: Roosting, t: number, cyc: Cycles, wind: [n
   const shut = dries ? 0.08 : s.stance === 1 ? 0.65 + 0.28 * k4 : s.stance === 0 ? 0.45 + 0.44 * k4 : 0.20 + 0.38 * k4;
   tuck[0] = Math.max(0.05, shut - 0.48 * p.open[0] + 0.10 * (k6 - k7));
   tuck[1] = Math.max(0.05, shut - 0.48 * p.open[1] + 0.12 * (k7 - k6));
+  const drape = (p.drape ??= [0, 0]);
+  const restSlack = s.stance === 2 ? 0.20 : 0.37;
+  drape[0] = (restSlack + 0.52 * k6 * k6) * (1 - 0.62 * smooth(0.1, 1.05, p.open[0]));
+  drape[1] = (restSlack + 0.55 * k7 * k7) * (1 - 0.62 * smooth(0.1, 1.05, p.open[1]));
   // Out of the water the strands are short and hang close.
   p.tuft = (0.38 + 0.42 * k2) * (1 - 0.45 * young);
   // Its neck stands up off its back and arches over.

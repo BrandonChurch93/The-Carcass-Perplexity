@@ -231,6 +231,8 @@ export interface Pose {
   open: [number, number];
   /** On a perch the long outer fingers knuckle down against the flank independently. */
   tuck?: [number, number];
+  /** Slack in the cloth beyond each folded wrist. The shoulder and ankle targets do not move. */
+  drape?: [number, number];
   /** How much of the picture's amber its sails keep, -0.4 (bleached) to 1: 0 as the feeder's. */
   warm: number;
   /** How thick the leg is at the hip, 1 as the feeder's: the thigh swells by it and the shank a little. */
@@ -1035,7 +1037,12 @@ export class Bodies {
         const sy = tz * px - tx * pz;
         const sz = tx * py - ty * px;
         const w = (wide / PX) * size * (1 + (p.thigh - 1) * (upper ? 1 - 0.55 * part : lower ? 0.2 : 0.4)) * (1 + (p.shank - 1) * (upper ? part : 1));
-        this.ring(x0 + (x1 - x0) * part, y0 + (y1 - y0) * part, z0 + (z1 - z0) * part, px, py, pz, sx, sy, sz, w, w, LEG_SIDES, COS.leg, SIN.leg);
+        if (p.drape && lower && part > 0 && part < 1) {
+          const calf = Math.sin(Math.PI * part) * (1 - part);
+          const pad = size * 0.042 * calf;
+          this.ring(x0 + (x1 - x0) * part + bx * pad, y0 + (y1 - y0) * part + by * pad, z0 + (z1 - z0) * part + bz * pad,
+            px, py, pz, sx, sy, sz, w * (1 + 0.62 * calf), w * (1 + 0.24 * calf), LEG_SIDES, COS.leg, SIN.leg);
+        } else this.ring(x0 + (x1 - x0) * part, y0 + (y1 - y0) * part, z0 + (z1 - z0) * part, px, py, pz, sx, sy, sz, w, w, LEG_SIDES, COS.leg, SIN.leg);
       }
       // The foot: three toes ahead and one behind, flat where it stands, hung where it is carried.
       this.n = (v0 + AT.toes + leg * TOE_VERTS) * 3;
@@ -1153,6 +1160,7 @@ export class Bodies {
       const sign = side === 0 ? 1 : -1;
       const open = p.open[side] as number;
       const tuck = p.tuck?.[side] ?? 0;
+      const drape = p.drape?.[side] ?? 0;
       for (let k = 0; k < sail.count; k++) {
         const px = sail.points[k * 6] as number;
         let x = (px - HIPS[0]) / PX - wx0;
@@ -1161,17 +1169,20 @@ export class Bodies {
         let nx = sail.points[k * 6 + 3] as number;
         let ny = sail.points[k * 6 + 4] as number;
         let nz = sail.points[k * 6 + 5] as number;
-        if (tuck > 0) {
+        if (tuck > 0 || drape > 0) {
           const ridge = (HIPS[1] - along(RIDGE, px)) / PX - wy0;
           // The wrist and inner chord stay at the shoulder; the outer knuckle
           // lowers the tips and stacks the distal web in pleats over the flank.
           const outer = 1 - smooth(80, 620, px);
           const edge = smooth(0.04, 0.80, ridge - y);
           const bent = tuck * outer;
-          x += bent * (0.23 + 0.42 * edge);
-          y -= bent * (0.89 - 0.48 * edge);
-          z = z * (1 - 0.31 * bent) + 0.032 * bent * edge * Math.sin(px * 0.036 + z * 12);
-          const angle = bent * (0.56 - 0.3 * edge);
+          const tail = drape * outer * outer;
+          const hem = drape * outer * edge;
+          // The distal finger turns inward before its loose hem. Let the two move at unlike slopes, rather than folding one flat triangle.
+          x += bent * (0.23 + 0.42 * edge) + 0.35 * tail - 0.18 * hem;
+          y -= bent * (0.89 - 0.48 * edge) + 0.16 * tail + 0.66 * hem * (1 - 0.33 * edge);
+          z = z * (1 - 0.31 * bent) + 0.032 * bent * edge * Math.sin(px * 0.036 + z * 12) - 0.16 * tail + 0.28 * hem;
+          const angle = bent * (0.56 - 0.3 * edge) + 0.31 * tail - 0.59 * hem;
           const ct = Math.cos(angle);
           const st = Math.sin(angle);
           const my = ny * ct + nz * st;
