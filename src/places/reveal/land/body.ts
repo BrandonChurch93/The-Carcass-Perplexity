@@ -172,6 +172,21 @@ export const BODY_GROUND = /* glsl */ `
     vec3 albedo = mix(encoded / 12.92, pow((encoded + 0.055) / 1.055, vec3(2.4)), step(vec3(0.04045), encoded));
     ground = mix(ground, albedo, highCountry);
   }
+  float floorDay = smoothstep(1380.0, 1410.0, uViewKm) * daylight;
+  if (floorDay > 0.0) {
+    // The low country between the ribs cools into the first slopes, without carrying the sea inland.
+    // The southern fans reach farther east; keep the spine bend and already drawn banks out of this tint.
+    float eastToe = mix(118.0, 365.0, smoothstep(15.0, 235.0, xz.y));
+    float ribs = smoothstep(-963.0, -776.0, xz.x) * (1.0 - smoothstep(eastToe - 215.0, eastToe, xz.x)) *
+      smoothstep(-679.0, -511.0, xz.y) * (1.0 - smoothstep(320.0, 469.0, xz.y));
+    float clearBend = max(smoothstep(124.0, 205.0, abs(xz.x - 52.0)), smoothstep(89.0, 147.0, abs(xz.y - 12.0)));
+    float floorLow = (1.0 - smoothstep(0.15, 0.36, height)) * (1.0 - smoothstep(0.028, 0.13, height - broad)) *
+      (1.0 - smoothstep(0.26, 0.48, broad));
+    float floorTint = floorDay * ribs * clearBend * floorLow * land * smoothstep(4.0, 24.0, coastKm) *
+      saltGuard * shelfGuard * (1.0 - max(ribLips, upperShelf)) * smoothstep(150.0, 233.0, length(xz - uLava));
+    vec3 coolStone = dot(ground, vec3(0.30, 0.55, 0.15)) * vec3(0.39, 0.66, 0.81);
+    ground = mix(ground, coolStone, 0.74 * floorTint);
+  }
 #endif
   // (By night the bones are broad pale ranges under the moon, each in its whole body, as the high ground stands: not their crest lines alone.)
   float boneBody = joined * land * smoothstep(0.25, 0.45, height) * smoothstep(0.14, 0.32, dot(coarseGround, vec3(0.3, 0.55, 0.15)));
