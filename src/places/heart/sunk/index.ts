@@ -106,6 +106,7 @@ export function create(ctx: HeartContext): HeartPiece {
     uSlab: { value: 0 },
     uBedPress: { value: new THREE.Vector2() },
     uFlare: { value: 0 },
+    uBreakReach: { value: 1 },
     uSeam: { value: 0 },
     tSkin: { value: ctx.assets.texture('mat/crust-skin.jpg', anis) },
     // Only the normal of the ropy skin is read along the view: the two others are a tone and a grit, and each tap is paid
@@ -325,6 +326,9 @@ export function create(ctx: HeartContext): HeartPiece {
     shared.uSlab.value = Math.max(now.slab, 0.1 * ramp(0, 0.15, seconds - (GIVES[0] as number)) + 0.12 * ramp(0, 0.15, seconds - (GIVES[1] as number)));
     shared.uSeam.value = Math.min(1, 0.3 * ramp(SETTLE_AT - 2.7, SETTLE_AT, seconds) + 0.7 * gave);
     shared.uFlare.value = now.ember;
+    // Heat gathers under the lip before it runs much farther into the widening break.
+    const reach = Math.min(1, Math.max(0, (seconds - SETTLE_AT + 0.015) / 0.235));
+    shared.uBreakReach.value = nearShot && now.ember > 0 ? 0.085 + 0.915 * reach * reach : 1;
     bursts.forEach((burst, i) => {
       const [bx, bz] = toWorld((BURSTS[i] as [number, number])[0], (BURSTS[i] as [number, number])[1]);
       burst.at[0] = x + bx;

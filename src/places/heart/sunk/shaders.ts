@@ -166,6 +166,9 @@ uniform vec4 uBranch;
 uniform float uSlab;
 // 1 as the break opens, falling to 0 as its face cools to black.
 uniform float uFlare;
+#ifndef AFAR
+uniform float uBreakReach;
+#endif
 // How hot the seam stands before the slab goes: it warms through the near shot, and jumps each time the crust gives.
 uniform float uSeam;
 #if !defined(AFAR) && !defined(RIM)
@@ -414,12 +417,22 @@ void main() {
   // From the wide view the seam would be under a pixel and a row of red chips: it is lit for the near lens only.
   float seamLit = smoothstep(0.26, 0.4, 0.5 + 0.3 * sin(l.x * 2.1 + 1.0) + 0.2 * sin(l.x * 3.7 + 4.0) + 0.12 * uSeam) * smoothstep(0.22, 0.42, 0.5 + 0.3 * sin(l.x * 9.3 + 2.0) + 0.2 * sin(l.x * 15.1 + l.y * 4.0) + 0.1 * uSeam) * smoothstep(40.0, 25.0, far);
   float standing = onFace * smoothstep(fallen - 0.036, fallen - 0.024, vBreak.x * fallen) * seamLit;
-  float flaring = onFace * smoothstep(0.0, 0.25, uFlare);
+  float faceFlare = uFlare;
+  #ifndef AFAR
+  // Heat runs along the newly uncovered face, not the resting seam, the buried seats or the open lava behind it.
+  if (uBreakReach < 1.0 && onFace > 0.0) {
+    vec2 alongBreak = vec2(across.y, -across.x);
+    float phase = dot(l - uBranch.xy, alongBreak) / dot(alongBreak, alongBreak);
+    float fromOpening = abs(phase - 0.31) + 0.05 * (small - 0.5);
+    faceFlare *= 1.0 - smoothstep(uBreakReach - 0.12, uBreakReach, fromOpening);
+  }
+  #endif
+  float flaring = onFace * smoothstep(0.0, 0.25, faceFlare);
   // The seam is not of one heat: a grain of 2 to 5 cm along it sets lengths of it dull and lengths bright, as a crack over lava is.
   float fleck = 0.5;
   if (onFace > 0.0) fleck = vnoise(l * 29.0 + 3.0);
   float seamKelvin = 900.0 + 190.0 * uSeam + 300.0 * (0.5 + 0.3 * sin(l.x * 6.7 + 5.0) + 0.2 * sin(l.x * 11.9 + 1.0)) + 60.0 * (small - 0.5) + 0.6 * breath + 320.0 * (fleck - 0.5);
-  float faceKelvin = mix(760.0, 1310.0, uFlare) + 70.0 * (small - 0.5) + 60.0 * (grainNh.b - 0.5) + 0.5 * breath * uFlare;
+  float faceKelvin = mix(760.0, 1310.0, faceFlare) + 70.0 * (small - 0.5) + 60.0 * (grainNh.b - 0.5) + 0.5 * breath * faceFlare;
   // What glows, lights: the skin within a hand or two of the seam is warmed by it.
   c += albedo * blackbody(seamKelvin) * (0.2 * seamLit * (1.0 + 1.2 * uFlare)) * exp(-abs(vBreak.y) / 0.22) * (1.0 - onFace) * step(0.02, vBreak.z + vBreak.x + step(vBreak.y, 0.0));
   c = mix(c * (1.0 - 0.7 * onFace), blackbody(mix(faceKelvin, max(faceKelvin, seamKelvin), standing)), max(flaring, standing));
