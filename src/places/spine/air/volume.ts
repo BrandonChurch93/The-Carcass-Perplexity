@@ -5,6 +5,7 @@
 import { HASH_GLSL } from '../../../core/post';
 import { MOUTH, SEA_LEVEL } from '../shared/anchors';
 import { RIG_GLSL } from '../shared/glsl';
+import { POWDER_GLSL } from './powder';
 import { SEA_GLSL, SEA_MARCH_GLSL, SEA_SHADE_GLSL } from './sea';
 import { SKY_GLSL } from './sky';
 
@@ -102,6 +103,7 @@ vec3 skyOn(float up, vec3 rd) {
   float toward = max(dot(rd.xz, uWarmDir.xz), 0.0);
   return cold + uWarmColour * (0.035 * toward * toward * up);
 }
+${POWDER_GLSL}
 
 #if RIDGE_GUSTS == 1
 // Wind lifts little banks off the lee-side snowfield. Integrate into the scene depth, not along the image's azimuth;
@@ -440,6 +442,16 @@ ${SEA_SHADE_GLSL}
 #endif
   }
 
+#if CANAL_POWDER == 1
+  if (uShow.w > 0.0) {
+    float end = seaAt > 0.0 ? min(far, seaAt) : far;
+    vec4 snow = canalPowder(ro, rd, end);
+    vec4 line = canalFilaments(ro, rd, end);
+    light = (light * snow.a + snow.rgb) * line.a + line.rgb;
+    through *= snow.a * line.a;
+  }
+#endif
+
   // The driven snow of the ridge: three shelves carried down the gale. The near one crosses fastest; a gap in one does not empty the others.
   if (uShow.w * uStage.x > 0.0) {
     float lensV = uInvProjection[1][1] / 0.466;
@@ -600,6 +612,7 @@ ${SEA_SHADE_GLSL}
     through *= 1.0 - fly;
   }
 
+#if CANAL_POWDER == 0
   // The snow before the lens: streaks in the gale, soft and few, each many times longer than it is wide, in gusts, at three depths. Each depth
   // is a plane across the lens; the flakes lie in cells of it, down the gale as the lens sees it, so every one is a pure function of time.
   // The planes turn against the camera's own turning, so a pan sweeps through the snow and does not carry it.
@@ -668,6 +681,8 @@ ${SEA_SHADE_GLSL}
     light = light * (1.0 - fly) + flakes * fly;
     through *= 1.0 - fly;
   }
+
+#endif
 
   // The haze of the height: thin on the ridge, thicker toward the sea.
   float scale = 1100.0;
