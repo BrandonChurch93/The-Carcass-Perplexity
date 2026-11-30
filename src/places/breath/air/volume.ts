@@ -327,6 +327,8 @@ bool bodyAt(int i, vec3 ro, vec3 rd, float far, out float thick, out float at, o
 vec4 shelfFog(int i, vec3 ro, vec3 rd, vec3 qa, vec3 qb, float at, float span, vec3 skyGrey, vec3 skyGlow, vec3 sunLight, float phase) {
   vec4 D = uBodyD[i];
   vec4 C = uBodyC[i];
+  bool cavity = D.x < 0.5;
+  bool wake = D.x > 1.3;
   vec2 crosswind = vec2(-WINDV.y, WINDV.x);
   vec3 scale = vec3(0.56 / C.z, 1.0 / C.z, 0.1);
   vec3 sunQ = scale * vec3(dot(uSunDir.xz, WINDV), dot(uSunDir.xz, crosswind), uSunDir.y) * (1.4 + 0.045 * C.z);
@@ -355,7 +357,9 @@ vec4 shelfFog(int i, vec3 ro, vec3 rd, vec3 qa, vec3 qb, float at, float span, v
     float transmit = exp(-rho * span / 5.0);
     float rim = clamp(0.8 + 4.0 * (curl.r - textureLod(tNoise, q + sunQ, 0.0).r), 0.33, 1.34);
     float cap = smoothstep(0.15, 0.87, up + 0.4 * (curl.a - 0.5));
-    vec3 shade = skyGrey * vec3(1.15, 1.26, 1.46) * (0.77 + 1.13 * cap) + skyGlow * 0.23;
+    // The wakes see open sky, with a little warm light on their ragged crowns. The fold below the shaft lip has no warm fill.
+    vec3 shade = cavity ? skyGrey * vec3(0.72, 0.86, 1.05) * (0.48 + 0.62 * cap)
+      : skyGrey * (wake ? vec3(1.07, 1.32, 1.56) : vec3(1.15, 1.26, 1.46)) * (0.77 + 1.13 * cap) + skyGlow * (wake ? 0.08 : 0.23);
     vec3 lit = sunLight * (direct * sunSeen(land, p.y) * rim * (0.06 + 0.16 * cap));
     light += through * (1.0 - transmit) * (shade + lit);
     through *= transmit;
@@ -610,7 +614,7 @@ void main() {
     vec3 qb;
     float span;
     if (!bodyAt(i, ro, rd, far, thick, at, sunward, mid, qa, qb, span)) continue;
-    if (D.x > 1.1 && D.x < 1.5) {
+    if ((D.x > 1.1 && D.x < 1.5) || D.x == 0.25) {
       vec4 deck = shelfFog(i, ro, rd, qa, qb, at, span, skyGrey, skyGlow, sunLight, phase);
       if (deck.a < 0.9998) {
         float here = air * hazeDepth(ro, rd, at, banks);
