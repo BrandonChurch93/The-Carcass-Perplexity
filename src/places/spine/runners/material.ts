@@ -420,12 +420,147 @@ void main() {
 }`;
 
 
+// A front arrives at the roots at different times, then takes time to reach the loose ends.
+const CARCASS_WIND_GLSL = /* glsl */ `
+uniform vec3 uGustAt;
+vec2 carcassWind(vec3 root, float reach) {
+  vec2 offset = root.xz - uGustAt.xz;
+  float run = dot(offset, uWind.xz);
+  float lane = dot(offset, vec2(-uWind.z, uWind.x));
+  float front = 5.4 * uTime - 4.2 * run - 1.6 * reach + 0.85 * sin(1.8 * uTime + 1.7 * lane);
+  return vec2(smoothstep(-0.33, 0.93, sin(front) + 0.24 * sin(0.63 * front + 2.3 * lane)),
+              sin(10.1 * uTime - 8.2 * run - 3.9 * reach + 1.7 * lane));
+}`;
+
+export const CARCASS_STRAND_VERTEX = /* glsl */ `
+attribute vec3 aRoot;
+attribute vec3 aCtrl;
+attribute vec3 aTip;
+attribute vec4 aCard;
+attribute vec4 aStrand;
+attribute vec4 aFiberFrame;
+${RIG_GLSL}
+${LIGHT_GLSL}
+${BONES_GLSL}
+${CARCASS_WIND_GLSL}
+varying vec3 vLight;
+varying vec4 vFiber;
+varying vec4 vGroom;
+void main() {
+  vec3 r = (modelMatrix * vec4(aRoot, 1.0)).xyz;
+  vec3 n = normalize(mat3(modelMatrix) * aFiberFrame.xyz);
+  vec3 toLens = normalize(cameraPosition - r);
+  if (dot(n, toLens) < -0.53) {
+    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    return;
+  }
+  vec3 c = (modelMatrix * vec4(aCtrl, 1.0)).xyz;
+  vec3 e = (modelMatrix * vec4(aTip, 1.0)).xyz;
+  vec3 flow = e - r;
+  float span = max(length(flow), 1e-4);
+  flow /= span;
+  vec3 lateral = cross(flow, n);
+  if (dot(lateral, lateral) < 1e-9) lateral = cross(flow, abs(flow.y) < 0.85 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0));
+  lateral = normalize(lateral);
+  vec3 loft = cross(lateral, flow);
+  float under = position.z;
+  float arc = position.y;
+  float seed = aCard.y;
+  float hair = aStrand.x;
+  float rank = fract(aStrand.w + 5.3 * seed);
+  float stray = smoothstep(0.77, 0.96, rank) * (1.0 - under);
+  float angle = 6.2831853 * fract(aStrand.y + 7.0 * seed);
+  float w = aCard.x * length(modelMatrix[0].xyz);
+  float weather = aFiberFrame.w + 0.14 * (aCard.z - 0.5);
+  float crust = smoothstep(0.13, 0.86, n.y + 0.66 * (weather - 0.48))
+              * smoothstep(0.27, 0.69, weather + 0.23 * rank + 0.15 * n.y) * aCard.w;
+  float reach = mix(0.49, 0.96, fract(aStrand.z + 3.1 * seed)) * (1.0 - 0.31 * crust);
+  float t = arc * mix(reach + 0.13 * stray, 0.42 * reach, under);
+  vec3 p = mix(mix(r, c, t), mix(c, e, t), t);
+
+  // Lay and crimp are in the hide's frame. Only the thin coverage quad turns toward the lens.
+  float gathered = mix(1.0, 0.23 + 0.52 * rank, t);
+  float spread = w * sqrt(0.15 + 0.85 * rank) * gathered * (1.0 + 0.7 * under);
+  float knot = fract(aCard.z * 2.372 + 0.71);
+  float bow = sin(t * (3.1 + 3.4 * knot)) * (2.0 * knot - 1.0);
+  float wave = sin(t * (5.0 + 4.5 * rank) + 37.0 * seed + 3.7 * hair);
+  float crimp = sin(t * (19.0 + 18.0 * rank) + 38.0 * hair + 11.0 * seed);
+  float curl = t * span * (0.022 + 0.12 * stray + 0.043 * rank) * (0.25 + 0.75 * t);
+  float knotBend = span * (0.16 * bow + 0.078 * wave * t);
+  float lofted = sin(angle + 2.7 * wave * t) * (0.54 * spread + curl) + (0.29 * crimp + 0.39 * wave) * w * t;
+  p += lateral * (cos(angle + 1.8 * wave * t) * (spread + curl) + 0.62 * crimp * w * t + knotBend) + loft * lofted;
+
+  float above = p.y - groundY(p);
+  float free = smoothstep(0.008, 0.09, above) * t * t * (1.0 - 0.66 * crust) * aCard.w;
+  vec2 gale = carcassWind(r, t + 0.07 * hair);
+  vec3 crosswind = vec3(-uWind.z, 0.0, uWind.x);
+  vec3 push = uWind.xyz * (0.47 * gale.x + 0.075 * gale.y - 0.07)
+            + crosswind * (0.068 * gale.y)
+            + vec3(0.0, (0.105 + 0.10 * stray) * gale.x + 0.075 * gale.y, 0.0);
+  p += span * free * push;
+  p.y = max(p.y, groundY(p) + 0.003 + 0.002 * rank);
+  vec3 tangent = normalize(mix(c - r, e - c, t) + span * t * 0.55 * free * push + vec3(0.0, 1e-5, 0.0));
+  vec3 view = cameraPosition - p;
+  float far = length(view);
+  toLens = view / max(far, 1e-4);
+  vec3 side = cross(tangent, toLens);
+  side = dot(side, side) > 1e-10 ? normalize(side) : lateral;
+  float pixel = 2.0 * far / (projectionMatrix[1][1] * 1080.0);
+  float taper = 1.0 - 0.80 * smoothstep(0.45, 0.99, arc);
+  float pellet = smoothstep(0.18, 0.8, 0.5 + 0.5 * sin(arc * (16.0 + 17.0 * rank) + 83.0 * seed));
+  float own = w * mix(0.060, 0.128, rank) * taper * (1.0 + 1.25 * crust * pellet) * mix(1.0, 0.8, under);
+  float drawn = max(own, 0.53 * pixel);
+  p += side * (position.x * drawn);
+  float softShadow = mix(0.43, 1.0, smoothstep(0.0, 0.61, arc)) * mix(0.64, 1.0, smoothstep(0.01, 0.15, above));
+  vLight = runnerLight(p, normalize(n + loft * (0.10 + 0.37 * cos(angle)) + vec3(0.0, 0.18, 0.0))) * (softShadow / 3.14159265);
+  float angleToLight = dot(tangent, normalize(KEY_DIR + toLens));
+  float highlight = pow(max(0.0, 1.0 - angleToLight * angleToLight), 10.0)
+                  * mix(0.24, 0.82, smoothstep(-0.6, 0.7, dot(n, KEY_DIR)));
+  vFiber = vec4(position.x, arc, fract(hair * 13.7 + seed), min(1.0, own / drawn));
+  vGroom = vec4(crust, 1.0 - aCard.w, highlight, under + 0.89 * aFiberFrame.w);
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+}`;
+
+export const CARCASS_STRAND_FRAGMENT = /* glsl */ `
+${RIG_UNIFORMS_GLSL}
+${NOISE_GLSL}
+uniform vec4 uTone;
+varying vec3 vLight;
+varying vec4 vFiber;
+varying vec4 vGroom;
+void main() {
+  float arc = vFiber.y;
+  float seed = vFiber.z;
+  float width = fwidth(arc);
+  float under = floor(vGroom.w);
+  float weather = fract(vGroom.w) / 0.89;
+  float profile = sqrt(max(0.0, 1.0 - vFiber.x * vFiber.x));
+  float alpha = smoothstep(0.0, 0.57, 1.0 - abs(vFiber.x)) * vFiber.w * (1.0 - smoothstep(0.88, 1.0, arc));
+  float salt = vnoise(vec2(arc * (6.0 + 8.0 * seed) + 37.0 * seed, 28.0 * seed + 5.0));
+  salt = mix(salt, 0.5, smoothstep(0.014, 0.08, width));
+  float ice = smoothstep(0.26, 0.86, vGroom.x * (0.38 + 0.88 * salt)) * smoothstep(0.12, 0.56, arc) * (1.0 - 0.15 * under);
+  float ash = smoothstep(0.14, 0.85, vGroom.y);
+  float damp = (1.0 - ice) * (1.0 - 0.48 * smoothstep(0.3, 0.94, arc));
+  vec3 tip = mix(vec3(0.61, 0.55, 0.48), vec3(0.90, 0.88, 0.83), smoothstep(0.28, 0.70, weather));
+  vec3 base = mix(vec3(0.32, 0.27, 0.23), tip, smoothstep(0.0, 0.85, arc)) * mix(0.60, 1.13, seed);
+  base *= mix(uTone.rgb, vec3(1.0), 0.6);
+  base = mix(base, vec3(0.044, 0.036, 0.03), ash * (0.48 + 0.37 * salt));
+  base = mix(base, vec3(0.89, 0.92, 0.97), ice);
+  vec3 sheen = vec3(0.81, 0.87, 0.95) * vGroom.z * (damp * 0.10 + ice * (0.035 + 0.14 * salt));
+  vec3 c = vLight * (base * (0.62 + 0.38 * profile) + sheen * profile);
+  if (alpha < 0.018) discard;
+  gl_FragColor = vec4(c * (1.0 - uSolo), alpha);
+}`;
+
 export const TENDRIL_VERTEX = /* glsl */ `
 attribute vec4 aHang;
 attribute vec4 aLimb;
 ${RIG_GLSL}
 ${LIGHT_GLSL}
 ${BONES_GLSL}
+#ifdef CARCASS_GROOM
+${CARCASS_WIND_GLSL}
+#endif
 uniform vec4 uFace;
 uniform vec4 uLead;
 uniform vec4 uWrithe;
@@ -460,6 +595,14 @@ vec3 pathAt(float t, vec3 lead, vec3 across, float seed) {
     + down * (0.3 * t + 0.5 * t * t) + vec3(0.0, 1.0, 0.0) * ((0.03 + 0.17 * arch) * sin(3.14159 * pow(t, 0.7)) + 0.02 * abs(sin(t * 5.0 + seed * 44.0)) * smoothstep(0.1, 0.4, t) + 0.06 * hook * hook * step(0.4, fract(seed * 11.0)));
   return mix(hangs, spilled, uWrithe.y);
 }
+#ifdef CARCASS_GROOM
+vec3 tugFringe(vec3 root, vec3 p, float t, float seed) {
+  float held = smoothstep(0.022, 0.105, p.y - groundY(p));
+  float loose = smoothstep(0.12, 0.62, t) * (1.0 - smoothstep(0.012, 0.024, aLimb.y));
+  vec2 gust = carcassWind(root, t + 0.11 * seed);
+  return p + held * loose * (uWind.xyz * (0.022 * gust.x + 0.009 * gust.y) + vec3(0.0, 0.007 * gust.y, 0.0));
+}
+#endif
 void main() {
   mat4 bone = uBones[3];
   float t = position.y;
@@ -478,6 +621,10 @@ void main() {
   float r = aLimb.y * size * mix(1.0, 0.68, uWrithe.y) * (1.0 - 0.97 * pow(t, mix(1.6, 0.9, uWrithe.y))) * (1.0 + 0.16 * sin(t * 31.0 + seed * 12.0) + 0.1 * sin(t * 77.0 + seed * 5.0));
   vec3 centre = root + len * pathAt(t, lead, across, seed);
   vec3 ahead = root + len * pathAt(t + 0.03, lead, across, seed);
+#ifdef CARCASS_GROOM
+  centre = tugFringe(root, centre, t, seed);
+  ahead = tugFringe(root, ahead, t + 0.03, seed);
+#endif
   float bed = r * 0.85 + 0.01;
   centre.y = max(centre.y, groundY(centre) + bed);
   ahead.y = max(ahead.y, groundY(ahead) + bed);
