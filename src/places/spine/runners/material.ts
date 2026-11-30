@@ -938,6 +938,7 @@ varying vec3 vWorld;
 void main() {
   float r = length(vUv);
   float grain = vnoise(vUv * 3.0 + vLook.w * 31.0);
+  float grainFade = 1.0 - smoothstep(0.44, 1.3, 74.0 * max(fwidth(vWorld.x), fwidth(vWorld.z)));
   float a;
   vec3 c = vec3(0.0);
   if (vLook.y < 0.5) {
@@ -950,18 +951,31 @@ void main() {
     float fine = vnoise(vWorld.xz * 9.0);
     a = vLook.x * (1.0 - vUv.x * vUv.x) * (1.0 - vUv.x * vUv.x) * smoothstep(0.0, 0.04, along) * pow(1.0 - along, 1.6) * (0.75 + 0.5 * fine);
   } else {
-    // A print: the rime trodden down under the pad and the four toes ahead of it, not through to the ice, and what was trodden pushed up
-    // pale behind it. Its outline is the paw's, broken by the grain of the rime.
+    // A print: pressed rime under the pad and divided toes, and pale dry grains pushed out at the heel.
     vec2 q = vUv + 0.14 * (vec2(grain, vnoise(vUv * 3.0 + vLook.w * 17.0)) - 0.5);
     float pad = 1.0 - smoothstep(0.6, 1.0, length((q - vec2(-0.2, 0.0)) / vec2(0.4, 0.5)));
+    float toeRim = 0.0;
     float toes = 1.0 - smoothstep(0.5, 1.0, length((q - vec2(0.42, 0.17)) / 0.19));
     toes = max(toes, 1.0 - smoothstep(0.5, 1.0, length((q - vec2(0.42, -0.17)) / 0.19)));
     toes = max(toes, 1.0 - smoothstep(0.5, 1.0, length((q - vec2(0.22, 0.47)) / 0.17)));
     toes = max(toes, 1.0 - smoothstep(0.5, 1.0, length((q - vec2(0.22, -0.47)) / 0.17)));
+    if (vLook.y > 3.5) {
+      toes = 1.0 - smoothstep(0.52, 1.0, length((q - vec2(0.53, 0.0)) / vec2(0.16, 0.13)));
+      toes = max(toes, 1.0 - smoothstep(0.52, 1.0, length((q - vec2(0.43, 0.27)) / vec2(0.15, 0.13))));
+      toes = max(toes, 1.0 - smoothstep(0.52, 1.0, length((q - vec2(0.43, -0.27)) / vec2(0.15, 0.13))));
+      toeRim = 1.0 - smoothstep(0.49, 1.0, length((q - vec2(0.55, 0.0)) / vec2(0.25, 0.18)));
+      toeRim = max(toeRim, 1.0 - smoothstep(0.49, 1.0, length((q - vec2(0.45, 0.28)) / vec2(0.23, 0.17))));
+      toeRim = max(toeRim, 1.0 - smoothstep(0.49, 1.0, length((q - vec2(0.45, -0.28)) / vec2(0.23, 0.17))));
+    }
     float trod = max(pad, 0.85 * toes);
     float pressed = 0.42 * trod * (0.7 + 0.3 * grain) * vLook.x;
     float heap = 1.0 - smoothstep(0.75, 1.0, length((q - vec2(-0.25, 0.0)) / vec2(0.62, 0.7)));
     float rim = (1.0 - trod) * heap * (0.2 + 0.8 * smoothstep(0.1, -0.7, vUv.x)) * (0.45 + 0.55 * grain) * 0.75 * vLook.x;
+    if (vLook.y > 3.5) {
+      float broken = smoothstep(0.49, 0.74, vnoise(vWorld.xz * 74.0 + vec2(17.31, 5.9)));
+      rim = max(rim, 0.60 * toeRim * (1.0 - trod) * vLook.x);
+      rim *= mix(0.61, 0.34 + 1.12 * broken, grainFade);
+    }
     a = 1.0 - (1.0 - pressed) * (1.0 - rim);
     c = rim * rigShade(vWorld, vec3(0.0, 1.0, 0.0), normalize(cameraPosition - vWorld), vec3(0.8, 0.84, 0.9), 1.0, 1.0);
   }

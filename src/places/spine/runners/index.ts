@@ -282,7 +282,7 @@ export function create(ctx: Context): Piece {
   // What the one that walks does to the floor: the dark under each foot that is down, the prints where it stood, and the snow a foot
   // kicks up as it leaves. Flat on the floor, or turned to the lens for the snow.
   const PRINTS = 5;
-  const PER_FOOT = 3 + PRINTS;
+  const PER_FOOT = 4 + PRINTS;
   const MARKS = 4 * PER_FOOT + 2;
   const markAt = new Float32Array(MARKS * 4);
   const markLook = new Float32Array(MARKS * 4);
@@ -542,6 +542,7 @@ export function create(ctx: Context): Piece {
   const m4 = new THREE.Matrix4();
   const m5 = new THREE.Matrix4();
   const transferAt = (c: number): number => smooth(2.30, 2.80, c);
+  const seatingAt = (c: number): number => smooth(0.12, 0.62, c);
   const supportAt = (c: number, firstLeg: number): number => {
     let sum = 0;
     let side = 0;
@@ -659,6 +660,7 @@ export function create(ctx: Context): Piece {
   const tread = (a: Animal, g: number, x: number, y: number, z: number, yaw: number): void => {
     const c = strides(g);
     const mix = transferAt(c);
+    const seating = seatingAt(c);
     a.pawBlend.value = mix;
     const u = whenGone(g);
     const cos = Math.cos(yaw);
@@ -691,20 +693,25 @@ export function create(ctx: Context): Piece {
       } else mark(base, 0, 0, 0, 0, 0, 1, 0, 0);
       // Under the foot the floor is dark; a foot in the air has let go of it.
       const held = Math.max(0, 1 - lift / (0.05 * SIZE));
-      mark(base + 1, here.x, here.y + 0.012, here.z, paw * (2.0 - 0.5 * held - 0.34 * mix), (0.97 - 0.27 * mix) * held * held, 0, yaw, hash(i, 1));
+      const seat = Math.max(mix, 0.83 * seating);
+      mark(base + 1, here.x, here.y + 0.012, here.z, paw * (2.0 - 0.5 * held - 0.34 * seat), (0.97 - 0.27 * seat) * held * held, 0, yaw, hash(i, 1));
       // The ice gives the leg back, drawn out towards the lens: a foot off the floor stands clear of what the ice shows of it.
-      mark(base + 2, here.x, here.y + 0.008, here.z, 0.075 * SIZE, 0.72, 2, lift, 1.3);
-      ctx.rig.setDisc(discs, FOOT_DISC + i, here.x, here.z, (0.3 - 0.14 * mix) * SIZE, held);
+      mark(base + 2, here.x, here.y + 0.008, here.z, 0.075 * SIZE, 0.72 - 0.24 * seating, 2, lift, 1.3 - 0.32 * seating);
+      ctx.rig.setDisc(discs, FOOT_DISC + i, here.x, here.z, (0.3 - 0.14 * seat) * SIZE, held);
+      // Loaded instead of sliding with the shadow: the print appears at the planted contact and has a broken dry rim.
+      const phase = (c - landed) / (leaves - landed);
+      const pressure = seating * (1 - 0.46 * mix) * smooth(0.02, 0.22, phase) * (1 - smooth(0.84, 1, phase));
+      mark(base + 3, here.x, here.y + 0.014, here.z, paw * 1.44, pressure * 0.87, 4, footYaw, hash(i, n));
       // And where it stood before, its prints.
       const last = c > leaves ? n : n - 1;
       for (let k = 0; k < PRINTS; k++) {
         const m = last - k;
         if (m < 0) {
-          mark(base + 3 + k, 0, 0, 0, 0, 0, 3, 0, 0);
+          mark(base + 4 + k, 0, 0, 0, 0, 0, 3, 0, 0);
           continue;
         }
         footfall(i, m, there);
-        mark(base + 3 + k, there.x, there.y + 0.01, there.z, paw * 1.25, 1, 3, yawOf(whenGone(metres(m - (PHASE[i] as number)))), hash(i, m));
+        mark(base + 4 + k, there.x, there.y + 0.01, there.z, paw * 1.25, 1, 3, yawOf(whenGone(metres(m - (PHASE[i] as number)))), hash(i, m));
       }
       const dx = here.x - x;
       const dz = here.z - z;
@@ -734,7 +741,8 @@ export function create(ctx: Context): Piece {
     }
     // And the trunk over them, broad and faint.
     mark(4 * PER_FOOT, x, floorAt(x, z) + 0.006, z, 0.3 * SIZE, 0.42, 2, 0.34 * SIZE, 2.6);
-    mark(4 * PER_FOOT + 1, x, floorAt(x, z) + 0.004, z, (0.72 - 0.13 * mix) * SIZE, 0.74 - 0.20 * mix, 0, yaw, 0.37);
+    const seat = Math.max(mix, 0.78 * seating);
+    mark(4 * PER_FOOT + 1, x, floorAt(x, z) + 0.004, z, (0.72 - 0.13 * seat) * SIZE, 0.74 - 0.20 * seat, 0, yaw, 0.37);
     markAtAttribute.needsUpdate = true;
     markLookAttribute.needsUpdate = true;
   };
@@ -768,7 +776,7 @@ export function create(ctx: Context): Piece {
           if (go > 0) carry(a, strides(gone), go);
           tread(a, gone, at[0], floor, at[2], yaw);
         } else idle(a, seconds, (0.45 + 0.07 * i) * start * (i % 2 ? 1 : -1), 0.03 * start, start);
-        const contact = i === 0 ? a.pawBlend.value : 0;
+        const contact = i === 0 ? Math.max(a.pawBlend.value, 0.74 * seatingAt(strides(gone))) : 0;
         ctx.rig.setDisc(discs, i, at[0], at[2], (h.act === 'stand' ? 1.1 - 0.23 * contact : 1.6) * a.role.size, i === 0 ? 0.95 - 0.23 * contact : 1);
         const n = BREATHERS.indexOf(i);
         const b = breaths[n];
