@@ -1,8 +1,8 @@
-# Status 343
+# Status 344
 
-2026-11-30 10:24 UTC. Phase 6, polish and deliver.
+2026-11-30 10:42 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-655.jpg`: the five judged frames of the Ribs, approved pictures left, the Ribs team's branch in wave 4 right (its second report). Not merged
-- `02-the-carcass-still-656.jpg`: the five judged frames of the Breath, approved pictures left, the Breath team's branch in wave 4 right (its second report). Not merged
-- `03-the-carcass-still-657.jpg`: the five judged frames of the Spine, approved pictures left, the Spine team's branch in wave 4 right (its second report). Not merged
-- `04-the-carcass-still-658.jpg`: Heart crust at 1:01 in frames 3685, 3686 and 3687 at full 4K size on the Heart team's branch in wave 4, cut by its 4K eye: the middle frame is softer. Not merged
+- `01-the-carcass-still-659.jpg`: Ribs, Heart and Breath, two frames each: approved picture, the film as it is, and the same frame with the look team's starting values (wave 4, the look team's second report). Not merged
+- `02-the-carcass-still-660.jpg`: Blood Marsh, Spine and Eye, two frames each, in the same three columns. Not merged
+- `03-the-carcass-still-661.jpg`: Heart lava fall at 0:45 at full 4K size: approved picture, the film as it is, with the roll-off of the lights and the bounded glow. Not merged
+- `04-the-carcass-still-662.jpg`: Blood Marsh frond at 1:42 at full 4K size: approved picture, the film as it is, with the new blur discs alone. Not merged
