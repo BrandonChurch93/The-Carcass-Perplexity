@@ -111,6 +111,7 @@ void main() {
   float kind = vLook.x;
   float u = vLook.y;
   float seed = vInfo.w;
+  float closeTrio = (1.0 - step(2.5, vLimb.y)) * (1.0 - uDead);
   float tendril = kind > 1.5 && kind < 2.5 ? 1.0 : 0.0;
   // How many metres a pixel covers here: detail finer than that is left out, not drawn as noise.
   float px = uPixel * far;
@@ -160,6 +161,8 @@ void main() {
   float height = 0.0;
   float occ = vInfo.y;
   float wet = 0.0;
+  float wetRough = 0.22;
+  float dampShank = 0.0;
   float thin = 0.5;
   float soaked = 0.0;
   if (whole > 0.5) {
@@ -168,7 +171,7 @@ void main() {
     float neckU = vLook.y;
     float cage = vUv.y;
     // On these three torsos the live ribs provide the spacing; the common side plate supplies flesh, not another set of ribs.
-    float fascia = (1.0 - step(2.5, vLimb.y)) * (1.0 - uDead) * (1.0 - smoothstep(0.05, 0.18, legT))
+    float fascia = closeTrio * (1.0 - smoothstep(0.05, 0.18, legT))
       * (1.0 - smoothstep(0.015, 0.10, neckU)) * smoothstep(0.06, 0.45, cage) * mix(0.48, 0.76, blotch);
     float each = 0.45 + 0.55 * hash12(vec2(floor(vUv.x + 0.5) * 3.7, seed));
     float rib = pow(0.5 + 0.5 * cos(vUv.x * 6.2832), 1.6) * each;
@@ -242,8 +245,18 @@ void main() {
     float salt = smoothstep(0.66, 0.76, along) * smoothstep(1.3, 0.8, up) * smoothstep(0.42, 0.7, 0.6 * blotch + 0.4 * scaled + 0.3 * crack);
     albedo = mix(albedo, vec3(0.78, 0.76, 0.71), 0.6 * dry * salt);
     albedo *= 1.0 - 0.2 * wet;
+    // Silt in the pores leaves a rough, broad sheen on the damp shank instead of a sharp transmitted rim. The horn is outside this band.
+    dampShank = closeTrio * leg * smoothstep(0.49, 0.74, along) * (1.0 - smoothstep(0.74, 1.39, up));
+    float grit = smoothstep(0.39, 0.67, 0.61 * mottle + 0.39 * scaled);
+    albedo = mix(albedo, vec3(0.60, 0.53, 0.47) * (0.84 + 0.32 * scaled), 0.28 * dampShank * grit);
+    height += 0.00125 * (scaled - 0.5) * dampShank * fine;
+    rough = mix(rough, 0.50 + 0.24 * scaled, 0.72 * dampShank);
+    wetRough = mix(wetRough, 0.38 + 0.11 * scaled, dampShank);
     wet = max(wet, smoothstep(0.3, 0.42, legT) * horn * smoothstep(0.95, 0.6, up));
     thin = mix(0.5, 0.75, smoothstep(0.1, 0.5, neckU)) * (1.0 - 0.3 * shank);
+    float dampBelly = closeTrio * belly * (0.31 + 0.52 * mottle);
+    rough = mix(rough, 0.46 + 0.18 * grain, dampBelly);
+    albedo *= 1.0 - 0.10 * dampBelly;
     // The back is damp with the breath of the shaft: it takes a sheen from the low sun.
     rough = mix(rough, 0.36, 0.7 * smoothstep(0.1, 0.8, n.y) * (1.0 - step(0.01, legT)));
   } else if (kind < 0.5) {
@@ -291,31 +304,35 @@ void main() {
     float type = floor(vInfo.x + 0.001);
     float tone = fract(vInfo.x);
     float own = hash12(vec2(seed, 9.0));
-    soaked = step(0.25, vWet);
+    soaked = mix(step(0.25, vWet), smoothstep(0.18, 0.82, vWet), closeTrio);
     float under = clamp(vWet * 2.0 - 1.0, 0.0, 1.0);
     float along = u + 0.16 * (vnoise(vec2(u * 6.0, seed * 13.0)) - 0.5);
     vec3 flesh = mix(vec3(0.82, 0.64, 0.62), vec3(0.74, 0.52, 0.52), own);
     vec3 rose = mix(vec3(0.66, 0.49, 0.5), vec3(0.8, 0.63, 0.62), tone);
     vec3 blood = mix(vec3(0.3, 0.17, 0.16), vec3(0.42, 0.27, 0.24), tone);
+    flesh = mix(flesh, mix(vec3(0.83, 0.66, 0.65), vec3(0.97, 0.83, 0.80), own), closeTrio);
+    rose = mix(rose, mix(vec3(0.75, 0.54, 0.53), vec3(0.94, 0.75, 0.73), tone), closeTrio);
+    blood = mix(blood, mix(vec3(0.46, 0.29, 0.29), vec3(0.64, 0.43, 0.41), tone), closeTrio);
     albedo = mix(flesh, rose, smoothstep(0.1, 0.55, along));
-    albedo = mix(albedo, blood, 0.7 * smoothstep(0.66, 1.0, along));
+    albedo = mix(albedo, blood, mix(0.7, 0.46, closeTrio) * smoothstep(0.66, 1.0, along));
     // Ringed and blotched like a worm, not one even colour down its length.
     albedo *= 0.86 + 0.28 * vnoise(vec2(vUv.x * 70.0, seed * 7.0));
     // No two strands are one colour: some are pale and some dark with blood.
-    albedo *= mix(vec3(0.72, 0.66, 0.62), vec3(1.1), hash12(vec2(seed * 3.7, 9.0)));
+    albedo *= mix(mix(vec3(0.72, 0.66, 0.62), vec3(0.86, 0.83, 0.81), closeTrio), vec3(1.1), hash12(vec2(seed * 3.7, 9.0)));
     // Soaked, a strand is darker and keeps its pink: the dark on a wet mop is the weed caught on it.
-    albedo = mix(albedo, vec3(0.4, 0.25, 0.24) * (0.7 + 0.6 * tone), (0.15 + 0.3 * smoothstep(0.35, 1.0, along)) * soaked);
+    vec3 darkDamp = mix(vec3(0.4, 0.25, 0.24), vec3(0.52, 0.37, 0.35), closeTrio);
+    albedo = mix(albedo, darkDamp * (0.7 + 0.6 * tone), (0.15 + 0.3 * smoothstep(0.35, 1.0, along)) * soaked);
     // The thick ones at the heart of the mop are not one cord each: each is a hank of fine ones stuck together, and reads as strands.
     float hank = smoothstep(0.008, 0.02, vInfo.z);
     float lines = vnoise(vec2(vUv.y * 900.0 + 2.0 * vnoise(vec2(vUv.x * 9.0, seed)), vUv.x * 4.0 + seed));
-    albedo *= mix(1.0, 0.55 + 0.9 * lines, hank);
-    occ *= mix(1.0, 0.6 + 0.4 * smoothstep(0.3, 0.6, lines), hank);
+    albedo *= mix(1.0, mix(0.55 + 0.9 * lines, 0.74 + 0.52 * lines, closeTrio), hank);
+    occ *= mix(1.0, mix(0.6, 0.74, closeTrio) + mix(0.4, 0.26, closeTrio) * smoothstep(0.3, 0.6, lines), hank);
     float isWeed = step(1.5, type);
     // What has been dragged through the water has weed caught on its lower half, in patches.
-    float caught = soaked * smoothstep(0.4, 0.6, vnoise(vec2(u * 5.0 + seed * 3.0, tone * 20.0))) * smoothstep(0.25, 0.5, u) * 0.88;
+    float caught = soaked * smoothstep(0.4, 0.6, vnoise(vec2(u * 5.0 + seed * 3.0, tone * 20.0))) * smoothstep(0.25, 0.5, u) * mix(0.88, 0.39 * smoothstep(0.59, 0.94, u), closeTrio);
     float weed = max(isWeed, caught);
     albedo = mix(albedo, mix(vec3(0.05, 0.055, 0.02), vec3(0.12, 0.105, 0.04), tone), weed);
-    rough = mix(0.5, 0.88, weed);
+    rough = mix(mix(0.5, 0.47 + 0.22 * tone, closeTrio), 0.88, weed);
     // Far off the mop is one mass: no strand of it is seen for itself.
     albedo = mix(mix(vec3(0.62, 0.42, 0.37), vec3(0.42, 0.25, 0.22), soaked), albedo, smoothstep(0.03, 0.008, px));
     wet = soaked * (0.55 + 0.45 * under);
@@ -376,7 +393,7 @@ void main() {
     thin *= 0.3;
   }
   albedo *= 1.0 - (0.62 - 0.44 * tendril - 0.3 * whole) * wet;
-  rough = mix(rough, mix(0.22, max(rough, 0.45), tendril), wet);
+  rough = mix(rough, mix(wetRough, max(rough, 0.45), tendril), wet);
   // The slope is taken for every pixel, not behind a test that differs from one pixel to the next.
   vec3 turned = relief(vWorld, n, height);
   if (mid > 0.01 && tendril < 0.5) n = turned;
@@ -404,6 +421,9 @@ void main() {
   float edge = pow(1.0 - nv, 2.0) + (0.3 + 1.1 * smoothstep(0.3, 0.7, vnoise(vWorld.xy * 3.1 + vWorld.z * 2.3))) * pow(1.0 - nv, 3.0) * (1.0 - tendril) * smoothstep(-0.1, 0.5, n.y + 0.6 * dot(n, flat_));
   // The rim is the sun's own colour come through skin and blood, and only on the side the sun is on: the relief of the hide breaks it.
   vec3 through = mix(vec3(1.0, 0.52, 0.36), vec3(1.0, 0.6, 0.58), tendril);
+  // Silt scatters light across the curved shank, not only at its outermost pixels. Keep this on skin, not on the horn.
+  edge = mix(edge, 0.58 * (1.0 - nv), dampShank);
+  through = mix(through, vec3(1.0, 0.74, 0.63), dampShank);
   // A strand is thin all through, not only at its edge.
   edge = mix(edge, 0.24, tendril);
   colour += albedo * through * uSunColour * ((1.0 - 0.8 * uMirror) * thin * (2.3 + 0.8 * whole) * (0.3 + 0.7 * against * against) * edge * max(lit, 0.6) * (0.5 + 0.5 * occ) * mix(smoothstep(-0.2, 0.5, dot(n, uSunDir)), 0.3, tendril));
