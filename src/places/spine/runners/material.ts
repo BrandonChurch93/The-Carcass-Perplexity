@@ -327,6 +327,10 @@ attribute vec3 aTip;
 attribute vec4 aCard;
 attribute vec4 aLockBones;
 attribute vec4 aStrand;
+#ifdef CAVE_REST_PELT
+attribute vec4 aFiberFrame;
+varying vec3 vRestPelt;
+#endif
 ${RIG_GLSL}
 ${LIGHT_GLSL}
 ${BONES_GLSL}
@@ -376,6 +380,12 @@ void main() {
   // Where the coat looks up the rime has it: the hair there is short under its load and frozen into white points, lock by lock.
   float crusted = uHair.z * smoothstep(0.75, 1.15, nb.y + uCoat.w + 0.7 * (min(aCard.z, 1.0) - 0.5)) * aCard.w * step(0.3, fract(seed * 6.1));
   float reach = mix(0.5, 1.0, hairLong) * uHair.x * mix(1.0, 0.42, low) * (1.0 - 0.35 * crusted);
+#ifdef CAVE_REST_PELT
+  // Frozen locks lie in adjoining packets instead of turning white at the end of every hair.
+  float crown = smoothstep(0.06, 0.77, aFiberFrame.y);
+  float pack = smoothstep(0.36, 0.70, aFiberFrame.w + 0.17 * crown);
+  reach *= 1.0 + low * (0.10 + 0.28 * crown * pack);
+#endif
   float t = position.y * reach;
   vec3 p = mix(mix(r, c, t), mix(c, e, t), t);
   vec3 way = normalize(mix(c - r, e - c, t) + vec3(0.0, 1e-5, 0.0));
@@ -396,6 +406,16 @@ void main() {
   float crimp = 0.22 * w * smoothstep(0.05, 0.4, t) * sin(t * (23.0 + 14.0 * fract(hair * 8.3 + seed)) + hair * 90.0 + seed * 31.0);
   p += side * (cos(ang) * rad * together + 0.55 * w * lockKink * t + wander * (bendA + 0.4 * bendB) + crimp)
      + off * (sin(ang) * rad * together * 0.6 + wander * 0.6 * (bendB - 0.3 * bendA) + 0.35 * w * stray * t * (2.0 - t));
+#ifdef CAVE_REST_PELT
+  // The frozen middle of a lock bends as a packet; individual hair ends still peel away from it.
+  float bow = 4.0 * position.y * (1.0 - position.y) * (0.28 + 0.72 * pack);
+  float grainSide = sin(14.0 * aRoot.x - 19.0 * aRoot.z + 4.0 * aFiberFrame.w);
+  vec3 coatNormal = normalize(mat3(bone) * aFiberFrame.xyz);
+  vec3 clothRaw = cross(way, coatNormal);
+  vec3 clothSide = clothRaw * inversesqrt(max(dot(clothRaw, clothRaw), 1e-8));
+  p += w * bow * (0.86 * grainSide * clothSide + 0.30 * pack * coatNormal);
+  p += w * low * crown * pack * position.y * (0.72 + 0.55 * hairOut) * coatNormal;
+#endif
   // And none stands straight, however narrow its lock: each curls over toward its end by a share of its own length, its own way.
   float curlAng = 6.2832 * fract(hair * 6.1 + seed * 1.7);
   float curl = span * t * t * (0.05 + 0.09 * fract(hair * 4.7 + seed * 2.9)) * (1.0 + stray) * (1.0 - 0.6 * low);
@@ -411,6 +431,11 @@ void main() {
   float rimed = smoothstep(0.7, 1.2, up + uCoat.w + 0.7 * (min(aCard.z, 1.0) - 0.5)) * aCard.w;
   float clot = rimed * step(0.45, fract(hair * 5.1 + seed * 2.3)) * smoothstep(0.2, 0.5, t) * (0.6 + 0.4 * sin(t * (17.0 + 9.0 * fract(hair * 2.9)) + hair * 50.0));
   float own = uStrand.x * w * (0.7 + 0.6 * fract(hair * 7.7)) * (0.25 + 0.75 * taper) * (1.0 + uHair.y * max(clot, 0.0) + 1.2 * crusted * (1.0 - low));
+#ifdef CAVE_REST_PELT
+  float join = smoothstep(0.08, 0.36, t) * (1.0 - smoothstep(0.52, 0.88, t));
+  own *= 1.0 + 0.23 * join * pack * smoothstep(0.10, 0.84, fract(hair * 9.73 + aCard.z));
+  own *= 1.0 + low * (0.13 + 0.54 * crown * pack);
+#endif
   // Under the lens the coat is seen hair by hair: there each is a little the broader, so that the coat closes and nothing shows between.
   own *= 1.0 + 0.6 * uWhole * (1.0 - smoothstep(1.2, 3.2, far));
   float drawn = max(own, 0.75 * pixel);
@@ -422,6 +447,14 @@ void main() {
   vec3 lit = runnerLight(p, n) / 3.14159;
   vLight = lit * occ;
   vFrostLight = lit * (uLockKind > 0.5 ? 1.1 : 1.25);
+#ifdef CAVE_REST_PELT
+  vec3 doorWay = normalize(uDoor.xyz - p);
+  float towardDoor = smoothstep(0.04, 0.79, dot(doorWay, -toCamera));
+  float litRim = (1.0 - abs(dot(coatNormal, toCamera))) * towardDoor;
+  float washed = smoothstep(-0.18, 0.61, dot(coatNormal, doorWay));
+  vFrostLight *= 1.0 + 0.71 * pack * crown * max(washed, 0.54 * litRim);
+  vRestPelt = vec3(pack * (0.24 + 0.76 * crown), litRim * litRim, low * crown * pack);
+#endif
   // x across the strand, y along the lock, z the hair's own number, w how much of the pixel it fills.
   vAt = vec4(position.x, t, fract(hair * 13.7 + seed) * (1.0 - 0.3 * low), clamp(own / drawn, 0.0, 1.0) * (1.0 - smoothstep(0.93, 1.0, position.y)));
   // The loose hairs that stand off the coat where it looks up are hoar from their middle: the outline bristles white.
@@ -439,6 +472,9 @@ varying vec3 vLight;
 varying vec3 vFrostLight;
 varying vec4 vAt;
 varying vec4 vInfo;
+#ifdef CAVE_REST_PELT
+varying vec3 vRestPelt;
+#endif
 void main() {
   float u = vAt.x;
   float t = vAt.y;
@@ -461,7 +497,20 @@ void main() {
   float lies = frost * smoothstep(0.12, 0.5, t) * smoothstep(0.2, 0.6, own + 0.6 * frost) * (0.45 + 0.55 * smoothstep(0.2, 0.7, grains));
   float bead = smoothstep(0.78, 0.97, vInfo.y) * step(0.35, fract(own * 7.7));
   float white = clamp(max(max(lies, 0.8 * bead) * (1.0 - singe), smoothstep(1.5, 2.0, vInfo.x) * smoothstep(0.15, 0.6, t)), 0.0, 1.0);
-  c = mix(c, vec3(0.86, 0.89, 0.94) * vFrostLight * (0.75 + 0.25 * round_), white);
+  vec3 frostTint = vec3(0.86, 0.89, 0.94);
+#ifdef CAVE_REST_PELT
+  float crust = smoothstep(0.23, 0.76, vRestPelt.x + 0.15 * (own - 0.5));
+  float ridge = smoothstep(0.035, 0.27, t) * (1.0 - smoothstep(0.56, 0.93, t));
+  float patches = 0.5 + 0.5 * sin(vInfo.y * (19.0 + 8.0 * own) + 14.0 * own + 5.0 * vRestPelt.x);
+  float grit = smoothstep(0.22, 0.78, 0.51 * patches + 0.36 * grains + 0.13 * own);
+  float crystals = crust * ridge * (0.46 + 0.50 * grit);
+  float snowPack = smoothstep(0.39, 0.77, vRestPelt.z) * smoothstep(0.11, 0.70, vInfo.y);
+  white = max(max(white * 0.69, crystals), snowPack * (0.64 + 0.36 * grit));
+  frostTint = mix(mix(vec3(0.81, 0.86, 0.94), vec3(0.94, 0.97, 1.0), grit), vec3(0.92, 0.88, 1.0), 0.46 * vRestPelt.y);
+  frostTint *= 1.0 + snowPack * (0.12 + 0.24 * grit);
+  c *= 1.0 - 0.11 * crust * (1.0 - ridge);
+#endif
+  c = mix(c, frostTint * vFrostLight * (0.75 + 0.25 * round_), white);
   if (alpha < 0.03) discard;
   gl_FragColor = vec4(c * (1.0 - uSolo), alpha);
 }`;
