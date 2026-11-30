@@ -128,13 +128,63 @@ uniform sampler2D tPourNh;
 // The height of the poured crust in metres about its mean, read with samples so many metres apart. Leaves gPourSheet, the
 // part of it that is the sheet's own relief (the skin has that slope whole).
 float gPourSheet;
-float pourHigh(vec2 q, float apart) {
+float pourHigh(vec2 q, float apart, float settled) {
   pourCells(q);
-  float lod = max(log2(apart * (2048.0 / gPourSpan)) + 0.5, 3.3 * (1.0 - gPourKind));
+  // On the weathered shelf the old cast still locates the wide swells, not the little cords across them.
+  float lod = max(log2(apart * (2048.0 / gPourSpan)) + 0.5, mix(3.3 * (1.0 - gPourKind), 6.2, settled));
   gPourSheet = POUR_TALL * gPourSpan * (textureLod(tPourNh, (gPourTurn * q) * (vec2(1.0, 2.0) / gPourSpan) + gPourShift, lod).b - 0.5);
   // The gap between two slabs is a groove a hand deep, as far as the samples can hold it.
-  float groove = 0.07 * (1.0 - smoothstep(0.0, 0.012, gPourEdge)) * (1.0 - smoothstep(0.03, 0.07, apart));
-  return gPourLevel + gPourSheet - groove;
+  float held = 1.0 - smoothstep(0.03, 0.07, apart);
+  float groove = 0.07 * (1.0 - smoothstep(0.0, 0.012, gPourEdge)) * held;
+  if (settled <= 0.0) return gPourLevel + gPourSheet - groove;
+  // Where the old scarps touch, their canvases end at a shared low shoulder. This rounds the old abrupt step,
+  // whose alternating dark triangles are otherwise exposed when the fine cords are taken off.
+  float seat = mix(1.0, smoothstep(0.0, 0.082, gPourEdge), settled);
+  gPourSheet *= seat;
+  groove = mix(groove, 0.044 * (1.0 - smoothstep(0.0, 0.065, gPourEdge)) * held, settled);
+  return gPourLevel * seat + gPourSheet - groove;
+}
+
+// The old lava came to rest in short, overlapping toes. Each ran a different distance, lost one end to another flow
+// and wore away at its exposed crest. One irregular scarp per patch, not a phase that runs across the whole sheet.
+float settledToeSet(vec2 q, float span, float seed, float trend) {
+  vec2 p = q / span;
+  vec2 base = floor(p - 0.5);
+  float best = 0.0;
+  for (int j = 0; j < 2; j++) {
+    for (int i = 0; i < 2; i++) {
+      vec2 key = base + vec2(float(i), float(j));
+      vec2 h = hash22(key + seed);
+      vec2 shape = hash22(key + seed + 57.8);
+      vec2 d = p - (key + 0.5 + 0.29 * (h - 0.5));
+      float d2 = dot(d, d);
+      if (d2 < 0.52) {
+        float tilt = trend + 2.75 * (shape.x - 0.5);
+        vec2 axis = vec2(cos(tilt), sin(tilt));
+        float side = dot(d, vec2(-axis.y, axis.x));
+        float run = dot(d, axis);
+        float nick = vnoise(vec2(side * 7.9 + 19.0 * h.y, 3.1 * run + seed));
+        float reach = mix(0.24, 0.56, h.x);
+        float tip = abs(side + 0.14 * (shape.y - 0.3) + 0.08 * (nick - 0.5));
+        float end = 1.0 - smoothstep(0.28 * reach, reach, tip);
+        float across = run + mix(0.45, 1.35, h.y) * side * side + 0.13 * (nick - 0.5) - 0.1;
+        float crest = smoothstep(-0.32, -0.025, across) * (1.0 - smoothstep(0.018, mix(0.087, 0.18, shape.y), across));
+        float rim = crest * end * (1.0 - smoothstep(0.33, 0.52, d2));
+        best = max(best, rim * mix(0.25, 1.0, h.y) * mix(0.42, 1.0, nick));
+      }
+    }
+  }
+  return best;
+}
+float settledFolds(vec2 q, float apart) {
+  if (apart >= 0.22) return 0.0;
+  float lay = 4.3 * vnoise(q / 12.8 + 31.0);
+  float big = 0.14 * settledToeSet(q, 2.8, 17.9, lay) * (1.0 - smoothstep(0.096, 0.22, apart));
+  float little = 0.0;
+  if (apart < 0.1) {
+    little = 0.045 * settledToeSet(q + vec2(0.44, 0.6), 1.04, 31.7, lay + 0.8) * (1.0 - smoothstep(0.042, 0.1, apart));
+  }
+  return big + little;
 }
 uniform sampler2D tPour;
 // The paint of the poured crust, read with the footprint of a pixel (gx, gy): the slope of the sheet's height (which runs 0
