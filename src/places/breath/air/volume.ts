@@ -29,6 +29,9 @@ uniform vec4 uShow;
 // x the level of the vapour in the shaft, y how far the breath has come over the lip (0 to 1), z how much lies on the apron, w how far it has spread in the channel.
 uniform vec4 uBreath;
 uniform float uSpent;
+uniform float uPacketMix;
+// Wind-aligned centre, strength and inverse spread of each vent's moving packet.
+uniform vec4 uPackets[3];
 // The air in three layers that thin with height. x thickness for a metre at sea level of the low steam of the flats, y its scale height,
 // z and w the same for the damp air over it. The third, the high haze, is HIGH_HAZE below.
 uniform vec4 uHaze;
@@ -186,6 +189,22 @@ float layerMean(float top, float soft, float y, float hy) {
 float leanOut(float y, float way, float surge) {
   return smoothstep(-1.0, 3.0, y) * (5.0 * way + 5.0 * surge) + 0.9 * max(y, 0.0) * (0.25 + 0.75 * way);
 }
+float packetAt(vec2 windPoint, vec4 packedVent, vec2 radius) {
+  vec2 q = (windPoint - packedVent.xy) * packedVent.w / radius;
+  return packedVent.z * smoothstep(0.0, 0.82, 1.0 - dot(q, q));
+}
+float ventPacks(vec3 p) {
+  if (uPacketMix <= 0.0 || uShow.w <= 0.0) return 0.0;
+  vec2 crosswind = vec2(-WINDV.y, WINDV.x);
+  vec2 q = vec2(dot(p.xz, WINDV) - 0.46 * max(p.y, 0.0), dot(p.xz, crosswind));
+  float nearVent = packetAt(q, uPackets[0], vec2(10.4, 5.8));
+  float lipVent = packetAt(q, uPackets[1], vec2(8.7, 4.8));
+  float backVent = packetAt(q, uPackets[2], vec2(9.1, 5.5));
+  return max(nearVent, max(lipVent, backVent));
+}
+float localSurge(float surge, float packet) {
+  return mix(surge, surge * (0.19 + 0.98 * packet), uPacketMix);
+}
 // Where the top of the pool stands at a place before its heaps, and how near the place is to the two wells (where the vapour climbs; a
 // column widens as it climbs). The pool stands to the brim only against the west wall; over the middle and the east of the shaft it lies
 // deep, under the hoops, and the breath lifts it in the west and hardly at all in the east.
@@ -240,9 +259,9 @@ float pourFoot(vec2 xz, float out0) {
 }
 // The sheet on the rock by the west lip: x its top, y its softness, z its thickness for a metre of path. It leaves the brim a stride deep
 // and whole, slides down the wind at a brisk walk, lies lower the farther it has come, and is torn to shreds in thirty metres.
-vec3 pourAt(vec3 p, float way, float out0, float fine) {
-  float surge = uBreath.y * uShow.w;
-  float apron = uBreath.z * uShow.w;
+vec3 pourAt(vec3 p, float way, float out0, float fine, float packet) {
+  float surge = localSurge(uBreath.y * uShow.w, packet);
+  float apron = uBreath.z * uShow.w * mix(1.0, 0.27 + 0.94 * packet, uPacketMix);
   float gone = max(out0, 0.0) / (16.0 + 14.0 * apron + 8.0 * surge);
   float far0 = 1.0 - exp(-gone);
   vec3 q = p - vec3(WINDV.x * 2.4, -0.2, WINDV.y * 2.4) * uTime;
@@ -250,7 +269,8 @@ vec3 pourAt(vec3 p, float way, float out0, float fine) {
   float small = 0.5;
   if (fine > 0.5) small = textureLod(tNoise, (q.xzy - vec3(WINDV.x, WINDV.y, 0.0) * (0.8 * uTime)) / 15.0 + 0.31, 0.0).b;
   float n = 0.45 * big + 0.55 * small;
-  float tall = (1.7 + 1.1 * apron + 4.0 * surge) * way * exp(-gone) * (0.35 + 1.3 * big);
+  float support = mix(1.0, 0.55 + 0.45 * min(packet, 1.0), uPacketMix * uShow.w);
+  float tall = (1.7 + 1.1 * apron + 4.0 * surge) * support * way * exp(-gone) * (0.35 + 1.3 * big);
   float shred = smoothstep(0.3 + 0.26 * far0, 0.5 + 0.26 * far0, n);
   float rho = (0.075 + 0.03 * apron + 0.05 * surge) * smoothstep(0.2, 1.0, tall) * shred * smoothstep(-2.0, 0.5, out0) * (0.6 + 0.8 * small);
   // It does not reach the herds' water: thirty metres from the lip there is none, a little farther when the shaft breathes out.
@@ -421,6 +441,8 @@ void main() {
         float out0;
         float way;
         if (!vapourNear(p, out0, way)) continue;
+        float packet = ventPacks(p);
+        float surgeHere = localSurge(surge, packet);
         float under = -40.0;
         float lumps = 0.5;
         float wells = 0.0;
@@ -429,9 +451,9 @@ void main() {
         float sky = 1.0;
         float edge = 1.0;
         if (out0 < 9.0 + 0.9 * max(p.y, 0.0) + 5.0 * uBreath.y) {
-          float level = poolLevel(p, surge, wells, west);
+          float level = poolLevel(p, surgeHere, wells, west);
           // No picture is read where the place stands clear over all the steam can reach.
-          if (p.y < level + 10.5 + 4.0 * (1.3 + (5.0 + 3.0 * surge) * wells * wells + 4.0 * surge)) {
+          if (p.y < level + 10.5 + 4.0 * (1.3 + (5.0 + 3.0 * surgeHere) * wells * wells + 4.0 * surgeHere)) {
             float top = vapourTop(p, level, west);
             under = top - p.y;
             // The steam climbs at a walk and is bent down the wind once it clears the brim.
@@ -444,7 +466,7 @@ void main() {
               edge = clamp(1.0 + 5.0 * (lumps - textureLod(tNoise, (q + lightWay * 3.0).xzy / 23.0 + 0.19, 0.0).g), 0.5, 1.9);
               lumps += 0.28 * (small - 0.5);
             }
-            cut = smoothstep(1.5, -3.0, out0 - leanOut(p.y, way, surge));
+            cut = smoothstep(1.5, -3.0, out0 - leanOut(p.y, way, surgeHere));
             // The hollow between two heaps sees less of the sky than a heap's crown.
             sky = mix(0.55, 1.0, smoothstep(-3.5, 3.0, top - vapourTop0(p, level)));
           }
@@ -452,11 +474,12 @@ void main() {
         float sheet = 0.0;
         float sheetSun = 0.0;
         if (way >= 0.02 && out0 > -2.0) {
-          vec3 lay = pourAt(p, way, out0, 1.0);
+          vec3 lay = pourAt(p, way, out0, 1.0, packet);
           // Never a wash on the lens: within a few metres of the camera the sheet is not there.
           sheet = lay.z * layerMean(lay.x, lay.y, p.y, hy) * smoothstep(3.0, 11.0, t);
           if (sheet > 0.0004) {
-            vec3 next = pourAt(p + uSunDir * 3.0, way, out0, 0.0);
+            vec3 ps = p + uSunDir * 3.0;
+            vec3 next = pourAt(ps, way, out0, 0.0, ventPacks(ps));
             sheetSun = 9.0 * next.z * clamp((next.x - p.y) / max(next.y, 0.3), 0.0, 1.5);
           } else {
             sheet = 0.0;
@@ -478,7 +501,7 @@ void main() {
         // it on the slope: no picture is read for the cuts.
         for (int k = 0; k < 4; k++) {
           float u = under + slope * dl * ((float(k) + 0.5) / 4.0 - 0.5);
-          vec2 v = cut > 0.0 ? vapourRho(u, wells, west, surge, spent, lumps) * vec2(cut, 1.0) : vec2(0.0);
+          vec2 v = cut > 0.0 ? vapourRho(u, wells, west, surgeHere, spent, lumps) * vec2(cut, 1.0) : vec2(0.0);
           float rho = (v.x + sheet) * fade;
           float sunTau = 3.0 * v.y + sheetSun * sheet / max(v.x + sheet, 1e-5);
           float gone = exp(-rho * dl / 4.0);
@@ -504,7 +527,7 @@ void main() {
     float oe;
     float we;
     if (vapourNear(ps, oe, we) && we >= 0.02 && oe > -2.0) {
-      vec3 lay = pourAt(ps, we, oe, 0.0);
+      vec3 lay = pourAt(ps, we, oe, 0.0, ventPacks(ps));
       through *= 1.0 - 0.3 * (1.0 - exp(-6.0 * lay.z * clamp(lay.x - pe.y, 0.0, 4.0)));
     }
   }
