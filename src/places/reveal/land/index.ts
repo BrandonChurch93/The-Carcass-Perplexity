@@ -843,6 +843,10 @@ ${BODY_CAST}
   float sunTan = uSunDir.y / max(length(uSunDir.xz), 1e-3);
   float skyShare = clamp(0.5 + 1.3 * (bake.g - 0.5), 0.0, 1.0);
   skyShare = mix(skyShare, 0.8, 0.5 * max(buried, 0.5 * eased));
+#ifdef BODY
+  // Concave landforms see less open sky. The direct light keeps its separately baked horizon.
+  skyShare *= 1.0 - 0.28 * bodyCavity;
+#endif
   // The end of the day: the height of the sun here, and how far its light rakes (the relief stands out as it does under a low sun).
   float sunH = 0.0;
   float rake = 0.0;
@@ -1052,6 +1056,9 @@ ${BODY_VENTS}
   shelfLen = mix(shelfLen, 8.5, inlet);
   // (Not over the drowned ground west of the skull, which has its own shelf below: its low islands would show as spots.)
   float onShelf = exp(min(coastKm, 0.0) / shelfLen) * (1.0 - land) * smoothstep(100.0, 200.0, uViewKm) * (1.0 - smoothstep(0.0, 0.22, west)) * (1.0 - shut) * (1.0 - 0.55 * smoothstep(0.05, 0.3, strait));
+#ifdef BODY
+  onShelf *= 1.0 - bodyDrain;
+#endif
   bed = mix(bed, mix(vec3(0.006, 0.04, 0.052), vec3(0.03, 0.105, 0.1), onShelf * onShelf), 0.75 * onShelf);
   // (A river carries the country's silt: brown green water, dark beside its banks, paler where it runs wide toward its mouth.)
   if (river > 0.0) bed = mix(bed, mix(vec3(0.012, 0.026, 0.024), vec3(0.06, 0.05, 0.026), smoothstep(-0.2, -2.5, coastKm) * (0.4 + 0.6 * vnoise(xz / 14.0))), 0.9 * river);
@@ -1061,6 +1068,9 @@ ${BODY_VENTS}
   bed *= mix(1.0, mix(0.85, 0.3, smoothstep(0.5, 9.0, -coastKm)), shut * smoothstep(100.0, 200.0, uViewKm) * smoothstep(1.3, 1.8, lakeFar));
   // (From orbit the coasts stand on wide shelves: the water pales to teal over them by depth, broken by shoals and channels, no line.)
   float shelfWide = (1.0 - land) * smoothstep(0.1, 0.34, mix(0.0, broadB, inWide)) * smoothstep(600.0, 1100.0, uViewKm) * (1.0 - smoothstep(0.0, 0.35, west)) * smoothstep(0.95, 1.3, length(inSkull));
+#ifdef BODY
+  shelfWide *= 1.0 - bodyDrain;
+#endif
   if (shelfWide > 0.0) {
     float shoalAt = readTile(uCloudTile, xz / 330.0 + vec2(0.45, 0.25), 1.0 / 330.0, 1.0).g;
     bed = mix(bed, mix(vec3(0.008, 0.05, 0.062), vec3(0.03, 0.115, 0.11), shelfWide * smoothstep(0.4, 0.7, shoalAt)), 0.6 * shelfWide * (0.4 + 0.6 * smoothstep(0.3, 0.6, shoalAt)));
@@ -1277,11 +1287,17 @@ ${BODY_VENTS}
   float beachAt = 0.0;
   if (shoreNear) beachAt = smoothstep(0.35, 0.6, readTile(uCloudTile, xz / 310.0 + vec2(0.11, 0.57), 1.0 / 310.0, 1.0).g);
   float beach = (1.0 - smoothstep(0.2 * lineKm, 0.9 * lineKm, coastKm)) * land * beachAt * coastSeen * smoothstep(1.3, 1.8, lakeFar) * (1.0 - inBed) * (1.0 - smoothstep(0.05, 0.25, strait));
+#ifdef BODY
+  beach *= 1.0 - 0.96 * bodyDrain;
+#endif
   earth = mix(earth, vec3(0.42, 0.38, 0.3) * light / 3.14159, 0.5 * beach);
   // (Surf stands where the open sea meets the coast, on some reaches of it and not on others, and never up a river.)
   float surfAt = 0.0;
   if (shoreNear) surfAt = smoothstep(0.45, 0.7, readTile(uCloudTile, xz / 230.0 + vec2(0.63, 0.21) + uTime * vec2(0.0004, 0.0003), 1.0 / 230.0, 0.0).b) * smoothstep(0.35, 0.6, vnoise(xz / 9.0 + uTime * 0.05));
   float surf = (1.0 - smoothstep(0.15 * lineKm, 0.8 * lineKm, -coastKm)) * step(coastKm, 0.0) * (1.0 - land) * (1.0 - river) * (1.0 - drowned) * surfAt * coastSeen * (1.0 - shut) * smoothstep(1.3, 1.8, lakeFar);
+#ifdef BODY
+  surf *= 1.0 - bodyDrain;
+#endif
 ${BODY_SURF}
   water = mix(water, vec3(0.62, 0.66, 0.68) * light / 3.14159, 0.7 * surf);
   vec3 colour = mix(water, earth + 0.4 * glare, land);

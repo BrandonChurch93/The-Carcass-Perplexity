@@ -74,18 +74,47 @@ export const BODY_PILE_END = /* glsl */ `
 export const BODY_GROUND = /* glsl */ `
 #ifdef BODY
   ground = mix(ground, body, joined);
+  float bodyForm = joined * inWide * smoothstep(960.0, 1310.0, uViewKm);
   // (By night the bones are broad pale ranges under the moon, each in its whole body, as the high ground stands: not their crest lines alone.)
   float boneBody = joined * land * smoothstep(0.25, 0.45, height) * smoothstep(0.14, 0.32, dot(coarseGround, vec3(0.3, 0.55, 0.15)));
 #ifdef BODYONLY
   // (The limbs are thin ranges: read no coarser than they are broad, they keep the skull's value under the moon.)
   if (uEmber.x > 0.0) boneBody = joined * land * smoothstep(0.2, 0.4, mix(height, (readWide(uReliefWide, clamp(uvWide, 0.0, 1.0), 2.5).b - 0.3) / 0.7, min(1.0, 1.7 * uEmber.x))) * smoothstep(0.14, 0.3, max(dot(coarseGround, vec3(0.3, 0.55, 0.15)), dot(readWide(uMapWide, clamp(uvWide, 0.0, 1.0), 3.0).rgb, vec3(0.3, 0.55, 0.15))));
 #endif
-  ground = mix(ground, vec3(0.56, 0.535, 0.475), 0.72 * min(1.0, 1.7 * uEmber.x) * boneBody);
+  // At night the broad limestone remains legible, but retains the albedo of its gullies, talus and regolith.
+  // A flat pale fill over the entire formation erased that geology before the camera's night exposure.
+  float substrate = dot(body, vec3(0.3, 0.55, 0.15));
+  float limestone = mix(0.31, 0.58, smoothstep(0.06, 0.5, substrate));
+  vec3 moonstone = limestone * mix(vec3(0.91, 0.94, 1.0), vec3(1.02, 0.96, 0.86), smoothstep(0.28, 0.66, broad));
+  ground = mix(ground, mix(vec3(0.56, 0.535, 0.475), moonstone, bodyForm), 0.72 * min(1.0, 1.7 * uEmber.x) * boneBody);
+
+  // The shore distance also describes the small inland waterways. Across an open coast only one shore is near; across a
+  // channel, an opposite pair of probes both land above water. Use this topology, not the narrow water's own elevation:
+  // its blue channel is depth, so the ordinary river test misses it and puts a pair of ocean beaches up its banks.
+  float bodyDrain = 0.0;
+  float holdShore = smoothstep(0.27, 0.355, broadB) * bodyForm * (1.0 - inBed)
+    * smoothstep(1.5, 2.0, lakeFar) * (1.0 - smoothstep(0.04, 0.22, strait)) * (1.0 - shut);
+  if (holdShore > 0.0 && abs(coastKm) < 10.0) {
+    vec2 reach = uRectWide.zw * max(7.0, 3.2 * pixelKm);
+    vec2 east = vec2(reach.x, 0.0);
+    vec2 south = vec2(0.0, reach.y);
+    float a = shoreKm(readWide(uShoreWide, clamp(uvWide - east, 0.0, 1.0), 0.0).r, uBakeKm.x);
+    float b = shoreKm(readWide(uShoreWide, clamp(uvWide + east, 0.0, 1.0), 0.0).r, uBakeKm.x);
+    float c = shoreKm(readWide(uShoreWide, clamp(uvWide - south, 0.0, 1.0), 0.0).r, uBakeKm.x);
+    float d = shoreKm(readWide(uShoreWide, clamp(uvWide + south, 0.0, 1.0), 0.0).r, uBakeKm.x);
+    float enclosed = smoothstep(0.24, 2.6, max(min(a, b), min(c, d)));
+    float bank = 1.0 - smoothstep(0.08, 2.25 * max(shoreEdge, 0.45), coastKm);
+    bodyDrain = holdShore * enclosed * bank;
+    float mud = (0.7 + 0.3 * nBay) * (1.0 - smoothstep(0.25, 2.0, coastKm));
+    ground *= mix(vec3(1.0), vec3(0.72, 0.78, 0.79), 0.56 * bodyDrain * land * mud);
+    river = max(river, bodyDrain * (1.0 - land));
+  }
 #endif
 `;
 
-/** The light of the relief from orbit: the crests are not eased, every ridge has a lit side and a shaded one, and the low
- *  country lies quieter than the ranges. (By night the moon rakes it already: the relief is not drawn stronger twice.) */
+/** Finite differences of the actual terrain height in kilometres, at the scale where the ribs and valleys hold their depth.
+ *  The original map normals mostly contain steep local cuts and were flattened over the larger landforms before baking.
+ *  Preserve them as rock grain, but do not use them in place of the normal of the landform itself. */
 export const BODY_LIGHT = /* glsl */ `
 #ifdef BODY
   float bodySlope = uBodyRelief2.x * (1.0 - 0.65 * uEmber.x) * mix(0.55, 1.0, smoothstep(0.12, 0.5, height)) / (1.0 - 0.6 * (1.0 - uEmber.x) * smoothstep(0.3, 0.62, height));
@@ -98,6 +127,38 @@ export const BODY_LIGHT = /* glsl */ `
   // (By night the moon lights the ranges in their whole body, broad, as it does the high ground of any land seen from orbit: the
   // body of a bone stands toward it, and the fine relief is a grain on that, not a wire drawing.)
   slope = mix(slope, mix(0.5, 0.2, boneBody) * slope, mix(uEmber.x, min(1.0, 1.7 * uEmber.x), boneBody) * joined) - uBodyRelief2.w * boneBody * uEmber.x * normalize(uMoonDir.xz);
+  // Keep the land displaced only in its shading, not in the scene or through the low vapour.
+  // Light the actual mass of each range, not both borders of a narrow painted stroke.
+  float bodyCavity = 0.0;
+  if (bodyForm > 0.0 && land > 0.0) {
+    float stepKm = max(9.0, 2.8 * pixelKm);
+    vec2 stepUv = uRectWide.zw * stepKm;
+    vec2 bdX = vec2(stepUv.x, 0.0);
+    vec2 bdZ = vec2(0.0, stepUv.y);
+#ifdef BODYONLY
+#define BODY_ELEVATION uReliefWide
+#else
+#define BODY_ELEVATION uBodyRelief
+#endif
+    float a = readWide(BODY_ELEVATION, clamp(uvWide - bdX, 0.0, 1.0), 1.25).b;
+    float b = readWide(BODY_ELEVATION, clamp(uvWide + bdX, 0.0, 1.0), 1.25).b;
+    float c = readWide(BODY_ELEVATION, clamp(uvWide - bdZ, 0.0, 1.0), 1.25).b;
+    float d = readWide(BODY_ELEVATION, clamp(uvWide + bdZ, 0.0, 1.0), 1.25).b;
+#undef BODY_ELEVATION
+    float banks = 0.25 * (a + b + c + d);
+    float cavity = banks - relief.b;
+    vec2 hills = (RELIEF_KM / (1.4 * stepKm)) * vec2(b - a, d - c);
+    // Do not shade the numeric height jump from the blue elevation into the sea-wet depth channels.
+    float upland = smoothstep(0.30, 0.385, min(min(a, b), min(c, d))) * smoothstep(1.0, 7.0, coastKm);
+    float coupled = bodyForm * land * upland;
+    // Broad relief distinguishes mountain systems from incision in a plain. The same sky cannot be occluded equally by both.
+    float rangeMass = smoothstep(0.16, 0.43, broad);
+    bodyCavity = smoothstep(0.008, 0.073, cavity) * coupled * mix(0.40, 1.0, rangeMass);
+    vec2 rockGrain = relief.rg - 0.5;
+    float night = smoothstep(0.0, 1.0, uEmber.x);
+    vec2 hillNormal = hills * mix(mix(1.0, 1.83, rangeMass), 0.63, night) + rockGrain * mix(0.26, 0.12, night);
+    slope = mix(slope, hillNormal, 0.82 * coupled);
+  }
 #endif
 `;
 
@@ -158,7 +219,7 @@ export const BODY_SURF = /* glsl */ `
   if (joined > 0.0 && high && coastKm <= 0.0 && -coastKm < 2.4 * lineKm) {
     float beaten = (1.0 - smoothstep(0.25, 0.31, broadB)) * smoothstep(0.42, 0.64, readTile(uCloudTile, xz / 230.0 + vec2(0.63, 0.21) + uTime * vec2(0.0004, 0.0003), 1.0 / 230.0, 0.0).b) * smoothstep(0.3, 0.55, vnoise(xz / 9.0 + uTime * 0.05));
     float breaker = (1.0 - smoothstep(0.6 * lineKm, 2.2 * lineKm, -coastKm)) * (1.0 - land) * (1.0 - river) * (1.0 - drowned) * beaten * coastSeen * (1.0 - shut) * smoothstep(1.3, 1.8, lakeFar);
-    surf = max(surf, SURF_SEEN * breaker * joined);
+    surf = max(surf, SURF_SEEN * breaker * joined * (1.0 - bodyDrain));
   }
 #endif
 `;
