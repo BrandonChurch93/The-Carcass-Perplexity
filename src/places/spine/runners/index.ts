@@ -102,7 +102,7 @@ const smooth = (a: number, b: number, v: number): number => {
 export function create(ctx: Context): Piece {
   const rng = ctx.rng('runners');
   // The dead one's coat is seen from three metres: every lock of it is drawn as its hairs.
-  const hairs = strandGeometry(12, 6, 5);
+  const hairs = strandGeometry(10, 8, 3, 5);
   // The herd's is seen from metres off, and hangs straight: fewer hairs to a lock and fewer bends to a hair, and more locks.
   const hairsFar = strandGeometry(6, 6);
   const tendril = tendrilGeometry();
@@ -130,6 +130,7 @@ export function create(ctx: Context): Piece {
 
   const make = (role: Role): Animal => {
     const carcass = role.act === 'dead';
+    const groom = carcass ? { CARCASS_GROOM: 1 } : undefined;
     const bones = Array.from({ length: BONES }, () => new THREE.Matrix4());
     const ground = new THREE.Vector4(0, 0, 0, 0);
     const coatSet = new THREE.Vector4(1, 0.1, 0.0, 0);
@@ -169,7 +170,7 @@ export function create(ctx: Context): Piece {
       uHair: { value: role.act === 'dead' ? new THREE.Vector4(0.72, 3.0, 1, 0) : new THREE.Vector4(1, 1.2, 0.5, 0) },
     };
     const group = new THREE.Group();
-    const hide = new THREE.ShaderMaterial({ vertexShader: SKIN_VERTEX, fragmentShader: SKIN_FRAGMENT, uniforms: shared });
+    const hide = new THREE.ShaderMaterial({ vertexShader: SKIN_VERTEX, fragmentShader: SKIN_FRAGMENT, uniforms: shared, defines: groom });
     const skinMesh = new THREE.Mesh(body.geometry, hide);
     // The coat is drawn first: it hides nearly all of the skin, which then costs nothing.
     skinMesh.renderOrder = 2;
@@ -222,7 +223,7 @@ export function create(ctx: Context): Piece {
     beard.setAttribute('aLimb', new THREE.InstancedBufferAttribute(limb, 4));
     beard.instanceCount = count;
     beard.boundingSphere = body.geometry.boundingSphere;
-    group.add(new THREE.Mesh(beard, new THREE.ShaderMaterial({ vertexShader: TENDRIL_VERTEX, fragmentShader: TENDRIL_FRAGMENT, uniforms: shared, side: THREE.DoubleSide, defines: carcass ? { CARCASS_GROOM: 1 } : undefined })));
+    group.add(new THREE.Mesh(beard, new THREE.ShaderMaterial({ vertexShader: TENDRIL_VERTEX, fragmentShader: TENDRIL_FRAGMENT, uniforms: shared, side: THREE.DoubleSide, defines: groom })));
     part.add(group);
     return { role, group, joints: j, bones, ground, coat: coatSet, writhe };
   };
@@ -260,6 +261,10 @@ export function create(ctx: Context): Piece {
   const wd = (d: 0 | 1 | 2): number => (dj.chest[d] as number) - 0.22 * (dj.fwd[d] as number) - 0.1 * (dj.up[d] as number) - 0.2 * (dj.right[d] as number);
   const wound: [number, number, number, number] = [wd(0), wd(1), wd(2), 0.5];
   const dead = make({ act: 'dead', pose: DEAD, size: DEAD_SIZE, cell: 0.022, clumps: 1450, long: 0.85, tone: [1.17, 1.0, 0.8], phase: 0, inside: false, burn: wound, tendrils: 40 });
+  const deadToe = new THREE.Vector3(...(dj.toes[0] as V3));
+  const deadAnkle = new THREE.Vector3(...(dj.ankles[0] as V3));
+  const deadPad = new THREE.Vector3();
+  const deadPawAxis = new THREE.Vector3();
 
   // What the one that walks does to the floor: the dark under each foot that is down, the prints where it stood, and the snow a foot
   // kicks up as it leaves. Flat on the floor, or turned to the lens for the snow.
@@ -286,7 +291,7 @@ export function create(ctx: Context): Piece {
 
   ctx.scene.add(ctx.parts.built('ridge-runners', part));
 
-  const discs = ctx.rig.contactDiscs(HUDDLE.length + CROSSING + 1 + 4 + 3);
+  const discs = ctx.rig.contactDiscs(HUDDLE.length + CROSSING + 1 + 4 + 4);
   const FOOT_DISC = HUDDLE.length + CROSSING + 1;
   const DEAD_DISC = FOOT_DISC + 4;
   const place = (a: Animal, at: Vec3, yaw: number): void => {
@@ -696,6 +701,9 @@ export function create(ctx: Context): Piece {
       // Toward the lens the coat lies out over the snow: the shade there is under it, and no black band stands between belly and snow.
       const limbs = step(mid, carcassView, -0.3 * dead.role.size);
       ctx.rig.setDisc(discs, DEAD_DISC + 2, limbs[0], limbs[2], 0.18 * dead.role.size, 0.5, 2.6, -DEAD_HEADING * RAD);
+      deadPad.copy(deadAnkle).lerp(deadToe, 0.53).applyMatrix4(dead.group.matrixWorld);
+      deadPawAxis.copy(deadToe).sub(deadAnkle).transformDirection(dead.group.matrixWorld);
+      ctx.rig.setDisc(discs, DEAD_DISC + 3, deadPad.x, deadPad.z, 0.093 * dead.role.size, 0.62, 1.55, Math.atan2(-deadPawAxis.z, deadPawAxis.x));
     },
   };
 }

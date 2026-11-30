@@ -83,6 +83,9 @@ attribute float aKind;
 ${BONES_GLSL}
 ${BURN_GLSL}
 uniform float uWhole;
+#ifdef CARCASS_GROOM
+uniform vec3 uBurnV;
+#endif
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying vec3 vRest;
@@ -96,7 +99,16 @@ void main() {
   if (uWhole > 0.5 && aKind < 1.5) {
     float into = burnAt(position) + 0.5 * smoothstep(0.45, 1.0, length(position - uBurn.xyz) / uBurn.w);
     float sink = 1.0 - smoothstep(0.25, 0.85, into);
-    w.xyz -= vNormal * (0.05 * length(modelMatrix[0].xyz) * sink * sink * (3.0 - 2.0 * sink));
+    float cutDepth = 0.05 * sink * sink * (3.0 - 2.0 * sink);
+#ifdef CARCASS_GROOM
+    // The carbonized edge is not an even bevel. Its underside curls into the split at different depths.
+    float along = dot(position - uBurn.xyz, uBurnV);
+    float across = dot(position - uBurn.xyz, uBurnU);
+    float split = sin(along * 26.0 + 0.8 * sin(along * 13.0)) + 0.45 * sin(along * 83.0 + across * 29.0);
+    float lip = smoothstep(0.31, 0.48, into) * (1.0 - smoothstep(0.53, 0.77, into));
+    cutDepth += 0.016 * sink * sink * (0.55 + 0.30 * split) + 0.011 * lip * (0.17 - split);
+#endif
+    w.xyz -= vNormal * (cutDepth * length(modelMatrix[0].xyz));
   }
   vWorld = w.xyz;
   vRest = position;
@@ -249,6 +261,23 @@ void main() {
       meat = mix(meat, vec3(0.07, 0.065, 0.07) * (0.5 + 0.8 * lump), 0.5 * glaze);
       meat = mix(meat, vec3(0.16, 0.16, 0.18), 0.35 * hoar);
       albedo = mix(albedo, (vec3(0.02, 0.015, 0.013) + 0.05 * grain) * (0.5 + 1.2 * vnoise3(vRest * 70.0)), 0.8 * lips);
+#ifdef CARCASS_GROOM
+      // Broken carbon scales over the torn edge; underneath them the torn grains have a softer wet sheen.
+      float acrossCut = dot(fromBurn, normalize(uBurnU));
+      float downCut = dot(fromBurn, uBurnV);
+      vec2 crackUv = vec2(acrossCut, downCut);
+      float plates = vnoise(crackUv * vec2(93.0, 56.0) + vec2(fibre, lump));
+      float shale = vnoise(crackUv * vec2(155.0, 112.0) + vec2(lump * 1.4, 4.3));
+      float flake = smoothstep(0.40, 0.64, plates * 0.76 + shale * 0.24);
+      float charEdge = lips * (1.0 - 0.72 * core);
+      vec3 coldAsh = mix(vec3(0.038, 0.033, 0.031), vec3(0.22, 0.185, 0.17), flake * (0.42 + 0.58 * shale));
+      albedo = mix(albedo, coldAsh, 0.72 * charEdge);
+      float pools = smoothstep(0.37, 0.66, vnoise(crackUv * vec2(34.0, 19.0) + 9.2));
+      float tornFibre = vnoise(vec2(acrossCut * 69.0 + 3.2 * pools, downCut * 23.0 - 1.4 * shale));
+      float strands = smoothstep(0.42, 0.68, 0.71 * tornFibre + 0.29 * shale);
+      meat = mix(meat * vec3(0.83, 0.95, 0.93), vec3(0.24, 0.086, 0.069) * (0.74 + 0.58 * shale), 0.56 * strands * (1.0 - 0.72 * deep));
+      meat = mix(meat, vec3(0.11, 0.106, 0.112), 0.39 * glaze * pools);
+#endif
       albedo = mix(albedo, meat, core);
       rough = mix(rough, mix(0.22, 0.1, glaze) + 0.3 * hoar, core);
       rough = mix(rough, 0.8, lips * (1.0 - core));
@@ -256,10 +285,28 @@ void main() {
       // The meat lies under the lips of the hide: lit as the hollow faces, its fibres standing in it.
       vec3 inN = dot(faceN, toCamera) < 0.0 ? -faceN : faceN;
       n = normalize(mix(n, inN, 0.45 * max(core, 0.6 * lips)) + 0.55 * core * vec3(vnoise3(vRest * 60.0) - 0.5, 0.35 * (fibre - 0.5), vnoise3(vRest * 60.0 + 9.0) - 0.5));
+#ifdef CARCASS_GROOM
+      vec3 gutter = cross(inN, vec3(0.0, 1.0, 0.004));
+      vec3 flanks = cross(gutter, inN);
+      n = normalize(n + gutter * ((flake - 0.5) * charEdge + 0.48 * core * (tornFibre - 0.5))
+                      + flanks * (0.52 * (shale - 0.5) * (charEdge + core)));
+      rough = mix(rough, 0.25 + 0.29 * (1.0 - pools) + 0.18 * hoar, core);
+      rough = mix(rough, 0.73 + 0.17 * flake, charEdge);
+#endif
     }
   }
   // A limb that lies against the split is singed as the flank is: no pale hide stands beside the wound.
   if (uWhole > 0.5 && vKind > 1.5) albedo *= mix(0.3, 1.0, smoothstep(0.7, 2.2, d));
+#ifdef CARCASS_GROOM
+  // Refrozen slush beneath the fur, darkest where the hide presses into the snow.
+  float lowEdge = 1.0 - smoothstep(0.006, 0.067, vWorld.y - groundY(vWorld));
+  float stuck = lowEdge * (1.0 - 0.55 * smoothstep(4.5, 6.5, vKind));
+  float dirty = vnoise3(vRest * vec3(37.0, 53.0, 41.0));
+  float flecks = stuck * smoothstep(0.32, 0.69, 0.61 * dirty + 0.31 * grain + 0.15 * fine);
+  albedo *= 1.0 - 0.17 * stuck * (1.0 - dirty);
+  albedo = mix(albedo, vec3(0.48, 0.51, 0.57) * (0.63 + 0.53 * fine), 0.69 * flecks);
+  rough = mix(rough, 0.79, flecks);
+#endif
   vec3 e = runnerLight(vWorld, n) * occ;
   vec3 c = albedo * e / 3.14159;
   float nv = clamp(dot(n, toCamera), 0.0, 1.0);
@@ -446,6 +493,7 @@ ${CARCASS_WIND_GLSL}
 varying vec3 vLight;
 varying vec4 vFiber;
 varying vec4 vGroom;
+varying float vSleet;
 void main() {
   vec3 r = (modelMatrix * vec4(aRoot, 1.0)).xyz;
   vec3 n = normalize(mat3(modelMatrix) * aFiberFrame.xyz);
@@ -482,24 +530,38 @@ void main() {
   float gathered = mix(1.0, 0.23 + 0.52 * rank, t);
   float spread = w * sqrt(0.15 + 0.85 * rank) * gathered * (1.0 + 0.7 * under);
   float knot = fract(aCard.z * 2.372 + 0.71);
-  float bow = sin(t * (3.1 + 3.4 * knot)) * (2.0 * knot - 1.0);
-  float wave = sin(t * (5.0 + 4.5 * rank) + 37.0 * seed + 3.7 * hair);
-  float crimp = sin(t * (19.0 + 18.0 * rank) + 38.0 * hair + 11.0 * seed);
-  float curl = t * span * (0.022 + 0.12 * stray + 0.043 * rank) * (0.25 + 0.75 * t);
+  float bowPitch = 3.1 + 3.4 * knot;
+  float wavePitch = 5.0 + 4.5 * rank;
+  float wavePhase = t * wavePitch + 37.0 * seed + 3.7 * hair;
+  float bow = sin(t * bowPitch) * (2.0 * knot - 1.0);
+  float wave = sin(wavePhase);
+  float crimp = sin(t * (16.0 + 14.0 * rank) + 38.0 * hair + 11.0 * seed);
+  float curlScale = span * (0.022 + 0.12 * stray + 0.043 * rank);
+  float curl = t * curlScale * (0.25 + 0.75 * t);
   float knotBend = span * (0.16 * bow + 0.078 * wave * t);
-  float lofted = sin(angle + 2.7 * wave * t) * (0.54 * spread + curl) + (0.29 * crimp + 0.39 * wave) * w * t;
-  p += lateral * (cos(angle + 1.8 * wave * t) * (spread + curl) + 0.62 * crimp * w * t + knotBend) + loft * lofted;
+  float swing = angle + 1.8 * wave * t;
+  float lift = angle + 2.7 * wave * t;
+  float lofted = sin(lift) * (0.54 * spread + curl) + (0.24 * crimp + 0.39 * wave) * w * t;
+  p += lateral * (cos(swing) * (spread + curl) + 0.48 * crimp * w * t + knotBend) + loft * lofted;
 
   float above = p.y - groundY(p);
+  float sleet = 1.0 - smoothstep(0.010, 0.068, above);
   float free = smoothstep(0.008, 0.09, above) * t * t * (1.0 - 0.66 * crust) * aCard.w;
   vec2 gale = carcassWind(r, t + 0.07 * hair);
   vec3 crosswind = vec3(-uWind.z, 0.0, uWind.x);
   vec3 push = uWind.xyz * (0.47 * gale.x + 0.075 * gale.y - 0.07)
             + crosswind * (0.068 * gale.y)
             + vec3(0.0, (0.105 + 0.10 * stray) * gale.x + 0.075 * gale.y, 0.0);
-  p += span * free * push;
+  p += span * (free * push + sleet * t * 0.12 * vec3(flow.x, 0.0, flow.z));
   p.y = max(p.y, groundY(p) + 0.003 + 0.002 * rank);
-  vec3 tangent = normalize(mix(c - r, e - c, t) + span * t * 0.55 * free * push + vec3(0.0, 1e-5, 0.0));
+  // Point the coverage quad along the broad bend, not along the undecorated lock. The fine crimp sits inside it.
+  float change = wave + t * wavePitch * cos(wavePhase);
+  float bendDeriv = span * (0.16 * cos(t * bowPitch) * bowPitch * (2.0 * knot - 1.0) + 0.078 * change);
+  float grow = curlScale * (0.25 + 1.5 * t);
+  float slideDeriv = bendDeriv - 1.8 * sin(swing) * change * (spread + curl) + cos(swing) * grow;
+  float loftDeriv = 2.7 * cos(lift) * change * (0.54 * spread + curl) + sin(lift) * grow;
+  vec3 tangent = normalize(2.0 * mix(c - r, e - c, t) + lateral * slideDeriv + loft * loftDeriv
+                         + span * t * 0.55 * free * push + vec3(0.0, 1e-5, 0.0));
   vec3 view = cameraPosition - p;
   float far = length(view);
   toLens = view / max(far, 1e-4);
@@ -508,7 +570,7 @@ void main() {
   float pixel = 2.0 * far / (projectionMatrix[1][1] * 1080.0);
   float taper = 1.0 - 0.80 * smoothstep(0.45, 0.99, arc);
   float pellet = smoothstep(0.18, 0.8, 0.5 + 0.5 * sin(arc * (16.0 + 17.0 * rank) + 83.0 * seed));
-  float own = w * mix(0.060, 0.128, rank) * taper * (1.0 + 1.25 * crust * pellet) * mix(1.0, 0.8, under);
+  float own = w * mix(0.041, 0.101, rank) * taper * (1.0 + 1.55 * crust * pellet) * mix(1.0, 0.8, under);
   float drawn = max(own, 0.53 * pixel);
   p += side * (position.x * drawn);
   float softShadow = mix(0.43, 1.0, smoothstep(0.0, 0.61, arc)) * mix(0.64, 1.0, smoothstep(0.01, 0.15, above));
@@ -518,6 +580,7 @@ void main() {
                   * mix(0.24, 0.82, smoothstep(-0.6, 0.7, dot(n, KEY_DIR)));
   vFiber = vec4(position.x, arc, fract(hair * 13.7 + seed), min(1.0, own / drawn));
   vGroom = vec4(crust, 1.0 - aCard.w, highlight, under + 0.89 * aFiberFrame.w);
+  vSleet = sleet;
   gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
 }`;
 
@@ -528,6 +591,7 @@ uniform vec4 uTone;
 varying vec3 vLight;
 varying vec4 vFiber;
 varying vec4 vGroom;
+varying float vSleet;
 void main() {
   float arc = vFiber.y;
   float seed = vFiber.z;
@@ -538,15 +602,16 @@ void main() {
   float alpha = smoothstep(0.0, 0.57, 1.0 - abs(vFiber.x)) * vFiber.w * (1.0 - smoothstep(0.88, 1.0, arc));
   float salt = vnoise(vec2(arc * (6.0 + 8.0 * seed) + 37.0 * seed, 28.0 * seed + 5.0));
   salt = mix(salt, 0.5, smoothstep(0.014, 0.08, width));
-  float ice = smoothstep(0.26, 0.86, vGroom.x * (0.38 + 0.88 * salt)) * smoothstep(0.12, 0.56, arc) * (1.0 - 0.15 * under);
+  float ice = smoothstep(0.31, 0.80, vGroom.x * (0.28 + 1.03 * salt)) * smoothstep(0.12, 0.56, arc) * (1.0 - 0.15 * under);
   float ash = smoothstep(0.14, 0.85, vGroom.y);
   float damp = (1.0 - ice) * (1.0 - 0.48 * smoothstep(0.3, 0.94, arc));
-  vec3 tip = mix(vec3(0.61, 0.55, 0.48), vec3(0.90, 0.88, 0.83), smoothstep(0.28, 0.70, weather));
+  vec3 tip = mix(vec3(0.59, 0.52, 0.44), vec3(0.90, 0.87, 0.79), smoothstep(0.28, 0.70, weather));
   vec3 base = mix(vec3(0.32, 0.27, 0.23), tip, smoothstep(0.0, 0.85, arc)) * mix(0.60, 1.13, seed);
   base *= mix(uTone.rgb, vec3(1.0), 0.6);
   base = mix(base, vec3(0.044, 0.036, 0.03), ash * (0.48 + 0.37 * salt));
-  base = mix(base, vec3(0.89, 0.92, 0.97), ice);
-  vec3 sheen = vec3(0.81, 0.87, 0.95) * vGroom.z * (damp * 0.10 + ice * (0.035 + 0.14 * salt));
+  base *= 1.0 - 0.35 * vSleet * (1.0 - salt);
+  base = mix(base, vec3(0.88, 0.90, 0.93), max(ice, 0.43 * vSleet * smoothstep(0.55, 0.83, salt) * (1.0 - ash)));
+  vec3 sheen = vec3(0.81, 0.87, 0.95) * vGroom.z * (damp * (0.06 + 0.09 * vSleet) + ice * (0.02 + 0.09 * salt));
   vec3 c = vLight * (base * (0.62 + 0.38 * profile) + sheen * profile);
   if (alpha < 0.018) discard;
   gl_FragColor = vec4(c * (1.0 - uSolo), alpha);
@@ -560,6 +625,8 @@ ${LIGHT_GLSL}
 ${BONES_GLSL}
 #ifdef CARCASS_GROOM
 ${CARCASS_WIND_GLSL}
+${NOISE_GLSL}
+varying vec3 vFringe;
 #endif
 uniform vec4 uFace;
 uniform vec4 uLead;
@@ -634,9 +701,21 @@ void main() {
   vec3 ring = u * position.x + v * position.z;
   // The dead one's are not smooth: cords run down them as down a root, and rime stands on the side that looks up, in crusts.
   float around = atan(position.z, position.x);
+#ifdef CARCASS_GROOM
+  vec2 tubeAt = position.xz;
+  float lobes = vnoise(vec2(t * (13.0 + 8.0 * seed), seed * 89.0));
+  float forks = vnoise(vec2(t * 28.0 + 0.8 * tubeAt.x, seed * 66.0 + 1.8 * tubeAt.y));
+  float cover = smoothstep(0.38, 0.70, 0.66 * lobes + 0.34 * forks + 0.20 * max(ring.y, 0.0));
+  float rimeCrust = cover * smoothstep(0.0, 0.14, t) * (0.3 + 0.7 * max(0.0, ring.y));
+  float twist = around * 3.0 + 3.0 * t + 0.62 * sin(t * 12.0 + seed * 11.0) + 23.0 * seed;
+  float ribs = 0.09 * sin(twist) + 0.045 * cos(around * 5.0 - 4.0 * t + 47.0 * seed);
+  vec3 p = centre + ring * r * (1.0 + ribs + rimeCrust * (0.20 + 0.37 * forks));
+  vFringe = vec3(tubeAt, rimeCrust);
+#else
   float cords = sin(around * 3.0 + t * (7.0 + 9.0 * fract(seed * 4.1)) + seed * 30.0) + 0.5 * sin(around * 5.0 - t * 13.0 + seed * 11.0);
   float crust = max(ring.y, 0.0) * (0.5 + 0.5 * sin(t * (61.0 + 30.0 * fract(seed * 6.7)) + seed * 90.0) * sin(t * 23.0 + seed * 17.0)) * smoothstep(0.03, 0.15, t);
   vec3 p = centre + ring * r * (1.0 + uWrithe.y * (0.17 * cords + 0.9 * crust));
+#endif
   vWorld = p;
   vNormal = normalize(ring);
   vAt = vec3(t, around, seed);
@@ -657,10 +736,37 @@ varying vec3 vNormal;
 varying vec3 vAt;
 varying vec3 vLit;
 varying vec3 vGleam;
+#ifdef CARCASS_GROOM
+uniform vec4 uGround;
+varying vec3 vFringe;
+#endif
 void main() {
   vec3 toCamera = normalize(cameraPosition - vWorld);
   vec3 n = normalize(vNormal);
   float t = vAt.x;
+#ifdef CARCASS_GROOM
+  // Broken frost islands lie across a muted, damp skin, not in rings around the tube.
+  float seed = vAt.z;
+  vec2 zone = normalize(vFringe.xy + vec2(1e-5, 0.0));
+  vec3 at = vec3(t * 36.0 + seed * 41.0, zone * 3.8 + seed * 19.0);
+  float footprint = fwidth(t) * 36.0 + length(fwidth(zone)) * 3.8;
+  float pores = mix(vnoise3(at * 2.1 + vec3(11.0, 7.0, 3.0)), 0.5, smoothstep(0.12, 0.56, footprint));
+  float damp = vnoise3(at * vec3(0.40, 0.76, 0.92));
+  float knots = vnoise3(at * vec3(0.93, 1.0, 1.0) + vec3(37.0, 7.0, 29.0));
+  float chipped = vnoise3(at * vec3(1.71, 1.41, 1.27) + vec3(73.0, 15.0, 38.0));
+  float groundUnder = uGround.x + dot(uGround.yz, vWorld.xz);
+  float nearGround = 1.0 - smoothstep(0.006, 0.05, vWorld.y - groundUnder);
+  vec3 albedo = mix(vec3(0.076, 0.060, 0.058), vec3(0.27, 0.21, 0.177), smoothstep(0.28, 0.7, 0.7 * damp + 0.3 * knots));
+  albedo *= 0.63 + 0.37 * pores + 0.26 * smoothstep(0.30, 0.69, chipped);
+  float salt = smoothstep(0.23, 0.59, vFringe.z * (0.55 + 0.85 * knots) + 0.28 * (chipped - 0.5));
+  salt *= 0.25 + 0.54 * pores + 0.34 * smoothstep(0.38, 0.63, chipped);
+  float pressedIce = 0.57 * nearGround * smoothstep(0.53, 0.78, 0.55 * knots + 0.45 * pores);
+  albedo = mix(albedo * (1.0 - 0.36 * nearGround), vec3(0.63, 0.67, 0.71), max(pressedIce, salt));
+  float rough = mix(0.46 + 0.19 * damp, 0.92, salt);
+  vec3 c = albedo * vLit * (0.57 + 0.43 * t) / 3.14159;
+  float nv = clamp(dot(n, toCamera), 0.0, 1.0);
+  c += (0.04 + 0.48 * pow(1.0 - nv, 5.0)) * (1.0 - rough) * (1.0 - rough) * vGleam / 3.14159;
+#else
   // Bare skin: dark, ringed like a worm's, paler and raw toward the root, wet.
   float rings = smoothstep(0.3, 0.7, fract(t * (22.0 + 10.0 * fract(vAt.z * 3.0)) + 0.4 * sin(vAt.y * 2.0)));
   float blotch = vnoise3(vec3(t * 9.0, vAt.y * 1.5, vAt.z * 40.0));
@@ -682,6 +788,7 @@ void main() {
   vec3 c = albedo * e / 3.14159;
   float nv = clamp(dot(n, toCamera), 0.0, 1.0);
   c += (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * (1.0 - 0.8 * rough) * vGleam / 3.14159;
+#endif
   gl_FragColor = vec4(rigOut(c), 1.0);
 }`;
 
