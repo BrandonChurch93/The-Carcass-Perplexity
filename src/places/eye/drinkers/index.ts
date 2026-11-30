@@ -12,6 +12,7 @@ import { FAR_DATA, LEVELS, MID_DATA } from './body.data';
 import { createCards } from './cards';
 import { createDrips, fallen } from './drips';
 import { CLOSE_COUNT, footfalls, herd, standPose, wadeOf, type Drinker } from './herd';
+import { neckFlex, shoreNeck } from './neckMesh';
 import { BONES, solve, standing, type Pose, type Solved } from './skeleton';
 
 export const PARTS: readonly string[] = ['drinkers'];
@@ -66,6 +67,10 @@ const FRAGMENT = /* glsl */ `
 uniform vec4 uOwn;
 // x how far its head is up, y how much of the low sun still reaches its back where the ground it stands on is in shade.
 uniform vec3 uPose;
+#ifdef SHORE_HIDE
+// Each component is the bend between the live neck joints.
+uniform vec4 uFlex;
+#endif
 // The tone of its hide: the herd is of three.
 uniform vec3 uTone;
 // x 1 for one a close shot is about, y the seconds of the place.
@@ -151,6 +156,9 @@ float crease(float u, float soft) {
   float s = abs(fract(u) - 0.5) * 2.0;
   return mix(smoothstep(0.0, 0.34, s), 0.85, smoothstep(0.2, 0.55, soft));
 }
+#ifdef SHORE_HIDE
+float shallowFold(float away) { return exp(-away * away); }
+#endif
 void main() {
   vec3 n = normalize(vNormal);
   vec3 v = normalize(cameraPosition - vWorld);
@@ -179,7 +187,24 @@ void main() {
   // Rings where the hide gathers: round the root of the neck and at every joint of a leg. The ribs stand under the hide of the chest.
   float w1 = n3(at * 4.3);
   float w2 = n3(at * 11.0);
+#ifdef SHORE_HIDE
+  // The slack follows the throat toward the brisket. Creases taper out toward the crown rather than circling the neck.
+  float throat = smoothstep(-0.42, 0.66, rn.z * 0.941 - rn.y * 0.339);
+  float line = along + 0.066 * rn.x + 0.072 * throat * throat + 0.046 * (w1 - 0.5);
+  float gathered = mix(0.63, 1.0, uFlex.x) * shallowFold((line - mix(0.49, 0.45, uFlex.x)) / 0.041)
+    + mix(0.32, 0.85, uFlex.y) * shallowFold((line - 0.66 - 0.034 * rn.x) / 0.038)
+    + mix(0.28, 0.68, uFlex.z) * shallowFold((line - 0.89 + 0.057 * rn.x) / 0.036)
+    + mix(0.18, 0.47, uFlex.w) * shallowFold((line - 1.17) / 0.031) * smoothstep(-0.35, 0.47, rn.x);
+  float creaseHold = 1.0 - smoothstep(0.005, 0.022, px);
+  float rings = 1.0 - min(1.0, gathered * mix(0.13, 1.0, throat) * creaseHold);
+  // Long, uneven grain over the newly smooth shaft, pinned to the same material point as the cap flexes.
+  float shaft = neck * (1.0 - smoothstep(1.47, 1.76, along));
+  float fibre = n3(vec3(at.x * 25.0, at.y * 7.0 + at.z * 2.55, at.z * 23.5 - at.y * 8.46));
+  float grain = mix(0.5, fibre, 1.0 - smoothstep(0.009, 0.031, px));
+  skin *= 1.0 + shaft * (0.14 * (w1 - 0.5) + 0.28 * (w2 - 0.5) + 0.19 * (grain - 0.5) + 0.08 * (0.5 - throat));
+#else
   float rings = crease(along * 19.0 + 2.6 * w1 + 0.7 * w2, 19.0 * px);
+#endif
   float near = uKin.x;
   // The two under the last camera are seen from above and behind, a few paces off and out of focus: the bones and the ribs that mark a flank
   // seen side on would stand on a back as knobs and ridges, and are let down.
@@ -199,8 +224,13 @@ void main() {
   loose = mix(0.1, 1.0, loose * smoothstep(0.15, 0.8, n3(at * 1.9 + 7.0)) * 1.5);
   loose = min(loose, 1.0);
   // Under the last camera the thick necks are ringed deep, and no two rings alike: one stands proud, the next is hardly there.
-  float relief = slackNeck * (0.004 + 0.002 * near) * (1.0 + under05 * (1.3 * n3(vec3(along * 7.0, own * 17.0, 3.0)) - 0.45)) * rings
-    + leg * joint * 0.0026 * legRings
+#ifdef SHORE_HIDE
+  float neckRelief = neck * (0.003 + 0.007 * throat) * (rings - 1.0)
+    + shaft * (0.0035 * (w2 - 0.5) + 0.0045 * (grain - 0.5)) * (1.0 - smoothstep(0.015, 0.042, px));
+#else
+  float neckRelief = slackNeck * (0.004 + 0.002 * near) * (1.0 + under05 * (1.3 * n3(vec3(along * 7.0, own * 17.0, 3.0)) - 0.45)) * rings;
+#endif
+  float relief = neckRelief + leg * joint * 0.0026 * legRings
     + ribs * (1.0 - 0.65 * under05) * (1.0 - smoothstep(0.005, 0.016, px)) * 0.0022 * (0.5 + w1) * cos(6.2832 * (vRest.z + 0.3 * (vRest.y - 1.9) + 0.03 * w1) / 0.15);
   // The bones under a thin hide: the point of the hip, the blade and the point of the shoulder stand out, and the flank falls in between the
   // last rib and the hip.
@@ -233,6 +263,10 @@ void main() {
     float which = smoothstep(0.42, 0.58, n3(at * 0.8 + 3.0));
     // The two under the last camera wear the loose folds on the neck alone: a back seen from behind and above is drawn tight.
     float foldsHere = 1.0 - under05 * (1.0 - smoothstep(0.05, 0.6, neck));
+#ifdef SHORE_HIDE
+    // Grain rides along the stretched neck; the broad triplanar fold pattern stays on the body only.
+    foldsHere *= 1.0 - 0.90 * neck;
+#endif
     vec3 folded = vec3(1.0);
 #ifdef BACK
     // The software renderer runs both sides of a branch: the two that fill the frame's foot read the sheet once, ringing the neck.
@@ -254,7 +288,12 @@ void main() {
 #ifdef BACK
     if (foldsHere > 0.0) slope += 0.06 * foldsHere * loose * slopeOn(at, rx, ry, ma.x, me.x, w, true);
 #else
-    if (foldsHere > 0.0) slope += 0.06 * foldsHere * loose * leanAt(at, rx, ry, ma.x, me.x, w, limb, which);
+#ifdef SHORE_HIDE
+    float foldSlope = 0.047;
+#else
+    float foldSlope = 0.06;
+#endif
+    if (foldsHere > 0.0) slope += foldSlope * foldsHere * loose * leanAt(at, rx, ry, ma.x, me.x, w, limb, which);
 #endif
     vec3 r1 = cross(dpy, n);
     vec3 r2 = cross(n, dpx);
@@ -309,6 +348,11 @@ void main() {
   float waterline = (1.0 - smoothstep(0.0, 0.06, above + 0.03 * ragged)) * step(uOwn.z, -0.02);
   float muddy = (1.0 - smoothstep(0.2, 1.25, above + 0.5 * ragged)) * leg;
   skin *= mix(vec3(1.0), vec3(0.5, 0.44, 0.39), 0.85 * muddy * (0.55 + 0.9 * ragged));
+#ifdef SHORE_HIDE
+  float limeHeight = above + 0.14 * (ragged - 0.5);
+  float lime = leg * smoothstep(0.33, 0.47, limeHeight) * (1.0 - smoothstep(0.56, 0.85, limeHeight)) * smoothstep(0.30, 0.68, ragged);
+  skin *= mix(vec3(1.0), vec3(1.14, 1.17, 1.19), lime * (1.0 - wet));
+#endif
   float fleck = 0.0;
 #ifndef BACK
   fleck = smoothstep(0.7, 0.78, n3(at * vec3(110.0, 70.0, 110.0)) * (0.7 + 0.6 * n3(at * 6.0))) * (1.0 - smoothstep(0.3, 1.4, above + 0.6 * ragged));
@@ -340,7 +384,13 @@ void main() {
   albedo = mix(albedo, vec3(0.05, 0.045, 0.04), horn);
   float occ = mix(0.48, 1.0, vShade.x) * (1.0 - 0.35 * groove);
   vec3 p = vec3(vWorld.x, vWorld.y + 3.2, vWorld.z);
-  vec3 c = rigShade(p, n, v, albedo, mix(mix(0.78, 0.6, wet), 0.3, max(0.75 * damp, drop)), occ);
+#ifdef SHORE_HIDE
+  // The damp hide scatters broadly. Only the water gathered in a drop makes a sharp light.
+  float roughness = mix(mix(0.83, 0.65, wet), 0.32, max(damp * (0.36 + 0.18 * ragged), drop));
+#else
+  float roughness = mix(mix(0.78, 0.6, wet), 0.3, max(0.75 * damp, drop));
+#endif
+  vec3 c = rigShade(p, n, v, albedo, roughness, occ);
   // The two under the last camera stand in the shade of the bluff it looks from. The rig knows no such shade: their feet are at a level of
   // their own. The sun the rig gave them is taken back.
   float sunHere = sunAt(p);
@@ -425,6 +475,7 @@ interface Drawn {
   bones: Float32Array;
   own: THREE.Vector4;
   pose: THREE.Vector3;
+  flex: THREE.Vector4;
   near: THREE.Vector2;
   solved: Solved;
 }
@@ -445,6 +496,7 @@ export function create(ctx: Context): Piece {
   const cards = createCards(ctx);
   const mid = bodyGeometry(MID_DATA, LEVELS.mid);
   const far = bodyGeometry(FAR_DATA, LEVELS.far);
+  const shore = shoreNeck(mid);
   const tHide = { value: ctx.assets.texture('drinker/hide.png', { repeat: true, anisotropy: 1 }) };
   const tFolds = { value: ctx.assets.texture('drinker/folds.jpg', { repeat: true, anisotropy: 1 }) };
   const tSlope = { value: ctx.assets.texture('drinker/folds-n.png', { kind: 'data', repeat: true, anisotropy: 1 }) };
@@ -454,25 +506,26 @@ export function create(ctx: Context): Piece {
     const own = new THREE.Vector4(animal.own, animal.build.size, 0, animal.level === undefined ? 0 : 0.68);
     // z: the four of the shore shot, the first four of the list, are seen long and near: they carry the marks of their years.
     const pose = new THREE.Vector3(0, index < CLOSE ? 0 : 0.45, index < 4 ? 1 : 0);
+    const flex = new THREE.Vector4(0, 0, 0, 0);
     // Three hides in the herd: pale cream, sand going to rust, and a grey dun. Together they are as light as the one hide was.
     const kindOf = (animal.own * 37.7) % 1;
     const tone = animal.level !== undefined ? new THREE.Vector3(1.21, 1.2, 1.09) : index < CLOSE ? new THREE.Vector3(1, 1, 1) : kindOf < 0.4 ? new THREE.Vector3(1.1, 1.08, 1.04) : kindOf < 0.75 ? new THREE.Vector3(1.0, 0.95, 0.88) : new THREE.Vector3(0.86, 0.87, 0.9);
     const near = new THREE.Vector2(index < CLOSE ? 1 : 0, 0);
     const material = new THREE.ShaderMaterial({
-      uniforms: { ...ctx.rig.uniforms, uBones: { value: bones }, uOwn: { value: own }, uPose: { value: pose }, uTone: { value: tone }, uKin: { value: near }, tHide, tFolds, tSlope },
+      uniforms: { ...ctx.rig.uniforms, uBones: { value: bones }, uOwn: { value: own }, uPose: { value: pose }, uFlex: { value: flex }, uTone: { value: tone }, uKin: { value: near }, tHide, tFolds, tSlope },
       vertexShader: VERTEX,
       fragmentShader: FRAGMENT,
-      defines: animal.level === undefined ? {} : { BACK: 1 },
+      defines: index < 4 ? { SHORE_HIDE: 1 } : animal.level === undefined ? {} : { BACK: 1 },
       // The surface is wound with its outside as its back: only that side is drawn.
       side: THREE.BackSide,
     });
-    const mesh = new THREE.Mesh(index < CLOSE ? mid : far, material);
+    const mesh = new THREE.Mesh(index < 4 ? shore : index < CLOSE ? mid : far, material);
     mesh.frustumCulled = false;
     mesh.visible = false;
     ctx.scene.add(mesh);
     // The two under the last camera stand at the frame's foot: what the lake would show of them lies under the frame, and is not drawn.
     if (animal.level === undefined) ctx.reflected.push(mesh);
-    return { animal, index, mesh, material, bones, own, pose, near, solved: solve(animal.build, standPose(animal, 0, () => 0, 1), bones) };
+    return { animal, index, mesh, material, bones, own, pose, flex, near, solved: solve(animal.build, standPose(animal, 0, () => 0, 1), bones) };
   });
   // Each body darkens the ground it stands on, as its card did.
   const shade = ctx.rig.contactDiscs(drawn.length);
@@ -551,6 +604,7 @@ export function create(ctx: Context): Piece {
         const mats = g.index === MATS_NEAR && running === 'eye-02';
         const solved = poseAt(d, t, g.bones);
         if (mats) matsRelease(d, t, g.bones);
+        if (g.index < 4) g.flex.set(...neckFlex(g.bones));
         g.pose.x = Math.min(1, Math.max(0, 1 - d.down(t)));
         g.near.y = t;
         g.solved = solved;
@@ -672,6 +726,7 @@ export function create(ctx: Context): Piece {
     dispose: () => {
       cards.dispose();
       drips.dispose();
+      shore.dispose();
       mid.dispose();
       far.dispose();
       for (const g of drawn) g.material.dispose();
