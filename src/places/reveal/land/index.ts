@@ -51,6 +51,7 @@ uniform sampler2D uLightWide;
 uniform sampler2D uLightClose;
 uniform sampler2D uTalusWide;
 uniform sampler2D uTalusClose;
+uniform vec2 uTalusCradle;
 // Km of one texel of the wide and of the close shore picture.
 uniform vec2 uBakeKm;
 ${BODY_UNIFORMS}
@@ -709,16 +710,22 @@ ${BODY_PAN}
   float cut = mix(1.0, mix(0.22, 1.2, smoothstep(0.25, 0.75, kind.r)), land * (1.0 - smoothstep(900.0, 1380.0, uViewKm)) * smoothstep(30.0, 60.0, uViewKm));
   slope *= cut * (1.0 - 0.55 * buried) * (1.0 - 0.1 * eased);
 #ifndef BODYONLY
+  float cradleFill = 0.0;
   float exposure = smoothstep(0.80, 1.14, uTime) * (1.0 - smoothstep(680.0, 1010.0, uViewKm)) * land;
   if (exposure > 0.0) {
     vec3 talus = vec3(0.5, 0.5, 0.0);
     vec3 faciesColour = vec3(0.0);
+    float runoff = 0.0;
     if (inClose < 1.0) {
-      talus = mix(talus, readWide(uTalusWide, clamp(uvWide, 0.0, 1.0), 0.0).rgb, inWide);
+      vec3 wideTalus = readWide(uTalusWide, clamp(uvWide, 0.0, 1.0), 0.0).rgb;
+      talus = mix(talus, wideTalus, inWide);
+      runoff = talus.b * uTalusCradle.x;
       faciesColour = readWide(uMapWide, clamp(uvWide, 0.0, 1.0), 3.2).rgb;
     }
     if (inClose > 0.0) {
-      talus = mix(talus, readClose(uTalusClose, clamp(uvClose, 0.0, 1.0), 0.0).rgb, inClose);
+      vec3 closeTalus = readClose(uTalusClose, clamp(uvClose, 0.0, 1.0), 0.0).rgb;
+      talus = mix(talus, closeTalus, inClose);
+      runoff = mix(runoff, closeTalus.b * uTalusCradle.y, inClose);
       faciesColour = mix(faciesColour, readClose(uMapClose, clamp(uvClose, 0.0, 1.0), 3.2).rgb, inClose);
     }
     vec2 massSlope = talus.rg * 2.0 - 1.0;
@@ -731,11 +738,53 @@ ${BODY_PAN}
     float bleach = clamp((0.060 + oldLight) / (0.060 + localLight), 0.54, 1.85);
     ground *= mix(1.0, 1.0 / bleach, 0.84 * flank * (1.0 - smoothstep(0.8, 8.0, -coastKm)));
     slope = mix(slope, 2.15 * massSlope, 0.65 * flank);
-    // Water-worn sediment stays in the re-cut hollows, sparse on the faces, broad at the foot.
-    float channel = smoothstep(0.075, 0.43, talus.b) * flank;
-    ground *= mix(vec3(1.0), vec3(0.59, 0.65, 0.70), 0.66 * channel);
     float coal = smoothstep(534.0, 603.0, uViewKm) * smoothstep(1.0, 1.55, fromSkull.x) * (1.0 - 0.65 * pitDry);
+    // Split the blue channel according to the actual map blend. Only the wide bakes carry
+    // broad channels; the close bakes carry fine headwaters, under a separate shore mask.
+    float channel = smoothstep(0.075, 0.43, talus.b - runoff) * flank;
+    ground *= mix(vec3(1.0), vec3(0.59, 0.65, 0.70), 0.66 * channel);
     weatheredRock(xz, pixelKm, height, broad, relief.rg * 2.0 - 1.0, massSlope, exposure, coal, slope, ground);
+    float cradle = smoothstep(1.0, 6.0, coastKm) * (1.0 - smoothstep(1.55, 2.18, length(fromSkull))) *
+      (1.0 - smoothstep(390.0, 550.0, uViewKm)) * exposure * mix(uTalusCradle.x * inWide, uTalusCradle.y, inClose);
+    if (cradle > 0.0) {
+      vec2 middleSlope = inClose < 1.0 ? readWide(uReliefWide, clamp(uvWide, 0.0, 1.0), 3.0).rg : vec2(0.5);
+      vec2 hillSlope = inClose < 1.0 ? readWide(uReliefWide, clamp(uvWide, 0.0, 1.0), 6.2).rg : vec2(0.5);
+      vec3 hillColour = inClose < 1.0 ? readWide(uMapWide, clamp(uvWide, 0.0, 1.0), 6.2).rgb : vec3(0.0);
+      if (inClose > 0.0) {
+        middleSlope = mix(middleSlope, readClose(uReliefClose, clamp(uvClose, 0.0, 1.0), 3.0).rg, inClose);
+        hillSlope = mix(hillSlope, readClose(uReliefClose, clamp(uvClose, 0.0, 1.0), 6.2).rg, inClose);
+        hillColour = mix(hillColour, readClose(uMapClose, clamp(uvClose, 0.0, 1.0), 6.2).rgb, inClose);
+      }
+      vec2 broadNormal = middleSlope * 2.0 - 1.0;
+      vec2 nativeNormal = relief.rg * 2.0 - 1.0;
+      vec2 hillNormal = hillSlope * 2.0 - 1.0;
+      // A steep wall with the same aspect at fine and middle scales keeps all its depth.
+      float sameAspect = dot(nativeNormal, broadNormal) / max(length(nativeNormal) * length(broadNormal), 1e-4);
+      float escarpment = smoothstep(0.05, 0.20, length(broadNormal)) * smoothstep(0.58, 0.94, sameAspect);
+      float threads = smoothstep(0.095, 0.43, runoff) * cradle * (1.0 - 0.88 * escarpment);
+      float trunk = smoothstep(0.42, 0.72, runoff);
+      vec3 channelTone = mix(vec3(1.24, 1.17, 1.10), vec3(0.78, 0.85, 0.89), trunk);
+      ground *= mix(vec3(1.0), channelTone, 0.66 * threads);
+      slope += 0.28 * threads * (nativeNormal - broadNormal);
+      // Reduce repeated dip faces at one scale only. The hill, cliff silhouette and
+      // sub-band drainage keep their shape; the shelf's fine material is untouched.
+      vec2 middleBand = broadNormal - hillNormal;
+      float hillWall = smoothstep(0.034, 0.17, length(hillNormal));
+      float hardFace = max(hillWall, escarpment * (0.48 + 0.52 * hillWall));
+      float fluted = smoothstep(0.021, 0.13, length(middleBand)) * (1.0 - hardFace);
+      float echo = cradle * fluted * (1.0 - 0.67 * threads);
+      float hillLight = dot(hillColour, vec3(0.3, 0.55, 0.15));
+      float bakedBand = clamp((0.074 + hillLight) / (0.074 + localLight), 0.72, 1.37);
+      ground *= mix(1.0, bakedBand, 0.37 * echo);
+      slope -= 0.60 * echo * middleBand;
+      // Light scattered from pale dry terraces fills shallow, shadow-facing gullies and
+      // their fans without depositing warm pigment across the rock or in the wet rim.
+      float aboveFan = height - broad;
+      float fan = smoothstep(-0.17, -0.045, aboveFan) * (1.0 - smoothstep(0.029, 0.13, aboveFan));
+      float shadowFace = smoothstep(-0.14, 0.23, dot(broadNormal, normalize(uSunDir.xz)));
+      cradleFill = cradle * (1.0 - 0.91 * hardFace) * (0.39 + 0.61 * fan) *
+        (0.57 + 0.43 * shadowFace) * (0.50 + 0.50 * smoothstep(0.055, 0.28, hillLight));
+    }
     ground *= 1.0 - 0.61 * pitDry * smoothstep(0.11, 0.36, (ground.r - ground.b) / max(lum, 0.02));
     ground += vec3(0.011, 0.004, 0.002) * pitRim * land;
   }
@@ -901,6 +950,14 @@ ${BODY_CAST}
   // (By night the pale rock of the ranges is not a white line on black: under the moon it is grey stone, the palest of it most taken down.)
   if (uDusk > 0.0) ground *= 1.0 - 0.34 * uEmber.x * smoothstep(0.1, 0.4, dot(ground, vec3(0.3, 0.55, 0.15)));
   vec3 earth = rigShade(vWorld, mix(level, n, land), view, ground, 0.92, shade);
+#ifndef BODYONLY
+  if (cradleFill > 0.0) {
+    float value = dot(earth, vec3(0.3, 0.55, 0.15));
+    float midtone = 1.0 - smoothstep(0.035, 0.26, value);
+    vec3 bounce = earth * vec3(0.70, 0.53, 0.38) + vec3(0.010, 0.010, 0.011);
+    earth += cradleFill * midtone * cloudLit * bounce;
+  }
+#endif
 #ifdef NEAR
   if (forms > 0.0) {
     float earthLum = dot(earth, vec3(0.3, 0.55, 0.15));
@@ -1400,6 +1457,7 @@ export function create(ctx: Context): Piece {
     uLightClose: { value: lights[1] },
     uTalusWide: { value: talus[0] },
     uTalusClose: { value: talus[1] },
+    uTalusCradle: { value: new THREE.Vector2() },
     uBakeKm: { value: new THREE.Vector2(1, 1) },
     uReliefClose: { value: reliefs[1] },
     uRectClose: { value: rects[1] },
@@ -1491,6 +1549,7 @@ export function create(ctx: Context): Piece {
       (uniforms.uLightClose as THREE.IUniform).value = lights[pair.fine];
       (uniforms.uTalusWide as THREE.IUniform).value = talus[pair.coarse];
       (uniforms.uTalusClose as THREE.IUniform).value = talus[pair.fine];
+      (uniforms.uTalusCradle as THREE.IUniform<THREE.Vector2>).value.set(pair.coarse >= 2 ? 1 : 0, pair.fine >= 2 ? 1 : 0);
       if (seenWhole) {
         (uniforms.uMapWide as THREE.IUniform).value = bodyMap;
         (uniforms.uReliefWide as THREE.IUniform).value = bodyRelief;
