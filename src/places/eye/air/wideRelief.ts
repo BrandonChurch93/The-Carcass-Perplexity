@@ -3,12 +3,16 @@ export const WIDE_RELIEF_GLSL = /* glsl */ `
 uniform float uWideKeyHeight;
 
 float rockRelief(vec2 uv) {
+  if (uv.x <= 0.128 || uv.x >= 0.733 || uv.y <= 0.516 || uv.y >= 0.657) return 0.0;
   float base = smoothstep(0.516, 0.534, uv.y);
   // The distance ramp follows the ray survey at the key. The deep north recess sits behind the west wall and east talus.
   float flank = smoothstep(0.128, 0.20, uv.x) * (1.0 - smoothstep(0.652, 0.733, uv.x));
-  float rim = 1.0 - smoothstep(0.591, 0.633, uv.y);
   float toNorth = (uv.x - 0.442) / 0.144;
   float north = exp(-toNorth * toNorth);
+  // Let the moving relief end on the cliff's upper beds. A single level cutoff would make the lower rock slide as a strip.
+  float gully = (uv.x - 0.340) / 0.071;
+  float crown = 0.591 + 0.020 * north - 0.017 * exp(-gully * gully) + 0.010 * smoothstep(0.550, 0.670, uv.x);
+  float rim = 1.0 - smoothstep(crown - 0.008, crown + 0.037, uv.y);
   float west = 1.0 - smoothstep(0.44, 0.72, uv.x);
   float metres = (165.0 + 159.0 * west + 135.0 * north) * flank * rim;
   // The scree and its lower ledge do not sit as far back as the face above them.
@@ -49,6 +53,7 @@ vec2 wideRock(vec3 ro, vec3 rd, vec2 uv, out float depth) {
 }
 
 vec3 wideWallAir(vec3 wall, vec2 uv, float depth, vec3 rd) {
+  if (depth >= -82.0 || uv.y <= 0.531 || uv.y >= 0.650) return wall;
   float cliff = smoothstep(0.531, 0.557, uv.y) * (1.0 - smoothstep(0.612, 0.632, uv.y));
   float spread = smoothstep(0.18, 0.26, uv.x) * (1.0 - smoothstep(0.635, 0.719, uv.x));
   float shade = 1.0 - smoothstep(0.043, 0.21, (wall.r - wall.b) / max(wall.r + wall.b, 1e-3));
