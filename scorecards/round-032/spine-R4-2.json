@@ -1,0 +1,35 @@
+{
+  "round": 32,
+  "unit": "spine",
+  "pack": "R4-2",
+  "family": "gpt",
+  "answered": "2026-11-30 21:55 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 7,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "major",
+        "file": "set-B-07.png",
+        "where": "the upper storm sky in the held-camera test, 0.55–6.00 s",
+        "what": "The low cloud rolls around the spires, but the high cloud bands retain almost the same outlines and positions for the whole hold, making the sky behind them read like a backdrop.",
+        "fix": "Give the high bands a slow drift of their own and let their edges gradually deform without matching the motion of the low cloud."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-06.png",
+        "where": "the standing animal at the cave mouth and the resting animals on the left",
+        "what": "The water and strike give the cave motion, but the animals hold nearly identical body and head poses throughout the strip. The standing animal reads more like a posed model than a paused animal.",
+        "fix": "Keep the feet planted and add a small shift of weight or head turn to the standing animal, with an independently timed breath or twitch in one of the resting animals."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the distant lightning channel, frames 7231–7237",
+        "what": "The ridge gets a convincing initial flash, but the bolt then holds essentially the same branching outline as it fades, leaving a drawn-looking trace after the brightest light is gone.",
+        "fix": "Keep the initial ridge flash and break up the tail with a brief restrike or by letting branches drop out at different times instead of dimming the entire shape together."
+      }
+    ]
+  }
+}

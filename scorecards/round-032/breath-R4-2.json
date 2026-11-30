@@ -1,0 +1,42 @@
+{
+  "round": 32,
+  "unit": "breath",
+  "pack": "R4-2",
+  "family": "gemini",
+  "answered": "2026-11-30 21:58 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-02.png",
+        "where": "the standing pale animal on the crater rim next to the dark red bush, and the herd of tall creatures in the sunlit flats on the left",
+        "what": "every animal stays completely frozen in the exact same pose and position across all 6 seconds, with no weight shift, step, head turn, or asynchronous herd motion, reading as static models",
+        "fix": "add natural, staggered idle and walking motion so the rim animal and herd shift weight, turn their heads, or step out of sync over time"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-02.png",
+        "where": "the foreground teal water channel and the sunlit water expanse on the left",
+        "what": "the water surface and golden specular reflections remain completely motionless over all 6 seconds, with no ripples, flow, shoreline lapping, or shifting glints, making the landscape read like a still picture",
+        "fix": "animate wind ripples, subtle current, and shoreline motion across both water bodies so surface reflections continuously break and move"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the distant steam plume on the upper-left horizon and the cloud bands along the far mountains",
+        "what": "the steam plume holds the exact same curled silhouette and the mountain clouds do not drift at all over 6 seconds, clashing with the actively billowing mist over the crater",
+        "fix": "animate the distant steam plume rising and dispersing continuously and give the mountain clouds slow lateral drift at their own altitude"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the dark red bush beside the pale animal and the bright red bush at lower right",
+        "what": "the foliage stays completely rigid for all 6 seconds even as thick vapour rolls briskly across the crater rim right past it",
+        "fix": "add subtle, irregular wind sway to the bushes and branches so the vegetation responds to the moving air"
+      }
+    ]
+  }
+}

@@ -1,0 +1,112 @@
+{
+  "round": 32,
+  "unit": "marsh",
+  "pack": "R1-1",
+  "family": "gpt",
+  "answered": "2026-11-30 21:59 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "the broad foreground channel and its path into the distance",
+        "what": "The channel makes a wide smooth S around a broad pale tongue and then continues as a dark ribbon far up the right. The target breaks up much sooner into shallow uneven salt plates and fine rusty seams.",
+        "fix": "Narrow and interrupt the reach beyond midframe, make the central tongue less broad and regular, and restore the broken stepped banks and shallow lateral rivulets."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "the waders in the channel and on the right flats",
+        "what": "The largest animals bunch together farther up the channel, leaving the foreground empty. Most read as similar rounded backs, without the target's clear adult and small companion by the central bank, near submerged body, or isolated large animal on the right.",
+        "fix": "Stagger the herd at near, middle, and far distances, restore the right-hand outlier, and show more varied profiles, visible snouts and legs, and depth of immersion."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "the entire pool, from the left vent through the right dome to the front edge",
+        "what": "A broad smooth sheet with uniform red reflections replaces the target's shallow churning slurry. The right dome is larger and higher, with a duller highlight, and the left vent has little rising spray or disturbed water beyond its ring.",
+        "fix": "Move the dome lower and slightly reduce its scale, give its wet skin a small bright reflection, and add interacting ripple trains, smaller near-edge bubbles, entrained grit and foam, and irregular lifted water and spray around the vent."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "the close left upright and the far bank above the pool",
+        "what": "The sharp isolated left trunk and sharply legible, crowded rear grove flatten the layers of the shot. The animal is small and fenced in by stems rather than an identifiable profile through the low mist on an open section of shore.",
+        "fix": "Defocus the close left framing and the back layer relative to the vent, open up and vary the rear stands, and leave the larger mid-right animal visible in profile through the vapour."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the middle distance behind the hero stalks and the right-hand wader",
+        "what": "The very large continuous pool and wall of comparatively legible stems replace the target's shallower broken mineral margin, layered low mist, and open view of the wader. The animal is almost screened out.",
+        "fix": "Bring the irregular near salt margin back into the bottom of the view, soften and thin the far stems, layer steam over the pool, and clear a sightline to the wader in the right shallows."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the sky, horizon, and low mounds",
+        "what": "The upper sky has a grayer, darker lid, the horizon reads as a long flat fog band, and the main pale mound is a low smooth dome rather than a rough raised bench with a rust-dark face.",
+        "fix": "Lift and soften the overhead cloud contrast, preserve the streaky distant rain while letting the plateau relief read through it, and give the midground mound a broken edge and rusty face."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the foreground rock and central and right mineral benches",
+        "what": "The foreground is a mass of similarly pale rounded pits, and the flats have broad smooth white areas or abrupt near-black mud. The target has blockier layered rock with rust stains and much finer gray, cream, and ochre crust edges.",
+        "fix": "Break the foreground into larger varied ledges, vary staining and mineral grain, and trade the stark mud patches and broad white paint-like areas for thin broken crusts and wet sediment transitions."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the left steaming pool and surrounding stalk islands",
+        "what": "The pool is wider and smoother, with mostly small scattered caps rather than a few sizeable domes with concentric wakes. The pale, crowded center stalks and bare cut ends outweigh the smaller plants across the flats.",
+        "fix": "Recover a few legible domes and expanding rings, concentrate the low steam around the vent, and redistribute the growth into more varied-height clusters with warmer stems and more red crown mass."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the distant flock and right foreground salt-covered forms",
+        "what": "The flock hangs larger and higher against the sky rather than diminishing into the horizon. Several pale forms on the right read as lumps with little leg or shell silhouette.",
+        "fix": "Bring the flock lower and taper its apparent size into the distance, and make the right-hand crusted forms distinguishable by irregular shells and a few exposed legs or feelers."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the foreground salt rim and right waterline",
+        "what": "The rim is a broad chalk-colored ridge over dry-looking red ground, while the target has irregular wet mineral clots among small bubbles, glints, and minute winged life near the surface.",
+        "fix": "Break the rim into damp, ragged brine-encrusted patches with wet reddish gaps, fine bubble clusters, and a few small insects at the edge."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the air above the left half of the pool",
+        "what": "There is a flatter gray veil at left rather than a warm low plume that rolls across the pool and picks up suspended spray near the vent.",
+        "fix": "Concentrate vapour closer to the water and gradate it into the open pool, with lit fine spray near the disturbed water."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the foreground crowns, cut stalks, and near-left framing",
+        "what": "The strands and stalks look drier: the target has glinting beads along the strands, several hanging drops, and damp crystalline buildup in the stalk rings. The large left tuft also competes in focus with the lead crown instead of softly framing it.",
+        "fix": "Make the crown and encrusted rings visibly wet with scattered beads, a few suspended drops and small highlights, and soften the extreme left framing relative to the hero crown."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the air around the lead crown",
+        "what": "The insects are spread across the frame and pool, leaving the lead crown less clearly surrounded by a swarm than in the target; the near insects also catch less pale light against the red strands.",
+        "fix": "Gather more of the flight around the lead crown at varied depths and give nearby wings subtle transmitted light, retaining intended motion blur."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the exposed pool between and below the foreground stalks",
+        "what": "The water is deeper brick red with prominent clear domes and a regular rippled surface, rather than a muted, hazed pool with finer rings and mineral-stained shallows.",
+        "fix": "Mute the red and reflections through low vapour, recede the foreground domes, and weave finer rings and mineral residue into the shallow patches."
+      }
+    ]
+  }
+}

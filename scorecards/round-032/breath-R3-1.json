@@ -1,0 +1,119 @@
+{
+  "round": 32,
+  "unit": "breath",
+  "pack": "R3-1",
+  "family": "claude",
+  "answered": "2026-11-30 21:56 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 5,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "the herd on the bright flat, crop x 0 to 17% y 25 to 42%",
+        "what": "the animals are one model copied many times. They share the same build, the same neck curve and nearly the same stance, so the herd reads as clones",
+        "fix": "vary body size, neck angle, head height, gait phase and spacing per animal, and break up the even spread"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "the pit rim where the water sheet meets the dark cliff, crop x 83 to 100% y 25 to 42%",
+        "what": "the rim is a hard, even, sheet-like lip with no wet edge, foam or mineral crust. A bright orange rectangle sits on the cliff face like a stray texture patch",
+        "fix": "remove the rectangular patch, break the lip into uneven rock, and add a wet dark band, overflow and crust where the water spills over"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "the ledge blocks inside the pit, crop x 83 to 100% y 58 to 75%",
+        "what": "the rock blocks read as soft, rounded clay with a blurry, stretched mottled texture that is too low-res for how close they are. The same sausage-shaped ledges repeat along the whole wall",
+        "fix": "use sharp-edged, fractured strata with high-res close texture, and vary the ledge shapes so they do not look stamped"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the teal pool in the foreground",
+        "what": "the pool is one flat teal tint with fine ripples. It barely reflects the bright sky, the rocks or the animal next to it, so it has no depth",
+        "fix": "add a sky and rock reflection based on viewing angle (Fresnel), lighter shallows over the rock shelf, depth falloff and a wet edge on the shelf"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the drops falling from the middle animal's tail tassel",
+        "what": "the water falling from the tassel is a column of evenly sized, evenly lit dots. It reads as particles, not water, and makes no splash or rings where it lands",
+        "fix": "use drops of varied size with streak or motion blur and light catching them, and add small splash rings where they hit the water"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "the legs entering the water, crop x 0 to 17% y 58 to 75%",
+        "what": "the legs keep one dry, even skin tone all the way into the water. There is no wet darkening, sheen or droplets, and no ripple ring where the leg breaks the surface",
+        "fix": "darken the skin and add sheen on the lower legs, and add a meniscus and ring ripples where each leg enters the water"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-06.png",
+        "where": "the water around the feet and the right-hand water, both crops",
+        "what": "the regular parallel ripple pattern runs straight past the feet and the stone, ignoring them. The right crop reads as a repeating procedural wave sheet",
+        "fix": "add wakes and interference ripples around the legs and stones, and break up the ripple frequency so it does not repeat"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-09.png",
+        "where": "the carcass skin, crop x 42 to 58% y 58 to 75%",
+        "what": "the skin texture is smeared and stretched along the limbs, and the speckle pattern repeats. The body reads as soft clay or plastic, not dried hide",
+        "fix": "fix the UVs or texture projection on the limbs, add real dried-skin wrinkling and folds, and add dust and salt where the body touches the ground"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "the red sprig in the foreground, crop x 0 to 17% y 58 to 75%",
+        "what": "the plant sits on a flat, round red disc that reads as a decal or card. The tendrils on the ground float on the surface with no contact shadow",
+        "fix": "remove the disc or turn it into a real root crown, and add contact shadows and slight burial for the tendrils"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "the pit ledges, crop x 83 to 100% y 25 to 42%",
+        "what": "the ledge blocks are blurry, rounded clay shapes with soft, stretched texture, the same failure as in frame 4409",
+        "fix": "use sharp, fractured rock with high-res texture and varied ledge forms"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-09.png",
+        "where": "the ground on the rim, crop x 83 to 100% y 58 to 75%",
+        "what": "the ground texture is soft and smeared at close range. The black patches look like flat decals, and the pebbles are scattered evenly at the same size",
+        "fix": "use higher-res ground detail, give the dark patches depth, and cluster the pebbles with varied sizes, partly embedded"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-08.png",
+        "where": "the steam over the pit, crop x 42 to 58% y 25 to 42%",
+        "what": "the vapour is mostly a flat beige tint with faint vertical streaks. It has little volume and the sun does not light it",
+        "fix": "give the steam some density variation and light it from the sun side"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-08.png",
+        "where": "the backlit bush foliage, crop x 0 to 17% y 25 to 42%",
+        "what": "small, regular bright speckles in the foliage look like sampling dots",
+        "fix": "raise the samples or denoise the foliage translucency"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-07.png",
+        "where": "the distant red bushes on the far rim",
+        "what": "the far bushes repeat almost the same silhouette",
+        "fix": "vary the shape and scale of the distant bushes"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-04.png",
+        "where": "the foreground rocks",
+        "what": "the dark, out-of-focus rocks look smooth and plastic, with uniform gloss",
+        "fix": "add surface roughness variation, a wet line and grit"
+      }
+    ]
+  }
+}

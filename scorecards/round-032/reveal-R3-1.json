@@ -1,0 +1,70 @@
+{
+  "round": 32,
+  "unit": "reveal",
+  "pack": "R3-1",
+  "family": "gpt",
+  "answered": "2026-11-30 21:56 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-07.png",
+        "where": "left-hand ocean and the pale streamer above the reddish basin near top center",
+        "what": "The ocean is covered in broad runs of similarly aligned white flecks, and the pale streamer reads as a translucent stripe laid across the ridges rather than air over terrain.",
+        "fix": "Break up the repeated fleck bands, distinguish water glints from cloud, and build the streamer from lit, varying-density volumes with irregular edges and believable shadows."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "the rock ribs and valley floor in both bottom crops",
+        "what": "Gray and tan patches have rounded, smoothed outlines and repeat at a similar scale across both ridges and flats; the shadowed ribs look molded rather than fractured.",
+        "fix": "Vary exposed rock, loose debris and valley sediment independently; resolve smaller fractures and use detail that follows the rock faces."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "open lake in the left crop and ridges in the right crop",
+        "what": "The water is nearly uniform navy except for faint parallel streaks, while the land breaks into soft gray patches that obscure rock detail even on the prominent ridges.",
+        "fix": "Add subtle, nonrepeating wind roughness and sky reflection to the open water, and recover fine rock detail without sharpening the broad painted patches."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the main lake from the northwest inlet around the west and south shoreline",
+        "what": "The ochre shallows make a broad, soft painted outline around the dark interior, with little distinct change at the actual wet bank.",
+        "fix": "Vary shoal width and color with bathymetry and sediment; add a more distinct but broken wet-bank contact and localized shore ripples."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "open sea in the upper-left crop and around the small islands in the lower-right crop",
+        "what": "Rows of similarly sized white flecks cross both shallow coastal areas and dark open water, with blocky dark patches beneath them; there is little response at the waterline to separate the layers visually.",
+        "fix": "Vary the white detail with wind and exposure, break up the dark patches with continuous roughness variation, and give the islands distinct surf and wet edges."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-06.png",
+        "where": "ridge flanks across both crops, especially the right side above the small dark lake",
+        "what": "Several adjacent ridges carry similarly spaced, softened ribs, and their crests dissolve into broad gray smears instead of resolving as rock or clearly separate cloud.",
+        "fix": "Break the repeating ridge profile with irregular gullies and outcrops; keep rock texture crisp in clear areas and put any haze on a separately shaded layer."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "lower-left crop, at the cyan tributaries and orange lights on the slopes",
+        "what": "The tributaries read as thin, uniformly colored outlines without wet banks, and the small orange points have halos but little visible effect on the immediately adjacent rock.",
+        "fix": "Give the channels varied beds, depth and wet margins, and let the lights warm a small patch of nearby ground or haze."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-09.png",
+        "where": "left half of the right-hand crop, over the mountain flank",
+        "what": "The bluish haze has a broad, nearly uniform density and a conspicuous soft edge, while the distinct white puffs read as a separate layer of specks rather than air at different depths.",
+        "fix": "Vary the density and height through the haze and let its shading and shadow gradually connect it to the puffs and mountain."
+      }
+    ]
+  }
+}

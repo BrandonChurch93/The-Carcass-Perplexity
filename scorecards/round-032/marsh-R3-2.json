@@ -1,0 +1,105 @@
+{
+  "round": 32,
+  "unit": "marsh",
+  "pack": "R3-2",
+  "family": "claude",
+  "answered": "2026-11-30 21:58 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "major",
+        "file": "set-B-05.png",
+        "where": "x 42 to 58% · y 25 to 42%, the pool behind the tusked animal's back",
+        "what": "the water has a hard vertical seam: pale reflective ripples on the left stop on a straight line and become flat dark brown on the right",
+        "fix": "blend the two water shaders, or make the change in reflection follow the shore and the depth instead of a straight screen line"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-06.png",
+        "where": "x 83 to 100% · y 58 to 75%, brown crust flakes on the pale pool",
+        "what": "the flakes look like flat cut-out cards with sharp, even edges pasted on a flat grey surface. They cast no shadow, there is no wet rim or meniscus, and the liquid under them has no depth or reflection",
+        "fix": "give the flakes thickness, soft wet edges and contact shadows, and give the brine some depth, reflection of the sky and a darker wet margin at each flake"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-05.png",
+        "where": "x 0 to 17% · y 25 to 42% and x 0 to 17% · y 58 to 75%, the salt flat and wet ground in front",
+        "what": "the ground texture is smeared and streaked as though projected and stretched. Close up, it reads soft and low resolution, and the raised ridge looks like a displaced plane with no grain",
+        "fix": "use triplanar or higher-resolution salt and mud textures with real crystal grain and micro-relief where the camera is close"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-05.png",
+        "where": "x 83 to 100% · y 25 to 42%, the salt-crusted animal on the right",
+        "what": "the crust texture is stretched into long parallel streaks across the body, and the water behind it is a smeared horizontal band",
+        "fix": "re-map the crust so the crystals keep their scale over the curved body, and give the water behind it real ripple detail"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "x 0 to 17% · y 58 to 75%, the bench rock and the animal's legs",
+        "what": "the rock reads as stretched bark or wood grain streaked along one direction. The legs show a regular criss-cross line pattern like a tiling grid, and leg, rock and bench share one red material",
+        "fix": "use a distinct rock material with breaks, layering and salt staining, and break up the regular pattern on the leg skin"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "x 83 to 100% · y 58 to 75%, the foot standing in the pool",
+        "what": "the liquid is a flat, opaque pinkish grey with painted-looking dark swirls. There is no ripple, no displacement and no wet darkening where the foot and the bench meet it",
+        "fix": "add a meniscus and ripples around the foot, a wet darkened band on the skin and the rock, and some sky reflection on the surface"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the near animal lying in the red brine at the bottom of the frame, and its claws",
+        "what": "the body and claws sit in the liquid with no ripple, no displacement and no wet line on the skin. It looks set on top of the surface",
+        "fix": "add a contact ripple and a meniscus, darken and gloss the skin below the waterline, and bring brine and salt onto the lower body"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "x 42 to 58% · y 58 to 75%, the front face of the bench",
+        "what": "the rock surface is covered in harsh, sparkly high-frequency speckle that looks like CG noise, not mineral grain",
+        "fix": "lower the specular and bump frequency, and add larger forms such as cracks, ledges and salt banding"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the tusk comb on the central animal",
+        "what": "the tusks are evenly spaced, near identical, smooth and clean. They have a model look, with no wear, staining or salt",
+        "fix": "vary their length, curvature and thickness, and add chipping, mud and salt crust toward the tips"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the salt mound in the left foreground",
+        "what": "the mound reads as soft grey clay or foam, with a blotchy tint and no crystal facets or sparkle this close to the camera",
+        "fix": "build the mound from crystalline salt with sharp micro-facets, glints and fine grain"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-02.png",
+        "where": "x 83 to 100% · y 25 to 42%, the air around the claws and the palm",
+        "what": "the spray or debris is uniform small flecks that read as dots",
+        "fix": "vary the particle size and motion blur, or remove the particles"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-02.png",
+        "where": "x 83 to 100% · y 25 to 42%, where the palm trunk enters the brine",
+        "what": "the trunk meets the liquid with no ring, no ripple and no wet mark",
+        "fix": "add a small meniscus and a wet line on the trunk"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-04.png",
+        "where": "the far palm groves on the horizon",
+        "what": "the clusters repeat with similar silhouettes and spacing",
+        "fix": "vary the scale, lean and spacing of the far palms"
+      }
+    ]
+  }
+}

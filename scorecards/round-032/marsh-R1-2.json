@@ -1,0 +1,98 @@
+{
+  "round": 32,
+  "unit": "marsh",
+  "pack": "R1-2",
+  "family": "gpt",
+  "answered": "2026-11-30 21:58 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 5,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the upper half behind the main adult",
+        "what": "The dark, legible cloud ceiling and sharply separated flats replace the target's pale, close mist. The far-right adult, stalks and pools stay too readable, so the shot feels wider and clearer and the light colder.",
+        "fix": "Lift and soften the overcast, deepen the pale distance falloff, and let the far adult, plants and flats recede into it while retaining close detail."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the foreground and the continuous ledge beneath the adult and juvenile",
+        "what": "A high, hard, dark-red bank and chalky lower-right slab partition the foreground pool. The target has a low, broken, flooded bank, with shallow red water reading continuously around the animals and across most of the lower frame.",
+        "fix": "Lower and break the ledge, drown more of its base, and replace the large white slab with small irregular mineral deposits and finer water reflections."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the central bathing animal and its pool",
+        "what": "The head is much farther left and raised over the pool, the occupied body ends too far left, and the water reads as thin mud around it. The target's head sits lower right of center and its long wet body remains visible well into the right edge, held in a broad, legible pool.",
+        "fix": "Reblock the animal farther right with the head lower to the water, keep its body visible farther across the right, and give the pool continuous depth, ripples and contact reflections around it."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the left and right midground herd and distant flats",
+        "what": "Most of the visible herd is bunched on the center-right dark bar behind the lead animal; the target scatters individuals across left, center and right at several depths, with more visible on the left. The bunched animals and bar also stand out too sharply through the air.",
+        "fix": "Restore a left-to-right spread of animals at near, middle and far distances, break up the dark bar, and increase the mist and focus falloff on those behind the lead."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the lower-left foreground, middle ground and right side of the main pool",
+        "what": "The big pale mound masks too much of the lower center, and broad stippled flats surround muddy, smeared water margins. The target has a more out-of-focus foreground edge and a finely broken mosaic of wet crust, jagged rims, red channels and little reflective puddles.",
+        "fix": "Keep the pale foreground mass lower and softer, and rebuild the intervening flats with finer broken rims, red water cuts, and localized wet highlights instead of broad flat patches."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the near-left plants and the distant right behind the juvenile",
+        "what": "The pale bare stalks are too stark and sparse, and the tall isolated stem behind the far adult is an especially conspicuous vertical. The target has fuller burgundy crowns to the left and smaller crowns softened into the mist elsewhere.",
+        "fix": "Build up the left clusters with fuller red foliage and overlapping stalks, and soften or shorten the isolated tall marks in the distance."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the large adult's flank, underside and the juvenile's waterline",
+        "what": "The flank is more uniformly pebbled and pale at the top, with a flatter separation from the russet legs. The target has warmer gray-brown skin with deeper wet folds, more irregular crust, hanging drops, and more convincing flooded contact around the feet.",
+        "fix": "Vary the wetness and mineral deposits, give the deeper folds soft shadow, and add local drips, small reflections and ripples where the bodies meet the water."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the partly submerged animal along the bottom edge",
+        "what": "Its body sits in an opaque trough with a broad muddy band hiding the front waterline. The target shows more reddish reflected light and finer ripples around the exposed back.",
+        "fix": "Keep the near animal partly submerged, but soften the dark trough and let the reflected ripples and wet edge read around it."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the pale deposits at left midground and right midground",
+        "what": "The left feature reads as a generic gray rock with little surface variation; the right one is too white and prominent. The target has a more porous, broken, white-coated feature at left with warm exposed edges, and less conspicuous crust farther back on the right.",
+        "fix": "Make the left deposit rougher and more irregular with exposed warm seams, and reduce the right deposit's dominance by lowering contrast and setting it farther into the mist."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the plant line along the upper left and center background",
+        "what": "The exposed pale poles and distant crowns form a sparse strip, leaving a detached band of gray sky. The target fills more of the upper left and middle with layered burgundy crowns that dissolve into luminous haze.",
+        "fix": "Restore taller overlapping red crowns at left and center, soften their distant silhouettes, and lift the gray sky toward the target's diffuse light."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the main animal's wet back and the water around its lower edge",
+        "what": "The flank reads dry and uniformly lined, and the adjacent water has irregular smeared patches instead of the target's wet mineral flakes, fine wake and broken highlights.",
+        "fix": "Add discontinuous wet crust and brighter contact glints, and make the surrounding mud and water resolve into small ripples and distinct wet edges."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the air just above and beyond the main pool",
+        "what": "The target has several readable tiny airborne insects at varying depths, but there are few comparable traces near the action in this frame.",
+        "fix": "Restore a sparse scattering of small flyers across the middle depths; their traces can remain motion-soft."
+      }
+    ]
+  }
+}

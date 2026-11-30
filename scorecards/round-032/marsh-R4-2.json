@@ -1,0 +1,49 @@
+{
+  "round": 32,
+  "unit": "marsh",
+  "pack": "R4-2",
+  "family": "gemini",
+  "answered": "2026-11-30 22:00 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the bursting bubble dome in the pool (frames 6159 to 6167)",
+        "what": "the dome disappears via a clean left-to-right wipe while its remaining right half holds a rigid curved shell and its lower third stops at a flat geometric collar; the massive volume of thick liquid vanishes with no heavy collapsing sheets, no vapour burst, and almost no splash wave, leaving only a thin ring, two spindly dark filaments, and a few tiny droplets",
+        "fix": "rupture the viscous skin with an elastic retracting rim and optical edge distortion, break the collapsing walls into heavy falling mud sheets and globs, release a puff of trapped vapour, and drive a heavy outward splash and crater across the surrounding pool"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-02.png",
+        "where": "the red liquid channels and pools across the basin (0.00 s to 6.00 s)",
+        "what": "with the camera held still for 6 seconds, every channel, pool, and specular reflection stays completely frozen with no current, ripples, or surface motion, making the landscape read like a still picture",
+        "fix": "add continuous slow current, surface ripples, subtle bubbling, and shifting reflections across all red channels and pools"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-02.png",
+        "where": "the overcast sky along the top of the frame (0.00 s to 6.00 s)",
+        "what": "the cloud cover pulses rapidly between pale washed-out grey (around 2.18 s and 4.36 s) and a dark upper-right cloud bank (around 1.09 to 1.64 s, 3.27 to 3.82 s, and 5.46 to 6.00 s) on roughly a 2.2-second cycle, reading as a fast cycling texture rather than drifting clouds, while the ground lighting never responds",
+        "fix": "replace the rapid cycling cloud modulation with slow, steady lateral cloud drift appropriate to altitude, and subtly couple ground illumination to real cloud-cover changes"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the reddish palm-like trees in the center-left and the bare vertical stalks on the far left (0.00 s to 6.00 s)",
+        "what": "all fronds, trunks, and stalks stay completely rigid and motionless over the entire 6-second hold despite moving air and mist nearby",
+        "fix": "add gentle, asynchronous wind sway to the fronds and slender stalks"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the vapour bank over the left red pool (0.00 s to 6.00 s)",
+        "what": "the mist remains confined to the same left-hand pocket over 6 seconds, subtly modulating in density in place rather than pouring, pooling, or drifting across the terrain and water",
+        "fix": "give the heavy vapour slow directional drift and gravity-driven pooling along the water surface and low channels"
+      }
+    ]
+  }
+}

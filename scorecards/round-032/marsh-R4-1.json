@@ -1,0 +1,70 @@
+{
+  "round": 32,
+  "unit": "marsh",
+  "pack": "R4-1",
+  "family": "gemini",
+  "answered": "2026-11-30 22:00 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "all four visible animals and the surrounding mud pools across frames 6263 to 6585 (also consecutive frames 6424 to 6435 in set-A-09.png)",
+        "what": "every animal stays completely motionless like a rigid 3D model for over five seconds with no breathing, weight shift, head turn, or mud disturbance, and the water, mud, and stalks are equally dead still so the shot reads as a frozen diorama the camera glides past",
+        "fix": "add independent breathing, subtle weight shifts, head and whisker motion, and slight mud and puddle ripples around the animals, along with gentle ambient sway in the background stalks"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05.png",
+        "where": "the emerging hero creature and the mud around its base in frames 6625 to 7014 (also consecutive frames 6800 to 6811 in set-A-10.png)",
+        "what": "the creature heaves straight up and lowers smoothly back down along nearly the same path like a mechanical lift with rigid whiskers, sliding cleanly through an undisturbed static ground plane with no mud displacement, clinging slime, dripping, or water ripples",
+        "fix": "give the emergence real weight, shoulder leverage, and an organic pause or head turn instead of a symmetric up-and-down cycle, let the whiskers drag and flex under gravity, and simulate mud cracking, bulging, clinging, and rippling as the body breaks the surface"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05.png",
+        "where": "the background herd across the pond and the resting creature to the left of the hero in frames 6586 to 7014",
+        "what": "all four to five other animals remain completely frozen statues for over seven seconds, breaking the illusion of a living herd",
+        "fix": "add asynchronous, understated animal motion across the herd—breathing, occasional weight shifts, a head turning or lowering—and subtle wind ripples on the water"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03.png",
+        "where": "the hero giant bubble burst, central splash jet, and spreading ripples in frames 6145 to 6262",
+        "what": "the burst fails to land as thick, heavy liquid: the smooth dome collapses into a thin ring (6165), fires a rigid cylindrical red rod straight up (6184), splits into two perfectly spherical floating beads (6204), and radiates mathematically uniform concentric bullseye ripples across an otherwise flat pool",
+        "fix": "simulate heavy, viscous brine rupture with irregular tearing film, asymmetric splash breakup and varied droplets, and damped, uneven ripples blending into ambient surface motion"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "the camera move across frames 6048 to 6262",
+        "what": "the camera pushes low and close over the foreground shore ledge toward the bubble (6048 to 6145), abruptly clears the ledge at the burst (6165), and then reverses direction to pull backward and upward (6184 to 6262) onto an empty pool of fading ripples, reading floaty and unmotivated",
+        "fix": "keep one deliberate, eased camera trajectory—either a steady slow push or a held low vantage—instead of reversing out after the burst"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "the foreground red feathery fronds in frames 5833 to 5969 (also consecutive frames 5940 to 5951 in set-A-08.png) and the pool bubble burst in frames 6008 to 6047",
+        "what": "the prominent feathery fronds passing close to the lens stay completely stiff and rigid despite drifting mist and flying birds, and the bubble burst at the end repeats the stiff vertical peg jet and overly regular concentric rings on a static pool surface",
+        "fix": "add gentle, independent wind sway to the red fronds, subtle ambient surface motion across the red pool, and more irregular, weighty splash breakup when the bubble bursts"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the red brine channels, pools, and mid-ground stalks across frames 5618 to 5832 (also consecutive frames 5725 to 5736 in set-A-06.png)",
+        "what": "although mist drifts and distant birds fly, the red water channels and pools remain completely frozen and glassy with no current, wind-ruffled ripples, or occasional surface bubbles, and the stalks stay rigid",
+        "fix": "add subtle slow flow, faint wind ripples, occasional small bubbles in the red channels, and light sway in the stalk clusters"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-05.png",
+        "where": "the end of the push-in across frames 6897 to 7014",
+        "what": "the camera settles and holds after the rising creature has already passed its peak posture (6897) and slumped back down into the mud (6975 to 7014), finishing on a weaker silhouette",
+        "fix": "time the camera settle or cut closer to the creature's peak rise, or let it hold a stronger raised posture through the end of the shot"
+      }
+    ]
+  }
+}

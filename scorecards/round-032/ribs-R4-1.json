@@ -1,0 +1,91 @@
+{
+  "round": 32,
+  "unit": "ribs",
+  "pack": "R4-1",
+  "family": "claude",
+  "answered": "2026-11-30 21:55 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 5,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-05.png",
+        "where": "the pale creature clinging to the dark trunk, frames 1983 to 2294 (and every frame of set-A-08.png, 2081 to 2092)",
+        "what": "for the whole 7 second push-in, which is all about this animal, it does not move at all: no breathing, no grip change, no head turn. Its pose is the same in all twelve consecutive frames, so it reads as a model placed on the bark, not as something alive",
+        "fix": "give it a slow life cycle: ribs that breathe, a claw that shifts, a head that turns toward the camera late in the push. If it is meant to be a carcass, make that clear with stronger decay and no live pose"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03.png",
+        "where": "the roosting colony on the terraced cliff, frames 1440 to 1651 (and set-A-09.png, 1546 to 1557)",
+        "what": "dozens of roosting animals hold one pose for the whole shot. Only the few fliers in the sky move, so the cliff reads as a still picture that the camera slides across",
+        "fix": "give the roost staggered, offset behaviour: preening, wing stretches, neck turns, a few take-offs and landings. Keep cycles from lining up across the ledge"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "between frame 568 and frame 662",
+        "what": "behind the spray veil, the dark storm sky and choppy sea turn into a bright, calm, misty sky and flat water in about 1.5 s. The weather and light swap like a hidden transition, not one place seen through a continuous move",
+        "fix": "carry the storm light through the pull-back, or let the change develop over several seconds with clouds that visibly move and part"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the sea in the foreground, frames 662 to 1041",
+        "what": "the water goes glassy and dead as the camera drops toward the beach. There is no swell, no breaking line and no backwash; it reads as a flat plane, not a sea that was just smashing the spires",
+        "fix": "keep a running swell and small breakers coming in to the shore, with surge and drain on the wet sand as the camera arrives"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the spray thrown up the spires, frames 473 to 568",
+        "what": "after the strike, the white water hangs as a tall vertical curtain at the right spire instead of falling back under its own weight",
+        "fix": "make the spray peak and then fall and drift down wind, thinning to mist within a second or two"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the two background walkers behind the hero creature, frames 1749 to 1866",
+        "what": "they are the same model in nearly the same pose, heads down and wings raised together, so the group reads as in step",
+        "fix": "offset their timing and actions: one feeding, one walking or looking up, with different wing positions and stride phase"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "the long-legged creature at centre, frames 1403 to 1439",
+        "what": "in 0.6 s it grows from mid-ground to a large foreground figure while the far spires stay the same size. In a slow stalking pose that reads as sliding toward the lens or popping, not walking",
+        "fix": "slow its approach to match its stride, or bring it in from frame edge as a separate nearer animal with planted, visible steps"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the end of the push-in, frames 1808 to 1866",
+        "what": "the move ends on a weak picture: the top edge cuts off the hero's wing, its head is buried at the water, and its body fills the frame",
+        "fix": "stop the push earlier, or reframe so the whole wing and the head are read, ideally ending as the head lifts"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-09.png",
+        "where": "the stone and roost texture on the cliff face, frames 1546 to 1557",
+        "what": "the fine detail is very dense and high-frequency, so it is likely to crawl or shimmer as the camera moves. The pale formation at left also has a hard, card-like edge against the sky",
+        "fix": "filter the fine rock detail and add temporal antialiasing, and soften the far formation's silhouette with atmosphere"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-06.png",
+        "where": "the flock lifting in front of the oncoming wave, frames 2391 to 2468",
+        "what": "some fliers look semi-transparent and ghosted against the wave face",
+        "fix": "render them as solid with correct motion blur, so they read in front of the water"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-05.png",
+        "where": "a small bright point on the trunk near the creature's head, frames 2061 to 2294",
+        "what": "a lone specular glint that may twinkle from frame to frame",
+        "fix": "clamp the highlight, or tie it to visible running water so it moves for a reason"
+      }
+    ]
+  }
+}

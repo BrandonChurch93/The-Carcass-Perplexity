@@ -1,0 +1,42 @@
+{
+  "round": 32,
+  "unit": "reveal",
+  "pack": "R3-3",
+  "family": "gpt",
+  "answered": "2026-11-30 21:55 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "major",
+        "file": "set-C-02.png",
+        "where": "the exposed blue-gray ridges and tan bench in the lower-right crop",
+        "what": "The rock resolves into soft polygonal color patches and stretched diagonal streaks. The same mottling crosses ridge faces and bench tops, making the relief look painted rather than eroded.",
+        "fix": "Add slope-aware rock and scree detail at native scale, vary the material on flats and faces, and break up the stretched streaks."
+      },
+      {
+        "severity": "major",
+        "file": "set-C-03.png",
+        "where": "the smaller lake in the right crop, especially its eastern shore",
+        "what": "The teal water stays nearly uniform right to the scalloped outline. There is little transition from deep water to shallows or wet shore, so it reads like a flat fill cut into the terrain.",
+        "fix": "Vary the shallow-water falloff with bed slope, add a subdued wet or sediment edge where appropriate, and give the surface a restrained sky response."
+      },
+      {
+        "severity": "major",
+        "file": "set-C-02.png",
+        "where": "the isolated clouds over the main lake in the upper-right crop",
+        "what": "The brighter clumps have soft, similarly blurred rims and little internal light variation; the nearby dark lake marks read as detached smudges rather than clear shadows from the cloud field.",
+        "fix": "Vary density and edge sharpness within each cloud, add internal shading, and align the projected shadows with a consistent sun direction and cloud height."
+      },
+      {
+        "severity": "major",
+        "file": "set-C-01.png",
+        "where": "the upper-left inlet and its pale branching fan across the brown shallows",
+        "what": "The feeder channel is a uniformly dark ribbon that gives way to thin, bright, hairline branches without a convincing transition into lake sediment.",
+        "fix": "Vary the channel width and banks, taper and soften the minor distributaries, and blend their outflow into the shallows with patchy sediment and depth variation."
+      }
+    ]
+  }
+}

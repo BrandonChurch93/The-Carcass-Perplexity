@@ -1,0 +1,140 @@
+{
+  "round": 32,
+  "unit": "eye",
+  "pack": "R1-1",
+  "family": "claude",
+  "answered": "2026-11-30 21:55 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the near shallow water between the animals and the pebble bank (x 0-100%, y 50-72%)",
+        "what": "-a has clear shallow water showing the bed, drifting orange mat streaks and ripple rings. -b has a flat, opaque, pale lavender-peach sheet with dark flakes that look stuck on the surface. There is no depth, no bed showing through and no mats",
+        "fix": "make the shallows transparent over a gravel bed, bring back the orange mat streaks and ripples, and sink the flakes into the water or remove them"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the animal reflections and the drinking muzzle (x 27-73%, y 33-70%)",
+        "what": "the reflections are mirror-perfect and smeared with vertical streaks. The drinking animal's muzzle meets the water without any ripple rings, while -a has strong concentric rings at each muzzle and broken, wobbling leg reflections",
+        "fix": "break the reflections up with ripples, add ring ripples at the muzzle and legs, and remove the streaked smear"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the far cliffs and the far water line (y 0-30%)",
+        "what": "in -a the cliffs are soft and warm-gold behind a haze, with mist lying on the far water. In -b the cliffs are crisp, pink at the tops and cool grey below, with only a thin mist band, so the depth and the warm low-sun air are lost",
+        "fix": "soften and haze the far cliffs, warm them to golden, and add mist over the far water"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the foreground pebble bank (y 70-100%)",
+        "what": "-a has coarse, rounded, wet gravel with orange bits, blurred by shallow focus. -b has a flat, evenly sharp pebble pattern that reads as a repeating texture",
+        "fix": "use rounded 3D gravel with wet highlights and orange debris, and defocus the nearest band"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the right foreground slope (x 70-100%, y 68-100%)",
+        "what": "the slope is lit warm tan, while the -a foreground is in cool grey shade from the low sun on the left. The 3840 crop also shows stretched, smeared rock texture and rocks floating off the surface",
+        "fix": "put the foreground into cool shade to match -a, fix the texture stretching, and seat the rocks on the ground"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the shore in front of the herd (x 15-75%, y 80-100%)",
+        "what": "-a has a pale grey cobble beach with large boulders and a white-water stream through rocks at the lower left. -b has a dark, flat mudflat with sparse dark pebbles that look sprinkled on, and only a thin pale strip for the stream",
+        "fix": "replace the mudflat with a pale cobble beach and boulders, and give the stream real broken white water among the rocks"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the lake surface (x 0-100%, y 45-80%)",
+        "what": "in -b the orange-gold mat covers almost the whole lake, overlaid on the reflection right up to the far shore, so the clear deep-blue central pool shrinks. In -a the mat stays in the near shallows as radial streaks and the central pool is clean",
+        "fix": "keep the mat to the near shallows in streaky radial bands, and leave the central pool a clean blue mirror"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the herd along the waterline (x 33-87%, y 70-88%)",
+        "what": "the animals are pink-white, low in contrast and evenly lit, with weak contact shadows, so they look pasted on. In -a they are warm-lit from the left, with shadows and reflections",
+        "fix": "give the herd low warm side light from the left, ground them with contact shadows, and add reflections or ripples for the ones in the water"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the submerged algae across the foreground (x 0-100%, y 40-100%)",
+        "what": "-a has long flowing streamers in rich rust-red, orange, amber and yellow. -b is a uniform, desaturated brown-gold, and its strands are a tangled scribble mesh rather than combed streamers",
+        "fix": "restore the red-to-amber colour range and lay the strands out as long, flowing, current-combed streamers"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the pale rock patches in the algae (x 15-100%, y 55-100%)",
+        "what": "the patches are blown-out white, flat blotches that sit on top like foam. In -a they are textured pale rock seen through the water, under the algae",
+        "fix": "darken the patches and give them rock texture, push them beneath the water and strands, and tint them with the water colour"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the far water and far shoreline (y 24-35%)",
+        "what": "-a has a dark blue mirror reflecting the cliffs, with the fog bank blending down onto the water. -b has a flat navy band with no cliff reflection, and a hard straight bright line at the far shore",
+        "fix": "add the cliff reflections to the far water, and feather the fog down onto the water so the hard line goes"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the right midground and the area under the animal's muzzle (x 78-100%, y 50-70%, and x 30-40%, y 45-52%)",
+        "what": "there is an unexplained milky, pale blue-white sheet on the right, plus a bright white blotch below the animal's reflection. Neither has a counterpart in -a",
+        "fix": "remove them or turn them into algae-covered shallows consistent with the rest of the water"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the bubble streams through the water",
+        "what": "-a has many chains of rising bubbles, catching the light over the algae. -b has only a few small, flat white dots",
+        "fix": "add more rising bubble chains with highlights and refraction"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-03-b.png",
+        "where": "the animals",
+        "what": "the animals are evenly lit tan, without the warm rim light from the low sun on the left that -a has",
+        "fix": "add warm rim and side light from the left"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-05-b.png",
+        "where": "the distant animals at the left (x 0-14%, y 20-29%)",
+        "what": "they are crisper and clearer than the -a pair, which are softened by haze",
+        "fix": "put more haze over them to sit them in the air"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-05-b.png",
+        "where": "the cliff base and the fog bank (y 15-26%)",
+        "what": "the fog is thinner and the cliffs are sharper and pinker than the hazy golden cliffs in -a",
+        "fix": "thicken the low fog bank and warm the cliff light"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-01-b.png",
+        "where": "the central pool ripple rings (x 40-60%, y 45-55%)",
+        "what": "the rings are much fainter than the clear concentric rings in -a",
+        "fix": "strengthen the rings"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-01-b.png",
+        "where": "the right cliff overhang (x 75-100%, y 10-45%)",
+        "what": "the overhang is smaller and its shadowed cave mouth is shallower than in -a",
+        "fix": "deepen and enlarge the overhang so its shadow mass matches -a"
+      }
+    ]
+  }
+}

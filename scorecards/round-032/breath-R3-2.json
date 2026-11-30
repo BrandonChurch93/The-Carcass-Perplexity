@@ -1,0 +1,77 @@
+{
+  "round": 32,
+  "unit": "breath",
+  "pack": "R3-2",
+  "family": "claude",
+  "answered": "2026-11-30 21:56 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the pale ledges on the pit wall, centre frame (crop x 42 to 58%, y 25 to 42% in set-B-05.png)",
+        "what": "the ledges are smooth, rounded sausage shapes with soft blobby ends that sit on top of the wall like clay or foam put on afterwards. They have no break, bedding or contact shadow where they go into the wall, and the loose blocks on them look like boxes with a texture on them",
+        "fix": "carve the ledges out of the wall as harder layers that stick out, with sharp broken lips, undercut shadow, the same strata running through them, and scree or staining below each one"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the near rock mass, lower right (crop x 83 to 100%, y 58 to 75% in set-B-06.png)",
+        "what": "the rock is cut into flat facets with straight edges, and one blotchy terrazzo or marble texture covers every face the same way. Near the camera it reads like a granite countertop or a game asset, not rock in the open",
+        "fix": "break the facets up with fractures, weathering on edges and different wear on top and side faces. Use a texture with grain at real scale, add dust or salt in the hollows, and vary the material between blocks"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the dark pit wall between the ledges (crops x 42 to 58% and x 83 to 100%, y 25 to 42% in set-B-05.png, and x 42 to 58%, y 58 to 75% in set-B-06.png)",
+        "what": "the wall texture is smeared into vertical streaks, which shows it is projected and stretched. The strata are thin, even wavy lines that look drawn on rather than layers with depth, and the lower wall goes to a flat near-black with no bounce light",
+        "fix": "use triplanar or properly mapped texture with no stretch, give the strata real relief and different thicknesses, and add bounce light and haze so the deep pit keeps some value"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the white long-necked animal at left mid-distance (crop x 0 to 17%, y 25 to 42% in set-B-02.png)",
+        "what": "the animal is a flat, glowing, almost see-through white with a smooth model look. It does not seem to get the warm backlight that falls on everything around it, has no shadow or reflection in the wet flat under it, and has no wet, salt or dust on it. A white puff next to it in the crop reads as a smooth blob",
+        "fix": "give the animal real surface detail and take the light from the low sun (warm rim, shaded side). Add a contact shadow and its reflection in the wet ground, and dirty its legs with salt or mud"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the pale tube-shaped rock bands running across the gorge wall at right (crop x 83 to 100%, y 58 to 75% in set-B-03.png)",
+        "what": "the bands are smooth, rounded tubes of one even beige material, like clay or rope laid along the wall, with soft blobby joints and no fracture",
+        "fix": "make them broken, harder layers that stick out, with sharp edges, joints and undercut shadow, and blend their material into the wall"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the scattered pebbles on the foreground ledge, lower centre",
+        "what": "the pebbles are near-identical pale spheres of the same size and shine, scattered evenly like beads, and they barely sit in the ground",
+        "fix": "vary pebble shape, size, colour and angularity, bury them partly in the surface and give each a contact shadow"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-04.png",
+        "where": "the red frond blades close to the camera at upper left (crop x 0 to 17%, y 25 to 42% in set-B-05.png)",
+        "what": "up close the blades are smooth, even ribbons with no veins, fibre or wear, and read slightly like plastic",
+        "fix": "add vein and fibre detail, ragged tips and some translucency where light comes through"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-04.png",
+        "where": "the rim of the pit, top right",
+        "what": "a thin, even, bright white line runs along the rim edge like a seam or specular edge rather than a natural wet or salt lip",
+        "fix": "break the line up and vary it so it reads as uneven salt crust or a wet edge"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-01.png",
+        "where": "the droplets on the red fronds (crop x 42 to 58%, y 58 to 75% in set-B-03.png)",
+        "what": "the droplets are even round glowing dots of about the same size and brightness, which leans toward a sprite look",
+        "fix": "vary droplet size and brightness, and give the bigger ones a refracted highlight and a dark rim instead of an even glow"
+      }
+    ]
+  }
+}

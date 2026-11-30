@@ -1,0 +1,119 @@
+{
+  "round": 32,
+  "unit": "marsh",
+  "pack": "R3-1",
+  "family": "claude",
+  "answered": "2026-11-30 21:58 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 5,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "right crop, the shore ground between the two salt crust lumps (frame 5725, x 83 to 100%, y 58 to 75%)",
+        "what": "the ground is a polygon flagstone pattern with even grout lines, so it reads as a paved patio, not salt pan. The cells are also visible in the full frame (set-A-01, lower right)",
+        "fix": "replace it with irregular salt polygon ridges of varied size with raised crusted rims, and break up the even cell pattern"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "left crop, the salt island (frame 5725, x 42 to 58%, y 58 to 75%)",
+        "what": "the salt is a camouflage splat decal, flat pink blobs stamped on white noise with no relief. The darker patch above it is the same splat in brown",
+        "fix": "give the crust height and crystal relief, with the pink brine pooling in hollows rather than painted on top"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "both crops, the salt crust lumps",
+        "what": "the lumps read as crumpled paper or draped cloth with soft folds, not hard crystalline salt",
+        "fix": "use sharp, faceted, crusted salt with fine crystal sparkle and dirt in the cracks"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "foreground rock, lower left",
+        "what": "the rock is a soft sculpted lump, one grey clay material with rounded blobs and no fracture, grain or salt staining",
+        "fix": "add fracture edges, layered strata, salt crust and brine stains near the water line"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "bottom left crop, the far shore ledge (frame 6102, x 83 to 100%, y 25 to 42%)",
+        "what": "the shore is a flat white slab with a hard straight edge like a plastic sheet, and the trunk bases flare into identical faceted pyramid spikes",
+        "fix": "build a crusted, uneven shoreline with a wet dark band at the water line, and root the trunks with irregular salt build-up instead of cones"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "bottom right crop, the trunk base in the water (frame 6102, x 0 to 17%, y 58 to 75%)",
+        "what": "the trunk sits on a hard, smooth dark disc collar with clean rings around it, and the water meets the trunk with no meniscus, crust or wet staining",
+        "fix": "replace the disc with a salt-encrusted collar, add a wet darkened band on the trunk and small ripple interaction"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "top left crop, the water behind the near trunk (frame 6102, x 0 to 17%, y 25 to 42%)",
+        "what": "the steam is a flat pale tint that wipes out the water completely, a uniform veil with no wisps, density variation or light in it",
+        "fix": "make the vapour patchy and rising in wisps with brighter tops, and let the water and shore show through in places"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the open water across the frame, also set-A-07",
+        "what": "the water is one saturated red with smooth noise ripples, so it reads as paint. It has no depth falloff, almost no sky reflection, and no sediment or shallows variation toward the shore",
+        "fix": "add a sky reflection gradient by angle, darker depth in the middle, lighter, clearer shallows near the shore, and fine wind chop"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the foreground salt crust ridge, lower right",
+        "what": "the crust reads as whipped foam or meringue with soft rounded peaks, and the same white chunk texture is repeated across the shallows",
+        "fix": "use harder crystalline crust with sharp edges and varied chunk sizes, and wet the edge where it meets the water"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "top right crop, the flying creatures (frame 5940, x 42 to 58%, y 25 to 42%)",
+        "what": "the flyers are flat leaf-like cards with thin dashed line trails behind them, and they have no volume or wing structure",
+        "fix": "give the flyers 3D bodies with wing membranes and proper motion blur, and remove the dashed trail lines"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "top left crop, the near trunk",
+        "what": "the bark is the same ring band repeated at even spacing up the trunk, a visible tiling stack. The same bark material is used on every trunk in set-A-01, set-A-04 and set-A-07",
+        "fix": "vary the ring spacing and scale, and use several bark variants with weathering and salt staining near the base"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-08.png",
+        "where": "bottom right crop, lower right edge of the foreground fronds (frame 5940, x 0 to 17%, y 58 to 75%)",
+        "what": "a fine screen-door crosshatch pattern shows on one frond patch, which looks like a texture or alpha artifact",
+        "fix": "check the frond alpha and mipmaps and remove the crosshatch"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-02.png",
+        "where": "top left and top right crops, between the plants",
+        "what": "thin dark straight sticks hang horizontally in mid air, unattached to anything",
+        "fix": "remove the stray stalks or ground them"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-09.png",
+        "where": "right crop, the floating white discs (frame 5940, x 83 to 100%, y 58 to 75%)",
+        "what": "the floating discs are identical lens shapes, each with the same centred white highlight, and they show no wet edge or ripple ring",
+        "fix": "vary their size, shape and highlight, and add small ripple rings and a wet meniscus"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-01.png",
+        "where": "the rounded mounds in the channel, centre right",
+        "what": "the mounds sit in flowing water with no wake, wet line or splash. If they are animals, they show no legs, contact or anything of the place on them",
+        "fix": "add flow wakes and wet darkening at the water line, and salt crust on their tops"
+      }
+    ]
+  }
+}

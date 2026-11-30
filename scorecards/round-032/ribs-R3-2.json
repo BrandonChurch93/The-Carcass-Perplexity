@@ -1,0 +1,63 @@
+{
+  "round": 32,
+  "unit": "ribs",
+  "pack": "R3-2",
+  "family": "gpt",
+  "answered": "2026-11-30 21:53 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 5,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the colony on the middle and lower cliff terraces",
+        "what": "The same hooked neck, folded-wing silhouette, and pale finish repeat across the colony. The birds read as copies placed on the cliff rather than individuals using the ledges.",
+        "fix": "Vary neck angles, wing folds, body proportions, and footing; add uneven grime or salt and stronger contact shadows where the birds perch."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the water between the breaking wave and the foreground stones",
+        "what": "The breaker is a dense wall of foam and spray, but the water directly below it stays an almost smooth blue-gray sheet with little foam or turbulence connecting the two.",
+        "fix": "Carry broken foam rafts and converging ripples out from the breaker, and give the shallows uneven reflections and visible flow around the stones."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the ledge under the crouched birds in the left crop and the horizontal ledge in the right crop",
+        "what": "The rock texture stretches into comb-like ribs and long smears along the near ledge edges. The closest birds have crisp pale outlines but little darkening where their feet meet the rock.",
+        "fix": "Reproject the texture at the ledge turns, break up the repeating ribs with irregular chips, and add local foot contact shadows."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-05.png",
+        "where": "the right cliff face in the bottom-left crop and the waterline in the bottom-right crop",
+        "what": "Silver streaks stretch down the cliff like a glossy coating. At its base, the pale water ends in a hard line broken by black slits rather than a wet, foamy rock edge.",
+        "fix": "Break up the streaks with varied wetness and roughness, remove the black gaps at the intersection, and add thin wash and foam that climb and recede on the rock."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-06.png",
+        "where": "the right crop, along the base of the cliff behind the foreground stones",
+        "what": "The small waves at the cliff rise in smooth, opaque triangular humps with sharp peaks, more like folded sheets than shallow surf.",
+        "fix": "Round and break up the peaks; add thin translucent tops, torn foam, and irregular wash where the water hits rock."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-05.png",
+        "where": "the spray above the breaking crest in the top-right crop",
+        "what": "Much of the spray resolves into evenly pale dots scattered against a smooth gray veil, with little depth or change in lighting across the plume.",
+        "fix": "Cluster large drops near the impact, transition to fine mist farther out, and vary their brightness and visibility with depth and backlight."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the large distant rock wall and canyon gap in the left-side crops",
+        "what": "The wall has near-uniform soft striations and the canyon silhouettes read as flat gray layers, with little variation in haze across the gap.",
+        "fix": "Vary the apparent scale and contrast of the strata with distance and place uneven, lit haze within the gap rather than applying a uniform gray veil."
+      }
+    ]
+  }
+}

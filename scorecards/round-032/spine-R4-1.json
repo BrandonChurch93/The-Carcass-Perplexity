@@ -1,0 +1,49 @@
+{
+  "round": 32,
+  "unit": "spine",
+  "pack": "R4-1",
+  "family": "gpt",
+  "answered": "2026-11-30 21:58 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 7,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-05.png",
+        "where": "the upright shaggy animal approaching the cave mouth, frames 8109–8304",
+        "what": "The body travels more clearly than the gait reads; the shoulders and hips barely load over a planted foot, so the animal looks carried down the passage rather than walking under its own weight.",
+        "fix": "Lock each supporting foot against the cave floor, shift the torso onto it before lifting the next foot, and let the coat lag behind the weight shift."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "the long streamers trailing from the cliff, especially frames 7440–7498",
+        "what": "The streamers stay almost parallel and taut as the cliff passes, so the wind reads as layered strips rather than gusts traveling down individual lengths.",
+        "fix": "Keep the attachment points fixed but stagger the gusts; send bends from root to tip and let individual tips drop or snap at different times."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "the dark water under the standing animal and along the inside bank",
+        "what": "The highlights move, but the surface shows little displacement from the animal's feet or breakup where it meets the bank, giving the flow a scrolling-surface look.",
+        "fix": "Add small ripples from each footfall, advect them downstream, and break the reflected streaks where they reach the shallows."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-07.png",
+        "where": "the lightning behind the snowy ridge, frames 7579–7582",
+        "what": "The violet bolt fades without a distinct light response on the adjacent snow or in the low mist, making the strike feel laid over the shot.",
+        "fix": "Give the nearby ridge and mist a brief directional flash in sync with the bolt, then let that light fall off into the foreground."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-09.png",
+        "where": "the round puff just behind the struck peak, frames 7670–7679",
+        "what": "The puff retains a rounded silhouette as it fades, looking more like a pasted-on ball than material thrown from the strike.",
+        "fix": "Build an irregular burst off the contact point, then let the edges shear and disperse with the crosswind instead of mainly fading the whole shape."
+      }
+    ]
+  }
+}

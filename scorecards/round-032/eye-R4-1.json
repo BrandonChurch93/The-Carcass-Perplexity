@@ -1,98 +1,49 @@
 {
-  "critic": "R4",
-  "score": 4,
-  "pass": false,
-  "issues": [
-    {
-      "severity": "severe",
-      "file": "set-A-05.png",
-      "where": "frames 9472 -> 9506 -> 9540 (rise from lake to orbit)",
-      "what": "The climb breaks. 9472 is a soft close view of the lake bowl from a few hundred metres up. 9506 swaps to a high-altitude cloud field with the lake as a dark cut-out, with no intermediate altitude and no crater rim or terrain. This is a picture swap, not one unbroken pull. Frame differences jump here too (about 22 for the previous step, about 51 for this one). From 9506 to 9540 the lake shape also changes completely: two ragged fragments become one larger blob with a cloud island inside. It gets bigger while the camera should be rising, so the move appears to reverse.",
-      "fix": "Render the rise as one continuous camera path with altitude increasing monotonically and eased, and no gap between the bowl view and the cloud view. Keep the crater rim, plateau and surrounding terrain visible through every altitude band so the lake shrinks steadily inside its rim. Use one consistent lake mask/geometry at all heights."
-    },
-    {
-      "severity": "severe",
-      "file": "set-A-05.png",
-      "where": "frames 9506, 9540",
-      "what": "The ground at this height does not look like a real view from altitude. The clouds are flat noise blobs with hard-edged dark holes punched through, there is no terrain under them, and the lake reads as a black stencil rather than water seen from far above.",
-      "fix": "Use volumetric or layered cloud at a believable altitude with soft edges and shadows on real terrain below. Show the crater as landform (rim, cliff shadow, plateau), with the lake reflecting sky."
-    },
-    {
-      "severity": "severe",
-      "file": "set-A-05.png",
-      "where": "frames 9233 -> 9267",
-      "what": "Both foreground animals vanish within about 34 frames (about 1.1 s). At 9233 both necks are rising. By 9267 the camera has barely moved (cliff and ripple centre are almost in the same place) and both animals, bodies included, are gone. Unless they leave frame on screen, this reads as a pop.",
-      "fix": "Check the in-between frames. Either have the animals clearly move out of frame (walk off or duck below the lens with visible motion), or start the camera rise early enough that they pass out of the bottom of frame through parallax."
-    },
-    {
-      "severity": "major",
-      "file": "set-A-05.png",
-      "where": "frames 9165-9233",
-      "what": "The foreground animals have featureless lumpy heads with no eyes or jaw, and they rise straight up like pointing fingers or hand puppets. The neck motion is a stiff vertical extension with no weight or head stabilisation, so they read as models.",
-      "fix": "Give the heads proper form and animate the neck as an arc, with the head leading, a small settle and asymmetry between the two animals."
-    },
-    {
-      "severity": "major",
-      "file": "set-A-05.png",
-      "where": "frames 9335 -> 9370 -> 9404",
-      "what": "The water's brightness jumps. It goes from dark blue (9335) to bright pale peach (9370) as the camera tips down, then back to dark (9404). Looking more steeply down should reduce reflection, not raise it, so this reads as a lighting swap. The ripple field also goes from small distant rings to rings filling the frame, then disappears completely by 9404 (about 1 s).",
-      "fix": "Keep the Fresnel response physically consistent through the tilt (darker as the camera looks down). Let the ripple rings decay over several seconds rather than vanishing."
-    },
-    {
-      "severity": "major",
-      "file": "set-A-02.png",
-      "where": "frames 8607-8680, large animal reflection",
-      "what": "The animal's reflection is detached from its feet: a blob sits below and offset left of the hooves, with the legs not meeting at the waterline. In 8665-8680 the neck/head reflection points away from where the head actually is.",
-      "fix": "Use true planar or screen-space reflection anchored at the contact points, with leg reflections meeting the hooves at the waterline."
-    },
-    {
-      "severity": "major",
-      "file": "set-A-02.png",
-      "where": "frame 8680 (also 8665)",
-      "what": "As the head lifts, the snout smears into a wispy, forked shape, as if it were dissolving or ghosting.",
-      "fix": "Check motion-blur and temporal-AA on the head. Fix head geometry or skinning on the lift."
-    },
-    {
-      "severity": "major",
-      "file": "set-A-04.png / set-A-07.png",
-      "where": "left animal, frames 8871-9164",
-      "what": "The left animal holds an identical pose for about 10 s with its neck dead vertical and no visible head (the neck tapers to a point). It reads as a static model next to animals that are moving. The middle animal changes very little too.",
-      "fix": "Give every animal its own idle: head turns, ear and tail flicks, weight shifts between legs, and drinking dips on different timings. Fix the missing head."
-    },
-    {
-      "severity": "major",
-      "file": "set-A-03.png / set-A-09.png",
-      "where": "dark water right of frame, frames 8681-8841",
-      "what": "Pale vertical rectangular glows (light-shaft cards) hang in the dark water in every frame, with hard sides. They read as a render artifact.",
-      "fix": "Remove the cards or replace them with properly soft volumetric shafts, faded in depth and moving with the light."
-    },
-    {
-      "severity": "major",
-      "file": "set-A-03.png",
-      "where": "whole shot, upper water",
-      "what": "The cliff reflection does not match the cliff above. It shows a taller, different wall cut off by a hard horizontal line under the mist band, so the background reads as a flat backdrop card with a pasted reflection. The dark water is a perfect still mirror with no movement, so the place reads as a still picture the camera slides across.",
-      "fix": "Use a real reflection of the actual cliff, add faint wind ripples or catspaws on the open water, and let the mist band drift."
-    },
-    {
-      "severity": "major",
-      "file": "set-A-03.png",
-      "where": "teal shoreline streaks, frames 8681-8841",
-      "what": "The teal streaks along the shore keep the same configuration relative to the ground for the whole move. They read as a baked, brushed texture rather than flowing or lapping water.",
-      "fix": "Animate the flow (advected normals or a sim) so the streaks travel and break along the edge, with small lapping at the shoreline."
-    },
-    {
-      "severity": "minor",
-      "file": "set-A-01.png / set-A-06.png",
-      "where": "herd on dark gravel, frames 8402-8519",
-      "what": "At thumbnail size the herd is too small to confirm varied gaits. The poses look similar from animal to animal, and the high-frequency orange mat may crawl as the camera descends.",
-      "fix": "Check at native size that the gait cycles are offset and some animals pause or turn. Pre-filter or mip the mat texture to avoid crawl."
-    },
-    {
-      "severity": "minor",
-      "file": "set-A-10.png",
-      "where": "frames 9221-9232, background",
-      "what": "The cliff behind the foreground animals is smeared and low-resolution, like a projected matte, and the small white specks on the water stay fixed in place.",
-      "fix": "Use higher-resolution background geometry, and have the floating debris drift with the surface."
-    }
-  ]
+  "round": 32,
+  "unit": "eye",
+  "pack": "R4-1",
+  "family": "gpt",
+  "answered": "2026-11-30 21:55 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-05.png",
+        "where": "the climb from the lake to the cloud-covered overhead view, frames 9404–9540",
+        "what": "The recognizable shoreline drops away behind a soft wash and the view resolves into a sharply mottled cloud field around a dark patch. The terrain is hard to track through the change, so the end reads as a sudden change of scale rather than one continuous climb.",
+        "fix": "Keep the basin rim trackable through the tilt and acceleration. Let the camera pass through cloud at distinct heights while the same terrain remains visible between the clouds."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "the central surface disturbance, frames 9165–9370",
+        "what": "The disturbance holds as a low dimpled patch while similarly spaced rings spread out around it. The center barely develops a crest or a collapse, so the event has little weight.",
+        "fix": "Give the center one clear heave and collapse, then send out a stronger leading ring with smaller, uneven ripples behind it."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the large drinking animal on the right, frames 8901–9105, also sampled in set-A-07.png",
+        "what": "The herd is not in lockstep, but the nearest animal holds nearly the same silhouette and brace for several seconds. There is too little movement through the shoulder and ribcage to sell a live animal bearing weight in that pose.",
+        "fix": "Add small, staggered weight transfers through the shoulder and forelegs, plus a swallow or a brief lift of the muzzle. Break the reflection with local ripples where it touches the water."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "the dark pool along the orange shelf, also sampled in set-A-09.png",
+        "what": "The parallax in the shelf is clear, but the deep reflection and glassy edge stay almost unchanged as the camera travels. The water reads closer to a mirror than a surface moving independently of the camera.",
+        "fix": "Add sparse low waves that slightly distort the reflected cliffs and run out against the mineral shelf, while keeping the main pool calm."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the far shoreline and open basin during the foreground rock reveal, also sampled in set-A-06.png",
+        "what": "The rocks give the move depth, but the haze holds as a narrow strip at the same height and the basin shows little motion independent of the move.",
+        "fix": "Break the haze into low patches that drift and pool at different speeds, and let small areas of reflected light shift with the surface."
+      }
+    ]
+  }
 }

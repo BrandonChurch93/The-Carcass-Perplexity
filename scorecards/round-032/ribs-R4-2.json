@@ -1,0 +1,63 @@
+{
+  "round": 32,
+  "unit": "ribs",
+  "pack": "R4-2",
+  "family": "claude",
+  "answered": "2026-11-30 21:53 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the crest and spray of the breaking wave across the 12 consecutive frames",
+        "what": "the white water re-forms from frame to frame with nothing carried over. Plumes jump and the height of the band rises and falls, and the wall holds at one distance and never comes on as one weight of water. At speed it reads as a churning texture card, not a wave arriving",
+        "fix": "run the crest from one continuous simulation so each plume grows and falls over many frames, and drive the whole wall forward and up so it lands as one front"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "frames 2401 to 2411 compared with the same frame numbers in set-B-01",
+        "what": "the same frame number does not show the same picture in the two sheets. The fliers in front of the wave and the shape of the spray differ, and each B-02 tile matches the B-01 tile one frame later. Either one sheet is labelled one frame off, or the render is not repeatable or holds a duplicate frame, which would show as a hitch",
+        "fix": "check the frame numbering and the sim seed and cache, so that a given frame always renders the same and no frame is doubled"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the large flier in the sky at upper left, and the wave mist in front of it",
+        "what": "the flier is see-through and the mist lays over it like a double exposure. It barely moves over the run, so it reads as a faded overlay, not an animal at depth in the air",
+        "fix": "render the flier solid with its own wingbeat and the haze it is really behind, and let its wings move and its height change from frame to frame"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the mist round the ivory arches and the haze over the far water, over the whole 6 s hold",
+        "what": "the mid ground and far distance do not change at all in 6 s, and the reflections of the arches stay still. Only the near swash moves, so most of the frame reads as a still picture",
+        "fix": "drift the low mist slowly through the arches, put moving ripples in the far water and its reflections, and let the haze thicken and thin"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the animal at the foot of the cliff at left, and the small animals on the beach",
+        "what": "the cliff-foot animal is frozen for the whole 6 s. The beach animals shift by only a pixel or two with no step, turn or pause you can read, so they look like placed models",
+        "fix": "give each animal its own behaviour off its own cycle: a head turn, a few steps with the weight shifting first, feeding, and pauses at different times"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the thin white foam lines in the foreground right, from 3.27 s on",
+        "what": "the swash lines appear and fade in about the same place. They do not run up the sand, thin out and draw back, so they read as strokes laid on the beach",
+        "fix": "drive the swash as water with weight: a sheet that runs up, slows, sinks into the sand and pulls back, leaving a wet edge"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-03.png",
+        "where": "the bright cloud at upper right",
+        "what": "its brightness swings between samples (darker at 2.73 s, brighter at 3.27 s and 5.46 s), but its shape does not travel. That may be an even pulse, not cloud drifting at its own height",
+        "fix": "move the cloud slowly across at one height and let the light change come from its shape changing, not from a brightness pulse"
+      }
+    ]
+  }
+}

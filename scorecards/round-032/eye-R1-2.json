@@ -1,0 +1,98 @@
+{
+  "round": 32,
+  "unit": "eye",
+  "pack": "R1-2",
+  "family": "claude",
+  "answered": "2026-11-30 21:54 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 3,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the skeleton on the shelf",
+        "what": "in -a it is one clear, complete animal skeleton lying along the rim: skull, spine, ribs and leg bones, lit warm from the side with real shadows. In -b it is a small heap of lumpy, rubbery bones that does not read as an animal, sits further back on the shelf and is lit flat",
+        "fix": "bring back one whole skeleton with its parts in order, laid along the drop-off edge in the foreground at the -a scale, with bone texture, worn joints and a warm side light that casts shadows onto the rock and algae"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the underwater drop-off, centre to right",
+        "what": "-a has a sheer submerged cliff that falls into deep blue-black water and is clearly visible below the rim. -b swaps it for a shallow, smooth slope of stretched, tiled stone texture with obvious smearing, and the edge runs on a long diagonal instead of the rim in -a",
+        "fix": "model a vertical underwater wall under the rim that fades quickly into deep blue, and remove the stretched, repeating texture on the slope"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the cliff reflections on the lake, upper third",
+        "what": "the reflections are hard-edged, over-saturated orange and very contrasty, with blocky stair-step artifacts along the bottom edge. -a has softer, slightly hazy reflections broken by thin concentric ripple rings, and those rings are missing from -b",
+        "fix": "soften and desaturate the reflection, lift it with the mist, clean up the blocky artifacts and add back the faint ripple rings across the middle of the lake"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the shallow shelf, left half and foreground",
+        "what": "-a shows a raised, textured rock shelf with fine red-orange algae strands draped over it and partly under water. -b is a flat sheet of shallow water with a pink sky sheen washing over the left, and the algae is a smeared, flattened texture with no strands",
+        "fix": "raise the shelf back to rock just at the waterline, give the algae separate draped strands with depth, and cut the pink sky reflection on the left"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "air along the far shore",
+        "what": "-a has a soft band of low mist on the far water and a haze that softens the cliffs. In -b the mist is a thin line and the cliffs are sharper and warmer, so the place loses depth",
+        "fix": "thicken the low mist on the far water and add aerial haze to the cliffs"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "whole frame, focus",
+        "what": "-a is a lens shot with a shallow depth of field: the far cliffs and the lake are soft. In -b everything is sharp from front to back, which looks like CG",
+        "fix": "add the -a depth of field, sharp on the skeleton and shelf and falling off toward the far shore"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the two foreground animals",
+        "what": "in -a the heads and necks have worn, scratched, dirty skin and a warm low sun rim-lighting their tops. In -b they are smooth, clay-like pink shapes with no skin detail, odd beak-shaped snouts and flat light",
+        "fix": "restore the skin texture, scars and dirt, match the -a head shape, and light them warm-gold from the low sun with a rim along the tops of the heads and necks"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "fog band at the far shoreline",
+        "what": "-a has a thin, low haze over the water with the shoreline and scree base visible. -b has a thick, raised wall of fog with a hard horizontal edge that hides the shore, plus a hard dark line where the water meets it",
+        "fix": "thin the fog and lower it to a soft layer on the water, feather its edges and show the shoreline through it"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "water surface, right half and around the swell",
+        "what": "in -a, golden cliff reflections break into vertical streaks across the whole lake and strong ripple rings spread from the swell. In -b the right half is flat, cool blue-grey, the gold sits in a few patches on the left and centre, the rings are faint, and the water is cooler overall",
+        "fix": "warm the water toward the -a grey-brown, spread the broken gold streaks across the full width and strengthen the ripple rings around the swell"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the fins in the water",
+        "what": "-a has about nine fins spread out in the middle distance, each with a small wake and light catching it. -b has more, smaller fins scattered closer to the camera with no wake or splash, so they look pasted on",
+        "fix": "cut back to fewer fins in the middle distance at the -a size, each with a small wake ring and a warm highlight"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-03-b.png",
+        "where": "the swell and the reflection under the fog, top left",
+        "what": "the swell is a smooth hump with no white glints or broken water like the swell in -a, and the far reflection at top left shows blocky, hard-edged bright stripes",
+        "fix": "break up the top of the swell with glints and small chop, and soften the blocky far reflection"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-03-b.png",
+        "where": "cliff faces, top",
+        "what": "the vertical dark streaks look stretched, the upper-left face is more saturated gold than in -a, and the cliffs sit closer and larger in frame",
+        "fix": "reduce the texture stretching, pull the saturation back toward the -a gold and push the cliff back slightly"
+      }
+    ]
+  }
+}

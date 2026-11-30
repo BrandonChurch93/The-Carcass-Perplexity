@@ -1,0 +1,112 @@
+{
+  "round": 32,
+  "unit": "eye",
+  "pack": "R3-1",
+  "family": "gemini",
+  "answered": "2026-11-30 21:59 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-05.png",
+        "where": "top-right crop (x 42 to 58%, y 25 to 42%) on the foreground and middle animals, also visible in set-A-04.png",
+        "what": "the animals read as smooth sculpted clay or plastic models with rubbery featureless necks, lumpy joints, deeply carved artificial rib ridges, a pinched skinning crease under the neck-to-chest join, stiff peg-like tails, and zero fine skin detail, wetness, salt, or mud",
+        "fix": "add real hide micro-texture, natural skeletal anatomy without sculpted clay rib gouges, clean shoulder deformation, and wet darkened staining along the lower legs and drinking snout"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-08.png",
+        "where": "top-left crop (x 0 to 17%, y 25 to 42%) where the foreground and background animals' legs enter the lake, also visible in set-A-07.png",
+        "what": "the close hind leg ends in a flat horizontal cut directly on the water surface with no meniscus, ripples, submerged refracted foot, or wet darkening above the waterline, while the water around the reflections has rigid parallel horizontal stripe ripples",
+        "fix": "render refracted submerged legs beneath a translucent water surface, add meniscus and irregular ripples around each leg, darken wet skin above the waterline, and replace the uniform horizontal stripe ripples with organic multi-directional chop"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-07.png",
+        "where": "entire lower half foreground algal mat, also in set-A-08.png bottom-right and set-A-09.png",
+        "what": "the golden-brown filamentous algae looks like dry hair-like strands laid over blurry low-resolution cream and brown blotches with no water surface, wet specular sheen, depth, or refraction, ending in a flat smeared boundary against a blurry grey channel on the right",
+        "fix": "submerge the filaments under a refractive, specular shallow water layer with real depth attenuation, higher-resolution mineral crust detail, and a natural wet edge where the mat meets the open channel"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "foreground pebble shore and shallow water edge across the bottom third, also in set-A-05.png bottom-right and set-A-06.png",
+        "what": "the close pebble bed is a soft stretched low-resolution displacement texture with jagged polygonal pebble tips poking through a flat matte water plane with zero meniscus or refraction, plus an abrupt diagonal material seam across the bottom-left",
+        "fix": "replace the foreground heightmap with detailed geometry pebbles and graded gravel, remove the diagonal material seam, and add translucent shallow water with refraction and wet darkened rims around emergent stones"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01.png",
+        "where": "shallow lake surface across the middle and lower water, also in set-A-02.png bottom-right and set-A-03.png",
+        "what": "the orange and yellow microbial mats read as a flat blurry 2D procedural noise texture painted onto a single plane with no water depth, translucency, or surface detail, while wading animals clip dryly inside stamped bright concentric ripple rings",
+        "fix": "give the shallow water real optical depth and refraction over detailed submerged mineral and algal geometry, break up the procedural noise, and integrate wet leg shading with subtle natural ripples"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-04.png",
+        "where": "water surface around and in front of the four wading animals",
+        "what": "all four animals' legs and the drinking snout clip dryly into an unnaturally dead-flat mirror sheet with almost no ripples or wet darkening, while heavily rippled orange water stops abruptly right behind them",
+        "fix": "carry natural ripples continuously around the wading herd, add water disturbance and meniscus around every leg and the drinking snout, and wet-darken the lower legs and muzzle"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "top-right crop (x 42 to 58%, y 25 to 42%) behind the middle animal's shoulder and slightly to its right on the blue water, also visible in set-A-04.png",
+        "what": "a stray thin curved pale filament sticks straight up behind the middle animal's shoulder with a smaller detached pale sliver to its right, belonging to no visible body",
+        "fix": "remove the stray floating geometry artifacts behind the middle animal"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "foreground rocky slopes on bottom-left and bottom-right and small trickle on bottom-left-center beach, also in set-A-02.png bottom-right and set-A-03.png right",
+        "what": "close foreground boulders look clay-smooth and faceted on a stretched noisy slope with loose angular rocks awkwardly perched on the silhouette edge, and the small shore trickle looks like artificial white horizontal stair-step strokes on a dark stripe",
+        "fix": "increase rock mesh and micro-texture resolution near camera, seat loose stones naturally into the scree, and replace the stair-stepped trickle with natural wet gravel and recessed flow"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-07.png",
+        "where": "lower foreground algal mat across bottom-left, bottom-center, and bottom-right",
+        "what": "small curved trails of bright flat white dots sit on top of the mat like unshaded 2D particle sprites rather than real bubbles or spray",
+        "fix": "replace the flat white dots with physically shaded, refractive bubbles embedded in a wet water surface or remove them"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-07.png",
+        "where": "mist band along the base of the far cliffs, also in set-A-08.png top-right and bottom-left and set-A-05.png top-left and bottom-left",
+        "what": "the low shoreline fog reads as a flat uniform grey-white horizontal tint stripe with no volumetric structure and no warm sunlight scattering through it despite low golden sun raking the cliffs directly above",
+        "fix": "replace the flat haze band with volumetric wispy mist that catches warm directional sunlight and breaks unevenly along the shoreline"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "herd on the foreground grey beach and the water-to-beach shoreline, also in set-A-03.png left",
+        "what": "several animals on the beach have weak or missing contact shadows under their feet, stiff repeated poses, and uniformly dry pale hides with nothing of the shore on them, while the lake meets the gravel along an abrupt uniform dark line with no foam or wet transition",
+        "fix": "strengthen grounded contact shadows, vary herd poses, add dirt and moisture weathering to lower legs, and blend the shoreline with wet darkened gravel, shallow transparency, and subtle mineral foam"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "top-right crop (x 42 to 58%, y 25 to 42%) on the center cliff and bottom-left crop (x 83 to 100%, y 25 to 42%) inside the right cave overhang",
+        "what": "black streaks on the center cliff look like overlaid dark ink-drip decals hanging from horizontal bands, and the deep cave interior on the right shows soft vertically stretched rock texture over blobby low-detail rubble",
+        "fix": "make cliff mineral staining follow real rock fractures and drainage subtly, and sharpen rock strata and scree geometry inside the cave overhang"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "top-right (x 42 to 58%, y 25 to 42%) and bottom-left (x 83 to 100%, y 25 to 42%) mid-lake water crops",
+        "what": "the open lake water looks soft, smeared, and painterly with blurred color streaks rather than crisp optical reflections and fine wind-driven surface ripples",
+        "fix": "sharpen normal-map micro-ripples and use physically accurate Fresnel reflections with depth-based absorption"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-01.png",
+        "where": "calm mid-right lake reflection across the reflected cliffs",
+        "what": "a faint artificial pale circular arc sits across the water reflection with no visible source",
+        "fix": "remove the faint ring artifact from the lake reflection"
+      }
+    ]
+  }
+}

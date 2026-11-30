@@ -1,0 +1,140 @@
+{
+  "round": 32,
+  "unit": "breath",
+  "pack": "R1-1",
+  "family": "gpt",
+  "answered": "2026-11-30 21:57 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "the foreground channel and left flats",
+        "what": "Broad uninterrupted water takes over the left center, where the target is a mosaic of broad, nearly flush wet stone shelves, little pools and a narrower winding blue-gray channel. The water reads as a continuous field of fine metallic ripples instead of mostly muted water with scattered glints.",
+        "fix": "Build low, irregular shelves farther into the left shallows and leave a clearer winding channel that opens toward the lower right; vary and break up the ripples and keep the warm glints local."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "the herd on the left flats",
+        "what": "Several large, tall-necked silhouettes and strong reflections crowd the near left. In the target most of the herd is small and dispersed into the depth, with the most readable feeders farther back toward center-left.",
+        "fix": "Pull the conspicuous near-left cluster back and spread it across the flats in depth; favor low feeding silhouettes and subtler reflections, with only a few upright necks."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "the right-hand pit, its wall and front bench",
+        "what": "The pit looks like a cut with a nearly straight back rim and regularly spaced cream ledges. The target reads as a curved, broken cavity with long irregular pale arcs, a conspicuous fallen slab on the right, and rising vapor that hides much of the lower wall. The foreground bench is also narrower and projects less toward the channel.",
+        "fix": "Give the rim and bench a broader irregular curve, integrate the pale arcs into the rock, add the broken slab and bank the vapor in the lower cavity so the exposed wall recedes into it."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "the three animals in the shallows",
+        "what": "The animals have squarer, higher-backed trunks, prominent kinked joints and a stiff, ribbonlike fall to the feeding tendrils, where the target has rounder, visibly anatomical bodies, narrow mottled legs and fine splayed wet tendrils. The right animal's tendrils hang above the water and its raised foot make it read as walking rather than feeding.",
+        "fix": "Round the bodies, refine and vary the anatomy and skin, break the tendril ends into individual wet strands, and set the right animal into the water with its tendrils touching the surface. Keep the central animal's lifted foot as the stronger gesture."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "the foreground water and rock line",
+        "what": "Bulky dark rocks consume the lower right and bottom, and the water reads as a brown sheet of short repeated ripples. The target has a broader, darker reflective sheet of shallow water framed by low ledges, with the very nearest rock soft and unobtrusive.",
+        "fix": "Lower and push back the intrusive right rocks, retain a soft low near edge, and use broader irregular water bands, darker reflections and selective warm glints."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the pit rim, wall and air behind the animals",
+        "what": "A straight rim and pale shelf blocks dominate the right half, with most of the wall clear and a soft, rather even veil toward the left. The target has a bowed, fractured pit with pale arcs, a big tilted slab and dense rolling gray vapor pooled low across the right.",
+        "fix": "Round and break the rim, embed the pale arcs into the wall, restore the right-hand tilted slab, and put the densest billows low and to the right, concealing the depth of the pit."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the left skyline, flats and red growth around the standing animal",
+        "what": "Large dark red bushes occupy nearly the entire left midground, obscuring the open shiny flats and visible distant feeders. The target keeps the big wet branching growth on the rim behind the animal and opens the left to the flats, with low splayed red clusters in front.",
+        "fix": "Concentrate the large red growth behind the animal on the rim, thin and lower the left-side bushes, and re-open a reflective view with a few small distant feeders. Give the rim growth more of the target's wet branching highlights."
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the foreground bench and the fallen animal's setting",
+        "what": "The bench is strongly ochre and rutted, with dark pits and a broad distinct rusty patch. The target bench is cooler gray, more level and finely pebbled, with wet threads and broken glints, a subtler dark stain and a soft rock framing the lower left.",
+        "fix": "Flatten the large pits and ridges, restore the gray damp stone and fine grit, keep the stain dark and localized below the body, and recover the out-of-focus rock in the lower-left foreground."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the background cliff, cave and vent plumes",
+        "what": "The cliff reaches larger and farther into the left sky, with stronger white streaks and a cave opening crowded against the top and right. The low air is a broad golden band and the far-left vent fans out, while the target has more gray separation, a more isolated upright vent and smaller separate plumes on the flats.",
+        "fix": "Recede the cliff and keep more readable space around the mouth, restrain the white streaks, cool and stratify the low haze, and separate the upright far-left vent from the little ground vents and cave outflow."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the near pit lip, its standing and fallen animals and red plants",
+        "what": "The standing animal is larger and farther down-left, overlapping dark foliage rather than reading cleanly against mist. The fallen body is closer to the front edge and angled differently, while dense red clusters intrude on the near lip, especially on the lower right.",
+        "fix": "Scale the watcher down slightly and set its silhouette farther right against the vapor; put the fallen body back on the broad shelf with its head and strands toward the left and legs toward the right. Move the largest growth back around the bend and keep the near lip sparsely planted."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "overall light, especially the left flats and foreground stone",
+        "what": "The target's low left sun is still recognizable, but the left highlights run together as a strong yellow strip and the foreground rock and mist are warmer than the target's muted, cool neutral shadows.",
+        "fix": "Preserve the upper-left direction and long shadows while moderating the yellow glare and holding cooler gray stone and air in the shade."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the water under the central animal's wet tendrils and feet",
+        "what": "A vertical string of streaks is visible, but there is no comparable touchdown spray, small bright splash crowns or expanding circular wakes around the planted and lifting feet. The movement doesn't visibly disturb the water enough.",
+        "fix": "Carry the falling drops to the surface and add localized impact spray and interleaving circular rings at each point of contact, retaining motion blur where appropriate."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the distant cliff, vent and air across the middle distance",
+        "what": "The cliff is larger and the cave mouth trails off at the right edge. A flatter sandy veil fills the left and center, the vent becomes a broad fan, and the low layer of rolling mist crossing the flats behind the animals is less distinctly shaped.",
+        "fix": "Recede the cliff and reframe the dark opening, narrow the lit vent, and separate the ground vapor into low moving banks instead of a uniform warm veil."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the flats behind the central animal and the right bank",
+        "what": "There is a conspicuous upright distant animal where the target has a low partly mist-hidden silhouette. The layered wet rock bank and burgundy patches behind the right feeder are reduced to a lower, barer edge.",
+        "fix": "Lower or replace the distant upright silhouette and bring back layered low shelves and sparse red tufts on the right without obscuring the feeder."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the light across the trio and shallows",
+        "what": "Warm beige fill and a pronounced yellow reflection make the shot flatter and browner than the target's warm upper-left highlights against cooler, deeper gray-brown shadows.",
+        "fix": "Keep the direction of the rim light but cool the fill and deepen the water and animal shadow tones; reserve the brightest gold for selected glints and rims."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the fallen animal in the lower center",
+        "what": "The body is chalkier and the folds read as repeated dark streaks rather than thin mottled flesh and distinct contours. The neck bend and head fan are less substantial, and the legs sit in a tighter, more level arrangement than the target's folded and crossed silhouette.",
+        "fix": "Restore pale, lightly pink mottled skin, irregular fine folds and anatomical contours, spread the moist tendrils at the head, and articulate the crossed legs with one long limb angling toward the lower right."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the standing animal at center-left",
+        "what": "The feet and body look comparatively smooth, cylindrical and warm beige; the tassel reads as a narrow curtain of strands. The reference watcher has finer joints, pale speckled skin, a fuller dusty-pink branched tassel and a clear long shadow across the rock.",
+        "fix": "Refine the joints, bring back the pale mottling and irregular tendril fan, and give the light from the upper left a more readable but naturally softened shadow on the bench."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "upper-left sun and distant escarpment",
+        "what": "The sun sits farther right in a wider yellow wash, and the oversized escarpment takes up more sky while the cave is partly pushed out of frame. The target has a more edge-biased warm sun, a distinct dark cave and gray air against the cliff.",
+        "fix": "Shift the sun glow closer to the upper-left edge, reduce the yellow veil, and give the more distant escarpment and cave their own cooler contrast."
+      }
+    ]
+  }
+}

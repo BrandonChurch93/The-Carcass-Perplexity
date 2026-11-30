@@ -1,0 +1,119 @@
+{
+  "round": 32,
+  "unit": "spine",
+  "pack": "R3-2",
+  "family": "gemini",
+  "answered": "2026-11-30 21:59 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 3,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the left and right cave walls curving toward the mouth",
+        "what": "the rock texture is heavily stretched along the tunnel, the wall geometry shows flat vertical polygonal facets, and the walls cut into the floor along a hard unblended seam",
+        "fix": "rebuild the cave walls with high-resolution displaced rock geometry, unstretched triplanar mapping, and snowdrifts or rubble blending the wall base into the floor"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the icicles hanging from the cave ceiling",
+        "what": "they read as opaque matte grey-brown cones stuck straight down from the rock with no translucency, refraction, or specular ice highlights",
+        "fix": "shade the icicles as refractive translucent ice with sky speculars, irregular organic drip shapes, and frozen ice collars where they meet the ceiling"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the lightning bolt and strike point on the peak tip",
+        "what": "the bolt is a thin jagged line with minimal bloom and the bright strike lights almost nothing on the rock face, snow, smoke puff, or streamers beside it",
+        "fix": "add strong bloom around the bolt and impact point and cast intense blue-white flash illumination across the nearby ridge, snow, vapour, and clouds"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the purple-white streamers trailing right from the ridge",
+        "what": "they read as smooth flat-shaded CG ribbons with sharp cut edges, an artificial oval cutout hole, and stiff wire-like tethers",
+        "fix": "replace them with translucent fibrous or membranous strips with frayed edges, varied opacity, rim backlighting, and natural wind motion blur"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the distant mountain ridge and curved rock fin outside the cave mouth",
+        "what": "the ridge reads as a smooth low-poly clay wedge meeting a flat white snow plane on a hard straight edge, and the curved grey-green fin behind it looks like a flat 2D cutout",
+        "fix": "replace both with detailed displaced terrain and integrate them into the distance with natural atmospheric haze and layered snow transitions"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the circular grey smoke puff just right of the lightning strike",
+        "what": "the vapour reads as a flat round billboard card with a hard circular edge and no internal lighting from the strike",
+        "fix": "replace it with volumetric smoke lit internally by the lightning flash and feathered naturally into the storm clouds"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the secondary horned rock spire in the lower right",
+        "what": "its cliff face shows heavy vertical texture stretching beneath an unnaturally flat shelf, topped by a smooth clay-like curved fin",
+        "fix": "sculpt fractured rock faces with unstretched materials and soften the spire into the distance with aerial haze"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the shaggy creatures on the left and standing in the center",
+        "what": "their coats look like stiff coarse fur cards with dry uniform tips, and the standing creature casts only a soft dark smudge with no matching reflection on the glossy ice floor",
+        "fix": "use dense fine strand-based fur with matted frost and wetness along the lower legs and render grounded contact shadows and reflections in the icy floor"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-05.png",
+        "where": "the bottom-right crop (x 0 to 17%, y 58 to 75%) on the foreground creatures",
+        "what": "the fur breaks down into flat, stiff, jagged polygon hair cards clipping over a blurry bumpy under-mesh, with small angular snow flecks resting on top",
+        "fix": "replace the fur cards with dense groomed hair strands over detailed undercoat and embed natural powdery snow clumps into the fur"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-06.png",
+        "where": "the left crop (x 42 to 58%, y 58 to 75%) on the standing creature's flank and legs",
+        "what": "coarse flat serrated hair strips visibly float off the smooth underlying leg geometry, and the cave wall behind the legs meets the snow floor on a sharp CG intersection",
+        "fix": "replace the hair strips with dense multi-layered fur strands rooted cleanly into the legs and blend the cave wall base into the snow with drifts"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the left crop (x 42 to 58%, y 58 to 75%) on the main peak's rock and snow slope",
+        "what": "the snow and rock textures are smeared diagonally, a vertical mirrored texture seam creates a symmetrical pattern in the lower-right rock, and the upper-right ridge edge shows straight polygonal facets",
+        "fix": "remove the mirrored UVs, apply high-resolution unstretched triplanar rock and snow materials, and subdivide and displace the ridge silhouette"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-06.png",
+        "where": "the right crop (x 83 to 100%, y 58 to 75%) on the foreground rock mounds and distant slope",
+        "what": "the foreground mounds look like smooth blobby plastic wrapped in a blurry glossy texture, and the distant mountain is a smooth faceted grey slope meeting flat snow along a razor-sharp horizontal edge",
+        "fix": "add crisp fractured rock, granular snow, and ice-crust micro-detail to the foreground mounds and replace the background slope with detailed terrain blended into snowdrifts"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-05.png",
+        "where": "the top-left, top-right, and bottom-left crops on the cave rock walls and arch",
+        "what": "the close-up rock texture in the top-left is soft and blurry, and the arch walls show heavy linear texture stretching across smooth curved geometry",
+        "fix": "increase near-camera rock displacement and texture resolution and remap the arch UVs to eliminate stretching"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the top-right crop (x 42 to 58%, y 25 to 42%) and bottom-left crop (x 83 to 100%, y 25 to 42%)",
+        "what": "the thin tethers show sharp polygonal kinks, the white ridge pods look like smooth blobby meshes, and the trailing ribbon reads as a smooth satin CG strip with razor-clean tips",
+        "fix": "smooth and organically roughen the tethers, add fine surface detail and frost to the pods, and give the ribbons frayed fibrous edges and subtle translucency"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the right crop (x 83 to 100%, y 58 to 75%) along the distant horizon",
+        "what": "the distant mountain range is a smooth featureless wavy silhouette with flat uniform grey-blue fill over soft airbrushed clouds",
+        "fix": "add realistic ridged distant mountain terrain with subtle atmospheric depth gradients and structured layered clouds"
+      }
+    ]
+  }
+}

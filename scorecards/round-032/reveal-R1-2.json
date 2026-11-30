@@ -1,0 +1,91 @@
+{
+  "round": 32,
+  "unit": "reveal",
+  "pack": "R1-2",
+  "family": "gemini",
+  "answered": "2026-11-30 21:58 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "upper-left black sky above the planetary limb",
+        "what": "a large lit cratered moon and a visible starfield have been added where -a has empty black space",
+        "fix": "remove the moon and stars so space above the blue limb is clean black as in -a"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "top-right, bottom-left, and far-left ocean margins",
+        "what": "separate continents, a corner landmass, a lower-left island chain, and a pale icy shelf along the far-left limb frame the ocean, replacing -a's vast isolated open sea",
+        "fix": "remove the extra surrounding continents, lower-left island chain, and far-left landmass so the main continent sits alone in open ocean"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "east of the pelvis basin and sea below the lower leg",
+        "what": "the long crimson-red outflow plume streaming rightward from the pelvis across the sea and the swirling golden-ochre currents in the ocean below are mostly gone, and the dark circular bay on the upper-right rim of the white basin is missing",
+        "fix": "restore the long crimson outflow plume extending rightward from the red basin, bring back the dark circular bay on the basin's upper-right rim, and restore the subtle golden-ochre swirls in the ocean below"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "far right end of the upper leg",
+        "what": "the entire upward-pointing foot landform seen clearly in -a is missing, with the leg ridge trailing off horizontally into haze",
+        "fix": "restore the upward-pointing foot landform at the eastern end of the upper leg so the right silhouette matches -a"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "mountain ridges across the skull, ribs, arms, and legs (also seen in set-B-02.png bottom-right)",
+        "what": "nearly every ridge is heavily blanketed in stark bright white snow over dark brown terrain, shifting the surface and colour palette away from -a's warm dusty tan and ochre sandstone ridges with only sparse peak snow",
+        "fix": "greatly reduce the white snow cover along the ridges and warm the exposed rock back toward -a's muted tan, sandstone, and ochre tones"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "entire right edge from top-right through mid-right",
+        "what": "a thick milky grey-white cloud and haze veil washes out the right side and hides the eastern sea, replacing -a's clean warm specular sun glint on dark water",
+        "fix": "clear the heavy white haze veil on the right edge and restore a warm specular sun reflection directly on the dark sea surface"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "area extending east from the lower knee",
+        "what": "a broad extra mountainous peninsula bulges far to the right past the bent knee into what is open ocean in -a",
+        "fix": "pull back the extra eastern peninsula past the lower knee so the bent-leg outline reads cleanly against open water"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "cyclone eye and inner spiral in the top-right crop",
+        "what": "the eye is shifted slightly closer to the right edge and looks greyed-out and pinched with fine noisy spiral filaments right around the center, while outer western bands break into fragmented clumps instead of wrapping smoothly",
+        "fix": "place a cleaner dark eye slightly further left with thicker, more cohesive spiral cloud bands wrapping continuously around the vortex"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "skull, area northwest of the skull, and neck",
+        "what": "jagged brown rocky peninsulas replace -a's sweeping white hair-like cloud wisps above the skull, the warm rusty-terracotta silt tone at the neck is gone, and a bright white cloud puff sits inside the dark mouth cavity",
+        "fix": "remove the spiky land tendrils northwest of the skull, restore the soft sweeping white vapour wisps and warm rusty-terracotta tones around the neck, and clear the cloud puff from the mouth cavity"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "waist backbone between ribcage and pelvis",
+        "what": "the storm over the backbone has shrunk to a small, dim, thin grey-white wisp that barely reads against the brown land, losing the strong focal presence of -a's storm",
+        "fix": "give the storm over the backbone substantially more scale, brightness, and volume while keeping it natural-looking so it holds the same visual weight as in -a"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-01-b.png",
+        "where": "volcanic glow inside the upper ribcage",
+        "what": "the volcanic hotspot has a brighter white-hot core and lacks the tiny secondary orange ember specks seen nearby in -a",
+        "fix": "shift the core toward deeper orange-red and add a couple of subtle nearby orange ember points to match -a"
+      }
+    ]
+  }
+}

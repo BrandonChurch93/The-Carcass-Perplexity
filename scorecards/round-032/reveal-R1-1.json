@@ -1,0 +1,119 @@
+{
+  "round": 32,
+  "unit": "reveal",
+  "pack": "R1-1",
+  "family": "gemini",
+  "answered": "2026-11-30 21:58 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-01-b.png",
+        "where": "the crater slopes and surrounding ridges across the whole frame",
+        "what": "warm dusty taupe-brown rock under soft daylight shifts to cold slate-grey and stark pale crests with harsh ink-black shadow troughs, changing the light, colour temperature, and weather mood",
+        "fix": "warm the rock palette back toward dusty tan and taupe, lift the pitch-black shadow pockets into softer blue-grey, and soften the harsh directional lighting contrast"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "the open sea on the left and the outer headland coastline",
+        "what": "the landmass expands to crowd the top and bottom edges and dozens of brown rocky islands and bright turquoise shoals spill across the open western ocean, breaking the clean coastline outline of -a",
+        "fix": "pull the headland scale back to match -a's framing and remove the scattered offshore islands and bright turquoise wash from the western sea so the outer coastline outline matches"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03-b.png",
+        "where": "the mountain ridges and eastern terrain across the frame",
+        "what": "warm muted dusty-tan slopes and terracotta-rust plains turn into cold, high-contrast snow-frosted white crests with ink-black shadow crevices, losing the warm arid mood of -a",
+        "fix": "shift the terrain from stark white-and-black alpine contrast back to warm muted ochre, taupe, and terracotta tones with gentler shadow depth"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the ridges across the headland, collarbones, and rib ranges",
+        "what": "the entire landmass reads as a cold snow-dusted alpine range with stark white crests and pitch-black valleys instead of -a's warm dusty bone-tan and burnt-sienna terrain in soft atmospheric haze",
+        "fix": "replace the cold white frost and black shadow contrast with warm dusty tan, ochre, and rust rock tones under softer atmospheric light"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-05-b.png",
+        "where": "the western ocean coastline and the bottom-center-right sea",
+        "what": "scattered brown islands clutter the open sea west and southwest of the headland and a wide brown peninsula pushes far into the bottom-center-right sea, altering the outer land outline",
+        "fix": "clear the offshore island clusters west of the headland and pull back the encroaching bottom-center-right landmass so the coastal outline matches -a"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01-b.png",
+        "where": "the central caldera rim, ochre shallow water ring, and upper-right vapour wisp",
+        "what": "a wide smooth pale-grey collar separates the eroded slopes from the water, a stubby rock promontory juts in at 4 o'clock, the vivid golden-amber sediment swirls turn dull pale tan, and the translucent plume at 1-2 o'clock shrinks to a faint rim smudge",
+        "fix": "bring steep finely eroded slopes directly down to the shore, remove the 4 o'clock promontory, restore the rich warm golden-ochre mineral swirls in the water, and extend the wispy vapour plume inward over the dark lake"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "the top-left inflow river gorge (top right) and lower-left outer slopes (bottom right)",
+        "what": "the inflow river looks like a straight flat dark-slate ribbon with hard cutout edges across the ridges instead of a sinuous deep-teal canyon, and the fine radiating dendritic rills turn into coarse blotchy faceted blocks with ink-black shadow gashes",
+        "fix": "carve a sinuous teal-blue river channel with natural canyon banks and replace the coarse blocky relief with finer, branching dendritic erosion gullies"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the upper-center crater lake, main caldera rim, and upper-right rust plateau",
+        "what": "the single round upper crater fractures into three to four smaller irregular ponds, the main caldera loses its saturated amber rim, and the wide terracotta plain of smooth dark oval pits on the right is replaced by grey-orange mountain ridges with small yellow-outlined pools",
+        "fix": "restore one cohesive round dark upper crater lake, deepen the warm amber ring in the main caldera, and bring back the broad rust-red plain dotted with smooth dark circular craters on the right"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03-b.png",
+        "where": "the upper-right vapour plume and clouds over the eastern landmass",
+        "what": "the broad sweeping translucent S-curved vapour veil turns into a narrower opaque vertical streak while dense bright white cumulus clumps scatter across the eastern land",
+        "fix": "reshape the plume into a wider, delicate translucent S-curved stream drifting from top-right and clear the distracting bright white cloud clumps from the eastern terrain"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the western sea crops (both right panels)",
+        "what": "flat, soft-edged brown island patches sit in the open dark ocean beneath dense bright speckled cloud clumps, contrasting with -a's uninterrupted deep navy sea and even diagonal cloud bands",
+        "fix": "remove the brown offshore land patches from the open sea and match -a's cleaner dark navy ocean with softer, more cohesive diagonal cloudlets"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the upper headland crater, main caldera ring, neck plateau, and central spine channel",
+        "what": "the single round upper crater breaks into small irregular ponds, the main caldera loses its golden-ochre ring, the rust-red pitted plateau shrinks under grey ridges, and the dark central spine trough turns into a bright saturated cyan braided river",
+        "fix": "unify the upper crater into one dark circular lake, restore the golden-ochre rim and rust-red cratered plateau behind the headland, and tone the bright cyan spine river down to a dark muted coastal trough"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the glowing orange embers in the upper-right rib valley",
+        "what": "the warm softly glowing orange focal light and surrounding cluster of five to six smaller orange embers shrink to one harsh tiny white-cored dot and faint specks lost against bright pale ridges",
+        "fix": "darken the charcoal valley floor between the upper ribs and restore the warm softly glowing orange main ember and surrounding cluster of smaller amber lights"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05-b.png",
+        "where": "the northeast vapour plume and clouds over the central continent",
+        "what": "the wide wispy translucent veil arcing northeast shrinks to a narrow opaque upright streak and heavy bright white cloud patches sit over the neck and lower collarbone",
+        "fix": "broaden and soften the plume into a sweeping translucent northeast fan and remove the dense opaque cloud patches sitting on top of the central landforms"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-06.png",
+        "where": "the bottom-right sea coast (top right) and lower headland shore (bottom right)",
+        "what": "an encroaching cloud-covered brown ridge replaces open dark sea in the top crop, and in the bottom crop soft blurred mountain slopes fill the dark coastal bays with an unnatural thin bright-cyan double line snaking along the bottom edge",
+        "fix": "open the bottom-right crop back to dark sea with subtle shoals, sharpen the blurred coastal rock detail, restore the dark coastal inlets, and remove the artificial bright-cyan shoreline ribbon"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-01-b.png",
+        "where": "the upper-right double lake, lower-right small lake, and bottom-right sea corner",
+        "what": "the secondary lakes are lighter grey-blue instead of deep navy with warm ochre rims, the lower-right lake stretches into a peanut shape, and the bottom-right sea corner is brighter turquoise without the faint white cloud streaks",
+        "fix": "deepen the secondary lakes to dark indigo-navy with warm ochre margins, round out the lower-right lake, and darken the bottom-right sea while restoring the fine white cloud wisps"
+      }
+    ]
+  }
+}

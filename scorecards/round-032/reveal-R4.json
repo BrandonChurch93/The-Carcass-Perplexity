@@ -1,0 +1,84 @@
+{
+  "round": 32,
+  "unit": "reveal",
+  "pack": "R4",
+  "family": "claude",
+  "answered": "2026-11-30 21:58 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-01.png",
+        "where": "frames 9541 to 9604, the cloud deck around the crater lake",
+        "what": "the lake stays about the same size in frame from 9541 to 9583, but the cloud deck thins and vanishes around it. By 9604 the lake is almost clear. The climb opens on a fade of a cloud layer, not on the camera rising out of cloud. The clouds dissolve where they are instead of falling away below and spreading outward past the frame edges",
+        "fix": "start the climb under or inside real volumetric cloud. Let the climb carry the clouds out past the frame edges and shrink the deck below, with no opacity fade"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-01.png / set-A-02.png",
+        "where": "frames 9604 to 9900, the speed of the climb",
+        "what": "the crater shrinks by about half every 21 frames from 9604 to 9689. From 9710 the shrinking slows sharply (to about 0.72, 0.83, then 0.93 of the previous size per step). From about 9752 to 9900 the island keeps nearly the same scale, and the ribs even look slightly larger at 9879 than at 9858, while the horizon starts to appear. The pull runs fast, then stalls, then turns into a tilt, which breaks the one unbroken climb",
+        "fix": "drive altitude on a log curve so the ground shrinks at a steady rate through the whole rise. Blend the pitch-up to the horizon into a climb that is still running, instead of starting it after the climb stops"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "frames 9647 to 9710, the land around the crater and the left coast",
+        "what": "the land changes colour from grey-tan to red-brown across about 0.7 s, and the ridge relief softens and turns ghostly. In 9668 the left part of the island shows through the ocean and its clouds, like two terrain layers cross-fading. The teal lake to the right of the crater turns dark navy. This reads as a swap to a lower-detail texture, not one continuous ground",
+        "fix": "keep one consistent albedo for the ground at every altitude, or blend the detail levels over a long stretch of the climb. Give the coast a solid edge at every height, never a see-through blend"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "frames 9942 to 9964, bottom right corner",
+        "what": "a fully formed hurricane spiral appears in the corner at 9964, where 9942 has only loose cloud. The ground hardly moves between these two frames, so the storm pops in rather than entering the frame",
+        "fix": "put the storm in the cloud layer from the start of the move so it enters the frame with the ground, or fade its density in over several seconds"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the whole frame, camera held 6 s at frame 10027",
+        "what": "across the 12 samples there is no visible change: no cloud drift over the ocean, no turning in the hurricane arms, no movement of sun glint or haze, no change in the red glow on the land. The world reads as a still picture",
+        "fix": "add slow advection to the cloud field, a slight rotation of the hurricane, and a slow move of the terminator and glint. Give the red glow on the land a slow, uneven pulse so the held shot keeps living"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png / set-A-04.png",
+        "where": "where the land meets the sea, from 9900 on",
+        "what": "the ocean has dense cloud right up to the coast, but the landmass is almost completely clear. The cloud stops on the coastline as if it were masked, which does not look like a real view from orbit",
+        "fix": "let the weather systems cross the land, with broken cumulus and banks of cloud along the ridges, independent of the land outline"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "frames 9575 to 9586, the clouds over the lake",
+        "what": "over 11 frames the cloud mass on the right half thins and reshapes in place, while the large soft cloud at lower left barely moves. Near clouds should rush outward and drop away under a climbing camera. Instead they shrink and fade without parallax",
+        "fix": "give the near cloud real depth so it streams outward past the frame edge, and stop animating its opacity"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-01.png",
+        "where": "frame 9541, the hole in the cloud deck",
+        "what": "the hole over the lake has a hard, cut-out edge and an even black interior with no shoreline, so it reads as a mask in a flat cloud layer",
+        "fix": "feather the cloud edge into wisps at different heights and let the shore and rim show through the gaps"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-02.png / set-A-04.png",
+        "where": "the speckled cloud over the open ocean",
+        "what": "the fine white speckle looks like salt noise rather than cumulus fields. It may crawl from frame to frame at this size",
+        "fix": "build the small clouds from a cumulus pattern with cells and shadows, and filter it over time so it stays stable"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-04.png",
+        "where": "the ridges of the landmass seen from orbit",
+        "what": "the ridge relief has deep, high-contrast shadows that look embossed at this height, as if the height map were exaggerated",
+        "fix": "reduce the relief shading as altitude increases so the mountains flatten the way they do in real orbital views"
+      }
+    ]
+  }
+}

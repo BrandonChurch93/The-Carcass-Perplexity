@@ -1,0 +1,63 @@
+{
+  "round": 32,
+  "unit": "ribs",
+  "pack": "R3-1",
+  "family": "gpt",
+  "answered": "2026-11-30 21:53 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 6,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-07.png",
+        "where": "the foreground animal’s two legs where they meet the water",
+        "what": "both legs end abruptly at the surface like rods pushed through a plane; the visible reflections do not establish where the feet bear weight",
+        "fix": "Show the foot placement through the shallows and add localized water displacement and contact darkening around the planted foot."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-09.png",
+        "where": "the upper-left crop around the foreground animal’s feeding filaments",
+        "what": "the splash forms straight-edged translucent triangles stretched between the filaments, like overlapping sheets of mesh",
+        "fix": "Break the sheets into irregular thin folds, short-lived droplets and small ripples radiating from individual contact points."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the pale animal against the left cliff, especially under its torso and hanging limbs",
+        "what": "the pale, dry-looking body sits against the glossy wall with little contact darkening or shared moisture, so it reads like a prop placed over the rock",
+        "fix": "Establish clear weight-bearing points and add local occlusion plus uneven wetness where the body touches the wall."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "the upper-left crop on the cliff and the lower-right crop on the nearest slabs",
+        "what": "the cliff relief stretches into shiny folded ribbons, and the nearest flat rocks smear into long parallel streaks",
+        "fix": "Break the relief into differently scaled fractures and use a texture projection that preserves grain across steep and shallow faces."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-03.png",
+        "where": "the channel and the pale rims around exposed stones in both crops",
+        "what": "the shallows read as a continuous gray marbled skin; the bright outlines around rocks do not give way to a convincing submerged edge or a wet bank",
+        "fix": "Vary the visible bed and reflection with depth, and add thin, irregular wet edges and contact ripples around exposed stones."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-02.png",
+        "where": "the upper-right crop in the haze between the arches",
+        "what": "scattered pale shards have hard, flat shapes and similarly muted shading even across different depths, making the airborne material look pasted on",
+        "fix": "Vary particle scale, blur and response to the backlight by depth, and replace some of the shards with finer dispersed mist."
+      },
+      {
+        "severity": "major",
+        "file": "set-A-08.png",
+        "where": "the lower-left crop along the orange wingtip",
+        "what": "the membrane tear and trailing edge step through straight facets, and the orange rim reads like an outline on a rigid cutout",
+        "fix": "Round the torn edges at close range and vary membrane thickness and translucency between the supporting ribs."
+      }
+    ]
+  }
+}

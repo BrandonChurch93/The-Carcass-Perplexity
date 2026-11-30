@@ -1,0 +1,126 @@
+{
+  "round": 32,
+  "unit": "spine",
+  "pack": "R1-2",
+  "family": "claude",
+  "answered": "2026-11-30 21:56 UTC",
+  "answer": {
+    "critic": "R1",
+    "score": 3,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the main peak, summit to base",
+        "what": "-a's peak is sharp, fractured granite with snow packed on its ledges and a snow slope down its left flank. -b's peak is smooth, rounded and waxy, like melted or sculpted rock with only a few patches of snow. It reads as a sea stack.",
+        "fix": "rebuild the peak as hard, angular, fractured rock with crisp edges, and pack snow onto its ledges and left flank as in -a"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the whole air of the frame",
+        "what": "-a is full of wind-driven snow streaking across the frame, and spindrift blows off the peak. -b's air is clean, with no blowing snow anywhere.",
+        "fix": "add the dense diagonal snow streaks and spindrift of -a across the foreground, the peak and the sky"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the streamers flying from the summit",
+        "what": "-a's streamers are translucent, torn and ragged, glowing violet, with lightning crackling along their edges and tips. -b's are opaque, smooth lavender bands with clean edges (one has a hole cut in it), and no electric light runs through them.",
+        "fix": "make the streamers thin, translucent and tattered, and run violet electric arcs and glow along them"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-01-b.png",
+        "where": "the distant spires and sea of cloud, right half",
+        "what": "-a's spires are sharp, fade layer by layer into haze, and stand far off above a deep sea of billowing cloud. -b's spires are near and dark with curved, horn-like tops (one hooks over), one sits in the lower right corner, and none of them fades back into haze.",
+        "fix": "push the spires far back, make them sharp, jagged and straight, and soften each one with distance haze, tucked into the cloud sea as in -a"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the lightning strike and summit",
+        "what": "-a's bolt branches into many forks, a bright spray of sparks bursts off the summit, a large plume of smoke rises, and violet light falls on the top of the rock. -b has a single thin bolt, a small point of light, a few sparks and a small puff, and the rock below is not lit.",
+        "fix": "add branching forks, a bigger burst of sparks and a larger smoke plume, and let the strike light the summit rock violet"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the base of the peak and the cloud layer behind it",
+        "what": "-a's peak runs down as a snowy ridge to the lower right with rocks beside it. -b's peak stands alone in flat cloud. The cloud sea is a flat band that meets the sky on a hard line, and it reads like water.",
+        "fix": "carry the peak down into a snowy ridge, and give the cloud sea soft, billowing tops that fade into the distance"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the out-of-focus foreground rock on the left",
+        "what": "-a's foreground rock is snow-covered, white with dark rock showing through. -b's is a brown, streaky smear with almost no snow, and it reads as wood or fur.",
+        "fix": "cover the blurred foreground rock in snow, with dark rock breaking through as in -a"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01-b.png",
+        "where": "the rock faces and sky gradient, seen in the native-size crops",
+        "what": "-b's rock texture is stretched and zig-zagged with a plastic sheen, and the dark sky beside the peak is an empty gradient with faint vertical streaks. -a shows real rock grain, frost and snow detail at that size.",
+        "fix": "replace the stretched rock texture with crisp, fractured rock and frost, and break up the empty sky with blowing snow and cloud texture"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-01-b.png",
+        "where": "the sunset band on the horizon, right",
+        "what": "-a has a long, clear orange band across the horizon under dark cloud. -b's band is shorter and veiled by mist, and its upper sky is brighter and lit more evenly.",
+        "fix": "widen and clear the orange horizon band, and darken the upper sky to match -a"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the view out of the cave mouth",
+        "what": "-a looks out at a tall, snowy, jagged peak with violet streamers flying from it, lightning glowing in the clouds, blowing snow, a snowfield with footprints and rocks, and an orange horizon. -b shows a low, dark ridge with one curved horn, no streamers and no lightning, under bright, fair-weather white cumulus with patches of blue.",
+        "fix": "replace the view with -a's storm: the tall snowy peak with streamers, a violet lightning glow, dark purple cloud, blowing snow, a snowfield with tracks, and a warm horizon"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-03-b.png",
+        "where": "the cave walls, ceiling and the ice at the mouth",
+        "what": "-a's cave is pale rock glazed with wet ice, with curtains of icicles and frozen flows draping the mouth and walls. -b's cave is dry, dark brown and grey rock, with sparse, spike-like icicles hanging from the ceiling like teeth.",
+        "fix": "lighten the rock and glaze it with wet ice, and hang dense, uneven icicle curtains and frozen runs along the mouth and walls"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the light across the cave interior and the animals",
+        "what": "In -a, cold violet light comes in from the mouth, rim-lights the frosted fur, and glints on the wet walls and floor. -b is lit flat and evenly, with no direction, so the animals and walls take no light from the opening.",
+        "fix": "light the interior from the cave mouth with cold violet light, add rim light on the fur, and add specular glints on the ice"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the pack of animals huddled on the left",
+        "what": "-a has a pack of about five shaggy animals crowded against the left wall, heavily frosted, with ice crystals in their fur. -b has two or three low, indistinct mounds whose fur is dry and has no frost.",
+        "fix": "restore a pack of about five huddled bodies along the left wall, and coat their fur in frost and ice crystals"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the cave floor and the right foreground",
+        "what": "-a's floor is wet, glazed ice with clear reflections, snowy edges and a rock in the right foreground. -b's floor is flat grey with wavy, smeared texture that reads like plastic or water, and blurry dark lumps fill the right.",
+        "fix": "make the floor reflective, wet ice with snow along its edges, and replace the smeared lumps on the right with snowy rock"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03-b.png",
+        "where": "the cave wall texture, seen in the native-size crops",
+        "what": "-b's wall texture is stretched and zig-zagged with smeared brown streaks. -a shows pale rock with crisp, glassy ice runs at that size.",
+        "fix": "replace the stretched wall texture with crisp rock grain and wet ice runs"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-03-b.png",
+        "where": "the horizon glow through the mouth",
+        "what": "-a has a distinct orange glow on the horizon. In -b it is a faint peach wash.",
+        "fix": "strengthen the warm orange band at the horizon"
+      }
+    ]
+  }
+}

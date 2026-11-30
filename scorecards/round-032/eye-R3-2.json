@@ -1,0 +1,77 @@
+{
+  "round": 32,
+  "unit": "eye",
+  "pack": "R3-2",
+  "family": "gemini",
+  "answered": "2026-11-30 21:56 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 4,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the two long-necked animals in the lower-left and lower-right foreground (also in set-B-05.png bottom-right crop and set-B-06.png left crop)",
+        "what": "the bodies, necks and heads look like smooth, untextured clay or plastic 3D models with soft airbrushed shading, no skin pores, wrinkles or hide grain, an abrupt colour and material seam where the pale grey neck meets the peach back on the right animal, and no wetness, mud, dust or salt from the shoreline",
+        "fix": "add fine organic skin micro-texture, creases and natural subsurface variation, blend the neck-to-body transition cleanly, and layer wet sheen, mud or salt residue from the lake environment"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-04.png",
+        "where": "the surfacing dark hump and the small pale curved spikes poking out of the lake across the middle of the frame",
+        "what": "the spikes pierce cleanly through the water plane with no foam, splash, spray or wet meniscus, and the surfacing hump reads as a smooth displaced bulge of the same grey water material ringed by uniform procedural ripples",
+        "fix": "add breaking whitewater, turbulent foam, fine spray, streaming water runoff on the surfacing mass and wet contact ripples around every emerging spike"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-06.png",
+        "where": "both native-size water crops across the foreground and mid-lake of frame 9221 (also across set-B-04.png)",
+        "what": "the lake water renders as flat dull grey-blue horizontal procedural stripes with streaky specular bands, lacking multi-scale wave interference, fine surface ripples and underwater depth",
+        "fix": "replace the uniform horizontal ripple shader with multi-directional wind ripples, varied wave structure, realistic sky and cliff reflections and subtle water depth attenuation"
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-05.png",
+        "where": "the shoreline mist band across the top-left, top-right and bottom-left crops (and along the far shoreline of set-B-04.png)",
+        "what": "the mist is a flat, uniform grey-white horizontal tint sitting on a ruler-straight waterline, with no volumetric wisps and no warm light scatter from the sunlit golden cliff directly behind it",
+        "fix": "break up the straight shoreline with irregular rocks and a wet tideline, and give the mist uneven volumetric structure that catches warm directional sunlight on the lit cliff side"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the skeleton ribs, rocks and dark root-like tendrils in the left crop (x 42 to 58%, y 58 to 75%)",
+        "what": "the bones read as smooth uniform clay tubes with soft low-frequency shading and no porosity or weathering, while the brown tendrils look like smooth tapered CG splines intersecting the rocks cleanly with floating shadows and no wet silt or meniscus where they meet the shelf",
+        "fix": "add porous bone grain, cracks, algae staining and wet darkening at the base, and ground the tendrils and rocks with sediment, debris and wet contact edges"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "the deep water in the right crop (x 83 to 100%, y 58 to 75%) and the lower-right drop-off pool in set-B-01.png",
+        "what": "the deep water is a flat, ripple-free dark navy gradient with no surface reflection, micro-texture or suspended depth particles, leaving the faint pale submerged shape looking like a blurry smudge and creating an abrupt boundary against the rippled water farther back",
+        "fix": "extend continuous fine surface ripples, sky Fresnel reflections and subtle underwater particulate scattering across the deep pool"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the water-to-shelf boundary in the top-right crop (x 42 to 58%, y 25 to 42%) and the shallow shelf in the bottom-right crop (x 0 to 17%, y 58 to 75%)",
+        "what": "the golden-brown foreground shelf resolves as soft, stretched procedural noise at native size, the shoreline rim is a thin sharp shader transition with no foam, wet lip or crust thickness, and the submerged drop-off rock wall looks like smooth stretched clay",
+        "fix": "add crisp mineral crust, grit and fine algal filaments to the shelf, build a physical wet lip with light foam along the drop-off edge, and give the submerged ledge fractured wet stone detail"
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "the shadowed cliff reflection in the bottom-left crop (x 83 to 100%, y 25 to 42%) and the upper-right water in set-B-01.png",
+        "what": "the shadowed cliff reflection crushes to near-pure black with almost no ambient sky sheen, while the ripples in the top-left crop show repetitive horizontal distortion bands that transition abruptly into glass-flat water below",
+        "fix": "lift the crushed reflection shadows with cool sky Fresnel sheen and vary ripple scale smoothly across the entire water surface"
+      },
+      {
+        "severity": "minor",
+        "file": "set-B-01.png",
+        "where": "the thin mist hugging the base of the far crater cliffs across the upper-middle horizon",
+        "what": "the distant mist forms an overly uniform, level horizontal band running at nearly constant height along the entire waterline",
+        "fix": "vary the mist height, patchiness and warm-to-cool light scatter so it pools unevenly in shadowed alcoves and thins along the sunlit left slope"
+      }
+    ]
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "round": 32,
+  "unit": "breath",
+  "pack": "R4-1",
+  "family": "gemini",
+  "answered": "2026-11-30 22:01 UTC",
+  "answer": {
+    "critic": "R4",
+    "score": 5,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-A-01.png",
+        "where": "the standing pale creature on the rocky spit (frames 4221 to 4596)",
+        "what": "the focal creature stays locked in a single completely frozen pose across the entire 6.25-second push-in toward it, with no head turn, neck sway, breathing, or weight shift, reading as a static model",
+        "fix": "add natural idle motion—subtle weight shifts, breathing, and slow head or neck movement—throughout the shot"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03.png",
+        "where": "the red feathery shrub on the crater rim (frames 4866 to 5080, and consecutive frames 4973 to 4984 in set-A-09.png)",
+        "what": "despite being sculpted in a dramatic wind-bent arc with mist drifting behind it, every branch and feathery frond stays completely rigid with zero wind sway or flutter even during a tight 1.6-second close-up hold",
+        "fix": "animate continuous wind gusts and fine secondary flutter through the branches and feathery fronds in the direction of the drifting mist"
+      },
+      {
+        "severity": "severe",
+        "file": "set-A-03.png",
+        "where": "the camera move across shot 3 (frames 4866 to 5080)",
+        "what": "the camera surges rapidly forward into the shrub between frames 4924 and 4983, then brakes abruptly into a slow sideways drift from 4983 to 5080 that lingers on a cramped, top-cropped frame of the shrub",
+        "fix": "re-time the shot as one smooth, eased crane move with consistent momentum and settle on a balanced composition that keeps the shrub silhouette cleanly framed"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the leftmost wading creature in the foreground trio (frames 5081 to 5285, and set-A-07.png)",
+        "what": "while the middle and right creatures raise and lower their necks, the leftmost creature remains completely frozen in one downward drinking pose for over 3 seconds as the camera tracks past it",
+        "fix": "add subtle feeding motion, slight neck and frond movement, and minor leg weight shifts so the whole group reads as alive"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-04.png",
+        "where": "the water around the middle creature's walking legs and the right creature's dipping head-fronds (frames 5169 to 5402, and set-A-07.png)",
+        "what": "striding through open water and plunging or lifting head-fronds produces no expanding ripples, wakes, splashes, or dripping water; the hanging fronds remain stiff during movement and the middle creature's torso stays flat without weight transfer during its stride",
+        "fix": "add expanding foot-wake ripples, surface splashes, and water drips on head lifts, plus shoulder/hip weight shifts and trailing drag on the hanging fronds"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-01.png",
+        "where": "the steam plume on the upper-left plain (frames 4221 to 4426), the upper-right mountain mist, and the turquoise inlet in the lower-left foreground (frames 4221 to 4562)",
+        "what": "the rising steam plume and distant ridge mist keep an unchanged frozen silhouette across several seconds, and the foreground turquoise inlet stays completely flat and motionless, making large parts of the landscape read as a still picture behind the moving camera",
+        "fix": "animate upward billowing and dissipation in the plume, slow independent drift in the ridge mist, and gentle wind ripples along the foreground inlet"
+      },
+      {
+        "severity": "major",
+        "file": "set-A-05.png",
+        "where": "the standing creature and the red shrubs behind it on the rocky ledge (frames 5403 to 5617, and set-A-08.png)",
+        "what": "the standing creature holds completely rigid for the first 2.5 seconds (5403 to 5559) and then lifts its long neck without any counter-shift in its shoulders, torso, or legs, while the feathery red shrubs behind it stay motionless throughout",
+        "fix": "add subtle breathing and a weight shift through the shoulders and legs leading the neck lift, and add wind sway to the red foliage"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-02.png",
+        "where": "the red feathery branches in the upper-left foreground (frames 4597 to 4743, and set-A-10.png)",
+        "what": "the fine fronds remain stiff as heavy vapor pours past the rim beside them, shifting only from camera parallax",
+        "fix": "add subtle wind tremor and tip flex to the foreground fronds as the vapor draft moves past"
+      },
+      {
+        "severity": "minor",
+        "file": "set-A-03.png",
+        "where": "the distant creatures in the sunlit water on the far left (frames 4866 to 5080)",
+        "what": "the background creatures hold fixed silhouettes without movement across the shot",
+        "fix": "add slow, staggered background head or walking motion so the distant herd stays alive"
+      }
+    ]
+  }
+}

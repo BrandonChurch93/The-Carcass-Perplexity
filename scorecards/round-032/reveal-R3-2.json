@@ -1,0 +1,70 @@
+{
+  "round": 32,
+  "unit": "reveal",
+  "pack": "R3-2",
+  "family": "gpt",
+  "answered": "2026-11-30 21:56 UTC",
+  "answer": {
+    "critic": "R3",
+    "score": 5,
+    "pass": false,
+    "issues": [
+      {
+        "severity": "severe",
+        "file": "set-B-01.png",
+        "where": "the bright mountain networks across the central continent",
+        "what": "Nearly every ridge has the same bright white spine and dark flanks, making the continent look like an exaggerated relief map from orbit.",
+        "fix": "Reduce the ridge contrast and break up the white cover by elevation, slope aspect, and local climate so exposed rock and snow form distinct patches."
+      },
+      {
+        "severity": "severe",
+        "file": "set-B-07.png",
+        "where": "the large central lake and its ochre rim, clearest along the left bank",
+        "what": "The lake reads as a broad, nearly solid navy fill interrupted mainly by cloud shadows. The sharply bounded ochre strip makes the shoreline look painted on.",
+        "fix": "Vary the width and depth of the shallows around the basin, break up the sediment rim, and add low-contrast reflected sky and wind texture to the exposed water."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-02.png",
+        "where": "lower-left crop, at the left edge of the beige haze over the eastern coast",
+        "what": "The veil begins along a near-vertical, abrupt boundary that crosses both land and sea, exposing the edge of the atmospheric layer.",
+        "fix": "Remove the hard mask edge and taper optical depth irregularly across the coast and offshore clouds."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-03.png",
+        "where": "right crop around the islands and left crop along the branching channels",
+        "what": "Bright double outlines trace the water edges at a similar width even around tiny islets and inland bends. They read as map contours rather than shoals or water contact.",
+        "fix": "Replace the uniform outlines with depth-driven shallows and locally broken shoreline detail; reserve white water for exposed coasts."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-04.png",
+        "where": "the thick cloud ring around the lake, especially along the left and lower edges",
+        "what": "The cloud banks merge into a broad soft gray veil with little internal height or light separation. The left-side cloud crops in set-B-05.png show the same softness at native size.",
+        "fix": "Separate low haze from denser cloud towers, with more defined sunlit tops and darker, partially translucent edges."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-06.png",
+        "where": "left crop above the open lake",
+        "what": "The large top cloud is uniformly soft while its small neighboring fragments are much sharper. Their boundaries and lighting do not make those different depths clear, so the layers look composited.",
+        "fix": "Tie softness to cloud altitude and camera distance, and give the larger cloud a defined sunlit face and a shaded underside."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-08.png",
+        "where": "upper-left and lower-right mountain crops",
+        "what": "Closely spaced parallel grooves have much the same size and contrast across ridges and valley walls. The rock looks etched with one material rather than built from varying strata and loose debris.",
+        "fix": "Vary the spacing and strength of the erosion marks and distinguish bare rock, talus, and valley-floor sediment."
+      },
+      {
+        "severity": "major",
+        "file": "set-B-01.png",
+        "where": "the red branching feature just right of center",
+        "what": "The nearly uniform red branches look printed over the pale ground; the strongest red areas add little visible warm light to the immediate surroundings.",
+        "fix": "Give the feature a range of surface brightness and, where it is meant to be emissive, add limited warm scatter in nearby rock and haze."
+      }
+    ]
+  }
+}
