@@ -40,7 +40,9 @@ export function makeEastShoulder(sea: number, center: (z: number) => number, sto
     if (q <= -0.4 || q >= 3.35) return [q, 0];
     const joint = Math.abs(a - b);
     const confidence = 1 - 0.82 * s((joint - 0.53) / 0.85);
-    const bodyPad = s((Math.hypot((x + 28.4) / 3.2, (z - 22.9) / 1.24) - 1.16) / 0.61);
+    // The solid body's footprint reaches the fine tips well beyond its nominal anchor. End the bevel
+    // north of that whole sweep plus the filtering collar in the baked field, not just outside its root.
+    const bodyPad = s((z - 23.98) / 0.72);
     const w = confidence * bodyPad * s((x - minX) / 0.85) * s((maxX - x) / 0.7)
       * s((z - minZ) / 3.4) * s((maxZ - z) / 3.4)
       * s((q + 0.4) / 0.40) * (1 - s((q - 1.71) / 1.64));
