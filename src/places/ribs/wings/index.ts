@@ -24,7 +24,7 @@ import type { Pose } from './body';
 import { CONTACTS, MAX_CONTACTS } from './contacts';
 import type { Contact } from './contacts';
 import { perchAction, perchWeight } from './colony-action';
-import { attachedFilm, weightFeed } from './feeding';
+import { attachedFilm, feedingFootFit, feedingStep, transferFeedingWeight, weightFeed } from './feeding';
 import { FeedingPull } from './pull';
 import { FEEDER_C, FLIERS, Figures, PERCHED, figureMaterials, placed } from './figure';
 import type { Placed } from './figure';
@@ -394,6 +394,35 @@ export function create(ctx: Context): Piece {
     const far = f === null || n === 0 || n === 1 ? 0 : 1;
     o[0] = far * (hash((f?.seed ?? 0) * 9.1, n * 1.7 + 70) - 0.5) * 0.22 * (f?.step ?? 0);
     o[1] = far * (hash((f?.seed ?? 0) * 7.3, n * 2.9 + 80) - 0.5) * 0.07 * (f?.size ?? 0);
+  };
+
+  // Same numbered prints as the stock gait for this one close step, surveyed before timing either leg.
+  const feedingPrints = (() => {
+    const f = feederHero;
+    partAt(f, feedKey);
+    const way = { ...f.way, s0: f.way.s0 + f.step * part.into };
+    const s = f.step * (0.5 + surge(waded(f, feedKey + 0.77 + f.offset) - part.whole));
+    const mark = 2 * Math.floor(s / (2 * f.step)) * f.step;
+    const bearing = (2 * Math.round((s - f.step) / (2 * f.step)) + 1) * f.step;
+    const print = (leg: number, at: number): Step => {
+      const out = { x: 0, z: 0, yaw: 0, carry: 0, roll: 0 };
+      footAt(way, leg, at, f.step, 0.13 * f.size, printNudge, out);
+      return out;
+    };
+    nudging = f;
+    return { old: print(0, mark), next: print(0, mark + 2 * f.step), bearing: print(1, bearing) };
+  })();
+  const feedSwing = { carry: 0, roll: 0 };
+  const closeFeet = (f: Feeder, t: number, p: Pose): number => {
+    if (f !== feederHero || !byFeedingLens()) return 0;
+    const age = t - feedKey;
+    const fit = feedingFootFit(age);
+    if (fit === 0) return 0;
+    feedingStep(age, feedSwing);
+    const { old, next, bearing } = feedingPrints;
+    tideStep(p.feet[0], feedSwing, old, next, f.size, ground, fit);
+    tideStep(p.feet[1], bearing, bearing, bearing, f.size, ground, fit);
+    return fit;
   };
 
   /** What one that stands does with its neck, each in its own time: turned, raised, put out. Held a second or so and changed. */
@@ -773,6 +802,7 @@ export function create(ctx: Context): Piece {
     for (const i of ringed) {
       const f = feeders[i] as Feeder;
       feederAt(f, seconds);
+      closeFeet(f, seconds, P);
       for (let leg = 0; leg < 2; leg++) {
         const foot = P.feet[leg] as Pose['feet'][number];
         const ring = out[n++];
@@ -802,6 +832,7 @@ export function create(ctx: Context): Piece {
     const old: [number, number][] = [[0, 0], [0, 0], [0, 0]];
     const look = (f: Feeder, seconds: number, by: number, wet: boolean[], where: [number, number][]): void => {
       standEarlier(f, seconds, by, R);
+      closeFeet(f, seconds - by, R);
       for (let leg = 0; leg < 2; leg++) {
         const foot = R.feet[leg] as Pose['feet'][number];
         wet[leg] = foot.y - BONES.ankle * f.size < LEVELS.pool - 0.005;
@@ -1860,6 +1891,11 @@ export function create(ctx: Context): Piece {
       for (let i = 0; i < feeders.length; i++) {
         const f = feeders[i] as Feeder;
         feederAt(f, seconds);
+        const closeFit = closeFeet(f, seconds, P);
+        if (closeFit > 0) {
+          transferFeedingWeight(P, seconds - feedKey, closeFit);
+          tideReach(P, closeFit);
+        }
         // Always reset this slot, including after a seek or a shot change. Only the feeding hero carries the first pull's film.
         P.wetTip = f === feederHero ? (feed ? attachedFilm(seconds - feedKey) : 0) : undefined;
         P.pull = f === feederHero ? catchAt : undefined;

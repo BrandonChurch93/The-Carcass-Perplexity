@@ -25,7 +25,7 @@ export function tidePads(at: At, size: number, bed: Bed): [number, number, numbe
 }
 
 /** Roll on the forepads, carry clear, then lower to the next surveyed print. Both prints are fixed in the place. */
-export function tideStep(foot: Foot, old: Step, from: At, to: At, size: number, bed: Bed, weight: number): number {
+export function tideStep(foot: Foot, old: Pick<Step, 'carry' | 'roll'>, from: At, to: At, size: number, bed: Bed, weight: number): number {
   const u = old.carry;
   const flying = u > 0;
   const carry = smooth(0.065, 0.95, u);
