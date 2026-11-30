@@ -871,6 +871,18 @@ export function scatterRocks(ctx: HeartContext, shared: Record<string, THREE.IUn
     e[5] *= flatten;
     e[9] *= flatten;
     e[13] = bed + ((e[13] as number) - bed) * flatten - 0.027 * clearVent;
+    // The exposed block at the approach has lost its broad outer corner. Turn its shorter broken face into the grit.
+    // Keep the same ground anchor, leaving the separate sulphur block and the rest of the shore row alone.
+    const worn = Math.max(0, 1 - Math.hypot((a - 5.55) / 0.32, (r + 2.72) / 0.45));
+    if (worn <= 0) continue;
+    const fall = worn * worn * clearVent;
+    const centreY = (e[13] as number) - 0.087 * fall;
+    q.setFromAxisAngle(UP, -0.61 * fall);
+    axis.set(0.788, 0, -0.616).normalize();
+    tilt.setFromAxisAngle(axis, 0.26 * fall);
+    turned.makeRotationFromQuaternion(q.premultiply(tilt));
+    block.m.premultiply(turned).setPosition(x, centreY, z);
+    block.shape = CLINKERS + SLABS + 2;
   }
 
   // Rock on the exterior apron follows the slumped surface in the far view. The same scatter elsewhere remains in its original place.
