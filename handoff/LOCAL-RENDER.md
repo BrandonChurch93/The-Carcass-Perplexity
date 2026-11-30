@@ -61,13 +61,14 @@ df -h .
 
 ```
 npm ci
-node node_modules/playwright-core/cli.js install chromium
+PLAYWRIGHT_SKIP_BROWSER_GC=1 node node_modules/playwright-core/cli.js install chromium
 node -e "import('playwright-core').then(p=>console.log(p.chromium.executablePath()))"
 ```
 
 - If PowerShell policy blocks `npm`, use `npm.cmd ci`.
 - The second line fetches Chrome for Testing 147.0.7727.15 (about 170 MB) into `%LOCALAPPDATA%\ms-playwright`. It is the very build the cloud drew the reference frames with, it sits beside the installed Chrome without touching it, and it never updates itself in the middle of the night. The tools use it by themselves when it is there.
-- The third line prints where it is. Check that the file exists and note its version: `powershell -NoProfile -Command "(Get-Item '<that path>').VersionInfo.ProductVersion"` should print `147.0.7727.15`.
+- `PLAYWRIGHT_SKIP_BROWSER_GC=1` keeps the installer from removing browsers of other projects in that folder. Keep it on the line.
+- The third line prints where it is, on this PC `C:\Users\Brandon\AppData\Local\ms-playwright\chromium-1217\chrome-win64\chrome.exe`. Check that the file exists and note its version: `powershell -NoProfile -Command "(Get-Item '<that path>').VersionInfo.ProductVersion"` should print `147.0.7727.15`.
 - If the download fails twice, go on without it and say so in the setup report: the tools then use the installed Chrome.
 
 ## S4. The picture is the locked one
