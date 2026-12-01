@@ -771,12 +771,21 @@ vec2 stream(vec4 flow, float speed, vec2 away, vec2 at, float station) {
   // out and torn where a drop quickens the melt, and bunches where the melt slows at the foot. Against the rock a rind has frozen.
   float sheetOn = (1.0 - lay) * smoothstep(-3.0, 3.0, len);
   if (sheetOn > 0.0) {
-    vec2 mp = vec2(s, STREAM_RIDE * (flow.x - uTime));
+    // The visible sheet outruns the deeper bed flow, but takes the same route and keeps its changes of pace at the ledges.
+    float sheetAge = flow.x - 3.4 * uTime;
+    vec2 mp = vec2(s, STREAM_RIDE * sheetAge);
     vec3 m = meltAt(mp, 15.0, vec2(gFlowDx.y, STREAM_RIDE * gFlowDx.x), vec2(gFlowDy.y, STREAM_RIDE * gFlowDy.x), 3.0);
     float rindAt = u + 0.16 * (vnoise(vec2(len * 0.5, s > 0.0 ? 2.0 : 9.0)) - 0.5) + 0.07 * (vnoise(vec2(len * 1.9, s * 1.3)) - 0.5);
     float rind = smoothstep(0.78, 0.92, rindAt) * (1.0 - 0.5 * fast) * smoothstep(1.0, 6.0, len);
     // The body of the stream is bare melt, orange at its margins and yellow-white down its middle, its folds those of the sheet.
     float body = clamp(0.46 + 0.5 * m.z + 0.3 * (1.0 - u) * (1.0 - u) + 0.14 * core + 0.1 * fast + 0.08 * behind, 0.0, 1.0);
+    // Let the film fold over even the hottest part. Otherwise the heat ceiling erases the moving gaps on each drop.
+    float lane = clamp(s / max(flow.z, 0.1), -1.0, 1.0);
+    float folds = 0.5 + 0.34 * sin(1.65 * sheetAge + 2.4 * lane + 1.8 * lane * lane)
+                      + 0.13 * sin(2.48 * sheetAge - 3.8 * lane + 0.8);
+    float open_ = smoothstep(0.19, 0.46, folds + 0.12 * smoothstep(0.08, 0.4, m.z));
+    float foldedBody = mix(max(0.42, body - 0.37), min(1.035, body + 0.055), open_);
+    body = mix(body, foldedBody, smoothstep(-2.0, 4.0, len) * seenAt(7.5));
     // The plates come down in packs: whole reaches carry them and others run bare, they crowd the margins, and a drop tears
     // most of them up. A plate stays dark however the melt round it runs.
     float packed = smoothstep(0.35, 0.6, vnoise(mp / 6.0 + 7.0) + 0.5 * dark - 0.3 * bright + 0.35 * smoothstep(0.5, 0.95, u) - 0.3 * fast - 0.1 * behind);
