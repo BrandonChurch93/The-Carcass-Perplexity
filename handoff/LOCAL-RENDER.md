@@ -8,7 +8,81 @@ Draw 11,861 frames at 3840 × 2160, 60 frames a second, in 112 silent pieces. Se
 
 This section is rewritten with every order. Read it again after bringing in any order. It wins over the rest of this file when it gives a specific instruction. The rules that protect the picture, stop two writers, and keep film and sound off GitHub always hold.
 
-**READY, Monday 30 November 2026.** Brandon plans to start about 8:00 PM Mountain Time. This is not a time gate. Set up with Brandon present as S says, then go straight to the Direct3D 11 test (T1). Send its report, then follow its actual verdict at T3. If it permits capture, start without waiting for anyone. A LOOK that allows capture is provisional; do not finish that film without a FINISH order. Use the pinned Chromium and the default folder for each backend. Use neither installed Chrome nor a new capture folder on this order.
+**CURE, Tuesday 1 December 2026: a second Vulkan capture.** The first capture is whole, and its report `46a888ba082a29fbe99a86c5220ab24c111ba713` has reached the Builder. This order changes two source files of the picture, one in the Breath and one in the Eye. They are meant to bring two places on the card closer to the references. The manifest carries the new identity. The references, the tools and the packages are unchanged. Act on this order only when nothing is running and the first capture in `$W/capture-vulkan` has ended `CAPTURE: COMPLETE` with exit 0. Keep that folder, its logs, its receipts and every numbered test folder as they are; they are the fallback. Do not copy, rename, move or write anything in the first capture.
+
+1. Bring in this exact commit with a fresh S8-round and S8-in. It must end `ORDER: BROUGHT IN` after `IDENTITY: OK engine=10ef2df13d6e1058`. Then run CURE-manifest, the first of the four blocks under this list. It must print `MANIFEST: RIGHT` and nothing after it: the SHA-256 of `handoff/desktop/manifest.json` in F is then `da63dea1f6689d7ea7d10fc25c0956d5bce63a1672f877b087d07daae1a9a57b`, and the block has written that into the journal. The units of that manifest are `{"heart":"45229c736911dcd4","ribs":"a47e1bb458475047","breath":"a80db67eb4b1638c","marsh":"21a5beac24efc1b3","spine":"13d6af953b6ec3cb","eye":"74e7c1f585936823","reveal":"05069ab891b92f17","film":"a811eb13089eda90"}`; only `breath` and `eye` are new. If the identity line differs, or the block prints `MANIFEST: WRONG` or nothing, start nothing, send R1 and wait at S8. If it prints `MANIFEST: NOT RECORDED`, mend the journal as J1 says and run the block once more.
+2. Run one fresh numbered Vulkan test with T3-vulkan. Use the pinned Chromium of S3, as on READY, and not installed Chrome. Run no Direct3D 11 test. Do not reuse an earlier test folder or its permission. Send or attempt the report as T2 says before acting on the verdict.
+3. Go by the T3 table as for a test from Vulkan. `GATE: PASS` with `PERMISSION: recorded` and exit 0, or `GATE: LOOK` with `capture=allowed`, `PERMISSION: recorded` and exit 2, starts the second capture without waiting for anyone. After any other ending do not start it; if the report of that test was not yet sent or attempted, do that as T2 says; then use only the recovery that the table gives for the same backend, or wait at S8. An allowed LOOK stays provisional.
+4. Only this order names the folder of the second capture: `$W/capture-vulkan-2`. The helper learns the folder from one file, `$W/capture-dir-vulkan.txt`. If that file is missing or empty, C1 goes to the folder of the first capture, and that must never happen under this order. Do not create the folder by hand. The blocks CURE-check, CURE-intent and CURE-written stand under this list. CURE-check reads only. The other two add one line to the journal and change nothing else. Do these four things once, one after the other:
+   - Run CURE-check. It must print `OVERRIDE: ABSENT` and `FOLDER: ABSENT`, and no `JOURNAL:` line that holds the word `override`.
+   - Run CURE-intent. It must print `INTENT: WRITTEN`.
+   - Do C1-override with `B='vulkan'` and `D='capture-vulkan-2'`.
+   - Run CURE-written. It must print `WRITTEN: RECORDED`.
+
+   Before every C1 under this order, the first one and every resume that C2 allows, run CURE-check again. Start C1 only when all of this holds: it prints `OVERRIDE: RIGHT`; its `JOURNAL:` lines hold `override intended` and `override written`; and its folder line is `FOLDER: ABSENT`, or it is `FOLDER: PRESENT` together with a `JOURNAL:` line of a capture start that names this folder. Never write the override over a file that is there, and do not write it a second time.
+
+   Two interrupted states may be finished without asking. With the intent line, no written line, `OVERRIDE: ABSENT` and `FOLDER: ABSENT`, the write did not happen: do C1-override, then CURE-written. With the intent line, no written line, `OVERRIDE: RIGHT` and `FOLDER: ABSENT`, the write happened and its record did not: run CURE-written. In every other state start nothing, write nothing, send R1 with the lines that CURE-check printed, and wait at S8. That holds for `OVERRIDE: WRONG`; for an override or a folder without an intent line; for an override that is gone although the journal says it was written; for a folder without a capture start in the journal; and for `FOLDER: LINK` or `FOLDER: NOT A FOLDER`. The override never proves that the folder is yours, and a missing override is never a reason to start C1. The row of the C2 table for exit 67 allows the correcting of an override; under this order do not correct it, send R1 and wait.
+5. Keep the order watch going during the test and the drawing, as W1 says. The Builder looks at the pictures of the new test while the PC draws. If they still show the faults of the first capture, a HALT order may follow; then do as W2 says.
+6. When the capture ends `CAPTURE: COMPLETE chunks=112 frames=11861` with exit 0, send C4 and wait at S8. Take no step towards finishing the film. The FINISH order for this capture comes after the Builder has read that report.
+
+~~~bash
+# CURE-manifest (seconds; it reads the manifest and adds one journal line when it agrees)
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
+S="$(git -C "$F" rev-parse HEAD)" && M="$(sha256sum handoff/desktop/manifest.json | cut -c1-64)" &&
+if [ "$M" = 'da63dea1f6689d7ea7d10fc25c0956d5bce63a1672f877b087d07daae1a9a57b' ]; then
+  if TZ=MST7 carcass_note "CURE $S: manifest check passed, $M"; then echo "MANIFEST: RIGHT"
+  else echo "MANIFEST: NOT RECORDED, the journal could not be written"; fi
+else echo "MANIFEST: WRONG $M"; fi
+~~~
+
+~~~bash
+# CURE-check (seconds; it reads only)
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
+O="$W/capture-dir-vulkan.txt" && D="$W/capture-vulkan-2" && S="$(git -C "$F" rev-parse HEAD)" && {
+  echo "COMMIT: $S"
+  if [ -L "$O" ]; then echo "OVERRIDE: WRONG, it is a link"
+  elif [ -f "$O" ] && [ "$(cat "$O"; printf x)" = "$D"$'\n'x ]; then echo "OVERRIDE: RIGHT"
+  elif [ -e "$O" ]; then echo "OVERRIDE: WRONG"
+  else echo "OVERRIDE: ABSENT"; fi
+  if [ -L "$D" ]; then echo "FOLDER: LINK"
+  elif [ -d "$D" ]; then echo "FOLDER: PRESENT"
+  elif [ -e "$D" ]; then echo "FOLDER: NOT A FOLDER"
+  else echo "FOLDER: ABSENT"; fi
+  if [ -f "$W/JOURNAL.md" ]; then
+    grep -F -e "order $S brought in" -e "CURE $S: " -e "folder $D," "$W/JOURNAL.md" | sed 's/^/JOURNAL: /'
+  fi
+  echo "CURE-check: END"
+}
+~~~
+
+~~~bash
+# CURE-intent (seconds; one journal line and nothing else)
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
+O="$W/capture-dir-vulkan.txt" && D="$W/capture-vulkan-2" && S="$(git -C "$F" rev-parse HEAD)" &&
+if [ -e "$O" ] || [ -L "$O" ] || [ -e "$D" ] || [ -L "$D" ]; then echo "INTENT: NOT WRITTEN, a path is already there"
+elif grep -qF "CURE $S: override " "$W/JOURNAL.md" 2>/dev/null; then echo "INTENT: NOT WRITTEN, the journal already has an override line of this order"
+elif TZ=MST7 carcass_note "CURE $S: override intended, $O is to name $D, both absent"; then echo "INTENT: WRITTEN"
+else echo "INTENT: NOT WRITTEN, the journal could not be written"; fi
+~~~
+
+~~~bash
+# CURE-written (seconds; one journal line and nothing else)
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
+O="$W/capture-dir-vulkan.txt" && D="$W/capture-vulkan-2" && S="$(git -C "$F" rev-parse HEAD)" &&
+if [ -L "$O" ]; then echo "WRITTEN: NOT RECORDED, the override is a link"
+elif [ -f "$O" ] && [ "$(cat "$O"; printf x)" = "$D"$'\n'x ]; then
+  if grep -qF "CURE $S: override intended, " "$W/JOURNAL.md" 2>/dev/null; then
+    if grep -qF "CURE $S: override written, " "$W/JOURNAL.md"; then echo "WRITTEN: RECORDED"
+    elif [ -e "$D" ] || [ -L "$D" ]; then echo "WRITTEN: NOT RECORDED, the folder is there before the record"
+    elif TZ=MST7 carcass_note "CURE $S: override written, $O names $D"; then echo "WRITTEN: RECORDED"
+    else echo "WRITTEN: NOT RECORDED, the journal could not be written"; fi
+  else echo "WRITTEN: NOT RECORDED, the journal has no intent line of this order"; fi
+else echo "WRITTEN: NOT RECORDED, the override does not read as ordered"; fi
+~~~
+
+If this order arrives while a test or a capture is running, follow W2 and bring it in only when idle. If a HALT marker exists, start nothing, send R1 and wait at S8; this order releases no marker.
+
+After a restart of your session while this order is checked out, do the restart section as written, with these differences. Its sentence about a completed capture that was already reported speaks, for this order, of the capture into `$W/capture-vulkan-2`. The first capture and its report are the fallback and do not finish this order. With nothing running, do one S8-round; it counts only when it ends without a fetch fault. If it shows a newer order, follow that. If it shows none, run CURE-check and go by the journal, the task outputs and the receipts on disk for this commit, whose 40 characters CURE-check prints after `COMMIT:`. The bringing in is proven by the helper's journal line `order`, those 40 characters, `brought in`, or by a task output that ends `ORDER: BROUGHT IN` for them. If neither is there, repeat S8-in with the same SHA while idle. The manifest check is proven only by its own journal line, `manifest check passed`. If that line is missing, run CURE-manifest again, also when the bringing in is proven. Then go on at the first step of this order that is not proven done, and do not repeat a step that is proven done. A test or a capture that ended with a failure is not a step that was never started: T3 and C2 decide whether another try is allowed, and their limits on attempts, the receipts of the newest test, the stored permission and any HALT marker hold as they stand. For step 4 go by CURE-check as that step says.
 
 ## Rules for the night
 
