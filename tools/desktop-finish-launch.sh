@@ -26,8 +26,23 @@ carcass_finish_fresh_order() {
   [ "$rc" -eq 0 ] && [ "${output%$'\r'}" = "FINISH CURRENT ORDER: OK $expected" ]
 }
 
+# The worker receipt is already sealed when this runs. Neither this tail nor
+# the start lock can make that receipt into an observation of the task exit.
+carcass_finish_complete() {
+  local log="$1" worker_rc="$2" tail_rc=0
+  tail -n 2 -- "$log" || tail_rc=$?
+  CARCASS_FINISH_PHASE='releasing ended worker'
+  rmdir -- "$W/start.lock" || {
+    printf '%s\n' 'FINISH TASK HOLD: failed to release the empty start lock after the worker ended'
+    exit 74
+  }
+  trap - EXIT
+  [ "$tail_rc" -eq 0 ] || exit "$tail_rc"
+  exit "$worker_rc"
+}
+
 # Used in a single background Bash task, after the literal authenticated
-# bootstrap. Save the shell and Node exits independently of captured text.
+# bootstrap. Save the worker status only, never infer the outer task exit.
 carcass_finish_run() {
   local order="$1" capture="$2" inputs="$3" run log rc prior
   [[ "$order" =~ ^[0-9a-f]{40}$ ]] || exit 64
@@ -48,6 +63,7 @@ carcass_finish_run() {
   set -C
   : >"$log" || exit 74
   printf 'FINISH TASK log=%s journal=%s order=%s capture=%s\n' "$log" "$run/task.jsonl" "$order" "${capture##*/}"
+  printf 'FINISH LOG %s\n' "$log"
   CARCASS_FINISH_PHASE='child may be live'
   rc=0
   # Direct children of this Bash, so Node's native parent PID identifies
@@ -56,11 +72,10 @@ carcass_finish_run() {
   if [ "$rc" -eq 0 ]; then
     node tools/desktop-finish.mjs --capture "$capture" --order-commit "$order" --assets "$inputs" --native-receipt "$run/native-selftest.json" >>"$log" 2>&1 || rc=$?
   fi
-  node tools/desktop-finish.mjs --record-task-exit "$run" "$order" "$rc" || {
-    printf 'FINISH TASK HOLD: could not bind the actual shell-observed exit %s to the numbered journal\n' "$rc"
+  node tools/desktop-finish.mjs --record-worker-exit "$run" "$order" "$rc" || {
+    printf 'FINISH TASK HOLD: could not bind the Bash-observed worker status %s to the numbered journal\n' "$rc"
     exit 74
   }
   CARCASS_FINISH_PHASE='child ended'
-  tail -n 2 -- "$log"
-  exit "$rc"
+  carcass_finish_complete "$log" "$rc"
 }

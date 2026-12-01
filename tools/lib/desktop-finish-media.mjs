@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { videoArgs } from './film-core.mjs';
 import { need, sha256File, singleLine } from './desktop-proof.mjs';
-import { inspectFinalPresentation, inspectVideoRandomAccess } from './desktop-finish-presentation.mjs';
+import { inspectFinalPresentation, inspectVideoRandomAccess, sampleLayoutDigest } from './desktop-finish-presentation.mjs';
 import { taskChild } from './desktop-finish-task.mjs';
 
 export const RATE = 60;
@@ -367,33 +367,109 @@ export function replayArguments(cfg, dims, hd, output, label) {
     '-fflags','+bitexact','-movflags','+faststart','-video_track_timescale',String(VTB),'-f','mp4',output];
 }
 
-export async function audioProof(file, count, signal) {
-  const a = (await probe(file, ['-select_streams', 'a:0', '-show_streams'], signal)).streams[0];
+const AAC_UNIT=1024, PCM_PAIR_BYTES=4;
+export function audioSeekUnits(samples) {
+  const last=Math.floor((samples-AAC_UNIT)/AAC_UNIT);
+  return [...new Set([1,9,...[.25,.55,.85].map(x=>Math.floor(last*x))])]
+    .filter(unit=>unit>=1&&unit<=last).sort((a,b)=>a-b);
+}
+
+export async function seekAacPcm(file,unit,signal) {
+  need(Number.isInteger(unit)&&unit>=1,'Invalid AAC seek witness.');
+  const samples=(unit-1)*AAC_UNIT, time=(samples/48000).toFixed(6);
+  // Disable video at input so this demux seek cannot silently use a video keyframe.
+  const {stdout}=await run('ffmpeg',[...STRICT,'-ss',time,'-vn','-i',file,'-map','0:a:0',
+    '-af',`atrim=start_sample=${AAC_UNIT}:end_sample=${2*AAC_UNIT}`,'-c:a','pcm_s16le','-f','s16le','pipe:1'],
+  {signal,max:AAC_UNIT*PCM_PAIR_BYTES,ms:120000});
+  need(stdout.length===AAC_UNIT*PCM_PAIR_BYTES,`AAC seek returned no complete access unit ${unit}: ${path.basename(file)}.`);
+  return stdout;
+}
+
+// Decode only the exact packet pair (or the direct-entry negative control).
+// A demuxer can silently seek earlier. With these verified AAC-LC bytes the
+// fresh decoder has no earlier packet and cannot conceal missing roll state.
+export async function decodeAacAccessUnitWindow(file,unit,packets,signal,preroll=1) {
+  need(Number.isInteger(unit)&&unit>=1&&unit+1<packets.length&&[0,1].includes(preroll),'Invalid isolated AAC seek witness.');
+  const fd=await fs.promises.open(file,'r'), rows=[];
+  try {
+    // The priming packet occupies ledger row zero; playback unit 0 is row 1.
+    for(let i=unit+1-preroll;i<=unit+1;i++) {
+      signal?.throwIfAborted();
+      const {pos,size,data_hash}=packets[i], at=Number(pos), bytes=Number(size), n=bytes+7;
+      need(Number.isSafeInteger(at)&&at>=0&&Number.isInteger(bytes)&&bytes>0&&n<=0x1fff,'AAC access unit cannot be independently framed.');
+      const payload=Buffer.alloc(bytes);
+      for(let read=0;read<bytes;) {
+        const {bytesRead}=await fd.read(payload,read,bytes-read,at+read);
+        need(bytesRead>0,'Truncated AAC access unit in seek witness.');
+        read+=bytesRead;
+      }
+      need(createHash('sha256').update(payload).digest('hex')===data_hash?.slice(7).toLowerCase(),
+        'AAC access unit changed before seek witness.');
+      const adts=Buffer.from([0xff,0xf1,0x4c,0x80|(n>>11),(n>>3)&0xff,((n&7)<<5)|0x1f,0xfc]);
+      rows.push(adts,payload);
+    }
+  } finally {await fd.close();}
+  const skip=preroll*AAC_UNIT;
+  const {stdout}=await run('ffmpeg',[...STRICT,'-f','aac','-i','pipe:0','-map','0:a:0',
+    '-af',`atrim=start_sample=${skip}:end_sample=${skip+AAC_UNIT}`,'-c:a','pcm_s16le','-f','s16le','pipe:1'],
+  {input:Buffer.concat(rows),signal,max:AAC_UNIT*PCM_PAIR_BYTES,ms:120000});
+  need(stdout.length===AAC_UNIT*PCM_PAIR_BYTES,'Isolated AAC seek did not decode exactly one full target access unit.');
+  return stdout;
+}
+
+export async function audioProof(file,count,signal,{presentation,checkSeek=false}={}) {
+  const a = (await probe(file, ['-select_streams', 'a:0', '-show_streams','-show_data_hash','sha256'], signal)).streams[0];
   need(a?.codec_name === 'aac' && a.profile === 'LC' && a.sample_rate === '48000' && a.channels === 2 && a.channel_layout === 'stereo' &&
     a.time_base === '1/48000' && a.start_pts === 0 && Number(a.duration_ts) === count * 800, `Unexpected AAC timeline/format: ${path.basename(file)}.`);
   const { packets } = await probe(file, ['-select_streams', 'a:0', '-show_packets', '-show_data_hash', 'sha256', '-show_entries',
-    'packet=pts,dts,duration,size,data_hash:packet_side_data=side_data_type,skip_samples,discard_padding'], signal);
-  const first = packets[0], last = packets.at(-1);
-  need(first?.pts === -1024 && first.side_data_list?.some((p) => p.skip_samples === 1024 && p.side_data_type === 'Skip Samples') &&
-    last.pts + Number(last.duration) === count * 800, `Wrong AAC priming or end edit: ${path.basename(file)}.`);
-  let at = -1024;
-  for (const p of packets) {
-    need(p.pts === at && p.dts === at && p.duration > 0 && /^SHA256:[\da-f]{64}$/i.test(p.data_hash), 'AAC packet order/hash is invalid.');
-    at += Number(p.duration);
+    'packet=pts,dts,duration,pos,size,data_hash:packet_side_data=side_data_type,skip_samples,discard_padding'], signal);
+  const at=count*800, units=Math.ceil((at+AAC_UNIT)/AAC_UNIT), decoderConfigSha256=a.extradata_hash?.slice(7);
+  need(/^SHA256:[0-9a-f]{64}$/.test(a.extradata_hash)&&packets?.length===units,
+    `Wrong AAC access unit count or decoder config: ${path.basename(file)}.`);
+  for (const [i,p] of packets.entries()) {
+    const pts=(i-1)*AAC_UNIT, side=p.side_data_list??[], len=Number(p.size), pos=Number(p.pos);
+    need(p.pts===pts&&p.dts===pts&&Number(p.duration)===Math.min(AAC_UNIT,at-pts)&&
+      Number.isSafeInteger(len)&&len>0&&Number.isSafeInteger(pos)&&pos>=0&&/^SHA256:[\da-f]{64}$/i.test(p.data_hash)&&
+      (i===0?side.length===1&&side[0].side_data_type==='Skip Samples'&&side[0].skip_samples===AAC_UNIT&&side[0].discard_padding===0:side.length===0),
+    `AAC access unit cadence, priming, end or hash is invalid: ${path.basename(file)}.`);
   }
-  const packetSha256 = createHash('sha256').update(JSON.stringify(packets)).digest('hex');
+  if(presentation)need(presentation.roll?.distance===-1&&presentation.roll?.accessUnits===units&&
+    presentation.decoderConfigSha256===decoderConfigSha256&&
+    presentation.sampleMapSha256===sampleLayoutDigest(packets.map(p=>({pos:Number(p.pos),size:Number(p.size)}))),
+  `AAC demux does not match the proved access unit map, roll or decoder config: ${path.basename(file)}.`);
+  const ledger=packets.map(({pos,...p})=>p), first=ledger[0], last=ledger.at(-1);
+  const packetSha256 = createHash('sha256').update(JSON.stringify(ledger)).digest('hex');
+  const seekRequired=Boolean(presentation)||checkSeek;
+  const windows=(seekRequired?audioSeekUnits(at):[]).map(unit=>
+    ({unit,start:unit*AAC_UNIT*PCM_PAIR_BYTES,pcm:Buffer.alloc(AAC_UNIT*PCM_PAIR_BYTES)}));
   // The last coded AAC block may decode with normal zero-padding beyond the
   // track edit. Compare decoded samples only within the proven playback span.
   const pcm=start('ffmpeg',[...STRICT,'-i',file,'-map','0:a:0','-vn','-af',`atrim=end_sample=${at}`,
     '-c:a','pcm_s16le','-f','s16le','pipe:1'],{signal});
   const decoded=createHash('sha256'); let bytes=0;
   try {
-    for await(const data of pcm.p.stdout){bytes+=data.length;need(bytes<=at*4,'AAC decoder exceeded the verified playback span.');decoded.update(data);}
+    for await(const data of pcm.p.stdout){
+      for(const row of windows) {
+        const start=Math.max(bytes,row.start), end=Math.min(bytes+data.length,row.start+row.pcm.length);
+        if(start<end)data.copy(row.pcm,start-row.start,start-bytes,end-bytes);
+      }
+      bytes+=data.length;need(bytes<=at*PCM_PAIR_BYTES,'AAC decoder exceeded the verified playback span.');decoded.update(data);
+    }
     await pcm.finish(`Strict AAC decode ${path.basename(file)}`);
-    need(bytes===at*4,`AAC decoded span is shorter than the timeline: ${path.basename(file)}.`);
+    need(bytes===at*PCM_PAIR_BYTES,`AAC decoded span is shorter than the timeline: ${path.basename(file)}.`);
   } finally { pcm.kill();await pcm.closed; }
+  const seekPcm=[];
+  for(const row of windows) {
+    const [sought,isolated]=await Promise.all([
+      seekAacPcm(file,row.unit,signal),decodeAacAccessUnitWindow(file,row.unit,packets,signal),
+    ]);
+    need(sought.equals(row.pcm)&&isolated.equals(row.pcm),
+      `AAC seek with the stock preroll differs from linear PCM at sample ${row.unit*AAC_UNIT}: ${path.basename(file)}.`);
+    seekPcm.push({unit:row.unit,sample:row.unit*AAC_UNIT,sha256:createHash('sha256').update(sought).digest('hex'),isolatedPair:true});
+  }
   return { codec: a.codec_name, profile: a.profile, sampleRate: Number(a.sample_rate), channels: a.channels, duration: Number(a.duration),
-    timelineSamples: at, playbackPcmSha256:decoded.digest('hex'), bitrate: Number(a.bit_rate), packets: packets.length, packetSha256, first, last };
+    timelineSamples: at, playbackPcmSha256:decoded.digest('hex'), bitrate: Number(a.bit_rate), packets: packets.length, packetSha256,
+    decoderConfigSha256,first,last,...(seekRequired?{seekPcm}:{}) };
 }
 
 export async function measureLoudness(file, count, signal) {

@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { need } from './desktop-proof.mjs';
 
 const MOVIE_SCALE=48000, VIDEO_SCALE=60000, FRAME_DURATION=1000, AUDIO_FRAME=800, PRIMING=1024;
@@ -143,6 +144,20 @@ function audioTiming(stbl,n,check) {
     packets+=run;ticks+=run*tick;
   }
   check(packets===count&&ticks===n+PRIMING,'audio stts length does not match playback plus AAC priming');
+  return count;
+}
+
+function audioRoll(st,count,check) {
+  const d=data(one(st,'sgpd',check)), g=data(one(st,'sbgp',check));
+  full(d,'audio sgpd roll',check,[1]);
+  check(d.length===18&&d.toString('latin1',4,8)==='roll'&&d.readUInt32BE(8)===2&&
+    d.readUInt32BE(12)===1&&d.readInt16BE(16)===-1,
+  'audio sgpd must contain exactly stock roll distance -1');
+  full(g,'audio sbgp roll',check);
+  check(g.length===20&&g.toString('latin1',4,8)==='roll'&&g.readUInt32BE(8)===1&&
+    g.readUInt32BE(12)===count&&g.readUInt32BE(16)===1,
+  'audio sbgp roll must map every AAC access unit to the single stock description');
+  return {distance:-1,accessUnits:count};
 }
 
 // ISO BMFF stss uses one-based sample numbers in decode order, not PTS
@@ -164,30 +179,34 @@ function syncTable(st,count,check) {
   });
 }
 
-function videoSampleIndex(st,count,mdat,check) {
-  check(new Set(st.map(b=>b.kind)).size===st.length,'video stbl has duplicate sample tables');
+export function sampleLayoutDigest(samples) {
+  return createHash('sha256').update(JSON.stringify(samples.map(({pos,size})=>[pos,size]))).digest('hex');
+}
+
+function sampleIndex(st,count,mdat,role,check) {
+  check(new Set(st.map(b=>b.kind)).size===st.length,`${role} stbl has duplicate sample tables`);
   const sizes=data(one(st,'stsz',check));
-  full(sizes,'video stsz',check);
-  check(sizes.length>=12&&sizes.readUInt32BE(8)===count,'video stsz count differs from the locked timeline');
+  full(sizes,`${role} stsz`,check);
+  check(sizes.length>=12&&sizes.readUInt32BE(8)===count,`${role} stsz count differs from the locked timeline`);
   const uniform=sizes.readUInt32BE(4);
-  check(sizes.length===12+(uniform?0:4*count),'video stsz invalid sample size table');
+  check(sizes.length===12+(uniform?0:4*count),`${role} stsz invalid sample size table`);
   const offsetBox=st.filter(b=>b.kind==='stco'||b.kind==='co64');
-  check(offsetBox.length===1,'video stbl must have exactly one stco or co64');
+  check(offsetBox.length===1,`${role} stbl must have exactly one stco or co64`);
   const offsets=data(offsetBox[0]), wide=offsetBox[0].kind==='co64', stride=wide?8:4;
-  full(offsets,'video chunk offsets',check);
-  check(offsets.length>=8,'video chunk offset count missing');
+  full(offsets,`${role} chunk offsets`,check);
+  check(offsets.length>=8,`${role} chunk offset count missing`);
   const chunkCount=offsets.readUInt32BE(4);
-  check(chunkCount>0&&chunkCount<=count&&offsets.length===8+stride*chunkCount,'video chunk offsets invalid count or size');
+  check(chunkCount>0&&chunkCount<=count&&offsets.length===8+stride*chunkCount,`${role} chunk offsets invalid count or size`);
   const runs=data(one(st,'stsc',check));
-  full(runs,'video stsc',check);
-  check(runs.length>=8,'video stsc truncated count');
+  full(runs,`${role} stsc`,check);
+  check(runs.length>=8,`${role} stsc truncated count`);
   const runCount=runs.readUInt32BE(4);
-  check(runCount>0&&runCount<=chunkCount&&runs.length===8+12*runCount,'video stsc invalid row count or size');
+  check(runCount>0&&runCount<=chunkCount&&runs.length===8+12*runCount,`${role} stsc invalid row count or size`);
   let previous=0;
   const mapping=Array.from({length:runCount},(_,i)=>{
     const at=8+12*i, first=runs.readUInt32BE(at), perChunk=runs.readUInt32BE(at+4);
     check((i!==0||first===1)&&first>previous&&first<=chunkCount&&perChunk>0&&perChunk<=count&&runs.readUInt32BE(at+8)===1,
-      'video stsc invalid chunk range, sample count or sample description');
+      `${role} stsc invalid chunk range, sample count or sample description`);
     previous=first;
     return {first,perChunk};
   });
@@ -197,19 +216,23 @@ function videoSampleIndex(st,count,mdat,check) {
     if(mapping[run+1]?.first===chunk)run++;
     const at=8+stride*(chunk-1);
     let pos=wide?number64(offsets,at,false,check):offsets.readUInt32BE(at);
-    check(pos>=end&&pos<mdat.end,'video sample chunks overlap, run backwards or are outside mdat');
+    check(pos>=end&&pos<mdat.end,`${role} sample chunks overlap, run backwards or are outside mdat`);
     const n=mapping[run].perChunk;
-    check(n<=count-samples.length,'video stsc maps excess samples');
+    check(n<=count-samples.length,`${role} stsc maps excess samples`);
     for(let i=0;i<n;i++) {
       const size=uniform||sizes.readUInt32BE(12+4*samples.length);
-      check(size>=5&&size<=mdat.end-pos,'video sample is empty, truncated or outside mdat');
+      check(size>=(role==='video'?5:1)&&size<=mdat.end-pos,`${role} sample is empty, truncated or outside mdat`);
       samples.push({pos,size});
       pos+=size;
     }
     end=pos;
   }
-  check(samples.length===count,'video sample mapping is incomplete');
-  return {samples,sync:syncTable(st,count,check)};
+  check(samples.length===count,`${role} sample mapping is incomplete`);
+  return samples;
+}
+
+function videoSampleIndex(st,count,mdat,check) {
+  return {samples:sampleIndex(st,count,mdat,'video',check),sync:syncTable(st,count,check)};
 }
 
 async function proveIdrTable(file,index,check,signal) {
@@ -356,7 +379,22 @@ function visualEntry(stbl,dims,check) {
     colour:{primaries:1,transfer:1,matrix:1,fullRange:false},spsVui:spsVui(avc.subarray(8,8+spsSize),check)};
 }
 
-function audioEntry(stbl,check) {
+function esdsDescriptor(bytes,at,tag,check) {
+  check(at+2<=bytes.length&&bytes[at++]===tag,`audio esds expected descriptor ${tag}`);
+  let size=0;
+  for(let i=0;i<4;i++) {
+    check(at<bytes.length,'audio esds truncated descriptor length');
+    const b=bytes[at++];
+    size=size*128+(b&127);
+    if(b<128) {
+      check(size<=bytes.length-at,'audio esds truncated descriptor body');
+      return {data:bytes.subarray(at,at+size),end:at+size};
+    }
+  }
+  check(false,'audio esds invalid descriptor length');
+}
+
+function audioEntry(stbl,id,check) {
   const entry=data(one(stbl,'stsd',check));
   full(entry,'audio stsd',check);
   check(entry.length>=8&&entry.readUInt32BE(4)===1,'audio stsd must have one sample description');
@@ -364,11 +402,24 @@ function audioEntry(stbl,check) {
   check(b.end===entry.length&&b.at===8,'audio has another sample description');
   const a=data(b);
   check(a.length>=28&&a.readUInt16BE(6)===1,'mp4a must use the single self-contained data reference');
-  check(a.readUInt16BE(8)===0&&a.readUInt16BE(16)===2&&a.readUInt32BE(24)===MOVIE_SCALE*UNITY,
+  check(a.readBigUInt64BE(8)===0n&&a.readUInt16BE(16)===2&&a.readUInt16BE(18)===16&&
+    a.readUInt32BE(20)===0&&a.readUInt32BE(24)===MOVIE_SCALE*UNITY,
     'mp4a must declare one stereo 48 kHz sample description');
   const kids=children(b,28,check);
   only(kids,['esds','btrt'],'mp4a sample description',check);
-  one(kids,'esds',check);
+  const e=data(one(kids,'esds',check));
+  full(e,'audio esds',check);
+  const es=esdsDescriptor(e,4,3,check);
+  check(es.end===e.length&&es.data.length>=3&&es.data.readUInt16BE(0)===id&&es.data[2]===0,
+    'audio esds has a wrong stream identity or optional fields');
+  const dc=esdsDescriptor(es.data,3,4,check), sl=esdsDescriptor(es.data,dc.end,6,check);
+  check(dc.data.length>=13&&dc.data[0]===0x40&&dc.data[1]===0x15&&
+    sl.end===es.data.length&&sl.data.length===1&&sl.data[0]===2,'audio esds is not the stock MPEG-4 AAC descriptor');
+  const asc=esdsDescriptor(dc.data,13,5,check);
+  check(asc.end===dc.data.length&&[2,5].includes(asc.data.length)&&asc.data.readUInt16BE(0)===0x1190&&
+    (asc.data.length===2||asc.data.toString('hex',2)==='56e500'),
+  'audio decoder config must be AAC-LC stereo 48 kHz with 1024-sample access units and no SBR');
+  return createHash('sha256').update(asc.data).digest('hex');
 }
 
 function selfContained(minf,role,check) {
@@ -452,19 +503,29 @@ export async function inspectFinalPresentation(file,dims,count,signal) {
     const visual=video?visualEntry(st,dims,check):null;
     check(tk.readUInt32BE(q+52)===(video?dims.width*UNITY:0)&&tk.readUInt32BE(q+56)===(video?dims.height*UNITY:0),
       `${role} tkhd width and height must equal ${video?'the coded video size':'zero'}`);
-    if(!video){audioEntry(st,check);audioTiming(st,movieDuration,check);}
+    const accessUnits=video?count:audioTiming(st,movieDuration,check);
+    const roll=video?null:audioRoll(st,accessUnits,check);
+    const decoderConfigSha256=video?null:audioEntry(st,id,check);
+    const index=video?videoSampleIndex(st,count,mdat,check):{samples:sampleIndex(st,accessUnits,mdat,'audio',check)};
     const composition=video?compositionStart(st,count,check):null;
-    const sync=video?(await proveIdrTable(file,videoSampleIndex(st,count,mdat,check),check,signal)).sync:null;
+    const sync=video?(await proveIdrTable(file,index,check,signal)).sync:null;
     const edit=edits(one(tr,'edts',check),movieDuration,composition?.mediaStart??PRIMING,role,check);
     const ticks=composition?.headerDuration??(movieDuration+PRIMING), scale=video?VIDEO_SCALE:MOVIE_SCALE;
     check(m.scale===scale&&m.duration===ticks,
       `${role} mdhd timescale or duration (got ${m.duration}/${m.scale}, expected ${ticks}/${scale}, edit start ${edit.mediaStart})`);
-    return {id,enabled:true,inMovie:true,matrix:tMatrix,volume:video?0:1,layer:0,alternateGroup:video?0:1,selfContained:true,trackDuration:duration,
-      mediaTimescale:m.scale,mediaDuration:m.duration,edit,...(video?{...visual,width:dims.width,height:dims.height,syncSamples:sync}:{})};
+    return {samples:index.samples,facts:{id,enabled:true,inMovie:true,matrix:tMatrix,volume:video?0:1,layer:0,alternateGroup:video?0:1,selfContained:true,
+      trackDuration:duration,mediaTimescale:m.scale,mediaDuration:m.duration,edit,...(video?{...visual,width:dims.width,height:dims.height,syncSamples:sync}:
+        {roll,decoderConfigSha256,sampleMapSha256:sampleLayoutDigest(index.samples)})}};
   };
   const [video,audio]=await Promise.all(tracks.map((t,i)=>readTrack(t,i===0?'video':'audio')));
-  check(video.id!==audio.id,'track IDs must be distinct');
+  check(video.facts.id!==audio.facts.id,'track IDs must be distinct');
+  for(let v=0,a=0;v<video.samples.length&&a<audio.samples.length;) {
+    const x=video.samples[v], y=audio.samples[a];
+    if(x.pos+x.size<=y.pos)v++;
+    else if(y.pos+y.size<=x.pos)a++;
+    else check(false,'video and AAC access unit byte ranges overlap');
+  }
   stockUserData(root,check);
-  return {format:'mp4',timescale:mc.scale,duration:mc.duration,rate:1,volume:1,matrix:transform,video,audio,
+  return {format:'mp4',timescale:mc.scale,duration:mc.duration,rate:1,volume:1,matrix:transform,video:video.facts,audio:audio.facts,
     userMetadata:'none',chapters:0};
 }

@@ -8,13 +8,13 @@ import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { setTimeout as pause } from 'node:timers/promises';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { FINISH_ROOT, argumentsOf, assertMovieReceipt, assertSourceProofBytes, holdMovieProofBytes, main, namesFor, publishJournal } from '../tools/desktop-finish.mjs';
-import { audioProof, avcEssence, bandGraph, decodedVideo, encoderArguments, exactCaptureToolVersions, finishArguments, inspectMediaTools, ptsGrid, rawin, rawSize,
-  probe, readRawFrames, recheckMediaTools, run, seekDecodedFrame, seekIndices, STRICT, videoAndPackets, videoPacketLedger } from '../tools/lib/desktop-finish-media.mjs';
+import { FINISH_ROOT, argumentsOf, assertMovieReceipt, assertSourceProofBytes, checkLocalAcceptance, finishOne, holdMovieProofBytes, main, namesFor, publishJournal } from '../tools/desktop-finish.mjs';
+import { audioProof, avcEssence, bandGraph, decodeAacAccessUnitWindow, decodedVideo, encoderArguments, exactCaptureToolVersions, finishArguments, inspectMediaTools, ptsGrid, rawin, rawSize,
+  probe, readRawFrames, recheckMediaTools, run, seekAacPcm, seekDecodedFrame, seekIndices, STRICT, videoAndPackets, videoPacketLedger } from '../tools/lib/desktop-finish-media.mjs';
 import { inspectFinalPresentation, inspectVideoRandomAccess } from '../tools/lib/desktop-finish-presentation.mjs';
 import { nativeFinishSelfTest, testDisposableMedia, testDisposableTransaction, verifyNativeSelfTest } from '../tools/lib/desktop-finish-native.mjs';
 import { runDisposableWorker } from '../tools/lib/desktop-finish-disposable.mjs';
-import { inspectNumberedTask, readTaskRecords, taskPresence } from '../tools/lib/desktop-finish-task.mjs';
+import { inspectNumberedTask, readTaskRecords, requireOuterTaskObservation, taskPresence, workerExitPath } from '../tools/lib/desktop-finish-task.mjs';
 import { CAPTURE_MANIFEST_SHA256, FINISH_BLOCK_END, FINISH_BLOCK_START, FROZEN_ENGINE, FROZEN_READY_COMMIT, acceptedCaptureGate,
   acceptedOrderGate, assertPinnedCaptureGates, calibratedFloor, captureProof, claimCaptureRead, claimFinish, cueWitnesses,
   exclusiveStage, finishOrderDigest, hashRecord, inputFiles, manifestAt, parseFinishOrderBlock, partsText, publishRecord, splitFile,
@@ -93,13 +93,19 @@ function literalOrder(f:ReturnType<typeof orderFixture>) {
     .replace(/^TOOLS='[a-f0-9]{64}'$/m,`TOOLS='${f.tree}'`);
 }
 
-function literalFollowup(f:ReturnType<typeof orderFixture>,mode='accept') {
+function literalFollowup(f:ReturnType<typeof orderFixture>,mode='accept',outer?:{taskId:string,code:string,observedLog:string,observedOrder:string,log?:string}) {
   const doc=fs.readFileSync(path.join(root,'handoff/desktop/finish-kit/SECTION-F.md'),'utf8');
   const source=doc.match(/^```bash\n(# FINISH-only recovery[^]*?)^```$/m)?.[1];
   if(!source)throw new Error('The literal FINISH followup block is absent.');
-  return source.replace(/^cd \/c\/Users\/.*$/m,`cd ${shellQuote(shellPath(f.film))}`)
+  const log=outer?.log??path.join(f.logs,'example numbered log');
+  const block=source.replace(/^cd \/c\/Users\/.*$/m,`cd ${shellQuote(shellPath(f.film))}`)
     .replace(/^TOOLS='[a-f0-9]{64}'$/m,`TOOLS='${f.tree}'`).replace(/^ORDER=.*$/m,`ORDER='${f.sha}'`)
-    .replace(/^MODE=recover$/m,`MODE=${mode}`).replace(/^LOG=''$/m,`LOG='example numbered log'`);
+    .replace(/^MODE=recover$/m,`MODE=${mode}`).replace(/^LOG=''$/m,`LOG=${shellQuote(shellPath(log))}`);
+  if(!outer)return block;
+  return block.replace(/^OUTER_TASK_ID=''$/m,`OUTER_TASK_ID=${shellQuote(outer.taskId)}`)
+    .replace(/^OUTER_EXIT=''$/m,`OUTER_EXIT=${shellQuote(outer.code)}`)
+    .replace(/^OUTER_LOG=''$/m,`OUTER_LOG=${shellQuote(shellPath(outer.observedLog))}`)
+    .replace(/^OUTER_ORDER=''$/m,`OUTER_ORDER=${shellQuote(outer.observedOrder)}`);
 }
 
 function literalStandIns(f:ReturnType<typeof orderFixture>) {
@@ -120,7 +126,7 @@ function literalStandIns(f:ReturnType<typeof orderFixture>) {
     '    test -d "$CARCASS_WORK_WIN/start.lock" || exit 98',
     '    printf "%s\\n" "FINISH: test double worker ended"',
     '    exit "${WORKER_EXIT:-0}" ;;',
-    '  --record-task-exit) printf "%s\\n" "$5" > "$3/finish.log.exit"; exit $? ;;',
+    '  --record-worker-exit) printf "%s\\n" "$5" > "$3/finish.log.worker-exit"; exit $? ;;',
     '  --check-local-acceptance|--inspect-task) printf "%s\\n" "MUTABLE NODE EXECUTED"; exit 91 ;;',
     'esac',
     `exec ${shellQuote(process.execPath)} "$@"`,
@@ -740,7 +746,7 @@ describe('finish QA on real stock-encoded and muxed files with legal PTS',()=>{
     expect(actual.timelineSamples).toBe(preparedAudio.timelineSamples);
     expect(actual.playbackPcmSha256).not.toBe(preparedAudio.playbackPcmSha256);
     await expect(proveOutput({file:p.movies.master,dims:muxDims,total:muxDims.framesTotal,
-      rehearsal:true,preparedAudio,loudness:false})).rejects.toThrow(/AAC packet payload, order, timeline PCM/);
+      rehearsal:true,preparedAudio,loudness:false})).rejects.toThrow(/AAC packet payload, decoder config, order, timeline PCM/);
   },30000);
 });
 
@@ -748,10 +754,20 @@ describe('FINISH literal order, local recovery and authenticated S8',()=>{
   const fresh=(f:ReturnType<typeof orderFixture>)=>
     f.shell(`set -e -o pipefail; . tools/desktop-finish-launch.sh; carcass_finish_fresh_order ${f.sha}`);
   const launched=(f:ReturnType<typeof orderFixture>)=>fs.readdirSync(f.logs).map(n=>path.join(f.logs,n,'finish.log')).sort();
+  const observed=(f:ReturnType<typeof orderFixture>,log=path.join(f.logs,'example numbered log'),code='0')=>
+    ({taskId:'disposable controller id',code,observedLog:log,observedOrder:f.sha,log});
+  it('does not open a previous proof journal or grant a reused production worker PASS',async()=>{
+    const managed=temp(), release=path.join(managed,'release');fs.mkdirSync(release);
+    fs.writeFileSync(path.join(managed,'proved-t1.json'),'intentionally not readable as proof');
+    const before=directoryLedger(managed);
+    await expect(finishOne({opts:{take:1,rehearsal:false},managed,release,capture:{spec:{framesTotal:11861}},
+      assertRoots:()=>{}})).rejects.toThrow(/Production FINISH already has a proof journal/);
+    expect(directoryLedger(managed)).toEqual(before);
+  });
   it.skipIf(process.platform==='win32')('authenticates every installed pinned blob before either recovery or acceptance executes Node',()=>{
     const f=orderFixture(), env=literalStandIns(f), file='tools/lib/desktop-finish-presentation.mjs';
     for(const mode of ['accept','recover']) {
-      const clean=f.shell(literalFollowup(f,mode),env);
+      const clean=f.shell(literalFollowup(f,mode,observed(f)),env);
       expect(clean.status,clean.stderr).toBe(91);
       expect(clean.stdout).toContain('MUTABLE NODE EXECUTED');
     }
@@ -759,7 +775,7 @@ describe('FINISH literal order, local recovery and authenticated S8',()=>{
     fs.appendFileSync(path.join(f.film,file),'\n// Changed behind the status check.\n');
     expect(gitFixture(f.film,'status','--porcelain=v1').trim()).toBe('');
     for(const mode of ['accept','recover']) {
-      const changed=f.shell(literalFollowup(f,mode),env);
+      const changed=f.shell(literalFollowup(f,mode,observed(f)),env);
       expect(changed.status,changed.stderr).toBe(65);
       expect(changed.stdout).not.toContain('MUTABLE NODE EXECUTED');
     }
@@ -788,7 +804,7 @@ describe('FINISH literal order, local recovery and authenticated S8',()=>{
     const logs=temp(), order='a'.repeat(40), leaf=`finish-${order.slice(0,12)}-NotNewest`.slice(0,-1), dir=path.join(logs,leaf);
     expect(leaf.endsWith('NotNewes')).toBe(true);
     fs.mkdirSync(dir);
-    const log=path.join(dir,'finish.log'), journal=path.join(dir,'task.jsonl'), exit=log+'.exit';
+    const log=path.join(dir,'finish.log'), journal=path.join(dir,'task.jsonl'), exit=workerExitPath(log);
     const utc='2026-12-01T01:01:00Z', boot='2026-12-01T00:01:00Z';
     const processRow=(pid:number,parent:number,image:string,born=utc)=>({pid,parent,image,born});
     const launcher=processRow(510,400,'bash.exe'), native=processRow(511,510,'node.exe'),
@@ -805,27 +821,29 @@ describe('FINISH literal order, local recovery and authenticated S8',()=>{
     const seen:string[]=[];
     await expect(inspectNumberedTask(logs,order,undefined,{say:s=>seen.push(s),snapshot})).rejects.toThrow();
     expect(seen).toContain(`FINISH LOG ${log}`);
+    expect(seen).toContain('FINISH OUTER BACKGROUND TASK EXIT UNKNOWN TO THIS RECOVERY');
     write(body,'{"event":');
     const prior=directoryLedger(logs);
     const live=await inspectNumberedTask(logs,order,undefined,{say:s=>seen.push(s),snapshot});
     expect(live.status).toBe('LIVE');
     expect(live.found.get(514)).toMatchObject({label:'descendant',pid:514,parent:513});
-    expect(live.state).toMatchObject({exitCode:null,incomplete:true});
+    expect(live.state).toMatchObject({workerExitCode:null,incomplete:true});
     expect(directoryLedger(logs)).toEqual(prior);
     expect(taskPresence(live.state,{boot,now:utc,rows:[]}).status).toBe('UNRESOLVED');
     const orphan=taskPresence(live.state,{boot,now:utc,rows:[desc]});
     expect(orphan.status).toBe('UNRESOLVED');
     expect(orphan.undetermined.has(desc.pid)).toBe(true);
-    const end=[...body,{event:'child-end',id:'id',pid:513,code:0},{event:'phase-end',role:'worker',pid:512,code:0},{event:'task-exit',pid:510,code:0}];
+    const end=[...body,{event:'child-end',id:'id',pid:513,code:0},{event:'phase-end',role:'worker',pid:512,code:0},
+      {event:'worker-status',observedPhase:'worker',pid:510,code:0}];
     write(end);fs.writeFileSync(exit,'0\n');
     const closed=readTaskRecords(dir,order);
-    expect(taskPresence(closed,{boot,now:utc,rows:[]}).status).toBe('RECORDED EXIT');
+    expect(taskPresence(closed,{boot,now:utc,rows:[]}).status).toBe('RECORDED WORKER EXIT ONLY');
     expect(taskPresence(closed,{boot,now:utc,rows:[processRow(512,900,'not-node.exe')]}).status).toBe('UNRESOLVED');
     expect(taskPresence(closed,{boot:'2026-12-01T01:02:00Z',now:'2026-12-01T01:03:00Z',rows:[]}).status).toBe('REBOOTED');
     fs.mkdirSync(path.join(logs,`finish-${order.slice(0,12)}-NewerRun`));
     await expect(inspectNumberedTask(logs,order,undefined,{say:()=>{},snapshot})).rejects.toThrow(/ambiguous/);
     await expect(inspectNumberedTask(logs,order,leaf,{say:()=>{},snapshot:async()=>({boot,now:utc,rows:[]})}))
-      .resolves.toMatchObject({status:'RECORDED EXIT'});
+      .resolves.toMatchObject({status:'RECORDED WORKER EXIT ONLY'});
     fs.writeFileSync(exit,'1\n');
     expect(()=>readTaskRecords(dir,order)).toThrow(/exit file disagrees/);
   });
@@ -845,6 +863,40 @@ describe('FINISH literal order, local recovery and authenticated S8',()=>{
     expect(gitFixture(f.film,'rev-parse','HEAD').trim()).toBe(f.sha);
     expect(directoryLedger(f.capture)).toEqual(original);
   },30000);
+  it.skipIf(process.platform==='win32')('requires the outer exit even after worker zero, a failing tail and a removed start lock',async()=>{
+    for(const injected of ['','tail() { return 76; }','rmdir() { return 77; }']) {
+      const f=orderFixture(), env=literalStandIns(f), before=directoryLedger(f.capture);
+      const code=literalOrder(f).replace(/^carcass_finish_run /m,`${injected}\ncarcass_finish_run `);
+      // The spawning controller independently sees the real shell process exit.
+      const outer=f.shell(code,env), expected=!injected?0:injected.startsWith('tail')?76:74;
+      expect(outer.status,outer.stderr).toBe(expected);
+      const [log]=launched(f);
+      expect(outer.stdout).toContain(`FINISH LOG ${log}`);
+      expect(fs.readFileSync(workerExitPath(log),'utf8')).toBe('0\n');
+      expect(fs.existsSync(log+'.exit')).toBe(false);
+      expect(fs.existsSync(path.join(f.work,'start.lock'))).toBe(expected===74);
+      const saved=directoryLedger(f.work);
+      const evidence=observed(f,log,String(outer.status));
+      const base=literalFollowup(f,'accept',evidence);
+      const withObservation=f.shell(base,env);
+      expect(withObservation.status,withObservation.stderr).toBe(expected===0?91:75);
+      expect(withObservation.stdout).toContain(expected===0?'MUTABLE NODE EXECUTED':'FINISH HOLD');
+      if(expected===0)expect(requireOuterTaskObservation(log,f.sha,evidence)).toBe(evidence.taskId);
+      else {
+        expect(()=>requireOuterTaskObservation(log,f.sha,evidence)).toThrow(/separately observed outer background task exit zero/);
+        await expect(checkLocalAcceptance(f.film,{commit:f.sha},log,undefined,undefined,evidence)).rejects.toThrow(/FINISH HOLD/);
+      }
+      const lost=f.shell(literalFollowup(f,'accept'),env);
+      expect(lost.status,lost.stderr).toBe(75);
+      expect(lost.stdout).toContain('FINISH HOLD');
+      expect(lost.stdout).not.toContain('MUTABLE NODE EXECUTED');
+      for(const absentOrWrong of [undefined,{...evidence,code:'0',observedLog:path.join(f.logs,'different')},
+        {...evidence,code:'0',observedOrder:'0'.repeat(40)},{...evidence,code:'0',taskId:'\n'}, {...evidence,code:'00'}])
+        await expect(checkLocalAcceptance(f.film,{commit:f.sha},log,undefined,undefined,absentOrWrong)).rejects.toThrow(/FINISH HOLD/);
+      expect(directoryLedger(f.work)).toEqual(saved);
+      expect(directoryLedger(f.capture)).toEqual(before);
+    }
+  },90000);
   it.skipIf(process.platform==='win32')('runs the literal bootstrap and refuses TOOL CLEAR when the actual probe exit is nonzero',()=>{
     const f=orderFixture(), original=directoryLedger(f.capture), code=literalOrder(f), base=literalStandIns(f);
     const falseClear=f.shell(code,{...base,PROBE_TEXT:'TOOL CLEAR',PROBE_EXIT:'19'});
@@ -865,7 +917,7 @@ describe('FINISH literal order, local recovery and authenticated S8',()=>{
     expect(nativeFailed.status,nativeFailed.stderr).toBe(31);
     let logs=launched(failedFixture);
     expect(logs).toHaveLength(1);
-    expect(fs.readFileSync(logs[0]+'.exit','utf8')).toBe('31\n');
+    expect(fs.readFileSync(workerExitPath(logs[0]),'utf8')).toBe('31\n');
     expect(fs.readFileSync(logs[0],'utf8')).not.toContain('test double worker ended');
     expect(fs.existsSync(path.join(failedFixture.work,'start.lock'))).toBe(false);
     const repeat=failed({});
@@ -875,7 +927,7 @@ describe('FINISH literal order, local recovery and authenticated S8',()=>{
     const workerFixture=orderFixture(), worker=workerFixture.shell(literalOrder(workerFixture),{...literalStandIns(workerFixture),WORKER_EXIT:'23'});
     expect(worker.status,worker.stderr).toBe(23);
     expect(launched(workerFixture)).toHaveLength(1);
-    expect(fs.readFileSync(launched(workerFixture)[0]+'.exit','utf8')).toBe('23\n');
+    expect(fs.readFileSync(workerExitPath(launched(workerFixture)[0]),'utf8')).toBe('23\n');
     const f=orderFixture(), original=directoryLedger(f.capture), code=literalOrder(f), base=literalStandIns(f);
     const marker=path.join(f.work,'stub-native-child.pid');
     const child=spawn(bashPath(),['--noprofile','--norc','-c',code],{cwd:f.film,env:{...base,PROBE_HOLD:'1'},detached:true,
@@ -892,7 +944,7 @@ describe('FINISH literal order, local recovery and authenticated S8',()=>{
       expect(fs.existsSync(lock)).toBe(true);
       logs=launched(f);
       expect(logs).toHaveLength(1);
-      expect(logs.filter(l=>!fs.existsSync(l+'.exit'))).toHaveLength(1);
+      expect(logs.filter(l=>!fs.existsSync(workerExitPath(l)))).toHaveLength(1);
       const competing=f.shell(code,base);
       expect(competing.status,competing.stderr).toBe(75);
       expect(launched(f)).toEqual(logs);
@@ -904,7 +956,7 @@ describe('FINISH literal order, local recovery and authenticated S8',()=>{
       expect(refused.status,refused.stderr).toBe(75);
       expect(refused.stdout).toContain('already has a numbered attempt');
       expect(launched(f)).toEqual(logs);
-      expect(fs.existsSync(logs[0]+'.exit')).toBe(false);
+      expect(fs.existsSync(workerExitPath(logs[0]))).toBe(false);
       expect(directoryLedger(f.capture)).toEqual(original);
     } finally { if(child.exitCode===null&&child.signalCode===null)process.kill(-child.pid!,'SIGKILL');await closed; }
   },120000);
@@ -936,7 +988,7 @@ describe('FINISH literal order, local recovery and authenticated S8',()=>{
     const r=fs.readFileSync(logs[0],'utf8');
     expect(r).toContain('FINISH NATIVE SELF-TEST: OK');
     expect(r).toMatch(/FINISH: FAIL inputs:/);
-    expect(fs.readFileSync(logs[0]+'.exit','utf8')).toMatch(/^1\r?\n$/);
+    expect(fs.readFileSync(workerExitPath(logs[0]),'utf8')).toMatch(/^1\r?\n$/);
     const receipt=path.join(path.dirname(logs[0]),'native-selftest.json');
     await expect(verifyNativeSelfTest(receipt,f.sha,await inspectMediaTools())).resolves.toMatch(/^[a-f0-9]{64}$/);
     expect(directoryLedger(f.capture)).toEqual(original);
@@ -1101,6 +1153,77 @@ describe('FINISH MP4 presentation, independent from exact picture and AAC bytes'
     });
   };
   for(const role of ['master','hd'] as const) {
+    it(`refuses all malformed or incomplete AAC roll pairs and adjacent mapping/ASC at all four ${role} gates`,async()=>{
+      const original=p.movies[role], dims=role==='master'?muxDims:muxHd, frames=muxDims.framesTotal;
+      const real=await proof(original,dims), ledger=await videoPacketLedger(original,frames);
+      expect(real.presentation.audio.roll).toEqual({distance:-1,accessUnits:20});
+      expect(real.audio.seekPcm.length).toBeGreaterThanOrEqual(4);
+      const variants=[
+        ['distance 0','sgpd',16,2,0,/sgpd must contain exactly stock roll distance -1/],
+        ['distance -32768','sgpd',16,2,0x8000,/sgpd must contain exactly stock roll distance -1/],
+        ['group index zero','sbgp',16,4,0,/sbgp roll must map every AAC access unit/],
+        ['group description 2','sbgp',16,4,2,/sbgp roll must map every AAC access unit/],
+        ['group description max','sbgp',16,4,0xffffffff,/sbgp roll must map every AAC access unit/],
+        ['description type renamed','sgpd',4,4,'rap ',/sgpd must contain exactly stock roll distance -1/],
+        ['mapping type renamed','sbgp',4,4,'rap ',/sbgp roll must map every AAC access unit/],
+        ['description version 255','sgpd',0,1,255,/audio sgpd roll version or flags/],
+        ['mapping version 1','sbgp',0,1,1,/audio sbgp roll version or flags/],
+        ['mapping flag 1','sbgp',3,1,1,/audio sbgp roll version or flags/],
+        ['missing description','sgpd',-4,4,'free',/unexpected box: free/],
+        ['missing map','sbgp',-4,4,'free',/unexpected box: free/],
+        ['duplicate description','sbgp',-4,4,'sgpd',/duplicate sample tables/],
+        ['one unit uncovered','sbgp',12,4,19,/sbgp roll must map every AAC access unit/],
+        ['one excess unit','sbgp',12,4,21,/sbgp roll must map every AAC access unit/],
+        ['two declared mapping rows','sbgp',8,4,2,/sbgp roll must map every AAC access unit/],
+        ['description entry width','sgpd',8,4,4,/sgpd must contain exactly stock roll distance -1/],
+        ['different description count','sgpd',12,4,2,/sgpd must contain exactly stock roll distance -1/],
+        ['AAC size table count','stsz',8,4,19,/audio stsz count differs/],
+        ['AAC sample entry index','stsc',16,4,2,/audio stsc invalid/],
+        ['AAC inter-track byte overlap','stco',8,4,'video-first-offset',/video and AAC access unit byte ranges overlap|audio sample chunks overlap/],
+        ['AAC alternative AudioSpecificConfig','esds',-1,2,0x1188,/audio decoder config must be AAC-LC stereo 48 kHz/],
+      ] as const;
+      for(const [name,box,offset,width,value,why] of variants) {
+        const b=fs.readFileSync(original), x=fixtureMp4(b);
+        const loc=box==='esds'?fixtureChild(b,fixtureChild(b,x.audio.stsd,'mp4a',8),'esds',28):fixtureChild(b,x.audio.stbl,box);
+        let at=loc.body+offset;
+        if(box==='esds') {
+          at=b.indexOf(Buffer.from([0x11,0x90]),loc.body);
+          expect(at).toBeLessThan(loc.end);
+          expect(at).toBeGreaterThanOrEqual(loc.body);
+        }
+        if(value==='video-first-offset') b.writeUInt32BE(b.readUInt32BE(fixtureChild(b,x.video.stbl,'stco').body+8),at);
+        else if(typeof value==='string') b.write(value,at,width,'ascii');
+        else b.writeUIntBE(value,at,width);
+        const file=path.join(temp(),`${role} AAC ${name}.mp4`);
+        fs.writeFileSync(file,b);
+        if(name==='distance 0')await payloads(file,original);
+        await rejectAtBothGates(file,why,role);
+        await expect(assertMovieReceipt({file,dims,frames,record:{...await hashRecord(file),presentation:real.presentation,audio:real.audio},
+          packetLedger:ledger,expectedAudio:preparedAudio,randomAccess:[]})).rejects.toThrow(why);
+      }
+    },60000);
+  }
+  it('proves actual audio-only seeks against linear PCM with one preceding access unit, not direct entry',async()=>{
+    for(const [role,dims] of [['master',muxDims],['hd',muxHd]] as const) {
+      const file=p.movies[role], result=await proof(file,dims);
+      const {stdout:linear}=await run('ffmpeg',[...STRICT,'-vn','-i',file,'-map','0:a:0','-c:a','pcm_s16le','-f','s16le','pipe:1']);
+      expect(result.audio.seekPcm.map(({unit})=>unit)).toEqual([1,4,9,14]);
+      for(const row of result.audio.seekPcm) {
+        expect(row.isolatedPair).toBe(true);
+        expect(row.sha256).toBe(sha256(linear.subarray(row.sample*4,(row.sample+1024)*4)));
+      }
+      const {packets}=await probe(file,['-select_streams','a:0','-show_packets','-show_data_hash','sha256','-show_entries','packet=pos,size,data_hash']);
+      const unit=9, expected=linear.subarray(unit*4096,(unit+1)*4096);
+      const noPreroll=await decodeAacAccessUnitWindow(file,unit,packets,undefined,0);
+      const withPreroll=await decodeAacAccessUnitWindow(file,unit,packets);
+      const differences=Array.from({length:2048},(_,i)=>Math.abs(noPreroll.readInt16LE(i*2)-expected.readInt16LE(i*2)));
+      expect(withPreroll.equals(expected)).toBe(true);
+      expect((await seekAacPcm(file,unit)).equals(expected)).toBe(true);
+      expect(differences.filter(n=>n>0).length).toBeGreaterThan(1000);
+      expect(Math.max(...differences)).toBeGreaterThan(100);
+    }
+  },15000);
+  for(const role of ['master','hd'] as const) {
     it(`rejects forged, malformed and implicit MP4 sync samples in ${role}, including unchanged sequential decode and broken ordinary seek`,async()=>{
       const original=p.movies[role], dims=role==='master'?muxDims:muxHd, frames=muxDims.framesTotal;
       const real=await proof(original,dims), ledger=await videoPacketLedger(original,frames);
@@ -1208,8 +1331,11 @@ describe('FINISH MP4 presentation, independent from exact picture and AAC bytes'
     } finally {fs.closeSync(fd);}
     expect(fs.statSync(sparse).size).toBeGreaterThan(2**32);
     expect(fs.statSync(sparse).blocks*512).toBeLessThan(1024*1024);
-    const stock=await proof(original);
-    await expect(proof(sparse)).resolves.toMatchObject({presentation:stock.presentation,audio:{playbackPcmSha256:stock.audio.playbackPcmSha256}});
+    const stock=await proof(original), big=await proof(sparse);
+    expect(big.presentation.video).toEqual(stock.presentation.video);
+    expect(big.presentation.audio.roll).toEqual(stock.presentation.audio.roll);
+    expect(big.presentation.audio.sampleMapSha256).not.toEqual(stock.presentation.audio.sampleMapSha256);
+    expect(big.audio).toEqual(stock.audio);
     expect(await videoPacketLedger(sparse,muxDims.framesTotal)).toBe(await videoPacketLedger(original,muxDims.framesTotal));
     await expect(seekDecodedFrame(sparse,muxDims,12)).resolves.toEqual(await seekDecodedFrame(original,muxDims,12));
     const rw=fs.openSync(sparse,'r+');
@@ -1313,6 +1439,8 @@ describe('FINISH MP4 presentation, independent from exact picture and AAC bytes'
       await expect(assertMovieReceipt({...opts,packetLedger:'e'.repeat(64)})).rejects.toThrow(/AVC ledger does not match/);
       await expect(assertMovieReceipt({...opts,randomAccess:undefined})).rejects.toThrow(/seek witness set missing or changed/);
       await expect(assertMovieReceipt({...opts,expectedAudio:{...preparedAudio,playbackPcmSha256:'d'.repeat(64)}}))
+        .rejects.toThrow(/AAC packet or playback PCM proof changed/);
+      await expect(assertMovieReceipt({...opts,record:{...record,audio:{...record.audio,seekPcm:[]}}}))
         .rejects.toThrow(/AAC packet or playback PCM proof changed/);
     }
   },15000);

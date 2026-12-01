@@ -32,6 +32,17 @@ const now=()=>new Date().toISOString();
 const ident=(r)=>r&&integer(r.pid)&&integer(r.parent)&&instant(r.born)&&typeof r.image==='string';
 const same=(a,b)=>a?.pid===b?.pid&&a?.parent===b?.parent&&a?.born===b?.born&&a?.image===b?.image;
 const absent=(f)=>!fs.lstatSync(f,{throwIfNoEntry:false});
+export const workerExitPath=(log)=>log+'.worker-exit';
+
+// The task controller's observation is supplied separately by the operator.
+// Neither recovery, this process nor its live Bash parent observes outer exit.
+export function requireOuterTaskObservation(log,order,{taskId,code,observedLog,observedOrder}={}) {
+  need(typeof taskId==='string'&&taskId.trim()===taskId&&taskId.length>0&&taskId.length<=160&&
+    !/[\x00-\x1f\x7f]/.test(taskId)&&code==='0'&&typeof observedLog==='string'&&observedLog.length>0&&
+    path.isAbsolute(observedLog)&&path.resolve(observedLog)===path.resolve(log)&&orderForm.test(order)&&observedOrder===order,
+  'FINISH HOLD: separately observed outer background task exit zero and its exact order and numbered log are required.');
+  return taskId;
+}
 
 export async function windowsProcessSnapshot(signal) {
   need(process.platform==='win32','FINISH process recovery requires native Windows.');
@@ -72,14 +83,15 @@ function newExit(file,status) {
 
 export function readTaskRecords(dir,order,{allowIncomplete=false}={}) {
   need(orderForm.test(order)&&taskName(order).test(path.basename(dir)),'Not a numbered FINISH directory for the authenticated order.');
-  const journal=path.join(dir,JOURNAL), log=path.join(dir,LOG), exit=log+'.exit';
+  const journal=path.join(dir,JOURNAL), log=path.join(dir,LOG), workerExit=workerExitPath(log);
   const raw=text(journal), incomplete=!raw.endsWith('\n');
   need(!incomplete||allowIncomplete,'FINISH journal has an incomplete record.');
   const complete=incomplete?raw.slice(0,raw.lastIndexOf('\n')+1):raw;
   const rows=complete.trimEnd().split('\n').map(l=>JSON.parse(l));
   const [head]=rows;
   need(head?.event==='task'&&head.order===order&&head.task===path.basename(dir)&&head.log===LOG&&
-    instant(head.utc)&&instant(head.boot)&&ident(head.launcher)&&/^bash\.exe$/i.test(head.launcher.image),
+    instant(head.utc)&&instant(head.boot)&&Date.parse(head.boot)<=Date.parse(head.utc)&&ident(head.launcher)&&
+    Date.parse(head.launcher.born)>=Date.parse(head.boot)&&Date.parse(head.launcher.born)<=Date.parse(head.utc)&&/^bash\.exe$/i.test(head.launcher.image),
   'FINISH journal does not prove a numbered native launcher for this order.');
   const phases=new Map(), children=new Map();
   let final=null;
@@ -111,16 +123,17 @@ export function readTaskRecords(dir,order,{allowIncomplete=false}={}) {
       need(child&&!child.end&&row.pid===(child.start?.pid??null)&&(row.code===null||integer(row.code)),
         'Invalid FINISH child exit record.');
       child.end=row;
-    } else if(row.event==='task-exit') {
-      const last=phases.get('worker')??phases.get('native');
-      need(last?.end?.code===row.code&&row.pid===head.launcher.pid&&(row.code!==0||phases.has('worker')),
-        'Finished task exit disagrees with its launcher or phase records.');
+    } else if(row.event==='worker-status') {
+      const observedPhase=phases.has('worker')?'worker':'native', last=phases.get(observedPhase);
+      need(row.observedPhase===observedPhase&&last?.end?.code===row.code&&row.pid===head.launcher.pid&&
+        (row.code!==0||observedPhase==='worker'),
+        'Worker status disagrees with its recording Bash process or phase records.');
       final=row;
     } else throw new Error('Unrecognized FINISH task journal record.');
   }
-  const exitCode=absent(exit)?null:text(exit);
-  need(exitCode===null||final&&exitCode===final.code+'\n','FINISH exit file disagrees with its own journal.');
-  return {head,phases,children,final,exitCode,log,journal,exit,incomplete};
+  const workerExitCode=absent(workerExit)?null:text(workerExit);
+  need(workerExitCode===null||final&&workerExitCode===final.code+'\n','FINISH worker exit file disagrees with its own journal.');
+  return {head,phases,children,final,workerExitCode,log,journal,workerExit,incomplete};
 }
 
 export async function taskPhase({dir,order,role,action,signal,snapshot=windowsProcessSnapshot}) {
@@ -172,15 +185,15 @@ export function taskChild(program,spawn) {
   return child;
 }
 
-export async function recordTaskExit(dir,order,code,signal,snapshot=windowsProcessSnapshot) {
+export async function recordWorkerExit(dir,order,code,signal,snapshot=windowsProcessSnapshot) {
   need(integer(code)&&code<=255,'Invalid FINISH shell exit.');
   const state=readTaskRecords(plainDir(dir),order), os=await snapshot(signal);
-  need(!state.final&&state.exitCode===null&&os.boot===state.head.boot&&
-    same(state.head.launcher,os.rows.find(r=>r.pid===process.ppid)),'Cannot authenticate the FINISH exit recorder parent.');
-  const phase=state.phases.get('worker')??state.phases.get('native');
-  need(phase?.end?.code===code&&(code!==0||state.phases.has('worker')),'FINISH shell and phase exits disagree.');
-  append(state.journal,{event:'task-exit',pid:process.ppid,code});
-  newExit(state.exit,code);
+  need(!state.final&&state.workerExitCode===null&&os.boot===state.head.boot&&
+    same(state.head.launcher,os.rows.find(r=>r.pid===process.ppid)),'Cannot authenticate the FINISH worker status recorder parent.');
+  const observedPhase=state.phases.has('worker')?'worker':'native', phase=state.phases.get(observedPhase);
+  need(phase?.end?.code===code&&(code!==0||state.phases.has('worker')),'FINISH observed worker status and phase exits disagree.');
+  append(state.journal,{event:'worker-status',observedPhase,pid:process.ppid,code});
+  newExit(state.workerExit,code);
 }
 
 export function taskPresence(state,os) {
@@ -226,7 +239,7 @@ export function taskPresence(state,os) {
     }
   }
   // An incomplete tree is never proof an orphan or a reused PID is gone.
-  return {status:found.size?'LIVE':undetermined.size||state.incomplete||!state.final||state.exitCode===null?'UNRESOLVED':'RECORDED EXIT',found,undetermined};
+  return {status:found.size?'LIVE':undetermined.size||state.incomplete||!state.final||state.workerExitCode===null?'UNRESOLVED':'RECORDED WORKER EXIT ONLY',found,undetermined};
 }
 
 export async function inspectNumberedTask(logs,order,selection,{say=console.log,signal,snapshot=windowsProcessSnapshot}={}) {
@@ -237,18 +250,19 @@ export async function inspectNumberedTask(logs,order,selection,{say=console.log,
   need(selection?candidates.includes(selection):candidates.length===1,'Missing or ambiguous numbered FINISH task, hold. Never select by age.');
   const dir=plainDir(path.join(base,selection??candidates[0]));
   need(path.dirname(dir)===base,'FINISH task directory alias.');
-  const log=path.join(dir,LOG), journal=path.join(dir,JOURNAL), exit=log+'.exit';
+  const log=path.join(dir,LOG), journal=path.join(dir,JOURNAL), workerExit=workerExitPath(log);
   say(`FINISH LOG ${log}`);
   say(`FINISH JOURNAL ${journal}`);
-  say(`FINISH EXIT PATH ${exit}`);
+  say(`FINISH WORKER EXIT PATH ${workerExit}`);
+  say('FINISH OUTER BACKGROUND TASK EXIT UNKNOWN TO THIS RECOVERY');
   if(!absent(log))say(`FINISH LOG TAIL\n${text(log).trimEnd().split('\n').slice(-8).join('\n')}`);
-  if(!absent(exit)) {
-    const raw=text(exit);
-    if(/^(0|[1-9][0-9]{0,2})\n$/.test(raw))say(`FINISH EXIT FILE VALUE ${raw.trim()}, unverified until matched to journal`);
+  if(!absent(workerExit)) {
+    const raw=text(workerExit);
+    if(/^(0|[1-9][0-9]{0,2})\n$/.test(raw))say(`FINISH WORKER EXIT FILE VALUE ${raw.trim()}, unverified until matched to journal`);
   }
   const state=readTaskRecords(dir,order,{allowIncomplete:true}), os=await snapshot(signal);
   const current=taskPresence(state,os);
-  say(`FINISH EXIT ${state.exitCode===null?'MISSING':state.exitCode.trim()} (${state.exit})`);
+  say(`FINISH WORKER EXIT ${state.workerExitCode===null?'MISSING':state.workerExitCode.trim()} phase=${state.final?.observedPhase??'UNKNOWN'} (${state.workerExit})`);
   say(`FINISH LAUNCHER pid=${state.head.launcher.pid} created=${state.head.launcher.born} boot=${state.head.boot}`);
   for(const [role,p] of state.phases)say(`FINISH PHASE ${role} pid=${p.begin.process.pid} created=${p.begin.process.born} exit=${p.end?.code??'UNKNOWN'}`);
   for(const c of state.children.values())if(!c.end)say(`FINISH OPEN CHILD pid=${c.start?.pid??'UNKNOWN'} parent=${c.intent.parent} image=${c.intent.image}`);

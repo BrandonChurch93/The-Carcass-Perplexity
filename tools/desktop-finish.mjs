@@ -15,10 +15,10 @@ import { assertDirectory, assertFixedNtfsVolume, captureProof, claimCaptureRead,
   writeNewJson } from './lib/desktop-finish-custody.mjs';
 import { orderedRawHash, proveEveryFrame, proveExactPackets, proveOutput, proveSamples, reviewJpegs, samplePlan } from './lib/desktop-finish-qa.mjs';
 import { nativeFinishSelfTest, verifyNativeSelfTest } from './lib/desktop-finish-native.mjs';
-import { inspectNumberedTask, readTaskRecords, recordTaskExit, taskPhase } from './lib/desktop-finish-task.mjs';
+import { inspectNumberedTask, readTaskRecords, recordWorkerExit, requireOuterTaskObservation, taskPhase, workerExitPath } from './lib/desktop-finish-task.mjs';
 
 export const FINISH_ROOT = 'out/work/desktop/finish';
-const FINISH_REPORT = 'the-carcass/desktop-finish-result/v3';
+const FINISH_REPORT = 'the-carcass/desktop-finish-result/v4';
 const JOURNAL = 'the-carcass/desktop-finish-journal/v3';
 
 export function argumentsOf(argv) {
@@ -105,7 +105,7 @@ function markdownOf(report) {
     `MEASURED: ${report.frames} frames at 60 fps, from native f${report.source.first} to f${report.source.last}. The two H.264 streams decoded strictly; both copied the same verified AAC packet stream.`,
     `MEASURED: Both decoded movies were checked at every index against a separately rebuilt composite, with Y/U/V tile bounds and adjacent-image position checks. Whole-coverage replay took ${report.coverage.elapsedSeconds.toFixed(2)} seconds.`,
     'MEASURED: Both MP4 presentations explicitly declare square pixels, 16:9 display and matching limited BT.709 tags. Each has the identity playback transform, two active default tracks at normal volume, no user metadata or chapters, and only its exact priming or decode-reorder edit.',
-    `MEASURED: Both MP4 sync tables match AVC IDRs in decode order and the full independent replay. Pre-input seeks matched sequential decoded frame bytes at ${report.coverage.randomAccess.master.map(r=>r.seconds+' s').join(', ')} in both films.`,
+    `MEASURED: Both MP4 sync tables match AVC IDRs in decode order and the full independent replay. Pre-input video seeks matched sequential frames at ${report.coverage.randomAccess.master.map(r=>r.seconds+' s').join(', ')}; both AAC roll maps cover the exact access units and bounded one-unit-preroll audio seeks matched linear PCM.`,
     'MEASURED: FINISH hashes the executables it uses, checks those hashes again before promotion, and matches the first FFmpeg and ffprobe version lines in both capture receipts.',
     'UNKNOWN: The bytes of the media executables at capture time. READY stores only first version lines, not capture-time executable hashes.',
     ...(report.source.acceptedProvisional?[`STATED: The operator supplied the Builder's approved provisional LOOK gate SHA-256. MEASURED: \`${report.source.acceptedProvisional.gateReportSha256}\` matched every provisional chunk (${report.source.acceptedProvisional.chunks.length}).`]:[]),
@@ -117,7 +117,7 @@ function markdownOf(report) {
     '',
     ...['master','hd'].map((k)=>`- ${report.names[k]}: ${report.outputs[k].bytes} bytes; SHA-256 \`${report.outputs[k].sha256}\`; ${report.outputs[k].duration.toFixed(6)} seconds.`),
     '', 'STATED: The disk floor is a conservative guard based on actual capture bytes, not a bitrate target. No cap or fallback quality is used.',
-    'UNKNOWN: Player/driver differences not covered by these process checks. See the review JPEGs for visual acceptance.', '',
+    'UNKNOWN: Installed player behavior, driver differences and originally authored sync. Brandon still owns the separate playback review; the JPEGs do not replace it.', '',
   ].join('\n');
 }
 
@@ -155,10 +155,11 @@ export async function publishJournal(j, stageRoot, release, assertRoots=()=>{}, 
   }
 }
 
-async function useExisting(j, journal, stageRoot, release, key, names,assertRoots,assertAuthority,assertInputs) {
+async function useExisting(j, journal, stageRoot, release, key, names,assertRoots,assertAuthority,assertInputs,
+  {capture,hd,clip,signal}) {
   need(j.schema===JOURNAL && j.key===key && equal(names,j.names), 'A different film or proof provenance is already recorded for this take; preserve it and report.');
   const outputs=['master','hd'].map((k)=>j.publish.find((r)=>r.relative===names[k]));
-  need(outputs.every((r)=>r?.bytes>0), 'Local proved journal is incomplete; report and wait.');
+  need(outputs.every((r)=>r?.bytes>0&&safeName(r.staged)), 'Local proved journal is incomplete; report and wait.');
   const final=path.join(release,names.report), record=j.publish.at(-1);
   need(/^\.partial-t\d+-[a-f0-9-]+$/.test(j.stage)&&record?.relative===names.report&&safeName(record.staged),'Invalid staged proof report.');
   const provisional=path.join(stageRoot,j.stage,record.staged);
@@ -166,13 +167,21 @@ async function useExisting(j, journal, stageRoot, release, key, names,assertRoot
   const reportFile=fs.lstatSync(final,{throwIfNoEntry:false})?final:provisional;
   need(await validRecord(reportFile,record),'Staged proof report changed or is absent.');
   const report=JSON.parse(await safeTaskText(reportFile,record));
-  need(report.schema===FINISH_REPORT && report.verdict==='PASS' && report.key===key &&
+  need(report.schema===FINISH_REPORT && report.verdict==='PASS' && report.rehearsal===true &&
+    report.frames===capture.spec.framesTotal&&report.key===key &&
     report.coverage?.master?.frames===report.frames && report.coverage?.hd?.frames===report.frames &&
     ['master','hd'].every(k=>/^[a-f0-9]{64}$/.test(report.coverage?.exactReplay?.ledgers?.[k])) &&
     ['master','hd'].every((k,i)=>report.outputs[k].sha256===outputs[i].sha256 && report.outputs[k].strictDecode && report.outputs[k].fastStart &&
       report.outputs[k].presentation?.video.sampleAspectRatio==='1:1'&&report.outputs[k].presentation?.video.displayAspectRatio==='16:9'&&
       equal(report.outputs[k].presentation,report.coverage.exactReplay.presentation?.[k])),
     `Report does not prove both finished files. ${path.basename(journal)} retained for inspection.`);
+  const expectedAudio=await audioProof(clip.files.aac,report.frames,signal);
+  for(const [i,k] of ['master','hd'].entries()) {
+    const finalMovie=path.join(release,names[k]), staged=path.join(stageRoot,j.stage,outputs[i].staged);
+    await assertMovieReceipt({file:fs.lstatSync(finalMovie,{throwIfNoEntry:false})?finalMovie:staged,
+      dims:k==='master'?capture.spec:hd,frames:report.frames,record:report.outputs[k],expectedAudio,
+      packetLedger:report.coverage.exactReplay.ledgers[k],randomAccess:report.coverage.randomAccess?.[k],signal});
+  }
   await publishJournal(j,stageRoot,release,assertRoots,publishRecord,assertAuthority,assertInputs);
   return { ...j,report,reused:true };
 }
@@ -193,10 +202,12 @@ export async function assertMovieReceipt({file,dims,frames,record,packetLedger,e
   const {presentation}=await videoAndPackets(file,dims,frames,signal);
   need(equal(presentation,record.presentation),`Local delivery MP4 presentation does not match the proof: ${path.basename(file)}.`);
   need(await videoPacketLedger(file,frames,signal)===packetLedger,`Local delivery AVC ledger does not match the proof: ${path.basename(file)}.`);
-  const audio=await audioProof(file,frames,signal);
+  const audio=await audioProof(file,frames,signal,{presentation:presentation.audio});
   need(audio.timelineSamples===frames*800&&audio.packetSha256===expectedAudio.packetSha256&&
     audio.playbackPcmSha256===expectedAudio.playbackPcmSha256&&audio.packetSha256===record.audio?.packetSha256&&
-    audio.playbackPcmSha256===record.audio?.playbackPcmSha256,`Local delivery AAC packet or playback PCM proof changed: ${path.basename(file)}.`);
+    audio.playbackPcmSha256===record.audio?.playbackPcmSha256&&audio.decoderConfigSha256===expectedAudio.decoderConfigSha256&&
+    audio.decoderConfigSha256===record.audio?.decoderConfigSha256&&equal(audio.seekPcm,record.audio?.seekPcm),
+  `Local delivery AAC packet or playback PCM proof changed, including decoder config and seek witnesses: ${path.basename(file)}.`);
   need(Array.isArray(randomAccess)&&equal(randomAccess.map(r=>r.index),seekIndices(frames)),
     `Local delivery seek witness set missing or changed: ${path.basename(file)}.`);
   for (const witness of randomAccess)need(equal(await seekDecodedFrame(file,dims,witness.index,signal),witness),
@@ -216,7 +227,7 @@ const requireTaskLog=(root,log,order)=>{
 
 function requireOpenTask(log) {
   const file=fs.lstatSync(log,{throwIfNoEntry:false});
-  need(file?.isFile()&&!file.isSymbolicLink()&&!fs.lstatSync(log+'.exit',{throwIfNoEntry:false}),
+  need(file?.isFile()&&!file.isSymbolicLink()&&!fs.lstatSync(workerExitPath(log),{throwIfNoEntry:false}),
     'The numbered FINISH log is not an open task.');
   directoryIdentity(path.resolve(path.dirname(log),'..','..','start.lock'));
 }
@@ -229,18 +240,21 @@ async function safeTaskText(file,expected) {
   return b.toString('utf8').replace(/\r\n/g,'\n');
 }
 
-export async function checkLocalAcceptance(root,order,log,toolchain,signal) {
+export async function checkLocalAcceptance(root,order,log,toolchain,signal,outerObservation) {
+  requireOuterTaskObservation(log,order.commit,outerObservation);
   const frames=11861, names=namesFor(1), release=directoryIdentity(path.join(root,FINISH_ROOT,'release')).path;
   need(!fs.lstatSync(path.resolve(root,'..','work','start.lock'),{throwIfNoEntry:false}),
     'Local acceptance requires the PC to be idle with no start lock.');
-  const logFile=requireTaskLog(root,log,order.commit), line=await safeTaskText(logFile);
+  const logFile=requireTaskLog(root,log,order.commit), logRecord=await hashRecord(logFile), line=await safeTaskText(logFile,logRecord);
+  const journalFile=path.join(path.dirname(logFile),'task.jsonl'), journalRecord=await hashRecord(journalFile);
   const journal=readTaskRecords(path.dirname(logFile),order.commit);
-  need(journal.exitCode==='0\n'&&journal.final?.code===0&&journal.phases.get('worker')?.end?.code===0,
-    'Local acceptance requires the successful numbered worker and launcher journal.');
+  need(journal.workerExitCode==='0\n'&&journal.final?.code===0&&journal.phases.get('worker')?.end?.code===0,
+    'Local acceptance also requires the successful numbered worker journal.');
   const nativeReceipt=await verifyNativeSelfTest(path.join(path.dirname(logFile),'native-selftest.json'),order.commit,toolchain);
-  need(await safeTaskText(logFile+'.exit')==='0\n'&&line.split('\n').includes(`finish: authenticated order=${order.commit}`)&&
+  const workerExit=workerExitPath(logFile), workerRecord=await hashRecord(workerExit);
+  need(await safeTaskText(workerExit,workerRecord)==='0\n'&&line.split('\n').includes(`finish: authenticated order=${order.commit}`)&&
     line.split('\n').includes(`finish: native self-test sha256=${nativeReceipt}`),
-    'Independent task exit, native self-test or authenticated order is missing from this numbered FINISH run.');
+    'Worker exit, native self-test or authenticated order is missing from this numbered FINISH run.');
   const reportFile=path.join(release,names.report), reportRecord=await hashRecord(reportFile);
   const report=JSON.parse(await safeTaskText(reportFile));
   const checker=await finishToolProvenance(root,signal);
@@ -266,6 +280,10 @@ export async function checkLocalAcceptance(root,order,log,toolchain,signal) {
   }
   await verifyInputs(path.dirname(localInputs.aac),clip);
   await recheckMediaTools(toolchain);
+  need(!fs.lstatSync(path.resolve(root,'..','work','start.lock'),{throwIfNoEntry:false})&&
+    await validRecord(logFile,logRecord)&&await validRecord(journalFile,journalRecord)&&await validRecord(workerExit,workerRecord)&&
+    await verifyNativeSelfTest(path.join(path.dirname(logFile),'native-selftest.json'),order.commit,toolchain)===nativeReceipt,
+  'The numbered task evidence or start lock changed during the separate acceptance check.');
   need(equal(checker,await finishToolProvenance(root,signal))&&await validRecord(reportFile,reportRecord),
     'The local report or checker bytes changed during the separate acceptance check.');
   for(const k of ['master','hd'])need(await validRecord(path.join(release,names[k]),result[k]),
@@ -284,7 +302,10 @@ export async function finishOne({opts,managed,release,capture,clip,key,names,sam
   const n=capture.spec.framesTotal, begin=performance.now();
   const journal=path.join(managed,`proved-t${opts.take}.json`);
   assertRoots();
-  if(fs.lstatSync(journal,{throwIfNoEntry:false}))return useExisting(json(journal),journal,managed,release,key,names,assertRoots,assertAuthority,assertInputs);
+  if(fs.lstatSync(journal,{throwIfNoEntry:false})) {
+    need(opts.rehearsal,'Production FINISH already has a proof journal. Preserve it; use read-only recovery, never a new worker PASS.');
+    return useExisting(json(journal),journal,managed,release,key,names,assertRoots,assertAuthority,assertInputs,{capture,hd,clip,signal});
+  }
   for (const name of Object.values(names)) need(!fs.lstatSync(path.join(release,name),{throwIfNoEntry:false}),
     `Output ${name} already exists without the matching proof; preserve it and report, do not overwrite or rerun FINISH.`);
   const required=diskFloor(capture,opts.rehearsal), startBytes=freeBytes(release);
@@ -296,7 +317,7 @@ export async function finishOne({opts,managed,release,capture,clip,key,names,sam
   const audit=path.join(stage,'preencode-samples.yuv.partial');
   const dims={width:clip.band.width,height:clip.band.height};
   say('finish: proving strip cadence and prepared AAC packet ledger');
-  const [preparedAudio]=await Promise.all([audioProof(clip.files.aac,n,signal),
+  const [preparedAudio]=await Promise.all([audioProof(clip.files.aac,n,signal,{checkSeek:true}),
     ...['alpha','colour'].map((k)=>videoAndPackets(clip.files[k],dims,n,signal,{strip:true}))]);
   const sources=new Map();
   say(`finish: encoding both outputs from one ${capture.spec.width}x${capture.spec.height} composite pass`);
@@ -395,12 +416,12 @@ export async function main(argv,{say=console.log,signal}={}) {
       action:()=>nativeFinishSelfTest(path.dirname(log),order.commit,signal)});
     return 'FINISH NATIVE SELF-TEST: OK';
   }
-  if(argv[0]==='--record-task-exit') {
-    need(argv.length===4&&process.platform==='win32'&&/^(0|[1-9][0-9]{0,2})$/.test(argv[3]),'Invalid native FINISH exit recorder call.');
+  if(argv[0]==='--record-worker-exit') {
+    need(argv.length===4&&process.platform==='win32'&&/^(0|[1-9][0-9]{0,2})$/.test(argv[3]),'Invalid native FINISH worker exit recorder call.');
     const log=requireTaskLog(ROOT,path.join(argv[1],'finish.log'),argv[2]);
     requireOpenTask(log);
-    await recordTaskExit(path.dirname(log),argv[2],Number(argv[3]),signal);
-    return 'FINISH EXIT RECORDED';
+    await recordWorkerExit(path.dirname(log),argv[2],Number(argv[3]),signal);
+    return 'FINISH WORKER EXIT RECORDED, NOT THE OUTER BACKGROUND TASK EXIT';
   }
   if(argv[0]==='--inspect-task') {
     need((argv.length===2||argv.length===3)&&process.platform==='win32','Supply the authenticated FINISH SHA and optional exact numbered task name on Windows.');
@@ -408,10 +429,12 @@ export async function main(argv,{say=console.log,signal}={}) {
     return `FINISH RECOVERY: ${result.status}, read only, no retry`;
   }
   if(argv[0]==='--check-local-acceptance') {
-    need(argv.length===3&&process.platform==='win32','The local FINISH acceptance check requires Windows, the authenticated order SHA and exact task log.');
+    need(argv.length===7&&process.platform==='win32','The local FINISH acceptance check requires Windows, the authenticated order SHA, exact log and a separate outer task observation.');
+    const outerObservation={taskId:argv[3],code:argv[4],observedLog:argv[5],observedOrder:argv[6]};
+    requireOuterTaskObservation(argv[2],argv[1],outerObservation);
     const order=await finishOrderDigest(ROOT,argv[1],signal);
     const toolchain=await inspectMediaTools(undefined,signal);
-    const results=await withMediaTools(toolchain,()=>checkLocalAcceptance(ROOT,order,argv[2],toolchain,signal));
+    const results=await withMediaTools(toolchain,()=>checkLocalAcceptance(ROOT,order,argv[2],toolchain,signal,outerObservation));
     for(const [role,r] of Object.entries(results))say(`FINISH FILE ${role} bytes=${r.bytes} sha256=${r.sha256} SAR=1:1 DAR=16:9`);
     return 'FINISH LOCAL CHECK: OK, pending the separate fresh authenticated S8 round and player review';
   }

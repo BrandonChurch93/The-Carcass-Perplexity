@@ -173,10 +173,11 @@ export async function compareDecks(final, source, compositor, dims, y, sample, e
 export async function proveOutput({file,dims,total,rehearsal,preparedAudio,signal,loudness}) {
   const m=await videoAndPackets(file,dims,total,signal);
   need(await isFastStart(file), `Missing faststart on ${path.basename(file)}.`);
-  const audio=await audioProof(file,total,signal);
+  const audio=await audioProof(file,total,signal,{presentation:m.presentation.audio});
   need(audio.packetSha256===preparedAudio.packetSha256 && audio.packets===preparedAudio.packets &&
-    audio.playbackPcmSha256===preparedAudio.playbackPcmSha256,
-  `AAC packet payload, order, timeline PCM, priming or end changed in ${path.basename(file)}.`);
+    audio.playbackPcmSha256===preparedAudio.playbackPcmSha256&&audio.decoderConfigSha256===preparedAudio.decoderConfigSha256&&
+    (!preparedAudio.seekPcm||JSON.stringify(audio.seekPcm)===JSON.stringify(preparedAudio.seekPcm)),
+  `AAC packet payload, decoder config, order, timeline PCM, priming or end changed in ${path.basename(file)}.`);
   const measured=loudness?await measureLoudness(file,total,signal):null;
   if (measured&&!rehearsal) need(measured.dbtp<=-1.0, `Final mix true peak ${measured.dbtp} exceeds −1.0 dBTP.`);
   need(Math.abs(Number(m.format.duration)-total/60)<.000002 && Math.abs(Number(m.streams[0].duration)-audio.duration)<=1/60,

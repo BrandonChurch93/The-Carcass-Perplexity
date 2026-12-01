@@ -11,7 +11,7 @@ import { audioProof, inspectMediaTools, recheckMediaTools, run, STRICT, videoAnd
 import { taskChild } from './desktop-finish-task.mjs';
 
 const SELF=fileURLToPath(import.meta.url);
-const RECEIPT='the-carcass/native-finish-selftest/v1';
+const RECEIPT='the-carcass/native-finish-selftest/v2';
 const CHILD_FILE='transaction-proof.txt';
 const FIRST='first.bin', SECOND='second.bin';
 const CONTENT=['FINISH disposable native first\n','FINISH disposable native second\n'];
@@ -172,7 +172,8 @@ export async function verifyNativeSelfTest(file,order,toolchain) {
     receipt.task===path.basename(path.dirname(file))&&
     ['rename','longPath','aliasRefused','leaseInterruptedAndResumed','injectedEnospc','noClobber'].every(k=>receipt.checks?.[k]===true)&&
     receipt.checks?.media?.checkedFrames===12&&receipt.checks?.media?.checkedSamples===9600&&
-    ['nativeNumberedTask','restartedLiveRecovery','restartedEndedRecovery','separateAcceptance','unendedTaskRefused'].every(k=>receipt.checks?.lifecycle?.[k]===true)&&
+    ['nativeNumberedTask','restartedLiveRecovery','restartedEndedRecovery','separateAcceptance','unendedTaskRefused',
+      'nonzeroOuterRefused','lostOuterRefused'].every(k=>receipt.checks?.lifecycle?.[k]===true)&&
     Number.isSafeInteger(receipt.checks.freeBytes)&&receipt.checks.freeBytes>=16*1024*1024&&
     JSON.stringify(receipt.toolchain)===JSON.stringify(toolchain),'Native disposable self-test receipt or current toolchain is not the one verified by this task.');
   return before.sha256;
