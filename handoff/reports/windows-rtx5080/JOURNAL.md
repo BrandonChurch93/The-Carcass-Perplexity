@@ -43,3 +43,6 @@
 2026-12-01 03:08:44 -0700 CURE f2792c35bbd39629a61384017faefb7343e4184c: R2 gate vulkan 2 REPORT: PUSHED c595b055acd6. C1 second capture started, task b4xs09vjb, output C:/Users/Brandon/AppData/Local/Temp/claude/77544bf4c8c4ad61/9f48cc93-fa86-4655-8119-2f6a28afa2b3/tasks/b4xs09vjb.output. Attempt 1 of this capture, proven pieces 0.
 2026-12-01 04:04:02 -0700 W1 hourly progress for 04:00 MST sent (task bo4ozj94e), second capture 27/112 at 04:03. Watch loop task bg20zecu7.
 2026-12-01 05:04:59 -0700 W1 hourly progress for 05:00 MST sent (task baskz1781, REPORT: PUSHED 16ace86778ac), second capture 59/112 at 04:58. Restarting watch loop.
+2026-12-01 06:06:18 -0700 W1 hourly progress for 06:00 MST sent (task bg4arycj6, REPORT: PUSHED 9492105f6079), second capture 94/112 at 05:59. Restarting watch loop.
+2026-12-01 06:45:35 -0700 capture vulkan run 2 ended, exit 0: CAPTURE: COMPLETE chunks=112 frames=11861 gate=LOOK
+2026-12-01 06:45:56 -0700 Second capture (CURE f2792c35, vulkan run 2, folder capture-vulkan-2) ended: CAPTURE: COMPLETE chunks=112 frames=11861 gate=LOOK, exit 0 (task b4xs09vjb, receipt capture-vulkan-2.log.exit = 0). Stopped my watch loop b9x1ts3wz between rounds so it would not overlap the report. Sending C4 now; then wait at S8 for FINISH. First capture in capture-vulkan untouched.

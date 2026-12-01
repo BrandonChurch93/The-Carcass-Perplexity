@@ -1,0 +1,982 @@
+{
+  "schema": "the-carcass/desktop-cut-samples/v1",
+  "width": 1920,
+  "height": 1080,
+  "jpegQuality": 90,
+  "sampling": "decoded from the verified H.264 chunks in presentation order",
+  "samplesDone": 97,
+  "samplesTotal": 97,
+  "bytes": 45811385,
+  "samples": [
+    {
+      "frame": 0,
+      "shotId": "ribs-01",
+      "chunk": 0,
+      "file": "sample-f00000.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-000000-000119.mp4",
+      "rawSha256": "715819dbd00f71b0408de642aa27ae35342113eb198492f745c4845acb8373ed",
+      "sha256": "aab9a15449bbb44d49a0d544a2b25d2cd8e1f53486b7103fd3835a9269c3c1fc",
+      "bytes": 428585
+    },
+    {
+      "frame": 84,
+      "shotId": "ribs-01",
+      "chunk": 0,
+      "file": "sample-f00084.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-000000-000119.mp4",
+      "rawSha256": "dcc424d604cc13323f8c65515027fa59d2b561e2f22e09c9edd649de74ce8373",
+      "sha256": "3bf26444dd7d78b32ffe3fe1a3e9d907be12233c854406a68b531da78b20769e",
+      "bytes": 318882
+    },
+    {
+      "frame": 600,
+      "shotId": "ribs-01",
+      "chunk": 5,
+      "file": "sample-f00600.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-000600-000719.mp4",
+      "rawSha256": "25d1d344ee272cbba6ec33906d6d13664ac91dcac0dda668947a80bc22866d73",
+      "sha256": "65ce0b0cf8fbd4128dcd2773afdf5cf99b321f4452acd48faf87bd42f1119bbc",
+      "bytes": 444172
+    },
+    {
+      "frame": 1041,
+      "shotId": "ribs-01",
+      "chunk": 8,
+      "file": "sample-f01041.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-000960-001041.mp4",
+      "rawSha256": "d235f2714e2bc316d8b186d3eb5dff012dd1f30821ac4856f121cd1dbf1f710a",
+      "sha256": "92140607f23126a236e58a30a6990cfe15ec03ba3f75e68aefe6dd7c54467121",
+      "bytes": 502570
+    },
+    {
+      "frame": 1042,
+      "shotId": "ribs-02",
+      "chunk": 9,
+      "file": "sample-f01042.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-001042-001161.mp4",
+      "rawSha256": "982adcd87b00ccbe2dc5eaf0564a8ba1cf416954089916138bb799d9d50aaf11",
+      "sha256": "fb2388a83eb88cd7fbafe7f64d6fd4299b91a697fc44f563c4021ea59536f401",
+      "bytes": 507733
+    },
+    {
+      "frame": 1200,
+      "shotId": "ribs-02",
+      "chunk": 10,
+      "file": "sample-f01200.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-001162-001281.mp4",
+      "rawSha256": "226cb73239f537a088e0111a25b18845ac978f4044bd5cd61d3a8cb710944133",
+      "sha256": "278b21ced35479d17103e13cb51bfaca4350a0e4d5806e84df4469787d1d026c",
+      "bytes": 512482
+    },
+    {
+      "frame": 1439,
+      "shotId": "ribs-02",
+      "chunk": 12,
+      "file": "sample-f01439.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-001402-001439.mp4",
+      "rawSha256": "12f48d1df7d7b2f1aed978b7a3e3f688de5b210cea501219bebe25d934953866",
+      "sha256": "51def52a20b41c1992ba6e1edfe07a8467b136c864f52e59d98785b3fb7b2e18",
+      "bytes": 518925
+    },
+    {
+      "frame": 1440,
+      "shotId": "ribs-03",
+      "chunk": 13,
+      "file": "sample-f01440.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-001440-001559.mp4",
+      "rawSha256": "510c2946af0fdbb5818084f1a9f953188f4d75b17f4b2041ab383d9b2bf42c84",
+      "sha256": "16a32e025b328f77b7f9a579a501b10bda6ff86728495c8dcd16d7b4a27c1181",
+      "bytes": 605917
+    },
+    {
+      "frame": 1651,
+      "shotId": "ribs-03",
+      "chunk": 14,
+      "file": "sample-f01651.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-001560-001651.mp4",
+      "rawSha256": "d7b0afa9847fc10339b2a3747fabca8cf0aa13989c19f9a1c7319316f7b19dfb",
+      "sha256": "1046d65f14d8e257b4a62c38bfa902960ffef07aed2473625d4833c67b313511",
+      "bytes": 430710
+    },
+    {
+      "frame": 1652,
+      "shotId": "ribs-04",
+      "chunk": 15,
+      "file": "sample-f01652.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-001652-001771.mp4",
+      "rawSha256": "8110898a14b574963146fa0e3597981944a892b464a94bbc2a1d915fae4dc358",
+      "sha256": "00e4d448d20109f3d8df07aed20e78e97ceb93693f81787b9eb4b8442a77627d",
+      "bytes": 361745
+    },
+    {
+      "frame": 1800,
+      "shotId": "ribs-04",
+      "chunk": 16,
+      "file": "sample-f01800.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-001772-001866.mp4",
+      "rawSha256": "8cc20f2a4996cbe4c61b78e7c3f272dd6b08f851235b35cbbfcc66f407546824",
+      "sha256": "75929567ab23b59b4947b4d9e96051b7805af6ff1e7c3b05fb9d2bd0d0731145",
+      "bytes": 404871
+    },
+    {
+      "frame": 1866,
+      "shotId": "ribs-04",
+      "chunk": 16,
+      "file": "sample-f01866.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-001772-001866.mp4",
+      "rawSha256": "18bb3482fe265f2ec9e2c7fa62bdea4a21c9addafaab2ae6490214727f778b82",
+      "sha256": "844ba73dd5d5336a0395314fcc18e364279cbf1751b8a0cf39c5f5897283c9ee",
+      "bytes": 378678
+    },
+    {
+      "frame": 1867,
+      "shotId": "ribs-05",
+      "chunk": 17,
+      "file": "sample-f01867.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-001867-001986.mp4",
+      "rawSha256": "1bc61320b3e562832fe71eb4ffcd62968869cc62771d105901a86b215e6b5db6",
+      "sha256": "5855ee0f0a16cdae2f6c9d3e0e6f82003b7a97662b47ca25e98e87626b527b55",
+      "bytes": 338013
+    },
+    {
+      "frame": 2081,
+      "shotId": "ribs-05",
+      "chunk": 18,
+      "file": "sample-f02081.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-001987-002106.mp4",
+      "rawSha256": "9a872589acd5dd0eca175805a91b8702ad462185d74349f579d3cc49bf4716b0",
+      "sha256": "14db9700ce909ef2126e86eb00713e594629cddd7d151c57a65d69512d4c986a",
+      "bytes": 484692
+    },
+    {
+      "frame": 2294,
+      "shotId": "ribs-05",
+      "chunk": 20,
+      "file": "sample-f02294.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-002227-002294.mp4",
+      "rawSha256": "322637cc653023c6d410f35b5623e98ae6b207aa925772c93b7e57411852245b",
+      "sha256": "2d0d75ce55191f975b3203e29223b23e15f07270c023c7241c2cf78552251b43",
+      "bytes": 456411
+    },
+    {
+      "frame": 2295,
+      "shotId": "ribs-06",
+      "chunk": 21,
+      "file": "sample-f02295.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-002295-002414.mp4",
+      "rawSha256": "7cb91a6f839685ea54266b9e907b65d5b889e33b0fcc8366f03e4c436a01f9bc",
+      "sha256": "cf2d3207a6c203ca3e6c8638595bf7368e3994904ebe8e0c7b9655867b02cb86",
+      "bytes": 415394
+    },
+    {
+      "frame": 2400,
+      "shotId": "ribs-06",
+      "chunk": 21,
+      "file": "sample-f02400.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-002295-002414.mp4",
+      "rawSha256": "4cc77acacf088331eafa9ef3af4dd2f0c71d399ca49bfa337572d892bfadc617",
+      "sha256": "4097d1fa52e7c4d2b41bb721e114eccf2787f3c511d9c993fb6251ddac45bac1",
+      "bytes": 433793
+    },
+    {
+      "frame": 2506,
+      "shotId": "ribs-06",
+      "chunk": 22,
+      "file": "sample-f02506.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-002415-002506.mp4",
+      "rawSha256": "3064a0ec7c199a0fdce944777373bf6511b7cae3b1703053e32ad11af14e0b80",
+      "sha256": "8921318a7826760a66c39a15714fd3f501c83b45af14b9b20761c9debefe6ac0",
+      "bytes": 430914
+    },
+    {
+      "frame": 2507,
+      "shotId": "heart-01",
+      "chunk": 23,
+      "file": "sample-f02507.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-002507-002626.mp4",
+      "rawSha256": "6f02aef2dbedf9761e2eeea2e655bc3667f0305f570a6c28b51345bb9f17648e",
+      "sha256": "b45dbc20dcc32a2139828eca8a8eabf9a43b74542f01962283db694796dd51c6",
+      "bytes": 463825
+    },
+    {
+      "frame": 2936,
+      "shotId": "heart-01",
+      "chunk": 26,
+      "file": "sample-f02936.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-002867-002936.mp4",
+      "rawSha256": "b19e753f29ce8bcab2ea296f9dd3f498442eccbac3b6cc21bcf43ca0e78f3edf",
+      "sha256": "45b02e7c6023bac84510eee5dfd7be06489fa502ec6e3d1d4fce9751915e01df",
+      "bytes": 479603
+    },
+    {
+      "frame": 2937,
+      "shotId": "heart-02",
+      "chunk": 27,
+      "file": "sample-f02937.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-002937-003056.mp4",
+      "rawSha256": "362200b557c96d4d3795ebb9b5aba49b29a821289f14487c7102ac83f00e2983",
+      "sha256": "bd0b1a81e0579339d089fb6b7207d4f97567aa4e2c8675e55bb7618c0846622b",
+      "bytes": 343131
+    },
+    {
+      "frame": 3000,
+      "shotId": "heart-02",
+      "chunk": 27,
+      "file": "sample-f03000.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-002937-003056.mp4",
+      "rawSha256": "8d7b47f238ffedb233a055f695d42dbb270c7bf06a0d88b28c90be22987c1d3e",
+      "sha256": "323052b8ade1f279d0de9a7117bbf46f965ad8edd6c93efbf1da0e1dde33be6d",
+      "bytes": 341049
+    },
+    {
+      "frame": 3120,
+      "shotId": "heart-02",
+      "chunk": 28,
+      "file": "sample-f03120.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003057-003176.mp4",
+      "rawSha256": "b748ee9b68629f935b7598a9ff13342171696b87a51e8fdce70cb9519de5b573",
+      "sha256": "120f09b403f036d7aeae5cb186fa1769fa12a99756314e5b96541be7005aa151",
+      "bytes": 349775
+    },
+    {
+      "frame": 3374,
+      "shotId": "heart-02",
+      "chunk": 30,
+      "file": "sample-f03374.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003297-003374.mp4",
+      "rawSha256": "4e0fee361654b0c280c3afea49504052b6966ae0576b39068cf011fcec324cb7",
+      "sha256": "f8086666e08ec2267ee2bc82fae66e7beb49997cf344deed1618079b38f347fc",
+      "bytes": 416631
+    },
+    {
+      "frame": 3375,
+      "shotId": "heart-03",
+      "chunk": 31,
+      "file": "sample-f03375.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003375-003494.mp4",
+      "rawSha256": "8d1b2668debaca197b6529697e5489db1efcd27c103838303c847fe1102aab39",
+      "sha256": "bdcde970fa1f511cb6a7dce817cdaad71f4a7d7f75d0a5891088864126bf104e",
+      "bytes": 486111
+    },
+    {
+      "frame": 3578,
+      "shotId": "heart-03",
+      "chunk": 32,
+      "file": "sample-f03578.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003495-003578.mp4",
+      "rawSha256": "d3d3ed87555802686b37c6b29856ff3ca8eb80b7ca4063188557ae27e89fdde1",
+      "sha256": "85b01a85ce8e49a59ed13e7b1ef8d067f8530656e497e8a565759cd424976d20",
+      "bytes": 371616
+    },
+    {
+      "frame": 3579,
+      "shotId": "heart-04",
+      "chunk": 33,
+      "file": "sample-f03579.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003579-003698.mp4",
+      "rawSha256": "f4b88f889ba27599115b369086f154fcdc16b104bc1983a131ca4548985e0271",
+      "sha256": "bad331c50c7507ec4612ac52ae0563f8c43df7e436a29659afe9abdba7007ab4",
+      "bytes": 413464
+    },
+    {
+      "frame": 3600,
+      "shotId": "heart-04",
+      "chunk": 33,
+      "file": "sample-f03600.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003579-003698.mp4",
+      "rawSha256": "ae4c90df12c986eae62efae2d9429dcc7bd6990a09e4232e0cb27a074faa11be",
+      "sha256": "d1edf5f81c6f03e23cb84c6f2fbb55de190d683d60c4ef29ad0908951516c74b",
+      "bytes": 407636
+    },
+    {
+      "frame": 3790,
+      "shotId": "heart-04",
+      "chunk": 34,
+      "file": "sample-f03790.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003699-003790.mp4",
+      "rawSha256": "abf51322aeeb2a7e430e7a7e5a73ff46e1d837eccbb21c4b1331fc4412fefbcf",
+      "sha256": "d25b6824f1ab76bf2d2b175a497192f7591b81cee1bd508b424adabb25e5d404",
+      "bytes": 401736
+    },
+    {
+      "frame": 3791,
+      "shotId": "heart-05",
+      "chunk": 35,
+      "file": "sample-f03791.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003791-003910.mp4",
+      "rawSha256": "bc548a51c27afab6127c08ffadb572c6ca2c328df74284f79fc4f76aef1ba1ec",
+      "sha256": "6b946e2d817d7d0d01556f882b5ea3b29fcc7bfafc2d0796cfc884881e08bfb9",
+      "bytes": 436534
+    },
+    {
+      "frame": 4200,
+      "shotId": "heart-05",
+      "chunk": 38,
+      "file": "sample-f04200.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-004151-004220.mp4",
+      "rawSha256": "47afeda0c7bf25153e356c9a390a03e150f593dd158465478548e69b0d43bcfb",
+      "sha256": "ad3955626b43b28c707051b4f65bbc3acb67952f8f5f7f3a5bed5a5c56ee82f4",
+      "bytes": 528636
+    },
+    {
+      "frame": 4218,
+      "shotId": "heart-05",
+      "chunk": 38,
+      "file": "sample-f04218.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-004151-004220.mp4",
+      "rawSha256": "ee69d7f3c8803c52d45fa236363766c471d1236d5133d8c432d1f02b9e54cb66",
+      "sha256": "ca641092e9654aa8d07bb32c776b9c0f373689368cadda0f071c683b3fcf2376",
+      "bytes": 527375
+    },
+    {
+      "frame": 4220,
+      "shotId": "heart-05",
+      "chunk": 38,
+      "file": "sample-f04220.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-004151-004220.mp4",
+      "rawSha256": "844d47ea8622aff7d28e48492faaf653c7954179ad1234b1c2b9a7d9eeb06709",
+      "sha256": "0a7b7c60a0b5f5bcb75a44dc36fcd8069ee6f4ef6b81fcd838ae69fc3548f062",
+      "bytes": 528331
+    },
+    {
+      "frame": 4221,
+      "shotId": "breath-01",
+      "chunk": 39,
+      "file": "sample-f04221.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-004221-004340.mp4",
+      "rawSha256": "1638b9e4dc6ef44e246f9f82a7416aa139728a2b947fd25199dbf1f45bdfda7b",
+      "sha256": "4920e25ec363aeaef8562cf49d8a743f27692f7feb791b3698630583973c9199",
+      "bytes": 603796
+    },
+    {
+      "frame": 4596,
+      "shotId": "breath-01",
+      "chunk": 42,
+      "file": "sample-f04596.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-004581-004596.mp4",
+      "rawSha256": "cc7fb14f3cf574349a38cdbbce6e2c8883b788395bdb23aed62b11b6e5d6cbab",
+      "sha256": "e791f13bf47f3a91f86ba29b92ce9e1bf9073342d86d3d69986efc0546fd718e",
+      "bytes": 620725
+    },
+    {
+      "frame": 4597,
+      "shotId": "breath-02",
+      "chunk": 43,
+      "file": "sample-f04597.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-004597-004716.mp4",
+      "rawSha256": "5a5aef3d465cd7c1584c9dd4d0f029e36ab4533a3278f7228b50645a24e6f51f",
+      "sha256": "19eaf1bd4e94ba2de1d2c4dfcfcebd426434865440b6ead6a13f9c492bcfc1aa",
+      "bytes": 575127
+    },
+    {
+      "frame": 4800,
+      "shotId": "breath-02",
+      "chunk": 44,
+      "file": "sample-f04800.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-004717-004836.mp4",
+      "rawSha256": "3b7576af16722c72e73d4eb12249b4798e20727b95667f7081d4e16080ca8325",
+      "sha256": "df7d995047c78e7beb49e713cdba7cc12db9ceb08abff5e7a140fdb382be6e0d",
+      "bytes": 465077
+    },
+    {
+      "frame": 4865,
+      "shotId": "breath-02",
+      "chunk": 45,
+      "file": "sample-f04865.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-004837-004865.mp4",
+      "rawSha256": "7018d1c0b9dae19f66f285a666581bd06aab6e16cee58508171f2048561e9068",
+      "sha256": "6a41d4eebb94ef2c934688ac5dcf4d7e29e9975ca07e1bb78c838215f979b317",
+      "bytes": 492351
+    },
+    {
+      "frame": 4866,
+      "shotId": "breath-03",
+      "chunk": 46,
+      "file": "sample-f04866.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-004866-004985.mp4",
+      "rawSha256": "b83faabed053a997ee14a2e71254bc6cb07fb4c0dfdac31db00a1488b7e9c0cd",
+      "sha256": "e90dccb8777e24af402e5b7395eb4f91319e81883f03205b7897ebe8c3bdba7c",
+      "bytes": 275635
+    },
+    {
+      "frame": 4972,
+      "shotId": "breath-03",
+      "chunk": 46,
+      "file": "sample-f04972.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-004866-004985.mp4",
+      "rawSha256": "ff764368456067b2eb2a5c1558530805e7a5b00cd35bd1f987ee7c359c2b6c1a",
+      "sha256": "afa18b5768f0e62c05aaa5a51a90545f3c4440b6fd7855de03fd0672c1a35eac",
+      "bytes": 564410
+    },
+    {
+      "frame": 5080,
+      "shotId": "breath-03",
+      "chunk": 47,
+      "file": "sample-f05080.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-004986-005080.mp4",
+      "rawSha256": "24a523a4264cb12f49c71274c85594beaf8a729f10bbbcb610693a682521249b",
+      "sha256": "90b252c367454018e277488ea61cc998916cd88c1a83a432f8b1d19960f0e247",
+      "bytes": 604029
+    },
+    {
+      "frame": 5081,
+      "shotId": "breath-04",
+      "chunk": 48,
+      "file": "sample-f05081.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-005081-005200.mp4",
+      "rawSha256": "f4dfcb9b4441ae3310429ecc6de02cac00949f5e630631d7f4e212a25d0ea367",
+      "sha256": "e8054b485885c533747c1a8df15806242ddde0c93d57f77d29876e8dff33667a",
+      "bytes": 415333
+    },
+    {
+      "frame": 5253,
+      "shotId": "breath-04",
+      "chunk": 49,
+      "file": "sample-f05253.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-005201-005320.mp4",
+      "rawSha256": "ea3a7a933bb08ddad2b1d3f018fda1435c163c9190bc8b198553dd6fb1b81515",
+      "sha256": "17639876261bc2bde8a444f7baddaa2f96ecb16b29cfc2c2d70f19f686c487b7",
+      "bytes": 387752
+    },
+    {
+      "frame": 5400,
+      "shotId": "breath-04",
+      "chunk": 50,
+      "file": "sample-f05400.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-005321-005402.mp4",
+      "rawSha256": "d17d87849fc4d89d205d1fc43d7501ccfb73c9a427e4511a364930fecc9c376b",
+      "sha256": "a41013fe7b7519ef6fd0c62179f8bd99c2e8a4e4a0f31104c24f6718605e4e42",
+      "bytes": 366487
+    },
+    {
+      "frame": 5402,
+      "shotId": "breath-04",
+      "chunk": 50,
+      "file": "sample-f05402.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-005321-005402.mp4",
+      "rawSha256": "08604dab4e96ae65b62c5fb993137b69c3ccf6f43a25b34f4ea132f07ced28c3",
+      "sha256": "d40786e5baeb266c369252cc0db1cb9bec49071f1f9916b3ddfe35c6b87a5c55",
+      "bytes": 371423
+    },
+    {
+      "frame": 5403,
+      "shotId": "breath-05",
+      "chunk": 51,
+      "file": "sample-f05403.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-005403-005522.mp4",
+      "rawSha256": "712eabc05b4e405f8dfa2c098ad6acbfb23ba4b90673973b368f0b9623724a63",
+      "sha256": "8d60c1d21467a9c31e8c4b3cfe8694afa0e413f3da33c70fac27675914c9cc51",
+      "bytes": 521232
+    },
+    {
+      "frame": 5617,
+      "shotId": "breath-05",
+      "chunk": 52,
+      "file": "sample-f05617.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-005523-005617.mp4",
+      "rawSha256": "279ea188936a4b14a458d6de726f985683e06d346e60456ff12c9a5954dec06b",
+      "sha256": "fd8f99ab202f011eab52c78aa5867d6a195f559185dfe781be25f76b03b2ac48",
+      "bytes": 557572
+    },
+    {
+      "frame": 5618,
+      "shotId": "marsh-01",
+      "chunk": 53,
+      "file": "sample-f05618.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-005618-005737.mp4",
+      "rawSha256": "699e70c66c8d23b8874ef6d14d916ac31a9802106425c3774d19500fb2625c62",
+      "sha256": "4384b9bf70520315e51078092682d2ea60487fba3e2dcb9b722696f7b7a670e8",
+      "bytes": 511834
+    },
+    {
+      "frame": 5832,
+      "shotId": "marsh-01",
+      "chunk": 54,
+      "file": "sample-f05832.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-005738-005832.mp4",
+      "rawSha256": "36fdcb03368fcd889a26f325c31709f8f8edc1ded31653e4d44584951a84c1f9",
+      "sha256": "7a1c7af50a4d7fb0742edfac67ce91b35ba00d1d2f5403e3ea1e907d2073a969",
+      "bytes": 578688
+    },
+    {
+      "frame": 5833,
+      "shotId": "marsh-02",
+      "chunk": 55,
+      "file": "sample-f05833.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-005833-005952.mp4",
+      "rawSha256": "da07ba891f78e060d8eaaec13020b99216de467af1c608505a80bba4b0ec95fb",
+      "sha256": "6f81e915f76d1ccc26f7e0252dc4ae1e217073c30303e1cff8cc29b49bfd3640",
+      "bytes": 487064
+    },
+    {
+      "frame": 6000,
+      "shotId": "marsh-02",
+      "chunk": 56,
+      "file": "sample-f06000.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-005953-006047.mp4",
+      "rawSha256": "c96c5be0421c0860f0147214ae58dea26b8ab0a1a4a606044a78d17d315a6a32",
+      "sha256": "717ec819e34277ea0cc205a48bb81ee4aeae5892d01f3ccd1b6418054b20389f",
+      "bytes": 399220
+    },
+    {
+      "frame": 6047,
+      "shotId": "marsh-02",
+      "chunk": 56,
+      "file": "sample-f06047.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-005953-006047.mp4",
+      "rawSha256": "6ef5eafe5fee4a2ca30e281cbcbb5b5c50dfc3e3e17f3b583142d4d188cefb30",
+      "sha256": "01e25ffcc568b8eacae3a0842df4bb82b8b49569a6cecc4dbc1e5110c638c7b9",
+      "bytes": 377736
+    },
+    {
+      "frame": 6048,
+      "shotId": "marsh-03",
+      "chunk": 57,
+      "file": "sample-f06048.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-006048-006167.mp4",
+      "rawSha256": "7426673d6f4607300ace58326c74243485cc8fd3188ea8ef9d8706bee9e62588",
+      "sha256": "a0be61cfca6bffbdaeaaf4ebb77bebc207ab620ecb404dea7d77cf8675ec007f",
+      "bytes": 501708
+    },
+    {
+      "frame": 6158,
+      "shotId": "marsh-03",
+      "chunk": 57,
+      "file": "sample-f06158.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-006048-006167.mp4",
+      "rawSha256": "a80c2cc4965f334466241f0ac5f189b82c4b30bbb8250d2def27c2beb3ff9930",
+      "sha256": "3e225e81c67f5b21aa1381325fb538d6730bbc36119adf0098a8e5a809e2f74d",
+      "bytes": 381097
+    },
+    {
+      "frame": 6262,
+      "shotId": "marsh-03",
+      "chunk": 58,
+      "file": "sample-f06262.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-006168-006262.mp4",
+      "rawSha256": "8fd510983d3f2677b6bc0c390799a03d8537390d0f661ca39025d6fa51f11f0f",
+      "sha256": "749edd3718f497ca1f4ccb9e4a058507fa10bfd27313f528023620d28187ffb9",
+      "bytes": 487760
+    },
+    {
+      "frame": 6263,
+      "shotId": "marsh-04",
+      "chunk": 59,
+      "file": "sample-f06263.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-006263-006382.mp4",
+      "rawSha256": "f13e1b5b3d5121a089bd5392fce4264235feae9a266f0416cc5d442831fa5a02",
+      "sha256": "664018ad771d743fed254473b4434a960ce4d335b06fd6df77c8a9c6faeff734",
+      "bytes": 558740
+    },
+    {
+      "frame": 6420,
+      "shotId": "marsh-04",
+      "chunk": 60,
+      "file": "sample-f06420.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-006383-006502.mp4",
+      "rawSha256": "b73a43a0e08fbf21bfe00765d57caf170d5bbfbe266f6a325d82d2c36148c0eb",
+      "sha256": "ab6a1939195a71c5ef37589c738f16967dff7784167ce44da783f876e49b3e6e",
+      "bytes": 578743
+    },
+    {
+      "frame": 6585,
+      "shotId": "marsh-04",
+      "chunk": 61,
+      "file": "sample-f06585.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-006503-006585.mp4",
+      "rawSha256": "82eb549a0afde2697e5a7a9ed92bf0382a43c753ef25edd9359154133a5bf674",
+      "sha256": "3e2d1e31878d657405ed39d8e75d8ffa63d22236e35e84747704a3499646adc9",
+      "bytes": 535898
+    },
+    {
+      "frame": 6586,
+      "shotId": "marsh-05",
+      "chunk": 62,
+      "file": "sample-f06586.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-006586-006705.mp4",
+      "rawSha256": "50b74628a2dce2f487e2b6abf75437e07c2a3ccb6c78e3c30c3075d0d6bc4800",
+      "sha256": "06fe55e29bd0733d6791c15bd0603e6219303e7f0f0b1ef65d040ca82d352377",
+      "bytes": 503631
+    },
+    {
+      "frame": 6600,
+      "shotId": "marsh-05",
+      "chunk": 62,
+      "file": "sample-f06600.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-006586-006705.mp4",
+      "rawSha256": "b46d9485d269cf9c105c64d64e4eee2a43d3ff8c1b39a1b109f53fd7e586837a",
+      "sha256": "91bc6b5cb031f75d5f0e9e535d13bb5109cfe24908bd21fe0e33ac75a54bbc91",
+      "bytes": 504030
+    },
+    {
+      "frame": 7014,
+      "shotId": "marsh-05",
+      "chunk": 65,
+      "file": "sample-f07014.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-006946-007014.mp4",
+      "rawSha256": "9ead67b645404f9d3b5f8d4e228b9f5b3cbeb8781e494a4a87e176d3ab509846",
+      "sha256": "86f8544f79b997bf3d3c711958cf719a4ed331b56dbb237e82c6d4983fc5a49e",
+      "bytes": 446755
+    },
+    {
+      "frame": 7015,
+      "shotId": "spine-01",
+      "chunk": 66,
+      "file": "sample-f07015.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-007015-007134.mp4",
+      "rawSha256": "0588653b2be2d22aac74b1b706fcc5da9500e75e9248a076ade7d0c7df3c0231",
+      "sha256": "1cda880b339325f7ff65ca256cccf2b4fba280435ecb1a60da9667fc86ddc73e",
+      "bytes": 386129
+    },
+    {
+      "frame": 7200,
+      "shotId": "spine-01",
+      "chunk": 67,
+      "file": "sample-f07200.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-007135-007254.mp4",
+      "rawSha256": "abfcec6d8bfd667b2419d22361d9903c490b7f9a112faafe7a3852aa9aa493cd",
+      "sha256": "f2976c766279d134fd161ce9f6b2265925b68e7b8ae2e26728df2393739043b2",
+      "bytes": 429780
+    },
+    {
+      "frame": 7337,
+      "shotId": "spine-01",
+      "chunk": 68,
+      "file": "sample-f07337.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-007255-007337.mp4",
+      "rawSha256": "4bb48a1ccb41ff1c90ab1a571865553934a2408b12a771cfbb90482e63483295",
+      "sha256": "541f9dff2abb09e1905e2abe3faf4cf1b49c51b7231614a0da135a9a4e6189a4",
+      "bytes": 444949
+    },
+    {
+      "frame": 7338,
+      "shotId": "spine-02",
+      "chunk": 69,
+      "file": "sample-f07338.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-007338-007457.mp4",
+      "rawSha256": "6b797f8917b1ecdd58134317da11d57dc5c01a0337cff8ced1dc5a5c69932a32",
+      "sha256": "9e4336fa7ca73e8754a53cd8e37cbe74f2cbc512f79d94f93b8d9655fcf58a62",
+      "bytes": 576339
+    },
+    {
+      "frame": 7498,
+      "shotId": "spine-02",
+      "chunk": 70,
+      "file": "sample-f07498.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-007458-007498.mp4",
+      "rawSha256": "79d98c918a92fdd10cfd0545d808e61705fa9334afbd3e55fe8fb221f8461998",
+      "sha256": "b24ba9203ac883912cf803d9aa20285365c8ccef6a5eff6e1a133e8501f77e09",
+      "bytes": 364505
+    },
+    {
+      "frame": 7499,
+      "shotId": "spine-03",
+      "chunk": 71,
+      "file": "sample-f07499.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-007499-007618.mp4",
+      "rawSha256": "8dc369b2c153b5e149ef2ae8f879efd16e9a4272260a19b2117f325c696c6987",
+      "sha256": "694781e41f7d6234bef9207188d11bbc32ebf8f6de85536fd9831aa13beabcd3",
+      "bytes": 353703
+    },
+    {
+      "frame": 7659,
+      "shotId": "spine-03",
+      "chunk": 72,
+      "file": "sample-f07659.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-007619-007659.mp4",
+      "rawSha256": "acf4cedb83549370fe3d448dcadf81339b35a67fc9b77053f16f5b106ef98a73",
+      "sha256": "c5384b5a93df99ef1303ab3a9075128e4a7fafc5123d14c2126fe984de78fcd5",
+      "bytes": 452334
+    },
+    {
+      "frame": 7660,
+      "shotId": "spine-04",
+      "chunk": 73,
+      "file": "sample-f07660.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-007660-007779.mp4",
+      "rawSha256": "1dfd50d465c10e32ceb617db66a04fdba90c4217108bc7f7fa2bede566474482",
+      "sha256": "9588ee97fdf046a82828aa7835cbb0b3fb7667e0d44af3e80b6b543c76c83c80",
+      "bytes": 272184
+    },
+    {
+      "frame": 7800,
+      "shotId": "spine-04",
+      "chunk": 74,
+      "file": "sample-f07800.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-007780-007874.mp4",
+      "rawSha256": "3dceb529716ae533a18fb07c6974e673fe942ec9fae6ad823e552f2591ecc5ce",
+      "sha256": "ee34d19a5780f1c13a7f86cd40e00f9e5f307c58c9d9d09f59b2c3f1979d4d44",
+      "bytes": 266318
+    },
+    {
+      "frame": 7874,
+      "shotId": "spine-04",
+      "chunk": 74,
+      "file": "sample-f07874.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-007780-007874.mp4",
+      "rawSha256": "01fcc361a80eda6021b3f9bf58ba39441c4ce0655ccd95f64bff2a31b73cefa0",
+      "sha256": "1d39e304afd53bbf922dd6015d3c9fd4deb4b7d7dbf4a4120a06b8ecb34db395",
+      "bytes": 288736
+    },
+    {
+      "frame": 7875,
+      "shotId": "spine-05",
+      "chunk": 75,
+      "file": "sample-f07875.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-007875-007994.mp4",
+      "rawSha256": "9107b2d08438d2300e744be24df0b832c9fb934bdba3544e031ce045e0ef923a",
+      "sha256": "e25cef962c9632cace9ba6c32a646c210ec0ec61f82e7567ad73f3750f1dd89f",
+      "bytes": 426581
+    },
+    {
+      "frame": 8172,
+      "shotId": "spine-05",
+      "chunk": 77,
+      "file": "sample-f08172.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008115-008234.mp4",
+      "rawSha256": "22111f1358f3cad6a80762b7f27cad7d1135b7a5af92a74b6f42978a78602116",
+      "sha256": "9e1f73c894930d7e92ba560edb93ab3a1103ed871c05e24cc267e8e31d84f807",
+      "bytes": 502255
+    },
+    {
+      "frame": 8304,
+      "shotId": "spine-05",
+      "chunk": 78,
+      "file": "sample-f08304.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008235-008304.mp4",
+      "rawSha256": "0be31d8bedd34eaa13af0c30d24aaa940da2495e1cc76082b5c2adfd14119d97",
+      "sha256": "4d0e559134bb99bdda11b9809d6785159fee7c2b00427b9d2cd3a635301abf2a",
+      "bytes": 524310
+    },
+    {
+      "frame": 8305,
+      "shotId": "eye-01",
+      "chunk": 79,
+      "file": "sample-f08305.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008305-008424.mp4",
+      "rawSha256": "0d5ddebdd0038824f3aee91f92d97caf5b97ea2620c045dd401927aabe6b61cb",
+      "sha256": "ac14d1df4c14f23fbbf7500e6b56f9c5e54f07d959361194e9e379c5032ae563",
+      "bytes": 681852
+    },
+    {
+      "frame": 8400,
+      "shotId": "eye-01",
+      "chunk": 79,
+      "file": "sample-f08400.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008305-008424.mp4",
+      "rawSha256": "7f30f73cb2723117b671a5e8e6d2f1e2a7cf0773d61a1f3220eebba8ad8c1780",
+      "sha256": "6f49df72f95767905b2c34bf1b9f38c29e1dbb35c16d7648e5be17ba38b42264",
+      "bytes": 651935
+    },
+    {
+      "frame": 8519,
+      "shotId": "eye-01",
+      "chunk": 80,
+      "file": "sample-f08519.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008425-008519.mp4",
+      "rawSha256": "265cd9d3c7274139698732c630f5e8f07a6e74cdbefac94c19108d5299e3d8ef",
+      "sha256": "27b89caa61d7a0d9ab1c8a45434d7dd96a7041a12c457fe9e6494f290b150ce3",
+      "bytes": 654357
+    },
+    {
+      "frame": 8520,
+      "shotId": "eye-02",
+      "chunk": 81,
+      "file": "sample-f08520.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008520-008639.mp4",
+      "rawSha256": "084ca256cc1c9afe9ca55d1ab2d7fa51044030ddfdb9425ea3b19c3f9c233cfe",
+      "sha256": "cfef17e0a146191989a15643336c91f75b8d387c7f2dd43a210388b5d666288d",
+      "bytes": 798444
+    },
+    {
+      "frame": 8680,
+      "shotId": "eye-02",
+      "chunk": 82,
+      "file": "sample-f08680.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008640-008680.mp4",
+      "rawSha256": "a326edf53a01613311fa35b90eff77ce011b2bce99f8e9f04041b5d2213a534b",
+      "sha256": "722d2240f9956686b4c73f29881194144f92b6da6ec93ddd6e388f5a27223b36",
+      "bytes": 733629
+    },
+    {
+      "frame": 8681,
+      "shotId": "eye-03",
+      "chunk": 83,
+      "file": "sample-f08681.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008681-008800.mp4",
+      "rawSha256": "527967041432f37bd1230b112cad4ca37c9b0246feadbf6d754e941b42c9cd91",
+      "sha256": "8e1ce7788be60ee29e0df6576fd7965b9873a46d23d2e269966172b0ec53e0d1",
+      "bytes": 599119
+    },
+    {
+      "frame": 8780,
+      "shotId": "eye-03",
+      "chunk": 83,
+      "file": "sample-f08780.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008681-008800.mp4",
+      "rawSha256": "cb0db427bb646427aebb5522d985df5ac920e17bb2a99507e9475a833addb950",
+      "sha256": "ef2c8eff42e394952f0c383a5fa0c41008898f0e5d17cb404493d6ea61514d20",
+      "bytes": 708077
+    },
+    {
+      "frame": 8841,
+      "shotId": "eye-03",
+      "chunk": 84,
+      "file": "sample-f08841.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008801-008841.mp4",
+      "rawSha256": "7a329f75a96894423c7e3d922824aa4b3ac18d6e37ecdd49563a6c621a4d086a",
+      "sha256": "9a3c4cf20ee1753e6f493e055759225853a73380dedda65683d69a6f3c46f78f",
+      "bytes": 698803
+    },
+    {
+      "frame": 8842,
+      "shotId": "eye-04",
+      "chunk": 85,
+      "file": "sample-f08842.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008842-008961.mp4",
+      "rawSha256": "1d3d89d3dc64f060df2777713485c77c51aa0a63fa539c6d58c0feca2d4c6a24",
+      "sha256": "2b65a630019fea924c2c00b95302b8d26e30bec391daec09e19ab348db3d1a4e",
+      "bytes": 560615
+    },
+    {
+      "frame": 9000,
+      "shotId": "eye-04",
+      "chunk": 86,
+      "file": "sample-f09000.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008962-009081.mp4",
+      "rawSha256": "97072d3671de42c09babd3ce30a3c6ce7fba8cac4b37d277c51088ebe57d39ce",
+      "sha256": "4536accb92f24db426b6469b911f89fc283c1c13ea52f1c16feee8f17a700d74",
+      "bytes": 544701
+    },
+    {
+      "frame": 9164,
+      "shotId": "eye-04",
+      "chunk": 87,
+      "file": "sample-f09164.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-009082-009164.mp4",
+      "rawSha256": "b7d0c3e3cb7b3aa29602b47b915764970247c701df40be9c7411790ad4e02d06",
+      "sha256": "ecbbb1f2bab4ea46e59a6cded716aaedf0cfb7b2da3945e40c880021f7e130e7",
+      "bytes": 568761
+    },
+    {
+      "frame": 9165,
+      "shotId": "eye-05",
+      "chunk": 88,
+      "file": "sample-f09165.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-009165-009284.mp4",
+      "rawSha256": "1f0c77b41bf1f63183a00a3a85aa0214a455f88ebca18e0698d6f4df93b59b8a",
+      "sha256": "d9011bde7390df337b6e6fd76bff9c232fdb2b62e78ec28d7891a6cc94307e11",
+      "bytes": 448955
+    },
+    {
+      "frame": 9504,
+      "shotId": "eye-05",
+      "chunk": 90,
+      "file": "sample-f09504.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-009405-009524.mp4",
+      "rawSha256": "60f93bd22ba91aed4d108bf2d138ac377d6cec6c3aced73367ec93b78e173f35",
+      "sha256": "4ac821ed4eb5755c9ad0001cdbe4e0ec7cc446bdb0e2a077292a6dc3833d4286",
+      "bytes": 338479
+    },
+    {
+      "frame": 9540,
+      "shotId": "eye-05",
+      "chunk": 91,
+      "file": "sample-f09540.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-009525-009540.mp4",
+      "rawSha256": "43cb496b71f7f64fb24c4df9fde984df4bf3ca0dd53d188538e4c555d835ce0f",
+      "sha256": "d9a09598f562210cdd9071d267f7a2a2ebda6404ec4043812153684a0294b0be",
+      "bytes": 328325
+    },
+    {
+      "frame": 9541,
+      "shotId": "reveal-01",
+      "chunk": 92,
+      "file": "sample-f09541.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-009541-009660.mp4",
+      "rawSha256": "0abf77735b57267dcde9fbaa3dccf1b6674f3fcbb31d1d6e59794aa645984d82",
+      "sha256": "d74e14198169f061a3fe7eb30eec96b12da0a13dca07c98c6fc6bc6bb86428cc",
+      "bytes": 319900
+    },
+    {
+      "frame": 9600,
+      "shotId": "reveal-01",
+      "chunk": 92,
+      "file": "sample-f09600.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-009541-009660.mp4",
+      "rawSha256": "64f38c51cfe4b8a3951e395a115e2cdb1266590e172031e0df0bb2e4b44d6ca8",
+      "sha256": "eee99d144bfecbacec521aaff982de973527ea0d57998c77f697d980b358abde",
+      "bytes": 513137
+    },
+    {
+      "frame": 10027,
+      "shotId": "reveal-01",
+      "chunk": 96,
+      "file": "sample-f10027.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-010021-010140.mp4",
+      "rawSha256": "9a2c7f7d21a6c1089102afc1a75829901288ce67b653ef7fdd0ba485808fbd3a",
+      "sha256": "4989812c38dce63e589026795352bc9643d95375470358592472da15e26ba902",
+      "bytes": 777394
+    },
+    {
+      "frame": 10200,
+      "shotId": "reveal-01",
+      "chunk": 97,
+      "file": "sample-f10200.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-010141-010260.mp4",
+      "rawSha256": "807d0beb6f710b4b354605a3879aedc997ec48c54bc89a7eebca95eb69a29c57",
+      "sha256": "27d0040c59bf5c3af4b52533edecab1897cc2c77d05d53f8538b6c2aebbe2173",
+      "bytes": 767024
+    },
+    {
+      "frame": 10800,
+      "shotId": "reveal-01",
+      "chunk": 102,
+      "file": "sample-f10800.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-010741-010860.mp4",
+      "rawSha256": "7d39ca5a43886c9f85aba98618fdfac9f9b150b391501d9ecf5e7934085c51ff",
+      "sha256": "cde5a099defbef79f9508a36ef19258e7adc2ac9c7d5033b8cde5ab2040fde7a",
+      "bytes": 725188
+    },
+    {
+      "frame": 11400,
+      "shotId": "reveal-01",
+      "chunk": 107,
+      "file": "sample-f11400.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-011341-011460.mp4",
+      "rawSha256": "30e2840975655d353ef26184e8f8345131e9794ecb15db44f50ec8862b24537f",
+      "sha256": "e4b500547809c36ad6c6526144c42c01750987221f28d3afe4b396c75cb5230b",
+      "bytes": 499983
+    },
+    {
+      "frame": 11743,
+      "shotId": "reveal-01",
+      "chunk": 110,
+      "file": "sample-f11743.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-011701-011743.mp4",
+      "rawSha256": "cda1b62d3811cbc7a60973b1a2b284ce3994e71c25b27a95fbfaaca83c1ad532",
+      "sha256": "1dc8656d10fade5140894d27a09e29e1dacd5f2cddbb4167ae4959d023cecf53",
+      "bytes": 411659
+    },
+    {
+      "frame": 11744,
+      "shotId": "reveal-02",
+      "chunk": 111,
+      "file": "sample-f11744.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-011744-011860.mp4",
+      "rawSha256": "78b3b5c6483f4f1075611e966e2036229bacc524d52d93e7a5502fc871e052f5",
+      "sha256": "44a68c6a2b32d4a156e7fab876fa8a12f2d5fc76a98758fe158e8cece24e99de",
+      "bytes": 24566
+    },
+    {
+      "frame": 11860,
+      "shotId": "reveal-02",
+      "chunk": 111,
+      "file": "sample-f11860.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-011744-011860.mp4",
+      "rawSha256": "1b0b928ef0ea3d1cd038c0d74951b25d632ce238eb0a8d795cd042ecd54ba492",
+      "sha256": "44a68c6a2b32d4a156e7fab876fa8a12f2d5fc76a98758fe158e8cece24e99de",
+      "bytes": 24566
+    }
+  ]
+}
