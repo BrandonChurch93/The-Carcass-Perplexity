@@ -1,0 +1,48 @@
+{
+  "captureReports": [
+    "46a888ba082a29fbe99a86c5220ab24c111ba713",
+    "7f17aacb7bf458553bf47463c4da076bb9d471aa"
+  ],
+  "pieces": [
+    {
+      "place": "ribs", "first": 0, "last": 119, "flagged": [5], "control": 4,
+      "file": "film-uhd-final-60fps-000000-000119.mp4",
+      "expected": [
+        [43709948, "e5bb4bdb6c73c3183b5c47623b447e5bfa929b532f584e722d014301a351169e"],
+        [43709453, "da60273dfeb5e8f163dd882fd2a607fcd3bb6dc8ee5daa850d0b28d26bd3591c"]
+      ]
+    },
+    {
+      "place": "heart", "first": 2507, "last": 2626, "flagged": [5, 6, 7], "control": 4,
+      "file": "film-uhd-final-60fps-002507-002626.mp4",
+      "expected": [
+        [51729644, "39d8273312dc6824dc7c617bb4c7046da10e9a8304901a00f56aeb6d76891084"],
+        [51730191, "fcca937eed08a7f5137ba9a97ccd2af83a44ae5af9797ce2835f6b1c92bb0dbc"]
+      ]
+    },
+    {
+      "place": "marsh", "first": 5618, "last": 5737, "flagged": [5, 6, 7], "control": 4,
+      "file": "film-uhd-final-60fps-005618-005737.mp4",
+      "expected": [
+        [60962581, "91b5375d190a1c8ee53e19f096bc1a0740f8861d7e960150a03d2b0ee0ab87f7"],
+        [60966744, "a2a5e6c951b5a507a15d8f0ab63c1d27a122f6739325c1f9599f693122d98744"]
+      ]
+    },
+    {
+      "place": "spine", "first": 7015, "last": 7134, "flagged": [6, 7], "control": 4,
+      "file": "film-uhd-final-60fps-007015-007134.mp4",
+      "expected": [
+        [36342913, "8edd3692d3bf9413bb12439ff1c601906d86d908bb2e898428e86eb0f4c497d7"],
+        [36341330, "ed574db101421e6f5411b58a47f88c6520d01d56bf91e5873f4040c51abe5a12"]
+      ]
+    },
+    {
+      "place": "reveal", "first": 9541, "last": 9660, "flagged": [6], "control": 4,
+      "file": "film-uhd-final-60fps-009541-009660.mp4",
+      "expected": [
+        [54060574, "1a3b4b55c8a832a20fbbd10b54a5794582651427e01518cfa45fdde0e64988d8"],
+        [54058064, "baeb491c24b9de1fbdbc915dbf2ba04ac0dc5e439eb5343f065a214f7c26fa54"]
+      ]
+    }
+  ]
+}

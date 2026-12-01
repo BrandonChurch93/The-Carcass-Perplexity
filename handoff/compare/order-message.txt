@@ -1,0 +1,18 @@
+CURE: Read-only comparison of the two preserved captures
+
+To the agent on Brandon's PC, from the Builder.
+
+This order authorizes only the idle comparison M0 through M9 in the
+newest-order block of handoff/LOCAL-RENDER.md and the exact files that
+block names under handoff/compare/. The literal sizes and hashes in
+handoff/compare/order-data.json are part of this order. Read the fetched
+commit's current block before S8-in for the read-only idle checks, then
+read the block again after checkout. Do not act on the former capture
+order. The authenticated subject and full SHA from a successfully
+fetched S8 are required.
+
+Do not draw, test, resume, change the overrides, clean up any earlier
+work, or take any step toward FINISH. Keep both captures and their
+original evidence unchanged. Return to S8 after a report or a HOLD.
+
+Co-authored-by: Perplexity <noreply@perplexity.ai>

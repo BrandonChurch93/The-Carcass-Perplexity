@@ -8,81 +8,87 @@ Draw 11,861 frames at 3840 × 2160, 60 frames a second, in 112 silent pieces. Se
 
 This section is rewritten with every order. Read it again after bringing in any order. It wins over the rest of this file when it gives a specific instruction. The rules that protect the picture, stop two writers, and keep film and sound off GitHub always hold.
 
-**CURE, Tuesday 1 December 2026: a second Vulkan capture.** The first capture is whole, and its report `46a888ba082a29fbe99a86c5220ab24c111ba713` has reached the Builder. This order changes two source files of the picture, one in the Breath and one in the Eye. They are meant to bring two places on the card closer to the references. The manifest carries the new identity. The references, the tools and the packages are unchanged. Act on this order only when nothing is running and the first capture in `$W/capture-vulkan` has ended `CAPTURE: COMPLETE` with exit 0. Keep that folder, its logs, its receipts and every numbered test folder as they are; they are the fallback. Do not copy, rename, move or write anything in the first capture.
+**CURE: Read-only comparison of the two preserved captures**
 
-1. Bring in this exact commit with a fresh S8-round and S8-in. It must end `ORDER: BROUGHT IN` after `IDENTITY: OK engine=10ef2df13d6e1058`. Then run CURE-manifest, the first of the four blocks under this list. It must print `MANIFEST: RIGHT` and nothing after it: the SHA-256 of `handoff/desktop/manifest.json` in F is then `da63dea1f6689d7ea7d10fc25c0956d5bce63a1672f877b087d07daae1a9a57b`, and the block has written that into the journal. The units of that manifest are `{"heart":"45229c736911dcd4","ribs":"a47e1bb458475047","breath":"a80db67eb4b1638c","marsh":"21a5beac24efc1b3","spine":"13d6af953b6ec3cb","eye":"74e7c1f585936823","reveal":"05069ab891b92f17","film":"a811eb13089eda90"}`; only `breath` and `eye` are new. If the identity line differs, or the block prints `MANIFEST: WRONG` or nothing, start nothing, send R1 and wait at S8. If it prints `MANIFEST: NOT RECORDED`, mend the journal as J1 says and run the block once more.
-2. Run one fresh numbered Vulkan test with T3-vulkan. Use the pinned Chromium of S3, as on READY, and not installed Chrome. Run no Direct3D 11 test. Do not reuse an earlier test folder or its permission. Send or attempt the report as T2 says before acting on the verdict.
-3. Go by the T3 table as for a test from Vulkan. `GATE: PASS` with `PERMISSION: recorded` and exit 0, or `GATE: LOOK` with `capture=allowed`, `PERMISSION: recorded` and exit 2, starts the second capture without waiting for anyone. After any other ending do not start it; if the report of that test was not yet sent or attempted, do that as T2 says; then use only the recovery that the table gives for the same backend, or wait at S8. An allowed LOOK stays provisional.
-4. Only this order names the folder of the second capture: `$W/capture-vulkan-2`. The helper learns the folder from one file, `$W/capture-dir-vulkan.txt`. If that file is missing or empty, C1 goes to the folder of the first capture, and that must never happen under this order. Do not create the folder by hand. The blocks CURE-check, CURE-intent and CURE-written stand under this list. CURE-check reads only. The other two add one line to the journal and change nothing else. Do these four things once, one after the other:
-   - Run CURE-check. It must print `OVERRIDE: ABSENT` and `FOLDER: ABSENT`, and no `JOURNAL:` line that holds the word `override`.
-   - Run CURE-intent. It must print `INTENT: WRITTEN`.
-   - Do C1-override with `B='vulkan'` and `D='capture-vulkan-2'`.
-   - Run CURE-written. It must print `WRITTEN: RECORDED`.
+The former CURE top block that ordered the second Vulkan capture has been removed. This order makes no picture and takes no step toward FINISH. Its only inputs are the five named pairs of existing pieces, the frozen helper's state, and the report clone. Read the entire current block and the tracked `handoff/compare/order-data.json` before acting. The ten literal byte counts and SHA-256s in that file are part of this order.
 
-   Before every C1 under this order, the first one and every resume that C2 allows, run CURE-check again. Start C1 only when all of this holds: it prints `OVERRIDE: RIGHT`; its `JOURNAL:` lines hold `override intended` and `override written`; and its folder line is `FOLDER: ABSENT`, or it is `FOLDER: PRESENT` together with a `JOURNAL:` line of a capture start that names this folder. Never write the override over a file that is there, and do not write it a second time.
+### M0 and M1: Authority, idle, and limits
 
-   Two interrupted states may be finished without asking. With the intent line, no written line, `OVERRIDE: ABSENT` and `FOLDER: ABSENT`, the write did not happen: do C1-override, then CURE-written. With the intent line, no written line, `OVERRIDE: RIGHT` and `FOLDER: ABSENT`, the write happened and its record did not: run CURE-written. In every other state start nothing, write nothing, send R1 with the lines that CURE-check printed, and wait at S8. That holds for `OVERRIDE: WRONG`; for an override or a folder without an intent line; for an override that is gone although the journal says it was written; for a folder without a capture start in the journal; and for `FOLDER: LINK` or `FOLDER: NOT A FOLDER`. The override never proves that the folder is yours, and a missing override is never a reason to start C1. The row of the C2 table for exit 67 allows the correcting of an override; under this order do not correct it, send R1 and wait.
-5. Keep the order watch going during the test and the drawing, as W1 says. The Builder looks at the pictures of the new test while the PC draws. If they still show the faults of the first capture, a HALT order may follow; then do as W2 says.
-6. When the capture ends `CAPTURE: COMPLETE chunks=112 frames=11861` with exit 0, send C4 and wait at S8. Take no step towards finishing the film. The FINISH order for this capture comes after the Builder has read that report.
+The Builder publishes this order only after establishing that the earlier work is idle. Use the full SHA of the newest successfully fetched S8 ORDER line with the exact subject above. Do not act on a cached line, a local branch, a title alone, a second open order, a live or uncertain gate/capture, or an open numbered gate/capture log. Before checkout, also look at the background task list: no live desktop tool or report task may own F, W or R. Read this block from the fetched commit before checkout. Use the guarded S8-in below once. It must end `ORDER: BROUGHT IN` after the existing identity check `IDENTITY: OK engine=10ef2df13d6e1058`. The only allowed invocation of `tools/desktop-capture.mjs` is the frozen S8 round's internal `--progress` path, which cannot start a capture.
 
 ~~~bash
-# CURE-manifest (seconds; it reads the manifest and adds one journal line when it agrees)
-cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
-S="$(git -C "$F" rev-parse HEAD)" && M="$(sha256sum handoff/desktop/manifest.json | cut -c1-64)" &&
-if [ "$M" = 'da63dea1f6689d7ea7d10fc25c0956d5bce63a1672f877b087d07daae1a9a57b' ]; then
-  if TZ=MST7 carcass_note "CURE $S: manifest check passed, $M"; then echo "MANIFEST: RIGHT"
-  else echo "MANIFEST: NOT RECORDED, the journal could not be written"; fi
-else echo "MANIFEST: WRONG $M"; fi
+# Compare-in (background; substitute only the authenticated full SHA)
+(
+  set +e
+  set +u
+  set -o pipefail
+  hold() { printf 'COMPARE: HOLD M0: %s\n' "$*"; exit 1; }
+  cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity &&
+  . tools/desktop-pc.sh || hold 'cannot load the frozen helper'
+  unset CARCASS_OWN_CHECK
+  ORDER_SHA='40_CHARACTERS_FROM_ORDER'
+  SUBJECT='CURE: Read-only comparison of the two preserved captures'
+  [[ "$ORDER_SHA" =~ ^[0-9a-f]{40}$ ]] || hold 'exact authenticated SHA required'
+  [ "$(git -C "$F" remote get-url --all origin)" = 'https://github.com/BrandonChurch93/The-Carcass-Perplexity.git' ] ||
+    hold 'wrong film origin'
+  [ -f "$W/powershell-way.txt" ] && [ ! -L "$W/powershell-way.txt" ] ||
+    hold 'no existing PowerShell probe mode'
+  CARCASS_PS_WAY="$(head -n 1 "$W/powershell-way.txt" | tr -d '\r')" || hold 'cannot read probe mode'
+  case "$CARCASS_PS_WAY" in encoded|plain) export CARCASS_PS_WAY ;; *) hold 'unknown probe mode' ;; esac
+  idle_files() {
+    [ ! -e "$W/start.lock" ] && [ ! -L "$W/start.lock" ] &&
+    [ ! -e "$W/npm-ci-needed.txt" ] && [ ! -L "$W/npm-ci-needed.txt" ] &&
+    open="$(_carcass_open_log_paths)" && [ -z "$open" ]
+  }
+  idle_files || hold 'start, install or open tool log'
+  ROUND="$(carcass_round 2>&1)" || hold 'S8 failed'
+  printf '%s\n' "$ROUND"
+  case "$ROUND" in *'fetch failed'*|*' orders are ahead of this checkout'*) hold 'cached or multiple orders' ;; esac
+  [ "$(printf '%s\n' "$ROUND" | tail -n 1)" = "ORDER: $ORDER_SHA $SUBJECT" ] ||
+    hold 'fresh S8 does not name just this order'
+  printf '%s\n' "$ROUND" | grep -Fx 'STATE: probe: TOOL CLEAR' >/dev/null ||
+    hold 'the desktop tool probe did not clear'
+  idle_files || hold 'idle evidence changed after S8'
+  git -C "$F" diff --quiet HEAD "$ORDER_SHA" -- package.json package-lock.json ||
+    hold 'package change, diff fault or unknown order'
+  TZ=UTC carcass_order "$ORDER_SHA"
+)
 ~~~
+
+This block overrides every earlier draw, restart, cleanup and recovery instruction for this measurement. Do not use CURE-manifest, CURE-check, CURE-intent, CURE-written, the override block, W2, T, C, a gate, a capture, a resume, a rehearsal, a cleanup, or any tool call that can start a test or capture. Change no marker, override, original journal line, gate evidence, capture file, tools, package, picture, power or browser setup. The frozen S8-in journal line for this order and the approved report helper actions below are the only journal additions. No cutoff or repair. Keep both entire captures and all prior evidence as they are.
+
+### M2 through M7: Measure once in scratch
+
+Run **Compare-run** as one background Bash task. It checks a fresh successful S8 and exact idle/current authority again before reading any pieces. First it records both chunk folders' file count and total bytes, then the ten ordered sizes, mtimes and SHA-256 values before probe or decode. All ten must match the public ledger pair in `order-data.json`. Only then does it require 512 MiB of free space and create the one new exclusive folder `$W/compare-captures-1-scratch`, outside the captures, gates and clones. A pre-existing path is HOLD, not reuse. No output is written into either capture.
+
+The comparator uses the existing FFmpeg and ffprobe and records both first version lines and these streams' codec, profile, native pixel format, size, rate, reported frame count and color fields. A stream that is not 3840 x 2160, 8-bit yuv420p is HOLD, with available facts retained in scratch. It reads presentation offsets 0 through 11 with no seek, scaling, autorotation or automatic color/pixel conversion. It compares each pair one at a time. After that pair's crops and scratch rows are written, it deletes only the two exact raw names it created. At most 298,598,400 bytes of raw video are present at once. An interrupted pair stays as evidence. Leave the scratch folder even if empty: it records the one attempt and is never cleaned up or reused by this order.
+
+The report has 60 frame rows with Y/U/V metrics and 180 text plane rows. Rows give sample and changed counts, mean and max absolute error, inclusive per-plane changed bounds, and PSNR. Y also gives the worst full 64 x 64 block and counts strictly over 2, 4 and 8 mean codes, not acceptance thresholds. At the five places, both captures use the same native 640 x 360 crop window for each flagged frame: 5; 2512, 2513, 2514; 5623, 5624, 5625; 7021, 7022; 9547. Each place also has one paired control at offset 4 at the earliest flagged frame's window. The script writes at most 30 lossless PNGs with the specified integer YUV-to-RGB mapping (BT.709 limited if unspecified, declared supported matrix/range otherwise, nearest chroma), not swscale. The PC decides no threshold or picture verdict. Only the Builder judges the reported flagged offsets against 0 to 4 and 8 to 11. A decoded comparison is not pre-encode RGBA or proof of its cause.
+
+The second custody snapshot must equal the first snapshot in every field (clock labels and the one pre-scratch free-space observation are outside the snapshot). If M7 differs, HOLD. The only evidence pack eligible to go out in this case contains the two custody records and their HOLD index; no metrics or crops from suspect inputs go out. Both records and all produced evidence remain locally even if the report cannot go out safely.
+
+### M8 and M9: One report and back to watch
+
+On the qualified current order, the script checks a freshly observed remote tip, no outgoing commits, no other report task, clean report worktree and index, and the fixed public report origin and branch. Do not start this if another report task owns R. It copies the exact approved files into a new `handoff/reports/windows-rtx5080/compare-captures-1/` in R and proves all outgoing worktree changes are exactly that unstaged folder and nothing else is staged or queued. Only then does it call the frozen `carcass_report push`. That helper additionally always copies `handoff/reports/windows-rtx5080/JOURNAL.md` from W if present. Before launching, make sure that ordinary journal copy is safe for the public report; do not edit the journal to make it pass. No capture report folder is changed. Only the short report SHA and qualified exit 0 prove the helper reported a push. Do not use R3, retry, repair, stage manually or hand push on failure. No raw file, piece, sound, or console dump goes out.
 
 ~~~bash
-# CURE-check (seconds; it reads only)
-cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
-O="$W/capture-dir-vulkan.txt" && D="$W/capture-vulkan-2" && S="$(git -C "$F" rev-parse HEAD)" && {
-  echo "COMMIT: $S"
-  if [ -L "$O" ]; then echo "OVERRIDE: WRONG, it is a link"
-  elif [ -f "$O" ] && [ "$(cat "$O"; printf x)" = "$D"$'\n'x ]; then echo "OVERRIDE: RIGHT"
-  elif [ -e "$O" ]; then echo "OVERRIDE: WRONG"
-  else echo "OVERRIDE: ABSENT"; fi
-  if [ -L "$D" ]; then echo "FOLDER: LINK"
-  elif [ -d "$D" ]; then echo "FOLDER: PRESENT"
-  elif [ -e "$D" ]; then echo "FOLDER: NOT A FOLDER"
-  else echo "FOLDER: ABSENT"; fi
-  if [ -f "$W/JOURNAL.md" ]; then
-    grep -F -e "order $S brought in" -e "CURE $S: " -e "folder $D," "$W/JOURNAL.md" | sed 's/^/JOURNAL: /'
-  fi
-  echo "CURE-check: END"
-}
+# Compare-run (background; substitute only the authenticated full SHA)
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity &&
+ORDER_SHA='40_CHARACTERS_FROM_ORDER' &&
+bash handoff/compare/run-order.sh "$ORDER_SHA" run
 ~~~
+
+On any HOLD stop, change nothing further, and send that reason once by the **Compare-hold** R1 block if the report clone is still clean, current and safe to send from. The M7 two-record pack above is the sole explicit HOLD evidence exception. The frozen R1 helper appends `notes.md`, journals the note, and carries the same journal copy; never send secrets, private paths or unreviewed output. If not yet checked out, use frozen R1-note only after separately proving the same clean/current report conditions; otherwise keep the reason local. If a report job is running, a queued/staged change exists, or the report cannot be sent safely, leave it and the reason in the task output. Do not rerun the helper to get a note out. No more than one R1 attempt for this order.
 
 ~~~bash
-# CURE-intent (seconds; one journal line and nothing else)
-cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
-O="$W/capture-dir-vulkan.txt" && D="$W/capture-vulkan-2" && S="$(git -C "$F" rev-parse HEAD)" &&
-if [ -e "$O" ] || [ -L "$O" ] || [ -e "$D" ] || [ -L "$D" ]; then echo "INTENT: NOT WRITTEN, a path is already there"
-elif grep -qF "CURE $S: override " "$W/JOURNAL.md" 2>/dev/null; then echo "INTENT: NOT WRITTEN, the journal already has an override line of this order"
-elif TZ=MST7 carcass_note "CURE $S: override intended, $O is to name $D, both absent"; then echo "INTENT: WRITTEN"
-else echo "INTENT: NOT WRITTEN, the journal could not be written"; fi
+# Compare-hold (background; safe public reason on one line, only after a HOLD)
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity &&
+ORDER_SHA='40_CHARACTERS_FROM_ORDER' &&
+NOTE='M0: no fresh idle proof' &&
+bash handoff/compare/run-order.sh "$ORDER_SHA" note "$NOTE"
 ~~~
 
-~~~bash
-# CURE-written (seconds; one journal line and nothing else)
-cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
-O="$W/capture-dir-vulkan.txt" && D="$W/capture-vulkan-2" && S="$(git -C "$F" rev-parse HEAD)" &&
-if [ -L "$O" ]; then echo "WRITTEN: NOT RECORDED, the override is a link"
-elif [ -f "$O" ] && [ "$(cat "$O"; printf x)" = "$D"$'\n'x ]; then
-  if grep -qF "CURE $S: override intended, " "$W/JOURNAL.md" 2>/dev/null; then
-    if grep -qF "CURE $S: override written, " "$W/JOURNAL.md"; then echo "WRITTEN: RECORDED"
-    elif [ -e "$D" ] || [ -L "$D" ]; then echo "WRITTEN: NOT RECORDED, the folder is there before the record"
-    elif TZ=MST7 carcass_note "CURE $S: override written, $O names $D"; then echo "WRITTEN: RECORDED"
-    else echo "WRITTEN: NOT RECORDED, the journal could not be written"; fi
-  else echo "WRITTEN: NOT RECORDED, the journal has no intent line of this order"; fi
-else echo "WRITTEN: NOT RECORDED, the override does not read as ordered"; fi
-~~~
-
-If this order arrives while a test or a capture is running, follow W2 and bring it in only when idle. If a HALT marker exists, start nothing, send R1 and wait at S8; this order releases no marker.
-
-After a restart of your session while this order is checked out, do the restart section as written, with these differences. Its sentence about a completed capture that was already reported speaks, for this order, of the capture into `$W/capture-vulkan-2`. The first capture and its report are the fallback and do not finish this order. With nothing running, do one S8-round; it counts only when it ends without a fetch fault. If it shows a newer order, follow that. If it shows none, run CURE-check and go by the journal, the task outputs and the receipts on disk for this commit, whose 40 characters CURE-check prints after `COMMIT:`. The bringing in is proven by the helper's journal line `order`, those 40 characters, `brought in`, or by a task output that ends `ORDER: BROUGHT IN` for them. If neither is there, repeat S8-in with the same SHA while idle. The manifest check is proven only by its own journal line, `manifest check passed`. If that line is missing, run CURE-manifest again, also when the bringing in is proven. Then go on at the first step of this order that is not proven done, and do not repeat a step that is proven done. A test or a capture that ended with a failure is not a step that was never started: T3 and C2 decide whether another try is allowed, and their limits on attempts, the receipts of the newest test, the stored permission and any HALT marker hold as they stand. For step 4 go by CURE-check as that step says.
+After success, HOLD, interruption or restart, go back to watch-only S8 and await the Builder. Do not repeat measurement, report, or note. Do not act on another order until authenticated instructions for it arrive. Do not take any step toward finishing the film.
 
 ## Rules for the night
 
