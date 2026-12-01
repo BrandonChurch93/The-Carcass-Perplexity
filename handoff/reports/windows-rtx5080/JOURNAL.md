@@ -20,3 +20,4 @@
 2026-11-30 20:36:51 -0700 C1 capture started (provisional, LOOK): task b2j7t8reb, output C:/Users/Brandon/AppData/Local/Temp/claude/77544bf4c8c4ad61/9f48cc93-fa86-4655-8119-2f6a28afa2b3/tasks/b2j7t8reb.output; capture vulkan run 1, folder C:/Users/Brandon/Desktop/The-Carcass-4K/work/capture-vulkan, log C:/Users/Brandon/Desktop/The-Carcass-4K/work/logs/capture-vulkan-1.log; gate-vulkan-1; order 79a62f6ffce4922fc880ca0f30668e6e8b6b436a. Attempt 1, last proven pieces 0. R2 gate vulkan 1 report task bs9woccab in flight.
 2026-11-30 20:36:59 -0700 R2 gate vulkan 1: REPORT: PUSHED 4e2fac1a69a9 (test pictures sent for Builder LOOK). Capture running; next hourly progress at 21:00 MST.
 2026-11-30 21:07:52 -0700 W1 hourly progress for 21:00 MST sent (task bt8uh6l56); chunks 15/112 at 21:07, no restarts.
+2026-11-30 22:09:20 -0700 W1 hourly progress for 22:00 MST sent (task bx1duumgr); chunks 47/112 at 22:09, no restarts.
