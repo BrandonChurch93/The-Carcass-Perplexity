@@ -94,7 +94,15 @@ vec4 readAt(sampler2D t, vec2 q, mat2 m) {
 float lipRadius(vec2 xz) {
   // Drawn in, the deep keeps its reach toward the wide camera and gives way at the sides: an oval lying along the look.
   float toward = dot(xz, vec2(-0.309, 0.951)) / max(length(xz), 1.0);
-  vec2 lips = textureLod(tLip, vec2(atan(xz.x, -xz.y) / 6.2831853, 0.5), 0.0).rg;
+  // Interpolate the authored half-float texels at highp. A half-rounded filtered
+  // radius would step in quarter metres, which also quantizes the lip's tangent.
+  int width = textureSize(tLip, 0).x;
+  float sampleX = fract(atan(xz.x, -xz.y) / 6.2831853) * float(width) - 0.5;
+  int left = int(floor(sampleX));
+  int wrapMask = width - 1; // tLip is a power-of-two ring.
+  vec2 a = texelFetch(tLip, ivec2(left & wrapMask, 0), 0).rg;
+  vec2 b = texelFetch(tLip, ivec2((left + 1) & wrapMask, 0), 0).rg;
+  vec2 lips = a + fract(sampleX) * (b - a);
   return mix(lips.x, lips.y, min(uLipIn / 100.0, 1.0)) - uLipIn * (1.0 - 0.95 * smoothstep(0.6, 1.0, toward));
 }
 
