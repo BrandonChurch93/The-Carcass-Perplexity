@@ -1,6 +1,6 @@
-# Status 392
+# Status 393
 
-2026-12-01 04:26 UTC. Phase 6, polish and deliver.
+2026-12-01 04:44 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-841.jpg`: Ribs at 0m34 enlarged, the PC on Vulkan, the software reference, the PC on Direct3D 11 and their difference, a helper's sheet. Below the bar
-- `02-the-carcass-still-842.jpg`: Ribs at 0m34, where the hung body's shade falls and where the PC differs on Vulkan, a helper's sheet. Below the bar
+- `01-the-carcass-still-843.jpg`: Breath at 1m27 at twice full 4K size, the near water where the PC lays the sun glints out otherwise, on Vulkan, in the software reference and on Direct3D 11. Below the bar
+- `02-the-carcass-still-844.jpg`: Opening at 0m01 in the Vulkan test on the PC beside the software reference, the test sheet. Below the bar
