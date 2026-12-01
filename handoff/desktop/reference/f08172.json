@@ -3,17 +3,17 @@
   "frame": 8172,
   "shot": "spine-05",
   "unit": "spine",
-  "rawSha256": "54a3080f94c002de677e36a82d9ffb49655822593ebfd06cdc5ae25440e63f61",
+  "rawSha256": "eecdfdf66400c5a2566b9ff058e81dba1ab92c512bf6f299c8f2d8736fdfbfe0",
   "peakCode": 240,
   "files": {
     "whole": {
       "image": "f08172-whole.png",
-      "sha256": "fc6264b59bc29e2cb875505e821ef3eafe7c1166fea6004e0449b92db7402c69",
+      "sha256": "eb80bbfd06c1b7545f525837095772d08c0e3dd802a55b8bc71fd17aa0a74894",
       "bounds": null
     },
     "a": {
       "image": "f08172-a.png",
-      "sha256": "2255ae4b38a6e0c8303a813ca9d88c1e6a9fd57ac06360f7fb39cf6b0e62bba6",
+      "sha256": "68fc7313c9b03cddfc81f0f6ceeba27ba75e785e9197a4a7366fc4509a0dbc44",
       "bounds": {
         "left": 480,
         "top": 1350,
@@ -23,7 +23,7 @@
     },
     "b": {
       "image": "f08172-b.png",
-      "sha256": "84ebff6d972da663189fde5cf5540aae514c729be0314095aa1fff07e0908bd3",
+      "sha256": "90c5bd22de64967f1c4db2a373e19533e7315a4c94f7d740367dbcfa28f614b3",
       "bounds": {
         "left": 1440,
         "top": 810,
@@ -42,17 +42,17 @@
       }
     }
   },
-  "drawSeconds": 104,
-  "seconds": 108.2,
+  "drawSeconds": 110.7,
+  "seconds": 115.1,
   "built": {
     "engine": "10ef2df13d6e1058",
     "units": {
-      "heart": "45229c736911dcd4",
+      "heart": "d4095a1a006ca2b3",
       "ribs": "a47e1bb458475047",
-      "breath": "a50bc51f294f7a1c",
+      "breath": "a80db67eb4b1638c",
       "marsh": "21a5beac24efc1b3",
-      "spine": "13d6af953b6ec3cb",
-      "eye": "29bc6d19859873e9",
+      "spine": "9fe0112538ad3b5e",
+      "eye": "5e934e78c096af5f",
       "reveal": "05069ab891b92f17",
       "film": "a811eb13089eda90"
     }
@@ -60,12 +60,12 @@
   "rendererBuilt": {
     "engine": "10ef2df13d6e1058",
     "units": {
-      "heart": "45229c736911dcd4",
+      "heart": "d4095a1a006ca2b3",
       "ribs": "a47e1bb458475047",
-      "breath": "a50bc51f294f7a1c",
+      "breath": "a80db67eb4b1638c",
       "marsh": "21a5beac24efc1b3",
-      "spine": "13d6af953b6ec3cb",
-      "eye": "29bc6d19859873e9",
+      "spine": "9fe0112538ad3b5e",
+      "eye": "5e934e78c096af5f",
       "reveal": "05069ab891b92f17",
       "film": "a811eb13089eda90"
     }
