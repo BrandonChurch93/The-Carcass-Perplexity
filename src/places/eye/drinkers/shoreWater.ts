@@ -14,7 +14,7 @@ const smooth = (a: number, b: number, v: number): number => {
 
 interface CapVertex { rest: V3; forward: number }
 type CapEdge = [number, number];
-interface LipContact { point: V3; depth: number }
+interface LipContact { point: V3; depth: number; freeboard: number }
 type LipSlice = (matrices: Float32Array) => LipContact | undefined;
 
 /** Where a planted shin, rather than its buried hoof, pierces the water. */
@@ -106,16 +106,19 @@ export function makeLipSlice(geometry: BufferGeometry): LipSlice {
       const u = -iy / (jy - iy);
       const at: V3 = [a.rest[0] + (b.rest[0] - a.rest[0]) * u, a.rest[1] + (b.rest[1] - a.rest[1]) * u, a.rest[2] + (b.rest[2] - a.rest[2]) * u];
       // Intersections nearer the lip carry more weight than intersections back along the jaw.
-      const w = 0.02 + smooth(0.67, 1.0, a.forward + (b.forward - a.forward) * u) ** 2;
+      const crosses = smooth(0, 0.009, Math.min(Math.abs(iy), Math.abs(jy)));
+      const w = crosses * (0.02 + smooth(0.67, 1.0, a.forward + (b.forward - a.forward) * u) ** 2);
       x += w * world(m, 0, ...at);
       z += w * world(m, 2, ...at);
       sum += w;
     }
-    return sum > 0 ? { point: [x / sum, 0, z / sum], depth: -low } : undefined;
+    return sum > 0 ? { point: [x / sum, 0, z / sum], depth: -low, freeboard: high } : undefined;
   };
 }
 
 export interface ShoreContact { x: number; z: number; time: number; span: number; strength: number }
+
+const SHORE_SHINS = [2, 2, 0, 2] as const;
 
 /** Bake the handful of contacts once, from the same poses as the draw. Playback never depends on the prior frame. */
 export function bakeShoreContacts(
@@ -128,7 +131,7 @@ export function bakeShoreContacts(
     if (t >= start && t <= end && wet(p[0], p[2])) taps.push({ time: t, x: p[0], z: p[2], strength, span });
   };
   const tick = 1 / 24;
-  for (const d of herd) {
+  for (const [index, d] of herd.entries()) {
     if (d.shoreBeat !== 'watch') {
       const surface = (t: number): LipContact | undefined => d.down(t) > 0.75 ? lip(at(d, t).matrices) : undefined;
       let previous = false;
@@ -136,7 +139,7 @@ export function bakeShoreContacts(
       for (let i = Math.ceil(start / tick); i <= Math.floor(end / tick); i++) {
         const t = i * tick;
         const now = surface(t);
-        if (now && !previous) {
+        if (now && !previous && t - last >= 0.32) {
           let left = t - tick;
           let right = t;
           for (let j = 0; j < 6; j++) {
@@ -154,10 +157,28 @@ export function bakeShoreContacts(
       }
     }
     const foothold = (leg: number, t: number, strength: number): void => {
-      const p = at(d, t).hooves[leg] as V3;
+      const pose = at(d, t);
+      const p = pose.hooves[leg] as V3;
       const floor = Math.max(wadeOf(d), ground(p[0], p[2]));
-      if (floor < -0.02 && p[1] - floor < 0.03 * d.build.size) append(t, p, strength * (1 - 0.33 * smooth(0.17, 0.38, -floor)), 2.8);
+      if (floor < -0.02 && p[1] - floor < 0.03 * d.build.size) {
+        append(t, shinAtSurface(pose.matrices, leg) ?? p, strength * (1 - 0.33 * smooth(0.17, 0.38, -floor)), 2.8);
+      }
     };
+    // Standing legs shed faint rings instead of carrying the whole wave train when they move.
+    const leg = SHORE_SHINS[index];
+    if (leg !== undefined) {
+      const every = 0.96 + 0.38 * d.own;
+      const phase = every * d.own;
+      for (let i = Math.ceil((start - phase) / every); i * every + phase <= end; i++) {
+        const t = i * every + phase;
+        const pose = at(d, t);
+        const p = pose.hooves[leg] as V3;
+        const floor = Math.max(wadeOf(d), ground(p[0], p[2]));
+        if (floor >= -0.02 || p[1] - floor >= 0.025 * d.build.size) continue;
+        const shin = shinAtSurface(pose.matrices, leg);
+        if (shin) append(t, shin, 0.16, 1.65);
+      }
+    }
     for (const move of d.moves ?? []) foothold(move.leg, move.at + REPLANT_SECONDS, 0.64);
     if (!d.gait) continue;
     let was = footfalls(d, start);
@@ -182,9 +203,9 @@ export function bakeShoreContacts(
 }
 
 export function shoreContactStrength(contact: ShoreContact, age: number): number {
-  return contact.strength * (1 - smooth(contact.span - 0.43, contact.span, age));
+  return contact.strength * smooth(0.012, 0.16, age) * (1 - smooth(contact.span - 0.52, contact.span, age));
 }
 
-export function shoreLipStrength(lip: LipContact, size: number): number {
-  return 1.25 * smooth(0, 0.055 * size, lip.depth);
+export function shoreLipStrength(lip: LipContact, size: number, inWater: number): number {
+  return 1.25 * smooth(0, 0.055 * size, lip.depth) * smooth(0, 0.035 * size, lip.freeboard) * smooth(0.2, 0.42, inWater);
 }

@@ -16,7 +16,7 @@ import { hindFlex, leadHock } from './leadHock';
 import { neckFlex, shoreNeck } from './neckMesh';
 import { rearMesh } from './rearMesh';
 import { poseFor as reachedPose, solvePose } from './shorePose';
-import { bakeShoreContacts, makeLipSlice, MUZZLE, shinAtSurface, shoreContactStrength, shoreLipStrength } from './shoreWater';
+import { bakeShoreContacts, makeLipSlice, MUZZLE, shoreContactStrength, shoreLipStrength } from './shoreWater';
 import { BONES, solve, standing, type Pose, type Solved } from './skeleton';
 import { seatSoles, soleFloor, soleFootprints, solePoints, wideFitted } from './wideContact';
 
@@ -768,7 +768,6 @@ const MATS_END = secondsInPlace('eye', shotById('eye-02').last);
 const MATS_RELEASE = 40 / FPS;
 const SHORE_START = secondsInPlace('eye', shotById('eye-04').first);
 const SHORE_END = secondsInPlace('eye', shotById('eye-04').last);
-const SHORE_SHINS = [2, 2, 0, 2] as const;
 
 export function create(ctx: Context): Piece {
   // The animals a close shot is about are bodies while their shot runs: the four of the shore and the three beyond the mats. The herd is
@@ -888,9 +887,9 @@ export function create(ctx: Context): Piece {
       // The two under the last camera stand with their legs under the frame's foot: the rings at them would be worked out over all the near
       // water and never seen.
       let unseen = false;
-      const ring = (x: number, z: number, strength: number, keepSlot = false, age?: number): void => {
+      const ring = (x: number, z: number, strength: number, age?: number): void => {
         const slot = ctx.laps[lap];
-        if (unseen || !slot || (strength <= 0 && !keepSlot)) return;
+        if (unseen || !slot || strength <= 0) return;
         slot.x = x;
         slot.z = z;
         slot.strength = strength;
@@ -950,19 +949,15 @@ export function create(ctx: Context): Piece {
           if (wetAt(solved.muzzle[0], solved.muzzle[2]) && d.down(t) > 0.9) ring(solved.muzzle[0], solved.muzzle[2], 1.0);
           continue;
         }
-        // Rings where its mouth is in the water, and round a hoof that has just come down or is about to leave.
+        // Only the meniscus follows the muzzle. Travelling rings are released below.
         if (shore) {
           if (d.shoreBeat !== 'watch') {
             const lip = lipAt(g.bones);
-            if (lip && wetAt(lip.point[0], lip.point[2])) ring(lip.point[0], lip.point[2], shoreLipStrength(lip, size), true);
-            else ring(0, 0, 0, true);
+            if (lip) {
+              const [x, , z] = lip.point;
+              ring(x, z, shoreLipStrength(lip, size, shoreOf(x, z) - Math.hypot(x, z)));
+            }
           }
-          const leg = SHORE_SHINS[g.index] ?? 2;
-          const foot = solved.hooves[leg];
-          const bed = foot ? Math.max(wadeOf(d), ground(foot[0], foot[2])) : 0;
-          const shin = foot && bed < -0.02 && foot[1] - bed < 0.025 * size ? shinAtSurface(g.bones, leg) : undefined;
-          if (shin && wetAt(shin[0], shin[2])) ring(shin[0], shin[2], 0.26, true);
-          else ring(0, 0, 0, true);
         } else {
           const low = d.down(t);
           const sipping = Math.min(1, Math.max(0, (low - 0.86) / 0.1));
@@ -1047,7 +1042,7 @@ export function create(ctx: Context): Piece {
       if (shore) {
         for (const tap of taps) {
           const age = t - tap.time;
-          if (age >= 0 && age < tap.span) ring(tap.x, tap.z, shoreContactStrength(tap, age), false, age);
+          if (age >= 0 && age < tap.span) ring(tap.x, tap.z, shoreContactStrength(tap, age), age);
           if (lap >= ctx.laps.length) break;
         }
       }
