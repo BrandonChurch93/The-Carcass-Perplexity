@@ -13,6 +13,9 @@ import { checkDesktopOrder } from './lib/desktop-order.mjs';
 import { claimDesktopFolder } from './lib/desktop-lock.mjs';
 import { checkInstalledChrome } from './lib/desktop-chrome.mjs';
 import { cutSampleIndex, planCutSamples, verifyCutSamples, writeCutSamples } from './lib/desktop-samples.mjs';
+import { atomicText } from './lib/desktop-gate-evidence.mjs';
+import { assertMendGate, assertPlainDirectory, BASE_PIECES, exactMendSpan, headCommit, isMendHead, MEND_DIR, MEND_INVENTORY,
+  MEND_LIST, mendInventoryText, parseMendList, readMendReferences, readPlain, selectMendPieces, validateBasePieces } from './lib/desktop-mend.mjs';
 import { assertRecord, atomicJson, childError, childProcess, execMedia, ffprobeChunk, INVENTORY, mediaVersions, need,
   PRODUCTION, PROGRESS, progressOf, regularFile, removeBestEffort, removeWithRetry, replaceFile, REPORT, RUN, safeDir,
   sha256File, singleLine, stopChild, validateGate, validateSpan, verifyChunkRecord, withDeadline } from './lib/desktop-proof.mjs';
@@ -55,11 +58,15 @@ export function captureArgs(argv) {
     gate: { type: 'string' }, dir: { type: 'string' }, rehearsal: { type: 'boolean' }, format: { type: 'string' }, tier: { type: 'string' },
     first: { type: 'string' }, last: { type: 'string' }, manifest: { type: 'string' }, progress: { type: 'boolean' }, 'order-check': { type: 'boolean' },
     'allow-installed-chrome': { type: 'boolean' },
+    mend: { type: 'boolean' }, 'mend-list': { type: 'string' },
   } });
   need((v.gate || (v.progress && v.dir)) && v.dir !== '' && v.manifest !== '', 'Usage: node tools/desktop-capture.mjs --gate REPORT [--dir DIR] [--order-check] [--allow-installed-chrome] [--rehearsal --manifest FILE --format FORMAT --tier TIER --first N --last N]; read-only: --progress [--gate REPORT] [--dir DIR]');
   need(v.rehearsal || [v.format, v.tier, v.first, v.last, v.manifest].every((x) => x === undefined),
     'Only --rehearsal accepts a manifest, format, tier, or a limited frame span.');
   if (v.rehearsal && !v.progress) need(/^\d+$/.test(v.first ?? '') && /^\d+$/.test(v.last ?? ''), 'Rehearsal requires both --first and --last as whole frame numbers.');
+  need(v['mend-list'] === undefined || (v.mend && v.rehearsal && v['mend-list']), 'Only a MEND rehearsal takes --mend-list.');
+  need(!v.mend || (v.dir && !v.progress && !v['allow-installed-chrome'] &&
+    (!v.rehearsal || v['mend-list'])), 'MEND requires --dir and the pinned browser; MEND rehearsal requires --mend-list.');
   return { ...v, rehearsal: v.rehearsal === true };
 }
 
@@ -246,8 +253,9 @@ async function restoreRecords({ dir, cached, tasks, spec, key, signal, say, samp
     need(cached.schema === INVENTORY && cached.captureKey === key && Array.isArray(cached.chunks),
       'Inventory is not from this capture run. Use a fresh --dir; no old chunks were accepted.');
     const candidates = new Map();
+    const indexes = new Set(tasks.map(({ chunk }) => chunk.index));
     for (const entry of cached.chunks) {
-      need(entry && Number.isSafeInteger(entry.index) && tasks[entry.index] && !candidates.has(entry.index), 'Inventory has an unknown or duplicate chunk index.');
+      need(entry && indexes.has(entry.index) && !candidates.has(entry.index), 'Inventory has an unknown or duplicate chunk index.');
       candidates.set(entry.index, entry);
     }
     for (const task of tasks) {
@@ -301,6 +309,17 @@ export async function runCapture(args, { signal = new AbortController().signal, 
   need(args.rehearsal || process.platform === 'win32', 'Production capture requires native Windows 11; Linux can only run --rehearsal.');
   checkInstalledChrome(gate.chrome, args.rehearsal, args['allow-installed-chrome']);
   const dir = captureDir(args.dir, fresh.engine, gate.backend);
+  if (!args.rehearsal) {
+    const mendDir = path.resolve(ROOT, '..', 'work', MEND_DIR);
+    const namedMend = isMendHead(ROOT);
+    if (args.mend) {
+      need(dir === mendDir && !args['mend-list'] && namedMend, 'MEND requires the named order and the fixed third capture folder.');
+      assertPlainDirectory(path.dirname(dir));
+      try { fs.lstatSync(dir); assertPlainDirectory(dir); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+      need(!haltAtStart, START_HALTED);
+    } else need(!namedMend && path.basename(dir).toLowerCase() !== MEND_DIR && !gate.mend,
+      'The MEND order, third folder and MEND gate may only be used with --mend.');
+  }
   // With HALT present, only a folder whose inventory claims completion is
   // eligible for readback verification. An absent or partial run stays untouched.
   if (haltAtStart) {
@@ -338,13 +357,21 @@ export async function runCapture(args, { signal = new AbortController().signal, 
   const span = resolveSpan({ frameCount: cut.frameCount, first: args.first ?? null, last: args.last ?? null, film: cut });
   const spec = { rehearsal: args.rehearsal, format: f.id, tier, width: f.width, height: f.height, rate,
     first: span.first, last: span.last, framesTotal: span.last - span.first + 1, filmFrames: cut.frameCount };
-  const plan = chunkPlan({ what: 'film', first: spec.first, last: spec.last, shots: cut.shots, cfg, format: f.id, tier, rate });
+  let plan = chunkPlan({ what: 'film', first: spec.first, last: spec.last, shots: cut.shots, cfg, format: f.id, tier, rate });
   validateSpan(plan, spec, { complete: true });
-  const samplePlan = planCutSamples({ shots: cut.shots, manifest, first: spec.first, last: spec.last, chunks: plan });
+  let mend;
+  if (args.mend) {
+    mend = parseMendList(readPlain(args.rehearsal ? path.resolve(args['mend-list']) : path.join(ROOT, MEND_LIST)), plan.length);
+    if (!args.rehearsal) validateBasePieces(JSON.parse(readPlain(path.join(ROOT, BASE_PIECES))), plan);
+    plan = selectMendPieces(mend, plan);
+    if (!args.rehearsal) assertMendGate(gate, mend, readMendReferences(manifest, plan, ROOT), headCommit(ROOT));
+    Object.assign(spec, { first: plan[0].first, last: plan.at(-1).last, framesTotal: plan.reduce((n, c) => n + c.frames, 0) });
+  }
+  const samplePlan = planCutSamples({ shots: cut.shots, manifest, first: spec.first, last: spec.last, chunks: plan, sparse: Boolean(mend) });
   const encoding = captureEncoding(cfg, f.id, rate);
   // A threshold-only cure requires a new gate PASS, not redrawing identical
   // chunks. Gate evidence is recorded independently of the picture/encoder key.
-  const options = { identity: fresh, backend: gate.backend, chrome, gpu: gate.gpu, spec, encoding: encoding.signature, versions,
+  const options = { identity: fresh, backend: gate.backend, chrome, gpu: gate.gpu, spec, encoding: encoding.signature, versions, ...(mend ? { mend } : {}),
     plan: plan.map(({ index, first, last, shot, unit }) => ({ index, first, last, shot, unit })) };
   // Path and Git commit are provenance, not picture inputs. A new gate must
   // bind its current executable path/source, but identical Chrome builds can
@@ -402,6 +429,12 @@ export async function runCapture(args, { signal = new AbortController().signal, 
     const site = path.join(dir, 'picture-site');
     const common = { what: 'film', format: f.id, tier, rate, cfg, edit: false };
     const tasks = chunkStates({ plan, dir: chunks, renderer: { built: fresh, browser: chrome.version }, ...common });
+    if (mend) {
+      const expected = new Set(tasks.flatMap(({ file }) => [path.basename(file), `${path.basename(file)}.json`]));
+      need(fs.readdirSync(chunks).every((name) => name.startsWith('.') || !/\.mp4(?:\.json)?$/i.test(name) || expected.has(name)),
+        'The MEND target already contains a picture piece outside its list. Nothing was drawn.');
+    }
+    const selectedIndexes = new Set(plan.map((c) => c.index));
     const found = await restoreRecords({ dir, cached: fs.existsSync(inventoryFile) ? readJson(inventoryFile) : null,
       tasks, spec, key, signal, say, samplePlan, refreshSamples: !haltAtStart });
     verifiedCompleteAtStart = haltAtStart && found.size === tasks.length;
@@ -411,13 +444,13 @@ export async function runCapture(args, { signal = new AbortController().signal, 
     if (fs.existsSync(failureFile)) {
       const f = readJson(failureFile);
       need(f.schema === FAILURES && f.captureKey === key && Array.isArray(f.chunks), 'failed.json is not from this capture run.');
-      for (const c of f.chunks) if (tasks[c.index] && !found.has(c.index)) failures.set(c.index, c);
+      for (const c of f.chunks) if (selectedIndexes.has(c.index) && !found.has(c.index)) failures.set(c.index, c);
     }
     const sorted = () => [...found.values()].sort((a, b) => a.index - b.index);
     const hasProvisionalChunks = () => sorted().some((c) => c.provisional);
     const checkpointInventory = () => atomicJson(inventoryFile, { schema: INVENTORY, captureKey: key, spec, identity,
       backend: gate.backend, chrome, gate: gateBaseline, ...gateApproval, containsProvisionalChunks: hasProvisionalChunks(),
-      encoding: encoding.signature, chunks: sorted() });
+      encoding: encoding.signature, ...(mend ? { mend } : {}), chunks: sorted() });
     const checkpointSampleIndex = () => atomicJson(path.join(samples, 'index.json'), cutSampleIndex(sorted(), samplePlan));
     const checkpointFailures = () => atomicJson(failureFile, { schema: FAILURES, captureKey: key, updatedAt: now(),
       chunks: [...failures.values()].sort((a, b) => a.index - b.index) });
@@ -444,6 +477,9 @@ export async function runCapture(args, { signal = new AbortController().signal, 
     const checkIdentity = () => {
       need(sameBuild(state(), fresh), 'The locked checkout picture identity changed while capture was running.');
       need(fs.readFileSync(manifestPath).equals(manifestBytes), 'The desktop manifest changed while capture was running. Run the gate again.');
+      if (mend && !args.rehearsal) need(headCommit(ROOT) === gateBaseline.commit &&
+        createHash('sha256').update(readPlain(path.join(ROOT, MEND_LIST))).digest('hex') === mend.listSha256,
+      'The MEND order or piece list changed while capture was running.');
     };
     const closeSession = async () => {
       if (!session) return;
@@ -572,11 +608,11 @@ export async function runCapture(args, { signal = new AbortController().signal, 
     checkHalt();
     const records = sorted();
     if (failures.size) throw new Error(`failed chunks=${[...failures.keys()].sort((a, b) => a - b).join(',')}`);
-    const total = validateSpan(records, spec, { complete: true });
+    const total = mend ? exactMendSpan(records, plan) : validateSpan(records, spec, { complete: true });
     need(total === spec.framesTotal && records.length === tasks.length && records.reduce((n, c) => n + c.ffprobeFrames, 0) === total,
       'The chunk proof counts do not add up to the exact requested timeline.');
-    for (const task of tasks) {
-      const record = records[task.chunk.index];
+    for (const [i, task] of tasks.entries()) {
+      const record = records[i];
       assertRecord(record, task.chunk, spec);
       await verifyChunkRecord(dir, record, spec, { count: false, signal });
       need(regularFile(path.join(dir, record.sample)).size > 0, `Missing final sample for chunk ${record.index}.`);
@@ -587,13 +623,14 @@ export async function runCapture(args, { signal = new AbortController().signal, 
     const endedAt = now();
     const cutProofs = cutSampleIndex(records, samplePlan);
     const report = { schema: REPORT, verdict: 'COMPLETE', captureKey: key, spec, backend: gate.backend, chrome, identity, gate: gateBaseline,
-      ...gateApproval, containsProvisionalChunks: hasProvisionalChunks(), staleRedraws: receipt.staleRedraws, staleRedrawCount: receipt.staleRedraws.length,
+      ...gateApproval, ...(mend ? { mend } : {}), containsProvisionalChunks: hasProvisionalChunks(), staleRedraws: receipt.staleRedraws, staleRedrawCount: receipt.staleRedraws.length,
       versions, encoding: encoding.signature, startedAt, endedAt, invocationHours: elapsed(began) / 3600,
       hours: (Date.parse(endedAt) - Date.parse(startedAt)) / 3600000,
       chunkHours: records.reduce((n, c) => n + c.seconds, 0) / 3600, restarts, recoveries, browserStartFailures, plannedBrowserRecycles,
       chunksTotal: records.length, framesTotal: total, bytes: records.reduce((n, c) => n + c.bytes, 0), coldFrames: receipt.coldFrames,
       cutSamples: { count: cutProofs.samplesDone, bytes: cutProofs.bytes, index: 'samples/index.json' },
       startFreeGb: receipt.startFreeGb, currentStartFreeGb: startFreeGb, endFreeGb: freeGb(dir), chunks: records };
+    if (mend) await atomicText(path.join(dir, MEND_INVENTORY), mendInventoryText(records));
     await atomicJson(reportFile, report);
     return report;
   } catch (error) {
@@ -628,7 +665,7 @@ if (isMain(import.meta)) {
     if (args.progress) console.log(readProgress(args));
     else {
       const report = await runCapture(args, { signal: stop.signal });
-      console.log(`CAPTURE: COMPLETE chunks=${report.chunksTotal} frames=${report.framesTotal} gate=${report.gateVerdict}`);
+      console.log(`CAPTURE: COMPLETE chunks=${report.chunksTotal} frames=${report.framesTotal} gate=${report.gateVerdict}${report.mend ? ' list=mend' : ''}`);
     }
   } catch (e) {
     console.log(`${readOnly ? 'PROGRESS: UNAVAILABLE' : 'CAPTURE: INCOMPLETE'} ${singleLine(e)}`);

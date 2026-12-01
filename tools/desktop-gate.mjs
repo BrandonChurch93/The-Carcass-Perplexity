@@ -15,6 +15,7 @@ import { checkDesktopOrder } from './lib/desktop-order.mjs';
 import { claimDesktopFolder } from './lib/desktop-lock.mjs';
 import { captureDecision, determinismMetrics, frameComparison, need, readThresholds, thresholdsAt } from './lib/desktop-gate-metrics.mjs';
 import { atomicText, frameName, PICTURE_NAMES, readReferencePictures, reportMarkdown, sha256, writePack, writeSheet } from './lib/desktop-gate-evidence.mjs';
+import { BASE_PIECES, isMendHead, MEND_LIST, parseMendList, readMendReferences, readPlain, selectMendPieces, validateBasePieces } from './lib/desktop-mend.mjs';
 
 export const MANIFEST_SCHEMA = 'the-carcass/desktop-manifest/v1';
 export const REPORT_SCHEMA = 'the-carcass/desktop-gate/v1';
@@ -34,10 +35,10 @@ export function parseGateArgs(argv) {
   const values = {};
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
-    need(['--backend', '--out', '--rehearsal', '--frames', '--manifest', '--order-check', '--allow-installed-chrome'].includes(flag), `Unknown option ${flag}. ${USAGE}`);
+    need(['--backend', '--out', '--rehearsal', '--frames', '--manifest', '--order-check', '--allow-installed-chrome', '--mend'].includes(flag), `Unknown option ${flag}. ${USAGE}`);
     const key = { '--order-check': 'orderCheck', '--allow-installed-chrome': 'allowInstalledChrome' }[flag] ?? flag.slice(2);
     need(!Object.hasOwn(values, key), `Repeated option ${flag}. ${USAGE}`);
-    if (['--rehearsal', '--order-check', '--allow-installed-chrome'].includes(flag)) { values[key] = true; continue; }
+    if (['--rehearsal', '--order-check', '--allow-installed-chrome', '--mend'].includes(flag)) { values[key] = true; continue; }
     const next = argv[++i];
     need(next && !next.startsWith('--'), `${flag} requires a value. ${USAGE}`);
     values[key] = next;
@@ -55,6 +56,8 @@ export function parseGateArgs(argv) {
     need(values.backend === 'd3d11' || values.backend === 'vulkan', `Specify --backend d3d11 or vulkan. ${USAGE}`);
     need(!values.frames && !values.manifest, '--frames and --manifest are only available in rehearsal.');
   }
+  need(!values.mend || (!values.rehearsal && values.backend === 'vulkan' && !values.allowInstalledChrome),
+    'MEND requires the Vulkan hardware gate and pinned Chromium.');
   return values;
 }
 
@@ -190,11 +193,22 @@ export async function runGate(options, { root = ROOT, env = process.env, platfor
     const before = tools.state();
     report.identity = { ...before, commit: gitCommit(root) };
     assertIdentity(before, m.identity, 'Checkout');
+    const namedMend = !rehearsal && report.identity.commit && isMendHead(root);
+    need(!namedMend || options.mend, 'A named MEND order may only run the MEND gate.');
+    const renewed = new Map();
+    if (options.mend) {
+      need(namedMend && backend === 'vulkan' && !options.allowInstalledChrome,
+        'MEND requires the named order and the Vulkan gate with pinned Chromium.');
+      const base = validateBasePieces(JSON.parse(readPlain(path.join(root, BASE_PIECES))));
+      report.mend = parseMendList(readPlain(path.join(root, MEND_LIST)), base.length);
+      for (const r of readMendReferences(m, selectMendPieces(report.mend, base), root)) renewed.set(r.frame, r);
+    }
     const frames = options.frames ? m.frames.filter((f) => options.frames.includes(f.frame)) : m.frames;
     need(!options.frames || frames.length === options.frames.length, '--frames contains a frame not in the manifest.');
     const determinism = m.determinismFrames.filter((f) => frames.some((s) => s.frame === f));
     const selected = await resolveChrome({ env });
     checkInstalledChrome(selected, rehearsal, options.allowInstalledChrome, { env, platform });
+    need(!options.mend || selected.source === 'pinned', 'MEND must use pinned Chromium, not a browser override.');
     const executablePath = selected.path;
     report.chrome.path = executablePath;
     report.chrome.source = selected.source;
@@ -310,6 +324,7 @@ export async function runGate(options, { root = ROOT, env = process.env, platfor
       const shot = film.shots?.find((s) => f.frame >= s.first && f.frame <= s.last);
       const record = { frame: f.frame, expect: f.expect, shot: shot?.id ?? null, unit: shot?.unit ?? null,
         width: r.width, height: r.height, rawSha256, elapsedSeconds: r.elapsedSeconds, drawSeconds: r.seconds, ...comparison };
+      if (renewed.has(f.frame)) record.mendReference = renewed.get(f.frame);
       report.frames.push(record);
       hardReasons.push(...comparison.hardReasons);
       comparisonReasons.push(...comparison.reasons.filter((reason) => !comparison.hardReasons.includes(reason)));

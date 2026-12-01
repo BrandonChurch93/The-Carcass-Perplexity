@@ -9,7 +9,7 @@ export const CUT_SAMPLE_HEIGHT = 1080;
 export const CUT_SAMPLE_QUALITY = 90;
 export const cutSampleName = (frame) => `sample-f${String(frame).padStart(5, '0')}.jpg`;
 
-export function planCutSamples({ shots, manifest, first, last, chunks }) {
+export function planCutSamples({ shots, manifest, first, last, chunks, sparse = false }) {
   const wanted = new Set((manifest.frames ?? []).map((entry) => entry.frame));
   for (const { first, last } of shots) { wanted.add(first); wanted.add(last); }
   for (let frame = Math.ceil(first / 600) * 600; frame <= last; frame += 600) wanted.add(frame);
@@ -18,6 +18,7 @@ export function planCutSamples({ shots, manifest, first, last, chunks }) {
     if (frame < first || frame > last) continue;
     const shot = shots.find((s) => frame >= s.first && frame <= s.last);
     const chunk = chunks.find((c) => frame >= c.first && frame <= c.last);
+    if (sparse && !chunk) continue;
     need(shot && chunk, `Could not bind the sample plan at frame ${frame} to a shot and chunk.`);
     byChunk.get(chunk.index).push({ frame, shotId: shot.id, chunk: chunk.index, file: cutSampleName(frame) });
   }
