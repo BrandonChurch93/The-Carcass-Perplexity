@@ -1,6 +1,6 @@
-# Status 399
+# Status 400
 
-2026-12-01 07:17 UTC. Phase 6, polish and deliver.
+2026-12-01 07:43 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-857.jpg`: Blood Marsh at 1m42 in the Vulkan test on the PC beside the software reference, the test sheet. Below the bar
-- `02-the-carcass-still-858.jpg`: Reveal last lit frame at 3m15 in the Vulkan test on the PC beside the software reference, the test sheet. Below the bar
+- `01-the-carcass-still-859.jpg`: Ribs at 0m34 as the PC drew it in the 4K capture, the capture report's sample at half size. Below the bar
+- `02-the-carcass-still-860.jpg`: Breath at 1m27 as the PC drew it in the 4K capture, the capture report's sample at half size. Below the bar
