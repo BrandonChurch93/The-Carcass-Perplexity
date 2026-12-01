@@ -25,3 +25,15 @@
 2026-12-01 00:12:21 -0700 W1 hourly progress for 00:00 MST sent (task bkaxtcwqv); chunks 109/112 at 00:12, no restarts.
 2026-12-01 00:18:10 -0700 capture vulkan run 1 ended, exit 0: CAPTURE: COMPLETE chunks=112 frames=11861 gate=LOOK
 2026-12-01 00:18:34 -0700 C2 capture vulkan run 1 ended exit 0: CAPTURE: COMPLETE chunks=112 frames=11861 gate=LOOK (provisional until FINISH). 0 restarts/retries. Sending C4 (R2 capture).
+2026-12-01 00:19:02 -0700 C4 capture report sent (task bhruoj9zb). Now at S8 waiting for FINISH or newer order; no further C1.
+2026-12-01 00:31:29 -0700 S8 idle watch: background round loop task bzi81nppa (up to 8 rounds, round outputs under C:/Users/Brandon/Desktop/The-Carcass-4K/work/s8-rounds), stops on ORDER or fault.
+2026-12-01 00:31:38 -0700 S8 watch loop bzi81nppa ended after round 1: my own loop variable F shadowed the helper's F, so carcass_round could not cd into the film clone (no fetch that round). Film clone checked clean at 79a62f6; no state change. Rerunning loop with a non-colliding variable.
+2026-12-01 02:09:17 -0700 S8 idle watch: 16 more rounds through 02:09 MST, no new order; Builder status 400 says capture report in, look not finished.
+2026-12-01 02:58:07 -0700 S8 idle watch through 02:58 MST: no new order. Builder last status 402 (cure decided, second drawing) without order yet.
+2026-12-01 03:01:27 -0700 S8 round 03:01 MST: ORDER: f2792c35bbd39629a61384017faefb7343e4184c CURE: The Carcass second Vulkan capture (successful fetch). Idle, tool clear; bringing in via S8-in.
+2026-12-01 03:01:29 -0700 order f2792c35bbd39629a61384017faefb7343e4184c brought in: CURE: The Carcass second Vulkan capture
+2026-12-01 03:01:41 -0700 CURE f2792c35bbd39629a61384017faefb7343e4184c: manifest check passed, da63dea1f6689d7ea7d10fc25c0956d5bce63a1672f877b087d07daae1a9a57b
+2026-12-01 03:01:46 -0700 test vulkan 2 starts, folder C:/Users/Brandon/Desktop/The-Carcass-4K/work/gate-vulkan-2, log C:/Users/Brandon/Desktop/The-Carcass-4K/work/logs/gate-vulkan-2.log
+2026-12-01 03:01:49 -0700 CURE f2792c35bbd39629a61384017faefb7343e4184c step 2: T3 vulkan gate started, task b3eogk9dv (see output file for number).
+2026-12-01 03:04:33 -0700 test vulkan 2 ended, exit 2: GATE: LOOK backend=vulkan secondsPerFrame=0.951960 estimateHours=3.1364 capture=allowed frames=2081
+2026-12-01 03:08:04 -0700 CURE f2792c35bbd39629a61384017faefb7343e4184c: gate vulkan 2 ended exit 2: GATE: LOOK backend=vulkan secondsPerFrame=0.951960 estimateHours=3.1364 capture=allowed frames=2081. Sending R2 gate vulkan 2.
