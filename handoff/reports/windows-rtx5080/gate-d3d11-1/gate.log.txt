@@ -1,0 +1,21 @@
+(copy for the report as clean text; the original stays on the PC: C:/Users/Brandon/Desktop/The-Carcass-4K/work/logs/gate-d3d11-1.log)
+desktop-gate: nodePid=32448
+order check: fresh origin/main; no order ahead of this checkout
+desktop-gate: starting visible Chrome with d3d11 at C:\Users\Brandon\AppData\Local\ms-playwright\chromium-1217\chrome-win64\chrome.exe
+desktop-gate: Chrome 147.0.7727.15; ANGLE (NVIDIA, NVIDIA GeForce RTX 5080 (0x00002C02) Direct3D11 vs_5_0 ps_5_0, D3D11-32.0.16.1692)
+desktop-gate: f00084 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f02081 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f03120 comparison (cold shaders; up to 15 minutes)
+GATE: HEARTBEAT frame=3120 shot=heart-02 secondsWaited=30
+GATE: HEARTBEAT frame=3120 shot=heart-02 secondsWaited=60
+desktop-gate: f04218 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f04972 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f05253 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f06158 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f06158 comparison attempt 1 failed: page.evaluate: Error: A shader did not compile:     at Lte.renderer.debug.onShaderError (http://127.0.0.1:51847/assets/film-k-3c8b_K.js:4819:10)     at S (http://127.0.0.1:51847/assets/film-k-3c8b_K.js:4168:563)     at qc.getUniforms (http://127.0.0.1:51847/assets/film-k-3c8b_K.js:4175:304)     at Dt (http://127.0.0.1:51847/assets/film-k-3c8b_K.js:4226:43000)     at Nl.renderBufferDirect (http://127.0.0.1:51847/assets/film-k-3c8b_K.js:4226:28873)     at xt (http://127.0.0.1:51847/assets/film-k-3c8b_K.js:4226:37704)     at bt (http://127.0.0.1:51847/assets/film-k-3c8b_K.js:4226:37248)     at vt (http://127.0.0.1:51847/assets/film-k-3c8b_K.js:4226:35351)     at Nl.render (http://127.0.0.1:51847/assets/film-k-3c8b_K.js:4226:33701)     at Object.beforeSample (http://127.0.0.1:51847/assets/film-k-3c8b_K.js:26588:11519); restarting a fresh page for attempt 2
+desktop-gate: f06158 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f06158 comparison attempt 2 failed: page.evaluate: Error: A shader did not compile:     at Lte.renderer.debug.onShaderError (http://127.0.0.1:65394/assets/film-k-3c8b_K.js:4819:10)     at S (http://127.0.0.1:65394/assets/film-k-3c8b_K.js:4168:563)     at qc.getUniforms (http://127.0.0.1:65394/assets/film-k-3c8b_K.js:4175:304)     at Dt (http://127.0.0.1:65394/assets/film-k-3c8b_K.js:4226:43000)     at Nl.renderBufferDirect (http://127.0.0.1:65394/assets/film-k-3c8b_K.js:4226:28873)     at xt (http://127.0.0.1:65394/assets/film-k-3c8b_K.js:4226:37704)     at bt (http://127.0.0.1:65394/assets/film-k-3c8b_K.js:4226:37248)     at vt (http://127.0.0.1:65394/assets/film-k-3c8b_K.js:4226:35351)     at Nl.render (http://127.0.0.1:65394/assets/film-k-3c8b_K.js:4226:33701)     at Object.beforeSample (http://127.0.0.1:65394/assets/film-k-3c8b_K.js:26588:11519); restarting a fresh page for attempt 3
+desktop-gate: f06158 comparison (cold shaders; up to 15 minutes)
+desktop-gate: slowest successful draw/readback f03120 comparison: 65.073 s (cold)
+desktop-gate: report pack C:\Users\Brandon\Desktop\The-Carcass-4K\work\gate-d3d11-1\pack (23830159 bytes, 32 files)
+GATE: FAIL f06158 comparison failed after 3 attempts: page.evaluate: Error: A shader did not compile:     at Lte.renderer.debug.onShaderError (http://127.0.0.1:52961/assets/film-k-3c8b_K.js:4819:10)     at S (http://127.0.0.1:52961/assets/film-k-3c8b_K.js:4168:563)     at qc.getUniforms (http://127.0.0.1:52961/assets/film-k-3c8b_K.js:4175:304)     at Dt (http://127.0.0.1:52961/assets/film-k-3c8b_K.js:4226:43000)     at Nl.renderBufferDirect (http://127.0.0.1:52961/assets/film-k-3c8b_K.js:4226:28873)     at xt (http://127.0.0.1:52961/assets/film-k-3c8b_K.js:4226:37704)     at bt (http://127.0.0.1:52961/assets/film-k-3c8b_K.js:4226:37248)     at vt (http://127.0.0.1:52961/assets/film-k-3c8b_K.js:4226:35351)     at Nl.render (http://127.0.0.1:52961/assets/film-k-3c8b_K.js:4226:33701)     at Object.beforeSample (http://127.0.0.1:52961/assets/film-k-3c8b_K.js:26588:11519)
