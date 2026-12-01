@@ -1,6 +1,6 @@
 // Waits for an order of the Builder on origin/main. It fetches and reads the log only: no file of the
 // working tree changes and it writes nothing, so it is safe while a gate or a capture runs.
-// An order is a commit whose message starts with READY, CURE, HALT or FINISH. Every other commit on main
+// An order is a commit whose message starts with READY, CURE, MEND, HALT or FINISH. Every other commit on main
 // is a status note of the Builder and is not an order.
 // An order counts as open for as long as it is ahead of this checkout. It is closed by checking that very
 // commit out, and by nothing else: so an order that was printed but not acted on is printed again by the
@@ -17,7 +17,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROOT } from './lib/paths.mjs';
 
-export const ORDER_WORDS = ['READY', 'CURE', 'HALT', 'FINISH'];
+export const ORDER_WORDS = ['READY', 'CURE', 'MEND', 'HALT', 'FINISH'];
 export const isOrder = (subject) => ORDER_WORDS.some((w) => subject === w || subject.startsWith(`${w} `) || subject.startsWith(`${w}:`));
 export const parseLog = (text) => String(text ?? '').split(/\r?\n/).filter(Boolean).map((line) => {
   const at = line.indexOf('\t');

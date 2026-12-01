@@ -172,7 +172,7 @@ carcass_power() {
 # ---------------------------------------------------------------------------------------------------
 CARCASS_PS_PROCESS="$(cat <<'PS'
 $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
-$toolPattern = '^\s*(?:"(?:[^"]*[\\/])?node(?:\.exe)?"|(?:[^\s"]*[\\/])?node(?:\.exe)?)\s+(?:"(?:[^"]*[\\/])?tools[\\/]desktop-(?:gate|capture|join-check|finish)\.mjs"|(?:[^\s"]*[\\/])?tools[\\/]desktop-(?:gate|capture|join-check|finish)\.mjs)(?=\s|$)'
+$toolPattern = '^\s*(?:"(?:[^"]*[\\/])?node(?:\.exe)?"|(?:[^\s"]*[\\/])?node(?:\.exe)?)\s+(?:"(?:[^"]*[\\/])?tools[\\/]desktop-(?:gate|capture|join-check|finish|mend-review)\.mjs"|(?:[^\s"]*[\\/])?tools[\\/]desktop-(?:gate|capture|join-check|finish|mend-review)\.mjs)(?=\s|$)'
 function IsDesktopTool($p) { $null -ne $p -and $p.Name -ieq 'node.exe' -and $p.CommandLine -match $toolPattern }
 PS
 )"
@@ -416,9 +416,75 @@ $CARCASS_PS_STOP"
 # The test. One call is one whole test: a new numbered folder and log, the tool, the exit file.
 #   carcass_gate d3d11      (or vulkan)   start it as a background task
 # ---------------------------------------------------------------------------------------------------
+_carcass_mend_head() {
+  local subject
+  subject="$(git -C "$F" log -1 --format=%s)" && [[ "$subject" == 'MEND: '* ]] &&
+    git -C "$F" rev-parse --verify HEAD
+}
+_carcass_mend_journal() {
+  [ -f "$W/JOURNAL.md" ] && [ ! -L "$W/JOURNAL.md" ] && grep -qF -- " MEND $1: $2" "$W/JOURNAL.md"
+}
+_carcass_mend_target() {
+  local O="$W/mend-capture-target.txt" D="$W/capture-vulkan-3"
+  if [ -L "$O" ]; then echo WRONG
+  elif [ -f "$O" ] && [ "$(cat -- "$O"; printf x)" = "$1 $D"$'\n'x ]; then echo RIGHT
+  elif [ -e "$O" ]; then echo WRONG
+  else echo ABSENT; fi
+}
+
+# MEND has its own fixed target note. The old Vulkan override is never changed.
+carcass_mend() (
+  local action="${1:-}" S O="$W/mend-capture-target.txt" D="$W/capture-vulkan-3" target folder rc=0
+  S="$(_carcass_mend_head)" || { echo 'MEND: WRONG ORDER'; return 64; }
+  case "$action" in check|intent|write|written) ;; *) echo 'MEND: UNKNOWN ACTION'; return 64 ;; esac
+  [ ! -e "$CARCASS_HALT" ] && [ ! -L "$CARCASS_HALT" ] || { echo 'MEND: HALT PRESENT'; return 1; }
+  if [ "$action" != check ]; then
+    _carcass_start_lock || return $?
+    trap '_carcass_start_unlock' EXIT
+    _carcass_free_to_start || return $?
+    [ "$(_carcass_mend_head)" = "$S" ] && [ ! -e "$CARCASS_HALT" ] && [ ! -L "$CARCASS_HALT" ] || return 1
+  fi
+  target="$(_carcass_mend_target "$S")"
+  if [ -L "$D" ]; then folder=LINK
+  elif [ -d "$D" ]; then folder=PRESENT
+  elif [ -e "$D" ]; then folder=WRONG
+  else folder=ABSENT; fi
+  case "$action" in
+    check)
+      printf 'COMMIT: %s\nTARGET: %s\nFOLDER: %s\n' "$S" "$target" "$folder"
+      if [ -f "$W/JOURNAL.md" ] && [ ! -L "$W/JOURNAL.md" ]; then
+        grep -F -e "order $S brought in" -e " MEND $S: " -e "folder $D," "$W/JOURNAL.md" | sed 's/^/JOURNAL: /' || :
+      fi
+      if [ -f "$W/mend-gate-start-$S.txt" ] && [ ! -L "$W/mend-gate-start-$S.txt" ]; then
+        printf 'GATE NUMBER: '; cat -- "$W/mend-gate-start-$S.txt"
+      fi
+      echo 'MEND-check: END'
+      ;;
+    intent)
+      [ "$target:$folder" = ABSENT:ABSENT ] && ! _carcass_mend_journal "$S" 'target ' &&
+        [ -f "$W/JOURNAL.md" ] && [ ! -L "$W/JOURNAL.md" ] &&
+        carcass_note "MEND $S: target intended, $O names $D" && echo 'INTENT: WRITTEN' || rc=1
+      ;;
+    write)
+      [ "$target:$folder" = ABSENT:ABSENT ] &&
+        _carcass_mend_journal "$S" 'target intended, ' && ! _carcass_mend_journal "$S" 'target written, ' &&
+        ( set -o noclobber; printf '%s %s\n' "$S" "$D" > "$O" ) && echo 'TARGET: WRITTEN' || rc=1
+      ;;
+    written)
+      [ "$target:$folder" = RIGHT:ABSENT ] &&
+        _carcass_mend_journal "$S" 'target intended, ' && ! _carcass_mend_journal "$S" 'target written, ' &&
+        carcass_note "MEND $S: target written, $O names $D" && echo 'WRITTEN: RECORDED' || rc=1
+      ;;
+  esac
+  [ "$rc" = 0 ] || echo 'MEND: TARGET STEP REFUSED'
+  return "$rc"
+)
+
 carcass_gate() {
-  local B="${1:-}" n=1 G L x last
+  local B="${1:-}" mode="${2:-}" S n=1 G L x last
+  local args=()
   case "$B" in d3d11|vulkan) ;; *) echo "carcass_gate: say d3d11 or vulkan"; return 64 ;; esac
+  case "$mode" in ''|mend) ;; *) echo 'carcass_gate: unknown mode'; return 64 ;; esac
   _carcass_start_lock || return $?
   x=0; _carcass_free_to_start || x=$?
   [ "$x" = 0 ] || { _carcass_start_unlock; return "$x"; }
@@ -426,6 +492,16 @@ carcass_gate() {
   mkdir -p "$W/logs" || { _carcass_start_unlock; return 1; }
   while [ -e "$W/gate-$B-$n" ] || [ -e "$W/logs/gate-$B-$n.log" ]; do n=$((n + 1)); done
   G="$W/gate-$B-$n"; L="$W/logs/gate-$B-$n.log"
+  S="$(_carcass_mend_head)" || S=
+  if [ "$mode" = mend ]; then
+    if [ -z "$S" ] || [ "$B" != vulkan ] || [ -e "$CARCASS_HALT" ] || [ -L "$CARCASS_HALT" ] ||
+      ! _carcass_mend_journal "$S" 'manifest check passed, ' ||
+      ! ( set -o noclobber; printf '%s\n' "$n" > "$W/mend-gate-start-$S.txt" ); then
+      echo 'NOT STARTED: MEND gate needs its manifest, no HALT and no earlier attempt'; _carcass_start_unlock; return 67
+    fi
+    args+=(--mend)
+  elif [ -n "$S" ]; then echo 'NOT STARTED: use the MEND Vulkan gate'; _carcass_start_unlock; return 67
+  fi
   # A new test puts the older one in doubt: only the newest finished test can allow the capture.
   if [ -e "$W/authorizing-gate.txt" ]; then
     mv -f "$W/authorizing-gate.txt" "$W/authorizing-gate.withdrawn.txt" || {
@@ -435,7 +511,7 @@ carcass_gate() {
   carcass_note "test $B $n starts, folder $G, log $L" || :
   echo "carcass_gate: test $B number $n, log $L"
   x=0
-  ( cd "$F" && node tools/desktop-gate.mjs --backend "$B" --out "$G" --order-check ) > "$L" 2>&1 || x=$?
+  ( cd "$F" && node tools/desktop-gate.mjs --backend "$B" --out "$G" --order-check "${args[@]}" ) > "$L" 2>&1 || x=$?
   last="$(_carcass_verdict "$L")" || :
   case "$x:$last" in
     "0:GATE: PASS "*|"2:GATE: LOOK "*" capture=allowed "*)
@@ -456,7 +532,9 @@ carcass_gate() {
 #   carcass_capture         start it as a background task
 # ---------------------------------------------------------------------------------------------------
 carcass_capture() {
-  local G B D L n=1 x last
+  local G B D L n=1 x last mode="${1:-}" gateNumber="${2:-}" S GL
+  local args=()
+  case "$mode" in ''|mend) ;; *) echo 'carcass_capture: unknown mode'; return 64 ;; esac
   _carcass_start_lock || return $?
   x=0; _carcass_free_to_start || x=$?
   [ "$x" = 0 ] || { _carcass_start_unlock; return "$x"; }
@@ -468,7 +546,27 @@ carcass_capture() {
   B="${G##*/gate-}"; B="${B%-*}"
   case "$B" in d3d11|vulkan) ;; *) echo "NOT STARTED: cannot read the backend from $G"; _carcass_start_unlock; return 67 ;; esac
   D="$W/capture-$B"
-  if [ -s "$W/capture-dir-$B.txt" ]; then
+  S="$(_carcass_mend_head)" || S=
+  if [ "$mode" = mend ]; then
+    D="$W/capture-vulkan-3"
+    GL="$W/logs/gate-vulkan-$gateNumber.log"
+    if [ -z "$S" ] || [ "$B" != vulkan ] || [[ ! "$gateNumber" =~ ^[1-9][0-9]*$ ]] ||
+      [ "$G" != "$W/gate-vulkan-$gateNumber" ] || [ -L "$W/mend-gate-start-$S.txt" ] ||
+      [ "$(cat -- "$W/mend-gate-start-$S.txt" 2>/dev/null)" != "$gateNumber" ] ||
+      [ -e "$CARCASS_HALT" ] || [ -L "$CARCASS_HALT" ] || [ -L "$D" ] ||
+      [ "$(_carcass_mend_target "$S")" != RIGHT ] || ! _carcass_mend_journal "$S" 'target intended, ' ||
+      ! _carcass_mend_journal "$S" 'target written, ' ||
+      { [ -e "$D" ] && { [ ! -d "$D" ] || [ ! -f "$W/JOURNAL.md" ] ||
+        ! grep -qF -- "starts, test $G, folder $D," "$W/JOURNAL.md"; }; }; then
+      echo 'NOT STARTED: MEND gate, target or journal does not match'; _carcass_start_unlock; return 67
+    fi
+    case "$(tr -d '\r\n' < "$GL.exit"):$(_carcass_verdict "$GL")" in
+      '0:GATE: PASS '*|'2:GATE: LOOK '*' capture=allowed '*) ;;
+      *) echo 'NOT STARTED: MEND gate has no matching completed authorization'; _carcass_start_unlock; return 67 ;;
+    esac
+    args+=(--mend)
+  elif [ -n "$S" ]; then echo 'NOT STARTED: use the fixed MEND capture'; _carcass_start_unlock; return 67
+  elif [ -s "$W/capture-dir-$B.txt" ]; then
     D="$(sed -n '1{s/\r$//;p;q;}' "$W/capture-dir-$B.txt")" && [ -n "$D" ] || {
       echo "NOT STARTED: cannot read the capture directory override"; _carcass_start_unlock; return 67; }
     # Check the spelling before cygpath can normalize away a forbidden component.
@@ -485,10 +583,12 @@ carcass_capture() {
   { printf '%s\n' "$D" > "$W/capture-dir.txt" && printf '%s\n' "$L" > "$W/capture-log.txt" && printf '%s\n' "$B" > "$W/capture-backend.txt"; } || {
     echo "NOT STARTED: could not write capture-dir.txt, capture-log.txt and capture-backend.txt in $W"; _carcass_start_unlock; return 1; }
   : > "$L" || { _carcass_start_unlock; return 1; }
-  carcass_note "capture $B run $n starts, test $G, folder $D, log $L" || :
+  if ! carcass_note "capture $B run $n starts, test $G, folder $D, log $L" && [ "$mode" = mend ]; then
+    printf '1\n' > "$L.exit"; echo 'NOT STARTED: MEND start could not be recorded'; _carcass_start_unlock; return 1
+  fi
   echo "carcass_capture: capture $B run $n, folder $D, log $L"
   x=0
-  ( cd "$F" && node tools/desktop-capture.mjs --gate "$G/report.json" --dir "$D" --order-check ) > "$L" 2>&1 || x=$?
+  ( cd "$F" && node tools/desktop-capture.mjs --gate "$G/report.json" --dir "$D" --order-check "${args[@]}" ) > "$L" 2>&1 || x=$?
   last="$(_carcass_verdict "$L")" || :
   printf '%s\n' "$x" > "$L.exit" || echo "NOTE: could not write $L.exit" >&2
   _carcass_start_unlock
@@ -496,6 +596,38 @@ carcass_capture() {
   echo "$last"
   return "$x"
 }
+
+# The review worker owns the same start lock until both the encode and its private release end.
+carcass_mend_review() (
+  local N="${1:-}" S D="$W/capture-vulkan-3" CL L x=0
+  [[ "$N" =~ ^[1-9][0-9]*$ ]] || { echo 'MEND: name the proven Vulkan gate number'; return 64; }
+  _carcass_start_lock || return $?
+  trap '_carcass_start_unlock' EXIT
+  _carcass_free_to_start || return $?
+  S="$(_carcass_mend_head)" || return 67
+  L="$W/logs/mend-review-$S.log"
+  CL="$(head -n 1 "$W/capture-log.txt" | tr -d '\r')" || return 67
+  if [ -e "$CARCASS_HALT" ] || [ -L "$CARCASS_HALT" ] || [ -L "$D" ] ||
+    [ "$(_carcass_mend_target "$S")" != RIGHT ] || ! _carcass_mend_journal "$S" 'C4 pushed, ' ||
+    [ "$(head -n 1 "$W/authorizing-gate.txt" | tr -d '\r')" != "$W/gate-vulkan-$N" ] ||
+    [ "$(head -n 1 "$W/capture-dir.txt" | tr -d '\r')" != "$D" ] ||
+    [ -e "$L.exit" ] || [ -L "$L.exit" ] || [ ! -f "$CL" ] ||
+    [ "$(tr -d '\r\n' < "$CL.exit")" != 0 ] ||
+    [[ "$(_carcass_verdict "$CL")" != 'CAPTURE: COMPLETE '*' list=mend' ]] ||
+    ! ( set -o noclobber; : > "$L" ); then
+    echo 'NOT STARTED: MEND review needs the completed reported capture, no HALT and no earlier review attempt'
+    return 67
+  fi
+  if ! carcass_note "MEND $S: review starts, gate $N, log $L"; then
+    printf '1\n' > "$L.exit"; echo 'MEND: review start could not be recorded'; return 1
+  fi
+  echo "MEND: review log $L"
+  ( cd "$F" && node tools/desktop-mend-review.mjs "$N" "$S" ) > "$L" 2>&1 || x=$?
+  printf '%s\n' "$x" > "$L.exit" || { echo 'MEND: review exit could not be recorded'; return 1; }
+  carcass_note "MEND $S: review ended, exit $x: $(tail -n 1 "$L" | tr -d '\r')" || return 1
+  tail -n 1 "$L"
+  return "$x"
+)
 
 # ---------------------------------------------------------------------------------------------------
 # carcass_state   what is true right now, read from the disk. Safe at any time; it changes nothing.
@@ -777,6 +909,12 @@ carcass_report() {
           case "$G" in *.log) _carcass_text_copy "$D/$G" "$dest/$G" || return 1 ;; *) cp "$D/$G" "$dest/$G" || return 1 ;; esac
         fi
       done
+      if [ "$D" = "$W/capture-vulkan-3" ] && [[ "$(_carcass_verdict "$L")" == 'CAPTURE: COMPLETE '*' list=mend' ]]; then
+        if [ ! -f "$D/redrawn-pieces.txt" ] || [ -L "$D/redrawn-pieces.txt" ]; then
+          echo 'REPORT: REFUSED, the complete MEND capture has no plain redrawn-pieces.txt'; return 68
+        fi
+        cp -- "$D/redrawn-pieces.txt" "$dest/redrawn-pieces.txt" || return 1
+      fi
       # Each report carries its own pictures and their index of that moment: the picture of each
       # piece and the pictures on both sides of every cut, with the SHA-256 of every cut picture.
       # A picture that did not change since the last report costs nothing more: Git stores it once.

@@ -2,93 +2,122 @@
 
 Read this file to the end before you run anything. This is the order for Claude Code on Brandon's Windows 11 desktop with the NVIDIA RTX 5080. Do S1 through S7 while Brandon is at the PC. Once setup is done and READY applies, continue immediately to the unattended test. After setup assume Brandon is away: do not ask him a question, wait for an answer, or turn a request for approval into a different command.
 
-Draw 11,861 frames at 3840 × 2160, 60 frames a second, in 112 silent pieces. Set up the PC (S), test and send the test report (T), start the capture (C), watch it and send one line each hour (W), send the capture report (C4), then wait for FINISH (S8). The Builder is the agent that reads the reports and sends orders from the cloud. The film is finished only on the Builder's FINISH order.
+The whole film has 11,861 frames at 3840 × 2160, 60 frames a second, in 112 silent pieces. A named order may draw fewer pieces. The Builder reads the reports and sends orders from the cloud. The film is finished only on the Builder's FINISH order.
 
 ## The newest order
 
-This section is rewritten with every order. Read it again after bringing in any order. It wins over the rest of this file when it gives a specific instruction. The rules that protect the picture, stop two writers, and keep film and sound off GitHub always hold.
+**MEND, Tuesday 1 December 2026: patch the second Vulkan drawing.** Brandon named three motion faults after watching the first review copy. This order draws only the pieces in `handoff/review-copy/mend.json`, using the renewed Heart, Spine and Eye. The finished copies for Brandon are for review, not FINISH. Keep both earlier capture folders, their logs, receipts, chunks and old override exactly as they are. Do not move, rename, overwrite or write into either earlier drawing.
 
-**CURE, Tuesday 1 December 2026: a second Vulkan capture.** The first capture is whole, and its report `46a888ba082a29fbe99a86c5220ab24c111ba713` has reached the Builder. This order changes two source files of the picture, one in the Breath and one in the Eye. They are meant to bring two places on the card closer to the references. The manifest carries the new identity. The references, the tools and the packages are unchanged. Act on this order only when nothing is running and the first capture in `$W/capture-vulkan` has ended `CAPTURE: COMPLETE` with exit 0. Keep that folder, its logs, its receipts and every numbered test folder as they are; they are the fallback. Do not copy, rename, move or write anything in the first capture.
+1. Start only when Brandon has stopped watching and no earlier test, capture, report, review or checkout is active. Use the pinned order SHA in the pasted prompt and a successful fresh S8-round, then S8-in. The old watcher does not name MEND; the prompt tells you how to confirm this exact newest order on the fetched first-parent main. The end must give `IDENTITY: OK engine=10ef2df13d6e1058` and `ORDER: BROUGHT IN` with the exact SHA. Reread this file from the updated clone. Start nothing if HALT exists, if an order is newer, or if any result disagrees.
+2. Run MEND-manifest. It proves the exact tracked manifest bytes, engine, and all units the Builder filled in, and records the check. Proceed only on exit 0 and `MANIFEST: RIGHT`. Run one fresh numbered Vulkan test using MEND-gate, not the general T3 command. Use the pinned S3 Chromium, not installed Chrome. Do not run D3D11 or a second test. Watch during the test as W1 says. Note the actual test number, read its completed task output and exit receipt, then send its T2 report using R2-gate-vulkan. Wait for that report to finish before continuing.
+3. Only exit 0 with `GATE: PASS` and recorded permission, or exit 2 with `GATE: LOOK`, `capture=allowed` and recorded permission, can start the drawing. LOOK is provisional. In the matching gate JSON require the manifest SHA from MEND-manifest and this order's commit. The gate records `mend` with the list SHA and piece indexes, and for every manifest comparison in a listed piece it puts `mendReference` on that frame's report row. The tool requires the renewed software receipt to match the new identity and manifest, and verifies the PNG bytes before comparing. Do not take an older permission, a report without this proof, or a held LOOK.
+4. Run MEND-check, MEND-intent, MEND-write, then MEND-written. The target note is `$W/mend-capture-target.txt`; it is separate from the old `capture-dir-vulkan.txt`, which must not be written. Only the helper may start the fixed third capture, `$W/capture-vulkan-3`. Do not create it by hand. The first check must give `TARGET: ABSENT`, `FOLDER: ABSENT`, and no target intent or written lines in the journal. The next three blocks must give `INTENT: WRITTEN`, `TARGET: WRITTEN`, and `WRITTEN: RECORDED` with exit 0. Run MEND-check again immediately before every launch. Require `TARGET: RIGHT`, both target journal lines, and either `FOLDER: ABSENT` or `FOLDER: PRESENT` with a recorded start naming that folder and this gate.
+5. Run MEND-capture as a background task, copying in the actual gate number. Watch during drawing as W1 says. Treat a newer MEND like a CURE under W2. The only success is exit 0 and `CAPTURE: COMPLETE chunks=<n> frames=<m> gate=<PASS or LOOK> list=mend`, with counts matching the capture receipt and the listed pieces. The new folder contains only the selected picture pieces, their proofs and run files. The tool resumes verified pieces rather than drawing them again. On an interruption, check for newer orders and prove the old task is gone; resume only under the normal C2 limits, with this same gate, list, target and helper. Stop first for any unexplained exit or state.
+6. Send C4 with R2-capture, with no report task already active. It includes `redrawn-pieces.txt` with the name, bytes and SHA-256 of every redrawn piece. After exit 0 and `REPORT: PUSHED`, record that exact report commit with MEND-C4-record. On incomplete capture send its available C4 evidence when idle, and send R1, but do not record C4 as a complete push or start review.
+7. No second go-ahead from Brandon is needed. Once the complete C4 push is recorded, and no task is active and Brandon is not watching, take another fresh S8-round. If it finds no newer order and no fetch fault, run MEND-review in the background using the same gate number. The tool verifies the old pieces it uses against `pieces.json` and the new ones against the third capture's receipts. It uses the prepared Colour, Alpha and AAC files from private release `finish-inputs-1`. It checks both caption steps, the whole picture count, key frames, and the copied sound packets. It writes two files into the new sibling folder `review-copy-2`: `The-Carcass-Review-Copy-2-3840x2160-60fps.mp4` and `The-Carcass-Review-Copy-2-1920x1080-60fps.mp4`. These two files may go only to fresh release `review-copy-2` in `BrandonChurch93/The-Carcass-Private`. There is no film or sound upload to the public repo. If either file is too large to upload, keep both local and stop before creating the release. A partial or failed upload may leave a private draft; do not publish it, fix it or retry it.
+8. Require exit 0 and `MEND: REVIEW COPY 2 UPLOADED review-copy-2`. Send a short R1 note giving the names of the two local files and the private release tag, then wait at S8. Do not start FINISH or restore power. Do not leave any encode, upload or other heavy work running while Brandon watches the copy.
 
-1. Bring in this exact commit with a fresh S8-round and S8-in. It must end `ORDER: BROUGHT IN` after `IDENTITY: OK engine=10ef2df13d6e1058`. Then run CURE-manifest, the first of the four blocks under this list. It must print `MANIFEST: RIGHT` and nothing after it: the SHA-256 of `handoff/desktop/manifest.json` in F is then `da63dea1f6689d7ea7d10fc25c0956d5bce63a1672f877b087d07daae1a9a57b`, and the block has written that into the journal. The units of that manifest are `{"heart":"45229c736911dcd4","ribs":"a47e1bb458475047","breath":"a80db67eb4b1638c","marsh":"21a5beac24efc1b3","spine":"13d6af953b6ec3cb","eye":"74e7c1f585936823","reveal":"05069ab891b92f17","film":"a811eb13089eda90"}`; only `breath` and `eye` are new. If the identity line differs, or the block prints `MANIFEST: WRONG` or nothing, start nothing, send R1 and wait at S8. If it prints `MANIFEST: NOT RECORDED`, mend the journal as J1 says and run the block once more.
-2. Run one fresh numbered Vulkan test with T3-vulkan. Use the pinned Chromium of S3, as on READY, and not installed Chrome. Run no Direct3D 11 test. Do not reuse an earlier test folder or its permission. Send or attempt the report as T2 says before acting on the verdict.
-3. Go by the T3 table as for a test from Vulkan. `GATE: PASS` with `PERMISSION: recorded` and exit 0, or `GATE: LOOK` with `capture=allowed`, `PERMISSION: recorded` and exit 2, starts the second capture without waiting for anyone. After any other ending do not start it; if the report of that test was not yet sent or attempted, do that as T2 says; then use only the recovery that the table gives for the same backend, or wait at S8. An allowed LOOK stays provisional.
-4. Only this order names the folder of the second capture: `$W/capture-vulkan-2`. The helper learns the folder from one file, `$W/capture-dir-vulkan.txt`. If that file is missing or empty, C1 goes to the folder of the first capture, and that must never happen under this order. Do not create the folder by hand. The blocks CURE-check, CURE-intent and CURE-written stand under this list. CURE-check reads only. The other two add one line to the journal and change nothing else. Do these four things once, one after the other:
-   - Run CURE-check. It must print `OVERRIDE: ABSENT` and `FOLDER: ABSENT`, and no `JOURNAL:` line that holds the word `override`.
-   - Run CURE-intent. It must print `INTENT: WRITTEN`.
-   - Do C1-override with `B='vulkan'` and `D='capture-vulkan-2'`.
-   - Run CURE-written. It must print `WRITTEN: RECORDED`.
+Any failure, missing proof, unclear task, stale or unfilled value, held gate, or disagreement stops the next step. Keep all files, write the failing step, last safe line and exit to the journal, send R1 when safe, then wait at S8. If a report cannot be sent, leave it queued and still wait; do not go on from a failed C4. Do not ask Brandon, change settings, sign in, look at credentials, or use another command to get past a refusal. If a newer order comes during review, journal it and, for HALT, CURE or MEND, put down the W2 marker. The review worker stops at its next boundary and checks orders again before publishing. Do not checkout while it or its upload may still run.
 
-   Before every C1 under this order, the first one and every resume that C2 allows, run CURE-check again. Start C1 only when all of this holds: it prints `OVERRIDE: RIGHT`; its `JOURNAL:` lines hold `override intended` and `override written`; and its folder line is `FOLDER: ABSENT`, or it is `FOLDER: PRESENT` together with a `JOURNAL:` line of a capture start that names this folder. Never write the override over a file that is there, and do not write it a second time.
+### MEND commands
 
-   Two interrupted states may be finished without asking. With the intent line, no written line, `OVERRIDE: ABSENT` and `FOLDER: ABSENT`, the write did not happen: do C1-override, then CURE-written. With the intent line, no written line, `OVERRIDE: RIGHT` and `FOLDER: ABSENT`, the write happened and its record did not: run CURE-written. In every other state start nothing, write nothing, send R1 with the lines that CURE-check printed, and wait at S8. That holds for `OVERRIDE: WRONG`; for an override or a folder without an intent line; for an override that is gone although the journal says it was written; for a folder without a capture start in the journal; and for `FOLDER: LINK` or `FOLDER: NOT A FOLDER`. The override never proves that the folder is yours, and a missing override is never a reason to start C1. The row of the C2 table for exit 67 allows the correcting of an override; under this order do not correct it, send R1 and wait.
-5. Keep the order watch going during the test and the drawing, as W1 says. The Builder looks at the pictures of the new test while the PC draws. If they still show the faults of the first capture, a HALT order may follow; then do as W2 says.
-6. When the capture ends `CAPTURE: COMPLETE chunks=112 frames=11861` with exit 0, send C4 and wait at S8. Take no step towards finishing the film. The FINISH order for this capture comes after the Builder has read that report.
+Use the same main Git Bash session and background task rules as below. This order does not reinstall the PC, remove a HALT marker, change an override, retry a failed test, or reuse a prior gate.
 
 ~~~bash
-# CURE-manifest (seconds; it reads the manifest and adds one journal line when it agrees)
+# MEND-manifest (foreground)
 cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
-S="$(git -C "$F" rev-parse HEAD)" && M="$(sha256sum handoff/desktop/manifest.json | cut -c1-64)" &&
-if [ "$M" = 'da63dea1f6689d7ea7d10fc25c0956d5bce63a1672f877b087d07daae1a9a57b' ]; then
-  if TZ=MST7 carcass_note "CURE $S: manifest check passed, $M"; then echo "MANIFEST: RIGHT"
-  else echo "MANIFEST: NOT RECORDED, the journal could not be written"; fi
-else echo "MANIFEST: WRONG $M"; fi
-~~~
-
-~~~bash
-# CURE-check (seconds; it reads only)
-cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
-O="$W/capture-dir-vulkan.txt" && D="$W/capture-vulkan-2" && S="$(git -C "$F" rev-parse HEAD)" && {
-  echo "COMMIT: $S"
-  if [ -L "$O" ]; then echo "OVERRIDE: WRONG, it is a link"
-  elif [ -f "$O" ] && [ "$(cat "$O"; printf x)" = "$D"$'\n'x ]; then echo "OVERRIDE: RIGHT"
-  elif [ -e "$O" ]; then echo "OVERRIDE: WRONG"
-  else echo "OVERRIDE: ABSENT"; fi
-  if [ -L "$D" ]; then echo "FOLDER: LINK"
-  elif [ -d "$D" ]; then echo "FOLDER: PRESENT"
-  elif [ -e "$D" ]; then echo "FOLDER: NOT A FOLDER"
-  else echo "FOLDER: ABSENT"; fi
-  if [ -f "$W/JOURNAL.md" ]; then
-    grep -F -e "order $S brought in" -e "CURE $S: " -e "folder $D," "$W/JOURNAL.md" | sed 's/^/JOURNAL: /'
-  fi
-  echo "CURE-check: END"
+S="$(_carcass_mend_head)" &&
+M='MEND_MANIFEST_SHA256' &&
+U='MEND_UNITS_JSON' &&
+node --input-type=module - "$M" "$U" <<'MEND_JS' &&
+import fs from 'node:fs';
+import { createHash } from 'node:crypto';
+const [wanted, json] = process.argv.slice(2);
+const bytes = fs.readFileSync('handoff/desktop/manifest.json');
+const manifest = JSON.parse(bytes);
+const units = JSON.parse(json);
+const got = manifest.identity?.units;
+const keys = Object.keys(units);
+if (/^[a-f0-9]{64}$/.test(wanted) === false ||
+    createHash('sha256').update(bytes).digest('hex') !== wanted ||
+    manifest.identity?.engine !== '10ef2df13d6e1058' ||
+    keys.length !== 8 || Object.keys(got ?? {}).length !== keys.length ||
+    keys.every((name) => /^[a-f0-9]{16}$/.test(units[name]) && units[name] === got[name]) === false) {
+  console.log('MANIFEST: WRONG');
+  process.exitCode = 1;
 }
+MEND_JS
+TZ=MST7 carcass_note "MEND $S: manifest check passed, $M" && echo 'MANIFEST: RIGHT'
 ~~~
 
 ~~~bash
-# CURE-intent (seconds; one journal line and nothing else)
-cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
-O="$W/capture-dir-vulkan.txt" && D="$W/capture-vulkan-2" && S="$(git -C "$F" rev-parse HEAD)" &&
-if [ -e "$O" ] || [ -L "$O" ] || [ -e "$D" ] || [ -L "$D" ]; then echo "INTENT: NOT WRITTEN, a path is already there"
-elif grep -qF "CURE $S: override " "$W/JOURNAL.md" 2>/dev/null; then echo "INTENT: NOT WRITTEN, the journal already has an override line of this order"
-elif TZ=MST7 carcass_note "CURE $S: override intended, $O is to name $D, both absent"; then echo "INTENT: WRITTEN"
-else echo "INTENT: NOT WRITTEN, the journal could not be written"; fi
+# MEND-gate (background)
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh && TZ=MST7 carcass_gate vulkan mend
 ~~~
 
 ~~~bash
-# CURE-written (seconds; one journal line and nothing else)
-cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
-O="$W/capture-dir-vulkan.txt" && D="$W/capture-vulkan-2" && S="$(git -C "$F" rev-parse HEAD)" &&
-if [ -L "$O" ]; then echo "WRITTEN: NOT RECORDED, the override is a link"
-elif [ -f "$O" ] && [ "$(cat "$O"; printf x)" = "$D"$'\n'x ]; then
-  if grep -qF "CURE $S: override intended, " "$W/JOURNAL.md" 2>/dev/null; then
-    if grep -qF "CURE $S: override written, " "$W/JOURNAL.md"; then echo "WRITTEN: RECORDED"
-    elif [ -e "$D" ] || [ -L "$D" ]; then echo "WRITTEN: NOT RECORDED, the folder is there before the record"
-    elif TZ=MST7 carcass_note "CURE $S: override written, $O names $D"; then echo "WRITTEN: RECORDED"
-    else echo "WRITTEN: NOT RECORDED, the journal could not be written"; fi
-  else echo "WRITTEN: NOT RECORDED, the journal has no intent line of this order"; fi
-else echo "WRITTEN: NOT RECORDED, the override does not read as ordered"; fi
+# MEND-check (read only)
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh && carcass_mend check
 ~~~
 
-If this order arrives while a test or a capture is running, follow W2 and bring it in only when idle. If a HALT marker exists, start nothing, send R1 and wait at S8; this order releases no marker.
+~~~bash
+# MEND-intent
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh && TZ=MST7 carcass_mend intent
+~~~
 
-After a restart of your session while this order is checked out, do the restart section as written, with these differences. Its sentence about a completed capture that was already reported speaks, for this order, of the capture into `$W/capture-vulkan-2`. The first capture and its report are the fallback and do not finish this order. With nothing running, do one S8-round; it counts only when it ends without a fetch fault. If it shows a newer order, follow that. If it shows none, run CURE-check and go by the journal, the task outputs and the receipts on disk for this commit, whose 40 characters CURE-check prints after `COMMIT:`. The bringing in is proven by the helper's journal line `order`, those 40 characters, `brought in`, or by a task output that ends `ORDER: BROUGHT IN` for them. If neither is there, repeat S8-in with the same SHA while idle. The manifest check is proven only by its own journal line, `manifest check passed`. If that line is missing, run CURE-manifest again, also when the bringing in is proven. Then go on at the first step of this order that is not proven done, and do not repeat a step that is proven done. A test or a capture that ended with a failure is not a step that was never started: T3 and C2 decide whether another try is allowed, and their limits on attempts, the receipts of the newest test, the stored permission and any HALT marker hold as they stand. For step 4 go by CURE-check as that step says.
+~~~bash
+# MEND-write
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh && TZ=MST7 carcass_mend write
+~~~
+
+~~~bash
+# MEND-written
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh && TZ=MST7 carcass_mend written
+~~~
+
+~~~bash
+# MEND-capture (background, replace GATE_NUMBER)
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh && TZ=MST7 carcass_capture mend 'GATE_NUMBER'
+~~~
+
+~~~bash
+# MEND-C4-record (replace REPORT_COMMIT with the hex hash from this successful C4 push)
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh &&
+S="$(_carcass_mend_head)" && C='REPORT_COMMIT' && [[ "$C" =~ ^[a-f0-9]{12}$ ]] &&
+H="$(git -C "$R" rev-parse --verify HEAD)" && [ "${H:0:12}" = "$C" ] &&
+TZ=MST7 carcass_note "MEND $S: C4 pushed, $C"
+~~~
+
+~~~bash
+# MEND-review (background, replace GATE_NUMBER)
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh && TZ=MST7 carcass_mend_review 'GATE_NUMBER'
+~~~
+
+### After a restart during MEND
+
+First account for tasks and locks as in restart and P below. Once idle, take a fresh S8-round and follow a newer order if one appears. Verify the brought-in SHA and the manifest in the journal. Use the first step not proved done. The actual gate number must agree among MEND-check, the gate log and its permission. An interrupted or failed possible gate start is not permission for a second test. Leave it and send R1.
+
+Only two interrupted target states may be finished: with intent, no written line, and both target and folder absent, run MEND-write and MEND-written; with intent, no written line, target right and folder absent, run MEND-written only. Every other unexpected state stops the run. Never correct a wrong target or remove a lock to evade a check. For a cut-off capture, follow C2 within its limits, but never change the gate or target. If a matching capture is already complete, report it if not yet reported and go on to review when allowed. If the review already ended successfully, do not run it again. If review was interrupted, or it may have reached a private draft or release without a matching successful exit receipt, do not repeat it. Send R1 and wait.
+
+### For the Builder, before giving this order
+
+Use the 23-piece list in `handoff/review-copy/mend.json`, including all four Spine pieces. The matching references are 3120 and 4218 in the Heart, and 7875 and 8172 in Spine-05. The Eye's two Vulkan comparisons, 8780 and 9504, are outside Eye-04 and are not renewed for that shot.
+
+From the merged source checkout, draw only the applicable references with the normal pinned software browser. The tool uses UHD and final tier on its own:
+
+~~~bash
+node tools/desktop-reference.mjs handoff/desktop/reference 3120 4218 7875 8172
+~~~
+
+MEASURED: The held software receipts give 225.4, 106.3, 137.7 and 108.2 seconds for these frames, respectively. They are historical, not a prediction for the mended picture. Bind each renewed reference's four PNG names and SHA-256 values, raw SHA-256 and peak code in the manifest from its JSON receipt. If necessary set the manifest's software reference browser to the build that wrote those receipts. Refresh the manifest identity from `state()` and use `node tools/desktop-identity.mjs` to check it. Fill the two MEND-manifest values after the final manifest bytes are fixed. Replace `MEND_COMMIT_SHA` in the text pasted to the PC with the exact published order SHA. Do not edit the checked-out prompt or use the draft branch SHA as the order.
+
+STATED: The first review copy used Brandon's pasted FFmpeg graph. The PC report does not give the command. MEND uses the pinned fallback's medium preset and CRF 15 at 4K or CRF 16 at 1080p, with a key frame at least every 60 frames.
 
 ## Rules for the night
 
 1. Use native Windows Git Bash, not WSL or a PowerShell shell. Use the one folder tree below. F is the film clone, W is work, and R is the report clone. Do not make a replacement clone or move any of these mid-run. Run no second test, capture, or finish. Never bring an order in, pull, build, install packages, switch branches, or change files in F while a test or capture is running. W and the report clone are separate. The order watch may run during drawing.
 2. Do not edit the picture, locked sources, helper, packages, manifest, or handoff files. Do not use another render command, change a limit, clear a tool's own output-folder lock, kill all Chrome or Node processes, or repair a picture by hand. Do not move receipts or run Git resets except the T4 permission-receipt move and the R3 soft reset under their stated conditions. Leave the Solar System folders alone. Leave the visible Chrome window open, in front, and unminimized; do not lock the screen. Do not alter Windows Update, Defender, lock policy, boot settings, or drivers. Only Brandon pauses Windows Update in Settings during setup.
-3. Do not push from F. In R push only with the report helper, only to local-render-report. The only sign-in exception is the first setup report in S7, with Brandon present; every Git push still uses the helper. Reports are public. Send only these tools' evidence and your own checked text, JSON, and JPG/PNG pictures. Keep film pieces, full films, sound, secrets, and unrelated files on the PC. Do not paste credentials or unreviewed console dumps. Reports may show local file paths. A report file being accepted by the helper is not proof that it contains no secret or hidden data.
+3. Do not push from F. In R push only with the report helper, only to local-render-report. The only sign-in exception is the first setup report in S7, with Brandon present; every Git push still uses the helper. Reports are public. Send only these tools' evidence and your own checked text, JSON, and JPG/PNG pictures. Keep film pieces, full films, sound, secrets, and unrelated files off the public repo. Only the two named review copies may go to the named private release under MEND. Do not paste credentials or unreviewed console dumps. Reports may show local file paths. A report file being accepted by the helper is not proof that it contains no secret or hidden data.
 4. If stuck, write the failing step, command, last lines, exit code, and what you did into the journal. Send a short safe note by R1 if possible, then keep watching for an order. Leave the original logs and files in place. Do not ask Brandon and do not improvise another way to draw or push.
 5. Use the final verdict AND its exit code. A line above the last line can explain a refusal; keep it too. Never pipe a helper call to another command, because the other command can hide its exit code. Do not use Bash's stop-on-error setting (set -e). Return codes shown here are for the helper itself, not for an output reader or Claude's background launch receipt.
 
@@ -188,14 +217,14 @@ Only a preflight marker whose exact SHA is identified as this film's daytime HAL
    git log -1 --format='%H %s'
    ~~~
 
-   Require ORIGIN: expected public film repository, a clean status, and tools/desktop-pc.sh and this order file present. If the origin check fails, leave the folder alone. Read this file from the clone. If a fresh depth-one clone's tip is a status note, do not run it as an order. Find the newest first-parent READY, CURE, HALT, or FINISH with the block below. The first matching line wins. If no line, repeat at most twice (32 more commits each time). Use no checkout other than S8. If there is no order or no helper yet, wait five minutes and try the bootstrap fetch again; do not draw until the Builder's approved helper and order are in place. Do not use this deeper fetch during a run.
+   Require ORIGIN: expected public film repository, a clean status, and tools/desktop-pc.sh and this order file present. If the origin check fails, leave the folder alone. Read this file from the clone. If a fresh depth-one clone's tip is a status note, do not run it as an order. Find the newest first-parent READY, CURE, MEND, HALT, or FINISH with the block below. The first matching line wins. If no line, repeat at most twice (32 more commits each time). Use no checkout other than S8. If there is no order or no helper yet, wait five minutes and try the bootstrap fetch again; do not draw until the Builder's approved helper and order are in place. Do not use this deeper fetch during a run.
 
    ~~~bash
    # S1-find-order
    cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity &&
    GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never git -c gc.auto=0 -c maintenance.auto=false fetch --deepen=32 origin main &&
    git log --first-parent --format='%H %s' origin/main |
-   grep -m 1 -E '^[0-9a-f]{40} (READY|CURE|HALT|FINISH)([ :]|$)'
+   grep -m 1 -E '^[0-9a-f]{40} (READY|CURE|MEND|HALT|FINISH)([ :]|$)'
    ~~~
 
 2. **S2, programs and the PC.** Check Node 22 or newer, Git, npm, ffmpeg with libx264, ffprobe, the RTX 5080 and its driver. Use the installed tools. If Node or FFmpeg is missing, install only the named missing package. A later Bash call does not inherit a PATH change made by winget. After a successful install, prepend `export PATH="/c/Users/Brandon/AppData/Local/Microsoft/WinGet/Links:/c/Program Files/nodejs:$PATH" &&` to S2-programs and every later Bash block in this session, including a background block. Check that the installed program is found before proceeding. Do not install a graphics driver or grant a password or elevation prompt. If an install needs elevation, journal it, tell Brandon with OWNER NEEDED: and wait for him to resolve it, then recheck. If the install cannot finish, keep the logs and do not mark setup done.
@@ -343,7 +372,7 @@ Only a preflight marker whose exact SHA is identified as this film's daytime HAL
    | Last line or earlier note | Exit | Do this |
    |---|---:|---|
    | WAIT: FAULT, or WAIT: ending with last fetch failed | 0 from the wrapper | Check the state printed above it; wait one minute, then round again. After ten in a row journal and send R1; keep watching. |
-   | NOTE: the last fetch failed … this order was fetched before, followed by ORDER: | 0 | Treat cached HALT/CURE as a reason to stop capture, never as permission to start. Wait for a round with a successful fetch before bringing in an order or resuming. |
+   | NOTE: the last fetch failed … this order was fetched before, followed by ORDER: | 0 | Treat a cached HALT, CURE or MEND as a reason to stop capture, never as permission to start. Wait for a round with a successful fetch before bringing in an order or resuming. |
    | WAIT: no new order on main, with no fetch fault | 0 | Continue the current step. If idle, round again. |
    | ORDER: and a full 40-character SHA, then subject, with no fetch fault | 0 | Record it. While active, follow W2. When idle, use S8-in. |
    | No WAIT: or ORDER:, an empty ending, or nonzero | other | The helper can hide a failed waiter behind a zero. Use F2, then retry the round once. Continue a known live run without bringing in an order. |
@@ -356,7 +385,7 @@ Only a preflight marker whose exact SHA is identified as this film's daytime HAL
    DELAY_SECONDS=120 && sleep "$DELAY_SECONDS"
    ~~~
 
-   Use the full SHA from the newest successfully fetched ORDER: line, or the first matching line from a successful S1 bootstrap fetch. S4 is the only call that simply uses HEAD. For HALT, put down the fixed W2 marker even if no capture was running, then bring the order in only when idle. Change only ORDER_SHA below, keeping the quotes. Use **background**, because npm ci can run. Read the whole task output. Do not start anything until BROUGHT IN. Once it succeeds, reread this file from the top; follow The newest order. Never remove HALT merely because checkout succeeded. A CURE can name new tests, and only it can name a new capture folder. A FINISH order is when the film is finished; do not devise steps for it here.
+   Use the full SHA from the newest successfully fetched ORDER: line, the first matching line from a successful S1 bootstrap fetch, or the exact MEND line proved by the pasted MEND prompt. S4 is the only call that simply uses HEAD. For HALT, put down the fixed W2 marker even if no capture was running, then bring the order in only when idle. Change only ORDER_SHA below, keeping the quotes. Use **background**, because npm ci can run. Read the whole task output. Do not start anything until BROUGHT IN. Once it succeeds, reread this file from the top; follow The newest order. Never remove HALT merely because checkout succeeded. A CURE or MEND can name a new test and capture folder. A FINISH order is when the film is finished; do not devise steps for it here.
 
    ~~~bash
    # S8-in (background)
@@ -499,7 +528,7 @@ Only a preflight marker whose exact SHA is identified as this film's daytime HAL
    TZ=MST7 date '+%Y-%m-%d %H:%M MST'
    ~~~
 
-2. **W2.** For HALT or CURE while capture is running, journal the SHA, place the one fixed marker with W2-halt, then let the current piece finish and the task write its receipt. For HALT or CURE while a test runs, let the test finish (or use H for a real hang). Do not start capture from that test; the gate does not obey HALT. For READY or FINISH, let the current test/capture end and send its report first. For every order, do not bring it in while a test or capture runs or may still run. Once idle and cleared, do one fresh round for the newest order, bring it in via S8, then reread the file. If a HALT or CURE appears during a local hang stop, leave the marker for that order. No order authorizes drawing just because it is newer.
+2. **W2.** For HALT, CURE or MEND while capture is running, journal the SHA, place the one fixed marker with W2-halt, then let the current piece finish and the task write its receipt. For HALT, CURE or MEND while a test runs, let the test finish (or use H for a real hang). Do not start capture from that test. For READY or FINISH, let the current test or capture end and send its report first. Never bring a new order in while a test, capture or review runs or may still run. Once idle and cleared, do one fresh round for the newest order, bring it in via S8, then reread the file. If a HALT, CURE or MEND appears during a local hang stop, leave the marker for that order. A newer order is not permission to draw by itself.
 
    ~~~bash
    # W2-halt
@@ -794,4 +823,4 @@ Only a preflight marker whose exact SHA is identified as this film's daytime HAL
 
 ## When capture is done
 
-Read the final capture receipt, send C4, then repeat S8 without touching the captured pieces. Do not join, mux, encode a release, add sound or captions, upload the film, or restore power on this order. The film is finished only on the Builder's FINISH order.
+Read the final capture receipt and send C4 without touching the captured pieces. For MEND only, follow The newest order to make and privately upload its two review copies before S8. Otherwise, go straight back to S8. Do not restore power on this order. The film is finished only on the Builder's FINISH order.
