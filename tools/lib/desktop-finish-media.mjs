@@ -376,6 +376,8 @@ export function audioSeekUnits(samples) {
 
 export async function seekAacPcm(file,unit,signal) {
   need(Number.isInteger(unit)&&unit>=1,'Invalid AAC seek witness.');
+  // Seek one AAC access unit before the target, not to the target itself.
+  // Discard the first decoded unit and compare the following target unit.
   const samples=(unit-1)*AAC_UNIT, time=(samples/48000).toFixed(6);
   // Disable video at input so this demux seek cannot silently use a video keyframe.
   const {stdout}=await run('ffmpeg',[...STRICT,'-ss',time,'-vn','-i',file,'-map','0:a:0',
