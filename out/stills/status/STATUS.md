@@ -1,7 +1,7 @@
-# Status 417
+# Status 418
 
-2026-12-01 18:12 UTC. Phase 6, polish and deliver.
+2026-12-01 19:06 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-908.jpg`: Still 908, the titan frame at 2m47 as the PC drew it in the second 4K drawing, the capture report's sample at half size. Below the bar
-- `02-the-carcass-still-909.jpg`: Still 909, the Heart's crust walkers at 0m52, the same kind of sample. Below the bar
-- `03-the-carcass-still-910.jpg`: Still 910, the animal at the mouth of the Spine's cave at 2m16, the same kind of sample. Below the bar
+- `01-the-carcass-still-911.jpg`: Still 911, the Heart's lava fall in twelve frames across one second at 1m06 of the PC's 4K film, where it does not flow. Below the bar
+- `02-the-carcass-still-912.jpg`: Still 912, the Spine's walking animal in twelve frames in a row at 2m16 of the PC's 4K film, across one sideways jump. Below the bar
+- `03-the-carcass-still-913.jpg`: Still 913, the rings round a drinker's leg on the Eye's lake in twelve frames in a row at 2m29 of the PC's 4K film, enlarged three times. Below the bar
