@@ -546,48 +546,41 @@ export function create(ctx: Context): Piece {
   const m5 = new THREE.Matrix4();
   const transferAt = (c: number): number => smooth(2.30, 2.80, c);
   const seatingAt = (c: number): number => smooth(0.12, 0.62, c);
-  const supportAt = (c: number, firstLeg: number): number => {
-    let sum = 0;
-    let side = 0;
-    for (let i = firstLeg; i < firstLeg + 2; i++) {
-      const phase = PHASE[i] as number;
-      const n = Math.floor(c + phase);
-      const landed = n - phase;
-      const q = (c - landed) / dutyOf(landed, i, n);
-      const load = smooth(0.02, 0.31, q) * (1 - smooth(0.66, 1, q));
-      sum += load;
-      side += (i % 2 ? 1 : -1) * load;
-    }
-    return side / Math.max(0.65, sum);
-  };
+  // Spread the weight shift over the whole stride, with a gentler turn over the planted side.
+  const loadedSway = (wave: number, mix: number): number => wave + 0.25 * mix * wave * (1 - wave * wave);
   /** The trunk under way, at c strides: it sinks onto bent legs, goes over to the forefoot that carries, the shoulder over that foot stands
    * up and the hip over the carrying hind foot, and the head nods to each forefoot as it lands. */
   const carry = (a: Animal, c: number, go: number): void => {
     const j = a.joints;
     const w = c * 2 * Math.PI;
+    const phase = w - 0.38;
     const mix = transferAt(c);
-    const fore = (Math.sin(w - 0.38) * (1 - mix) + supportAt(c, 0) * mix) * go;
-    const hind = (Math.cos(w - 0.38) * (1 - mix) + supportAt(c, 2) * mix) * go;
+    const fore = loadedSway(Math.sin(phase), mix) * go;
+    const hind = loadedSway(Math.cos(phase), mix) * go;
     const sink = (-0.06 - 0.014 * Math.cos(2 * w + 0.6)) * go;
     const surge = 0.014 * Math.sin(2 * w + 1.2) * go;
-    about(m4, j.hip, -(0.05 + 0.016 * mix) * hind, 0.04 * fore, 0.02 * Math.sin(2 * w + 1) * go, [surge, sink - 0.018 * mix * Math.abs(hind), (0.022 + 0.048 * mix) * hind]);
+    // Let the pelvis settle before each hind toe lands, not when the leg reaches its limit.
+    const settle = 0.016 + 0.068 * Math.cos(w + 2 * Math.PI * ((PHASE[3] as number) + 0.02)) ** 2;
+    about(m4, j.hip, -(0.05 + 0.016 * mix) * hind, 0.04 * fore, 0.02 * Math.sin(2 * w + 1) * go, [surge, sink - mix * (0.018 * hind * hind + settle), (0.022 + 0.048 * mix) * hind]);
     (a.bones[0] as THREE.Matrix4).premultiply(m4);
     // One right-hind support catches the pelvis; the left hind lifts during the loaded hold.
     // This precedes the existing reach solve, so both hind soles still follow their stock targets.
     const rightHindLoad = smooth(2.75, 2.93, c) * (1 - smooth(2.97, 3.21, c)) * (1 - mix);
     if (rightHindLoad > 0) (a.bones[0] as THREE.Matrix4).premultiply(m4.makeTranslation(0, -0.045 * rightHindLoad, 0.064 * rightHindLoad));
-    about(m4, j.chest, -0.075 * fore, -0.05 * Math.sin(w - 1.2) * go, -0.02 * Math.sin(2 * w + 1) * go, [surge, sink - 0.012 * Math.abs(fore), (0.032 + 0.014 * mix) * fore]);
+    about(m4, j.chest, -0.075 * fore, -0.05 * Math.sin(w - 1.2) * go, -0.02 * Math.sin(2 * w + 1) * go, [surge, sink - 0.012 * ((1 - mix) * Math.abs(fore) + mix * fore * fore), (0.032 + 0.014 * mix) * fore]);
     (a.bones[1] as THREE.Matrix4).premultiply(m4);
     about(m5, j.chest, 0, 0.05 * fore, 0.06 * Math.sin(2 * w + 0.8) * go);
     m4.multiply(m5);
     (a.bones[2] as THREE.Matrix4).premultiply(m4);
     (a.bones[3] as THREE.Matrix4).premultiply(m4);
     a.coat.set(1, 0.55, 0, 0.14);
+    if (mix === 0) return;
     const late = c - 0.13;
+    const lag = phase - 0.13 * 2 * Math.PI;
     a.coatDrag.set(
       0.014 * mix * (Math.sin(late * 4 * Math.PI + 1.2) - Math.sin(2 * w + 1.2)),
       0.009 * mix * (Math.cos(2 * w + 0.6) - Math.cos(late * 4 * Math.PI + 0.6)),
-      0.022 * mix * (0.65 * (supportAt(late, 2) - hind) + 0.35 * (supportAt(late, 0) - fore)),
+      0.022 * mix * (0.65 * (loadedSway(Math.cos(lag), mix) - hind) + 0.35 * (loadedSway(Math.sin(lag), mix) - fore)),
     );
   };
 
@@ -634,11 +627,11 @@ export function create(ctx: Context): Piece {
     pose.sole.copy(local);
     pose.ankle.set(...restAnkle).applyMatrix4(paw);
   };
-  /** Lower each loaded end only as far as the legs need to reach the ice, not by stretching the paws out of the coat. */
-  const fitSupport = (a: Animal, firstLeg: number, mix: number): void => {
-    const bone = a.bones[firstLeg === 0 ? 1 : 0] as THREE.Matrix4;
+  /** Keep the forelegs within reach of the ice and carry the neck down with the chest. */
+  const fitForeSupport = (a: Animal, mix: number): void => {
+    const bone = a.bones[1] as THREE.Matrix4;
     let drop = 0;
-    for (let i = firstLeg; i < firstLeg + 2; i++) {
+    for (let i = 0; i < 2; i++) {
       const pose = footPoses[i]!;
       top3.set(...(wj.tops[i] as V3)).applyMatrix4(bone).sub(pose.ankle);
       const far = 1.035 * (lengths[i] as number);
@@ -648,11 +641,9 @@ export function create(ctx: Context): Piece {
     drop = Math.min(0.12, drop) * mix;
     if (drop <= 0) return;
     bone.premultiply(m4.makeTranslation(0, -drop, 0));
-    if (firstLeg === 0) {
-      m4.makeTranslation(0, -0.7 * drop, 0);
-      (a.bones[2] as THREE.Matrix4).premultiply(m4);
-      (a.bones[3] as THREE.Matrix4).premultiply(m4);
-    }
+    m4.makeTranslation(0, -0.7 * drop, 0);
+    (a.bones[2] as THREE.Matrix4).premultiply(m4);
+    (a.bones[3] as THREE.Matrix4).premultiply(m4);
   };
   const mark = (n: number, x: number, y: number, z: number, radius: number, alpha: number, kind: number, yaw: number, seed: number): void => {
     markAt.set([x, y, z, radius], n * 4);
@@ -723,8 +714,7 @@ export function create(ctx: Context): Piece {
       else reach(a, i, local);
     }
     if (mix > 0) {
-      fitSupport(a, 0, mix);
-      fitSupport(a, 2, mix);
+      fitForeSupport(a, mix);
       for (let i = 0; i < 4; i++) {
         const pose = footPoses[i]!;
         const upper = a.bones[4 + i] as THREE.Matrix4;
@@ -774,8 +764,10 @@ export function create(ctx: Context): Piece {
           // It turns its head to the lens as the lens comes up, and back to the mouth before it goes.
           const turn = 0.55 * smooth(-4.5, -3.2, u) * (1 - smooth(-1.6, -0.5, u));
           const go = smooth(0, 0.4, gone);
+          // Finish the walker's flinch before the strike reader stops reporting its age at 1.2 s.
+          const reaction = start * (1 - go * smooth(1, 1.2, flash?.age ?? 0));
           a.coatDrag.set(0, 0, 0);
-          idle(a, seconds, turn - 0.45 * start, 0.03 * start, start, 1 - go);
+          idle(a, seconds, turn - 0.45 * reaction, 0.03 * reaction, reaction, 1 - go);
           if (go > 0) carry(a, strides(gone), go);
           tread(a, gone, at[0], floor, at[2], yaw);
         } else idle(a, seconds, (0.45 + 0.07 * i) * start * (i % 2 ? 1 : -1), 0.03 * start, start);
