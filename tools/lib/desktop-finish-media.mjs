@@ -5,7 +5,8 @@ import { createHash } from 'node:crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { videoArgs } from './film-core.mjs';
 import { need, sha256File, singleLine } from './desktop-proof.mjs';
-import { inspectFinalPresentation } from './desktop-finish-presentation.mjs';
+import { inspectFinalPresentation, inspectVideoRandomAccess } from './desktop-finish-presentation.mjs';
+import { taskChild } from './desktop-finish-task.mjs';
 
 export const RATE = 60;
 export const VTB = 60000;
@@ -71,8 +72,8 @@ export function start(program, args, { input = false, signal, stderrText, env } 
   signal?.throwIfAborted();
   const media=/^ff(?:mpeg|probe)(?:\.exe)?$/i.test(path.basename(program));
   program=MEDIA.getStore()?.[program]?.file??program;
-  const p = spawn(program, args, {shell:false,windowsHide:true,env:media?withoutReports(env??process.env):env,
-    stdio:[input?'pipe':'ignore','pipe','pipe']});
+  const p = taskChild(program,()=>spawn(program, args, {shell:false,windowsHide:true,env:media?withoutReports(env??process.env):env,
+    stdio:[input?'pipe':'ignore','pipe','pipe']}));
   let stderr = '', error, stdinError;
   p.once('error', (e) => { error = e; });
   p.stdin?.on('error', (e) => { stdinError = e; });
@@ -155,6 +156,24 @@ export async function* decodedVideo(file, dims, frames, signal) {
     yield* rawFrames(p.p.stdout, rawSize(dims.width,dims.height), frames);
     await p.finish(`Strict decode ${path.basename(file)}`);
   } finally { p.kill(); await p.closed; }
+}
+
+export function seekIndices(count) {
+  const latest=Math.floor((count-1)/3);
+  const later=latest>=7?[0.25,0.55,0.85].map((fraction,i)=>
+    Math.min(latest-(2-i),Math.max(5+i,Math.floor(latest*fraction)))):[5,6,7].filter(n=>n<=latest);
+  return [0,...(count>12?[12]:[]),...later.map(i=>i*3)];
+}
+
+export async function seekDecodedFrame(file,dims,index,signal) {
+  // Multiples of 3 frames at 60 fps are exact 50 ms timestamps. A pre-input
+  // -ss exercises the MP4 seek table, not a linear decode plus select filter.
+  need(Number.isInteger(index)&&index>=0&&index%3===0,'Seek witness must be on the exact 50 ms grid.');
+  const seconds=(index/60).toFixed(2), bytes=rawSize(dims.width,dims.height);
+  const {stdout}=await run('ffmpeg',[...STRICT,'-threads','4','-ss',seconds,'-i',file,
+    '-map','0:v:0','-an','-frames:v','1',...rawout],{signal,max:bytes,ms:120000});
+  need(stdout.length===bytes,`Random access seek ${seconds}s returned no complete frame in ${path.basename(file)}.`);
+  return {index,seconds,sha256:createHash('sha256').update(stdout).digest('hex')};
 }
 
 // One reference frame in flight. Scaling is intra-frame, with one filter and
@@ -280,8 +299,8 @@ export function ptsGrid(pts, first, step, count, label) {
 }
 
 export async function inspectPlaybackPresentation(file,dims,count,signal) {
-  const presentation=await inspectFinalPresentation(file,dims,count);
-  const metadata=await probe(file,['-show_streams','-show_format'],signal);
+  const presentation=await inspectFinalPresentation(file,dims,count,signal);
+  const metadata=await probe(file,['-show_streams','-show_format','-show_chapters'],signal);
   const [v,a]=metadata.streams??[];
   need(metadata.streams?.length===2&&v?.codec_type==='video'&&a?.codec_type==='audio'&&a.codec_name==='aac',
     `Expected exactly one video and one AAC stream with no stray stream: ${path.basename(file)}.`);
@@ -291,6 +310,11 @@ export async function inspectPlaybackPresentation(file,dims,count,signal) {
     `Unexpected stream display-matrix side data: ${path.basename(file)}.`);
   need(v.color_space==='bt709'&&v.color_range==='tv'&&v.color_primaries==='bt709'&&v.color_transfer==='bt709',
     `Wrong BT.709 TV-range tags: ${path.basename(file)}.`);
+  const allowed=(tags,stock)=>Object.entries(tags??{}).every(([k,value])=>Object.hasOwn(stock,k)&&stock[k]===value);
+  const streamTags={language:'und',vendor_id:'[0][0][0][0]'};
+  need(metadata.chapters?.length===0&&allowed(metadata.format.tags,{major_brand:'isom',minor_version:'512',compatible_brands:'isomiso2avc1mp41'})&&
+    allowed(v.tags,{...streamTags,handler_name:'VideoHandler',encoder:'Lavc libx264'})&&allowed(a.tags,{...streamTags,handler_name:'SoundHandler'}),
+  `Unexpected non-stock MP4 title, metadata or chapters: ${path.basename(file)}.`);
   return {metadata,presentation:{...presentation,streamDispositions:{video:'default',audio:'default'},streamDisplayMatrix:false}};
 }
 
@@ -310,15 +334,25 @@ export async function videoAndPackets(file, dims, count, signal, { strip = false
   return m;
 }
 
-export async function videoPacketLedger(file, count, signal) {
+export async function avcEssence(file,count,signal) {
   const {packets,streams}=await probe(file,['-select_streams','v:0','-show_packets','-show_streams','-show_data_hash','sha256',
-    '-show_entries','packet=pts,dts,duration,data_hash:stream=extradata_hash'],signal);
-  need(packets.length===count&&packets.every(p=>Number.isSafeInteger(p.pts)&&Number.isSafeInteger(p.dts)&&
+    '-show_entries','packet=pts,dts,duration,pos,size,data_hash:stream=extradata_hash'],signal);
+  need(packets?.length===count&&packets.every(p=>Number.isSafeInteger(p.pts)&&Number.isSafeInteger(p.dts)&&
     Number(p.duration)===VTB/RATE&&/^SHA256:[a-f0-9]{64}$/.test(p.data_hash)),`Invalid AVC packet ledger: ${path.basename(file)}.`);
   const decoderConfig=streams?.[0]?.extradata_hash;
   need(streams?.length===1&&/^SHA256:[a-f0-9]{64}$/.test(decoderConfig),`Missing exact AVC decoder configuration: ${path.basename(file)}.`);
+  return {packets,decoderConfig};
+}
+
+export async function videoPacketLedger(file, count, signal) {
+  const [{packets,decoderConfig},{samples,sync}]=await Promise.all([
+    avcEssence(file,count,signal),inspectVideoRandomAccess(file,count,signal),
+  ]);
+  need(packets.every((p,i)=>Number(p.pos)===samples[i].pos&&Number(p.size)===samples[i].size&&
+    p.dts===packets[0].dts+i*(VTB/RATE)),`AVC packets do not match the MP4 sample mapping in decode order: ${path.basename(file)}.`);
   const hash=createHash('sha256');
   hash.update(`decoder:${decoderConfig}\n`);
+  hash.update(`decode-order-idr:${sync.join(',')}\n`);
   for(const p of packets)hash.update(`${p.pts}:${p.dts}:${p.duration}:${p.data_hash}\n`);
   return hash.digest('hex');
 }
@@ -330,7 +364,7 @@ export function replayArguments(cfg, dims, hd, output, label) {
   return [...STRICT,'-n',...rawin(dims.width,dims.height),'-map','0:v:0','-an',
     '-vf','settb=expr=1/60000,setpts=N*1000,setparams=range=limited:colorspace=bt709:color_primaries=bt709:color_trc=bt709,setsar=1',
     ...encoderArguments(cfg)[label],'-fps_mode','passthrough','-map_metadata','-1','-map_chapters','-1',
-    '-fflags','+bitexact','-video_track_timescale',String(VTB),'-f','mp4',output];
+    '-fflags','+bitexact','-movflags','+faststart','-video_track_timescale',String(VTB),'-f','mp4',output];
 }
 
 export async function audioProof(file, count, signal) {

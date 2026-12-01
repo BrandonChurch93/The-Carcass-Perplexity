@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { setImmediate as yieldLoop } from 'node:timers/promises';
 import { need, sha256File } from './desktop-proof.mjs';
 import { audioProof, decodedVideo, decodeStripPairs, inspectPlaybackPresentation, isFastStart, measureLoudness, rawin, rawSize, readRawFrames, replayArguments, run, scaleDeck,
-  scaledReference, start, STRICT, videoAndPackets, videoPacketLedger, writeFrame } from './desktop-finish-media.mjs';
+  scaledReference, seekDecodedFrame, seekIndices, start, STRICT, videoAndPackets, videoPacketLedger, writeFrame } from './desktop-finish-media.mjs';
 
 export const HARD_CUTS = [1440,1652,2507,4221,5618,7015,8305,9541];
 // At 54 real strip witnesses on held native f96, the weaker of the two
@@ -360,6 +360,7 @@ export async function proveEveryFrame({movies,dims,hd,clip,chunks,files,samples,
     inspectPlaybackPresentation(movies.master,dims,n,signal),inspectPlaybackPresentation(movies.hd,hd,n,signal),
   ]);
   const presentation={master:presentMaster.presentation,hd:presentHd.presentation};
+  const seekAt=new Set(seekIndices(n)), seekExpected=new Map();
   const cover={floors:LOCALS,frames:n,chunkEndpoints:unique(chunks.flatMap(c=>[c.first,c.last])),
     openings:[0,1,2,3].filter(x=>dims.first<=x&&x<=dims.last),elapsedSeconds:null};
   const makeSummary=()=>({frames:0,tiles:0,distinctNeighbours:0,identicalNeighbours:0,ambiguities:0,firstAmbiguities:[],frameMinimum:null,tileMinimum:null});
@@ -372,6 +373,7 @@ export async function proveEveryFrame({movies,dims,hd,clip,chunks,files,samples,
     checkDecodedPair('Master',index,actual,expected,adjacent.map(r=>[r.index,r.expected]),dims,cover.master);
     checkDecodedPair('HD',index,actualHd,expectedHd,adjacent.map(r=>[r.index,r.expectedHd]),hd,cover.hd);
     if(wanted.has(index)){master.set(index,actual);smaller.set(index,actualHd);}
+    if(seekAt.has(index-dims.first))seekExpected.set(index-dims.first,[actual,actualHd].map(b=>createHash('sha256').update(b).digest('hex')));
     progress(index-dims.first+1,n);
   };
   try {
@@ -386,6 +388,14 @@ export async function proveEveryFrame({movies,dims,hd,clip,chunks,files,samples,
     need(current,'Independent replay has no frames.');
     check(null);
     need((await Promise.all(readers.map(r=>r.next()))).every(r=>r.done),'Decoded media has extra raw frames.');
+    cover.randomAccess={master:[],hd:[]};
+    for(const index of seekAt) {
+      const evidence=await Promise.all([seekDecodedFrame(movies.master,dims,index,signal),seekDecodedFrame(movies.hd,hd,index,signal)]);
+      for(const [role,i] of [['master',0],['hd',1]]) {
+        need(evidence[i].sha256===seekExpected.get(index)?.[i],`Random access seek ${evidence[i].seconds}s returned the wrong indexed ${role} frame.`);
+        cover.randomAccess[role].push(evidence[i]);
+      }
+    }
     cover.elapsedSeconds=(performance.now()-started)/1000;
     return {coverage:cover,master,smaller,presentation};
   } finally {await Promise.allSettled(readers.map(r=>r.return()));}

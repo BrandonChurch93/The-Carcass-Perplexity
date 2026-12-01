@@ -54,7 +54,7 @@ async function moovBytes(file,check) {
   };
   try {
     const {size}=await fd.stat(), top=[];
-    let moov;
+    let moov,mdat;
     for(let at=0;at<size;) {
       check(top.length<16,'too many top-level boxes');
       const b=boxHeader(await read(at,Math.min(16,size-at)),at,size,null,check);
@@ -65,11 +65,12 @@ async function moovBytes(file,check) {
         check(b.end-b.body<=MAX_MOOV,'moov exceeds the bounded presentation metadata size');
         moov=await read(b.body,b.end-b.body);
       }
+      if(b.kind==='mdat')mdat={body:b.body,end:b.end};
       at=b.end;
     }
     check(top[0]==='ftyp'&&top.filter(t=>t==='ftyp').length===1&&moov&&top.filter(t=>t==='mdat').length===1,
       'expected one ftyp, one fast-start moov, and one mdat');
-    return moov;
+    return {moov,mdat};
   } finally { await fd.close(); }
 }
 
@@ -142,6 +143,131 @@ function audioTiming(stbl,n,check) {
     packets+=run;ticks+=run*tick;
   }
   check(packets===count&&ticks===n+PRIMING,'audio stts length does not match playback plus AAC priming');
+}
+
+// ISO BMFF stss uses one-based sample numbers in decode order, not PTS
+// order. Absent stss means every sample is sync, never "unknown".
+function syncTable(st,count,check) {
+  const box=st.find(b=>b.kind==='stss');
+  if(!box)return Array.from({length:count},(_,i)=>i+1);
+  const b=data(box);
+  full(b,'video stss',check);
+  check(b.length>=8,'video stss truncated count');
+  const n=b.readUInt32BE(4);
+  check(n>0&&n<=count&&b.length===8+4*n,'video stss invalid sync row count or size');
+  let previous=0;
+  return Array.from({length:n},(_,i)=>{
+    const sample=b.readUInt32BE(8+4*i);
+    check(sample>previous&&sample<=count,'video stss sync rows are not unique, ascending and in range');
+    previous=sample;
+    return sample;
+  });
+}
+
+function videoSampleIndex(st,count,mdat,check) {
+  check(new Set(st.map(b=>b.kind)).size===st.length,'video stbl has duplicate sample tables');
+  const sizes=data(one(st,'stsz',check));
+  full(sizes,'video stsz',check);
+  check(sizes.length>=12&&sizes.readUInt32BE(8)===count,'video stsz count differs from the locked timeline');
+  const uniform=sizes.readUInt32BE(4);
+  check(sizes.length===12+(uniform?0:4*count),'video stsz invalid sample size table');
+  const offsetBox=st.filter(b=>b.kind==='stco'||b.kind==='co64');
+  check(offsetBox.length===1,'video stbl must have exactly one stco or co64');
+  const offsets=data(offsetBox[0]), wide=offsetBox[0].kind==='co64', stride=wide?8:4;
+  full(offsets,'video chunk offsets',check);
+  check(offsets.length>=8,'video chunk offset count missing');
+  const chunkCount=offsets.readUInt32BE(4);
+  check(chunkCount>0&&chunkCount<=count&&offsets.length===8+stride*chunkCount,'video chunk offsets invalid count or size');
+  const runs=data(one(st,'stsc',check));
+  full(runs,'video stsc',check);
+  check(runs.length>=8,'video stsc truncated count');
+  const runCount=runs.readUInt32BE(4);
+  check(runCount>0&&runCount<=chunkCount&&runs.length===8+12*runCount,'video stsc invalid row count or size');
+  let previous=0;
+  const mapping=Array.from({length:runCount},(_,i)=>{
+    const at=8+12*i, first=runs.readUInt32BE(at), perChunk=runs.readUInt32BE(at+4);
+    check((i!==0||first===1)&&first>previous&&first<=chunkCount&&perChunk>0&&perChunk<=count&&runs.readUInt32BE(at+8)===1,
+      'video stsc invalid chunk range, sample count or sample description');
+    previous=first;
+    return {first,perChunk};
+  });
+  const samples=[];
+  let run=0,end=mdat.body;
+  for(let chunk=1;chunk<=chunkCount;chunk++) {
+    if(mapping[run+1]?.first===chunk)run++;
+    const at=8+stride*(chunk-1);
+    let pos=wide?number64(offsets,at,false,check):offsets.readUInt32BE(at);
+    check(pos>=end&&pos<mdat.end,'video sample chunks overlap, run backwards or are outside mdat');
+    const n=mapping[run].perChunk;
+    check(n<=count-samples.length,'video stsc maps excess samples');
+    for(let i=0;i<n;i++) {
+      const size=uniform||sizes.readUInt32BE(12+4*samples.length);
+      check(size>=5&&size<=mdat.end-pos,'video sample is empty, truncated or outside mdat');
+      samples.push({pos,size});
+      pos+=size;
+    }
+    end=pos;
+  }
+  check(samples.length===count,'video sample mapping is incomplete');
+  return {samples,sync:syncTable(st,count,check)};
+}
+
+async function proveIdrTable(file,index,check,signal) {
+  const fd=await fs.promises.open(file,'r');
+  const b=Buffer.alloc(64*1024);
+  let cachedAt=-1,cachedEnd=-1;
+  const idrs=[];
+  try {
+    const {size}=await fd.stat();
+    for(const [i,sample] of index.samples.entries()) {
+      signal?.throwIfAborted();
+      const end=sample.pos+sample.size;
+      let idr=false,otherVcl=false,nals=0;
+      for(let pos=sample.pos;pos<end;) {
+        check(pos+5<=end&&++nals<=256,'invalid AVC sample NAL boundaries');
+        if(pos<cachedAt||pos+5>cachedEnd) {
+          cachedAt=pos;
+          const length=Math.min(size-pos,b.length);
+          let n=0;
+          while(n<length) {
+            const {bytesRead}=await fd.read(b,n,length-n,pos+n);
+            check(bytesRead>0,'truncated AVC sample data');
+            n+=bytesRead;
+          }
+          cachedEnd=pos+n;
+          check(pos+5<=cachedEnd,'truncated AVC NAL header');
+        }
+        const q=pos-cachedAt,length=b.readUInt32BE(q),header=b[q+4],type=header&31;
+        check(length>0&&length<=end-pos-4&&(header&128)===0&&[1,5,6,7,8,9,12].includes(type),
+          'invalid or non-stock AVC sample NAL');
+        if(type===5) {
+          check((header&0x60)!==0,'AVC IDR has no reference priority');
+          idr=true;
+        }
+        if(type===1)otherVcl=true;
+        pos+=4+length;
+      }
+      check(idr!==otherVcl,'AVC sample must contain one picture type, either IDR or non-IDR');
+      if(idr)idrs.push(i+1);
+    }
+  } finally {await fd.close();}
+  check(idrs[0]===1&&idrs.length===index.sync.length&&idrs.every((n,i)=>n===index.sync[i]),
+    'video stss sync rows do not match the true AVC IDR samples in decode order');
+  return index;
+}
+
+export async function inspectVideoRandomAccess(file,count,signal) {
+  const check=(ok,why)=>need(ok,`MP4 random access ${path.basename(file)}: ${why}.`);
+  check(Number.isInteger(count)&&count>0&&count<=11861,'invalid locked video sample count');
+  const {moov,mdat}=await moovBytes(file,check), root=boxes(moov,0,moov.length,check);
+  const video=root.filter(b=>b.kind==='trak').map(t=>children(one(children(t,0,check),'mdia',check),0,check))
+    .filter(md=>{
+      const h=data(one(md,'hdlr',check));
+      return h.toString('ascii',8,12)==='vide';
+    });
+  check(video.length===1,'expected exactly one video track');
+  const mi=children(one(video[0],'minf',check),0,check), st=children(one(mi,'stbl',check),0,check);
+  return proveIdrTable(file,videoSampleIndex(st,count,mdat,check),check,signal);
 }
 
 function spsVui(nal,check) {
@@ -258,12 +384,29 @@ function selfContained(minf,role,check) {
   full(u,`${role} self-contained data reference`,check,[0],1);
 }
 
-export async function inspectFinalPresentation(file,dims,count) {
+function stockUserData(root,check) {
+  const items=root.filter(b=>b.kind==='udta');
+  check(items.length<=1,'duplicate movie user metadata');
+  if(!items.length)return;
+  const user=children(items[0],0,check);
+  only(user,['meta'],'movie user metadata, no chapters or title allowed',check);
+  const meta=one(user,'meta',check);
+  full(data(meta),'movie meta',check);
+  const fields=children(meta,4,check);
+  only(fields,['hdlr','ilst'],'movie meta',check);
+  const h=data(one(fields,'hdlr',check));
+  full(h,'movie meta hdlr',check);
+  check(h.length===25&&h.readUInt32BE(4)===0&&h.toString('ascii',8,16)==='mdirappl'&&
+    h.subarray(16).every(n=>n===0),'movie meta is not the stock bitexact handler');
+  check(data(one(fields,'ilst',check)).length===0,'movie user metadata must be empty, no title or other tags allowed');
+}
+
+export async function inspectFinalPresentation(file,dims,count,signal) {
   const check=(ok,why)=>need(ok,`MP4 presentation ${path.basename(file)}: ${why}.`);
   check(Number.isInteger(count)&&count>0&&count<=11861&&Number.isInteger(dims.width)&&Number.isInteger(dims.height)&&
     dims.width>0&&dims.height>0&&dims.width*9===dims.height*16,'expected 16:9 coded geometry and locked frame count');
   const movieDuration=count*AUDIO_FRAME;
-  const b=await moovBytes(file,check), root=boxes(b,0,b.length,check);
+  const {moov:b,mdat}=await moovBytes(file,check), root=boxes(b,0,b.length,check);
   only(root,['mvhd','trak','udta'],'moov',check);
   const mv=data(one(root,'mvhd',check)), mc=clock(mv,'mvhd',80,check);
   check(mc.scale===MOVIE_SCALE&&mc.duration===movieDuration,'mvhd timescale or duration');
@@ -272,7 +415,7 @@ export async function inspectFinalPresentation(file,dims,count) {
   const transform=matrix(mv,mc.q+16,'mvhd',check);
   const tracks=root.filter(x=>x.kind==='trak');
   check(tracks.length===2,'expected exactly one video track and one audio track, with no stray tracks');
-  const readTrack=(track,role)=>{
+  const readTrack=async(track,role)=>{
     const tr=children(track,0,check), tk=data(one(tr,'tkhd',check));
     only(tr,['tkhd','edts','mdia'],`${role} trak`,check);
     const tv=full(tk,`${role} tkhd enabled/in-movie`,check,[0,1],3), q=tv?36:24;
@@ -311,14 +454,17 @@ export async function inspectFinalPresentation(file,dims,count) {
       `${role} tkhd width and height must equal ${video?'the coded video size':'zero'}`);
     if(!video){audioEntry(st,check);audioTiming(st,movieDuration,check);}
     const composition=video?compositionStart(st,count,check):null;
+    const sync=video?(await proveIdrTable(file,videoSampleIndex(st,count,mdat,check),check,signal)).sync:null;
     const edit=edits(one(tr,'edts',check),movieDuration,composition?.mediaStart??PRIMING,role,check);
     const ticks=composition?.headerDuration??(movieDuration+PRIMING), scale=video?VIDEO_SCALE:MOVIE_SCALE;
     check(m.scale===scale&&m.duration===ticks,
       `${role} mdhd timescale or duration (got ${m.duration}/${m.scale}, expected ${ticks}/${scale}, edit start ${edit.mediaStart})`);
     return {id,enabled:true,inMovie:true,matrix:tMatrix,volume:video?0:1,layer:0,alternateGroup:video?0:1,selfContained:true,trackDuration:duration,
-      mediaTimescale:m.scale,mediaDuration:m.duration,edit,...(video?{...visual,width:dims.width,height:dims.height}:{})};
+      mediaTimescale:m.scale,mediaDuration:m.duration,edit,...(video?{...visual,width:dims.width,height:dims.height,syncSamples:sync}:{})};
   };
-  const [video,audio]=tracks.map((t,i)=>readTrack(t,i===0?'video':'audio'));
+  const [video,audio]=await Promise.all(tracks.map((t,i)=>readTrack(t,i===0?'video':'audio')));
   check(video.id!==audio.id,'track IDs must be distinct');
-  return {format:'mp4',timescale:mc.scale,duration:mc.duration,rate:1,volume:1,matrix:transform,video,audio};
+  stockUserData(root,check);
+  return {format:'mp4',timescale:mc.scale,duration:mc.duration,rate:1,volume:1,matrix:transform,video,audio,
+    userMetadata:'none',chapters:0};
 }

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { ROOT, config } from './lib/paths.mjs';
 import { need, sha256File, singleLine } from './lib/desktop-proof.mjs';
-import { audioProof, decodeChunk, finishArguments, inspectMediaTools, recheckMediaTools, run, start, videoAndPackets,
+import { audioProof, decodeChunk, finishArguments, inspectMediaTools, recheckMediaTools, run, seekDecodedFrame, seekIndices, start, videoAndPackets,
   videoPacketLedger, withMediaTools,
   writeFrame } from './lib/desktop-finish-media.mjs';
 import { assertDirectory, assertFixedNtfsVolume, captureProof, claimCaptureRead, claimFinish, clipFor, createDir, digest, directoryIdentity,
@@ -15,6 +15,7 @@ import { assertDirectory, assertFixedNtfsVolume, captureProof, claimCaptureRead,
   writeNewJson } from './lib/desktop-finish-custody.mjs';
 import { orderedRawHash, proveEveryFrame, proveExactPackets, proveOutput, proveSamples, reviewJpegs, samplePlan } from './lib/desktop-finish-qa.mjs';
 import { nativeFinishSelfTest, verifyNativeSelfTest } from './lib/desktop-finish-native.mjs';
+import { inspectNumberedTask, readTaskRecords, recordTaskExit, taskPhase } from './lib/desktop-finish-task.mjs';
 
 export const FINISH_ROOT = 'out/work/desktop/finish';
 const FINISH_REPORT = 'the-carcass/desktop-finish-result/v3';
@@ -103,7 +104,8 @@ function markdownOf(report) {
     '# The Carcass: desktop finish proof','',
     `MEASURED: ${report.frames} frames at 60 fps, from native f${report.source.first} to f${report.source.last}. The two H.264 streams decoded strictly; both copied the same verified AAC packet stream.`,
     `MEASURED: Both decoded movies were checked at every index against a separately rebuilt composite, with Y/U/V tile bounds and adjacent-image position checks. Whole-coverage replay took ${report.coverage.elapsedSeconds.toFixed(2)} seconds.`,
-    'MEASURED: Both MP4 presentations explicitly declare square pixels, 16:9 display and matching limited BT.709 tags. Each has the identity playback transform, two active default tracks at normal volume and only its exact priming or decode-reorder edit.',
+    'MEASURED: Both MP4 presentations explicitly declare square pixels, 16:9 display and matching limited BT.709 tags. Each has the identity playback transform, two active default tracks at normal volume, no user metadata or chapters, and only its exact priming or decode-reorder edit.',
+    `MEASURED: Both MP4 sync tables match AVC IDRs in decode order and the full independent replay. Pre-input seeks matched sequential decoded frame bytes at ${report.coverage.randomAccess.master.map(r=>r.seconds+' s').join(', ')} in both films.`,
     'MEASURED: FINISH hashes the executables it uses, checks those hashes again before promotion, and matches the first FFmpeg and ffprobe version lines in both capture receipts.',
     'UNKNOWN: The bytes of the media executables at capture time. READY stores only first version lines, not capture-time executable hashes.',
     ...(report.source.acceptedProvisional?[`STATED: The operator supplied the Builder's approved provisional LOOK gate SHA-256. MEASURED: \`${report.source.acceptedProvisional.gateReportSha256}\` matched every provisional chunk (${report.source.acceptedProvisional.chunks.length}).`]:[]),
@@ -186,7 +188,7 @@ export async function holdMovieProofBytes(movies,assertPaths=()=>{}) {
   return {expected,verify:async()=>need(equal(await hashBoth(),expected),'Staged movie bytes changed between initial mux, QA and promotion.')};
 }
 
-export async function assertMovieReceipt({file,dims,frames,record,packetLedger,expectedAudio,signal}) {
+export async function assertMovieReceipt({file,dims,frames,record,packetLedger,expectedAudio,randomAccess,signal}) {
   need(await validRecord(file,record),`Local delivery bytes or SHA-256 do not match the proof: ${path.basename(file)}.`);
   const {presentation}=await videoAndPackets(file,dims,frames,signal);
   need(equal(presentation,record.presentation),`Local delivery MP4 presentation does not match the proof: ${path.basename(file)}.`);
@@ -195,6 +197,10 @@ export async function assertMovieReceipt({file,dims,frames,record,packetLedger,e
   need(audio.timelineSamples===frames*800&&audio.packetSha256===expectedAudio.packetSha256&&
     audio.playbackPcmSha256===expectedAudio.playbackPcmSha256&&audio.packetSha256===record.audio?.packetSha256&&
     audio.playbackPcmSha256===record.audio?.playbackPcmSha256,`Local delivery AAC packet or playback PCM proof changed: ${path.basename(file)}.`);
+  need(Array.isArray(randomAccess)&&equal(randomAccess.map(r=>r.index),seekIndices(frames)),
+    `Local delivery seek witness set missing or changed: ${path.basename(file)}.`);
+  for (const witness of randomAccess)need(equal(await seekDecodedFrame(file,dims,witness.index,signal),witness),
+    `Local delivery random-access frame does not match the proof at ${witness.seconds}s: ${path.basename(file)}.`);
   need(await validRecord(file,record),`Local delivery bytes changed during the separate check: ${path.basename(file)}.`);
   return {bytes:record.bytes,sha256:record.sha256,presentation};
 }
@@ -228,6 +234,9 @@ export async function checkLocalAcceptance(root,order,log,toolchain,signal) {
   need(!fs.lstatSync(path.resolve(root,'..','work','start.lock'),{throwIfNoEntry:false}),
     'Local acceptance requires the PC to be idle with no start lock.');
   const logFile=requireTaskLog(root,log,order.commit), line=await safeTaskText(logFile);
+  const journal=readTaskRecords(path.dirname(logFile),order.commit);
+  need(journal.exitCode==='0\n'&&journal.final?.code===0&&journal.phases.get('worker')?.end?.code===0,
+    'Local acceptance requires the successful numbered worker and launcher journal.');
   const nativeReceipt=await verifyNativeSelfTest(path.join(path.dirname(logFile),'native-selftest.json'),order.commit,toolchain);
   need(await safeTaskText(logFile+'.exit')==='0\n'&&line.split('\n').includes(`finish: authenticated order=${order.commit}`)&&
     line.split('\n').includes(`finish: native self-test sha256=${nativeReceipt}`),
@@ -240,7 +249,8 @@ export async function checkLocalAcceptance(root,order,log,toolchain,signal) {
     report.provenance?.nativeReceipt===nativeReceipt&&equal(report.names,names)&&report.coverage?.master?.frames===frames&&
     report.coverage?.hd?.frames===frames&&equal(report.coverage?.exactReplay?.required,['master','hd'])&&
     ['master','hd'].every(k=>report.outputs?.[k]?.strictDecode===true&&report.outputs[k].fastStart===true&&
-      /^[a-f0-9]{64}$/.test(report.coverage.exactReplay.ledgers?.[k])&&equal(report.outputs[k].presentation,report.coverage.exactReplay.presentation?.[k])),
+      /^[a-f0-9]{64}$/.test(report.coverage.exactReplay.ledgers?.[k])&&equal(report.outputs[k].presentation,report.coverage.exactReplay.presentation?.[k])&&
+      Array.isArray(report.coverage.randomAccess?.[k])),
     'Local FINISH report lacks the exact order, span or both coverage and replay proofs.');
   const wanted=verdictFor(frames,report.outputs?.master?.bytes,report.outputs?.hd?.bytes), last=line.trimEnd().split('\n').at(-1);
   need(last===wanted,'This task did not produce the exact fresh verdict and report sizes.');
@@ -252,7 +262,7 @@ export async function checkLocalAcceptance(root,order,log,toolchain,signal) {
   const result={};
   for(const [k,dims] of [['master',{width:3840,height:2160}],['hd',{width:1920,height:1080}]]) {
     result[k]=await assertMovieReceipt({file:path.join(release,names[k]),dims,frames,record:report.outputs[k],
-      packetLedger:report.coverage.exactReplay.ledgers[k],expectedAudio,signal});
+      packetLedger:report.coverage.exactReplay.ledgers[k],expectedAudio,randomAccess:report.coverage.randomAccess[k],signal});
   }
   await verifyInputs(path.dirname(localInputs.aac),clip);
   await recheckMediaTools(toolchain);
@@ -269,14 +279,14 @@ export async function assertSourceProofBytes(capture) {
   for (const [i,c] of capture.chunks.entries()) need(await validRecord(capture.files[i],c),`Capture chunk bytes changed: ${c.file}.`);
 }
 
-async function finishOne({opts,managed,release,capture,clip,key,names,samples,manifest,provenance,signal,say,tick,assertRoots,
-  assertAuthority,assertInputs}) {
-  const n=capture.spec.framesTotal, begin=performance.now(), hd=opts.rehearsal?{width:480,height:270}:{width:1920,height:1080};
+export async function finishOne({opts,managed,release,capture,clip,key,names,samples,manifest,provenance,signal,say,tick,assertRoots,
+  assertAuthority,assertInputs,hd=opts.rehearsal?{width:480,height:270}:{width:1920,height:1080}}) {
+  const n=capture.spec.framesTotal, begin=performance.now();
   const journal=path.join(managed,`proved-t${opts.take}.json`);
   assertRoots();
   if(fs.lstatSync(journal,{throwIfNoEntry:false}))return useExisting(json(journal),journal,managed,release,key,names,assertRoots,assertAuthority,assertInputs);
   for (const name of Object.values(names)) need(!fs.lstatSync(path.join(release,name),{throwIfNoEntry:false}),
-    `Output ${name} already exists without the matching proof; do not overwrite it. Use another --take.`);
+    `Output ${name} already exists without the matching proof; preserve it and report, do not overwrite or rerun FINISH.`);
   const required=diskFloor(capture,opts.rehearsal), startBytes=freeBytes(release);
   say(`finish: free=${startBytes} bytes, preflight floor=${required} bytes (capture=${capture.bytes}, no bitrate cap)`);
   need(startBytes>=required,`Insufficient free disk: ${startBytes} bytes available, ${required} required.`);
@@ -381,8 +391,21 @@ export async function main(argv,{say=console.log,signal}={}) {
     const order=await finishOrderDigest(ROOT,argv[2],signal);
     const log=requireTaskLog(ROOT,path.join(argv[1],'finish.log'),order.commit);
     requireOpenTask(log);
-    await nativeFinishSelfTest(path.dirname(log),order.commit,signal);
+    await taskPhase({dir:path.dirname(log),order:order.commit,role:'native',signal,
+      action:()=>nativeFinishSelfTest(path.dirname(log),order.commit,signal)});
     return 'FINISH NATIVE SELF-TEST: OK';
+  }
+  if(argv[0]==='--record-task-exit') {
+    need(argv.length===4&&process.platform==='win32'&&/^(0|[1-9][0-9]{0,2})$/.test(argv[3]),'Invalid native FINISH exit recorder call.');
+    const log=requireTaskLog(ROOT,path.join(argv[1],'finish.log'),argv[2]);
+    requireOpenTask(log);
+    await recordTaskExit(path.dirname(log),argv[2],Number(argv[3]),signal);
+    return 'FINISH EXIT RECORDED';
+  }
+  if(argv[0]==='--inspect-task') {
+    need((argv.length===2||argv.length===3)&&process.platform==='win32','Supply the authenticated FINISH SHA and optional exact numbered task name on Windows.');
+    const result=await inspectNumberedTask(path.resolve(ROOT,'..','work','logs'),argv[1],argv[2],{say,signal});
+    return `FINISH RECOVERY: ${result.status}, read only, no retry`;
   }
   if(argv[0]==='--check-local-acceptance') {
     need(argv.length===3&&process.platform==='win32','The local FINISH acceptance check requires Windows, the authenticated order SHA and exact task log.');
@@ -432,6 +455,7 @@ export async function main(argv,{say=console.log,signal}={}) {
       const authorizedSha256=order?.sha256;
       if(order) {
         need(process.platform==='win32','Production FINISH requires the fixed native Windows PC.');
+        need(opts.take===1,'The authenticated FINISH order authorizes only the fixed first take.');
         need(!opts.acceptedGate,'Production accepts only the gate digest pinned by the FINISH order.');
         need(opts.assets===path.join(ROOT,FINISH_ROOT,'inputs'),'Production FINISH requires the explicit fixed local inputs folder and never retrieves media.');
         const fixed=path.resolve(ROOT,'..','work',order.directory);
@@ -532,6 +556,16 @@ function isEntryPoint() {
 if (isEntryPoint()) {
   const controller=new AbortController();
   for (const sig of ['SIGINT','SIGTERM']) process.once(sig,()=>controller.abort(new Error(`Received ${sig}.`)));
-  try { console.log(await main(process.argv.slice(2),{signal:controller.signal})); }
+  const argv=process.argv.slice(2), signal=controller.signal;
+  try {
+    const action=()=>main(argv,{signal});
+    if(argv[0]==='--capture'&&argv.includes('--order-commit')) {
+      const opts=argumentsOf(argv);
+      need(opts.nativeReceipt&&/^[a-f0-9]{40}$/.test(opts.orderCommit),'Exact numbered task receipt and order are required.');
+      const log=requireTaskLog(ROOT,path.join(path.dirname(opts.nativeReceipt),'finish.log'),opts.orderCommit);
+      requireOpenTask(log);
+      console.log(await taskPhase({dir:path.dirname(log),order:opts.orderCommit,role:'worker',signal,action}));
+    } else console.log(await action());
+  }
   catch(e) { console.log(`FINISH: FAIL ${singleLine(e)}`); process.exitCode=1; }
 }

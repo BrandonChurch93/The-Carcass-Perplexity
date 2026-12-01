@@ -176,7 +176,7 @@ export async function finishOrderDigest(root, expectedOrder, signal, git = run) 
     .map(line=>line.split('\t',2)).find(([,subject])=>/^(READY|CURE|HALT|FINISH)(?:[ :]|$)/.test(subject??''));
   const newest = await named();
   need(newest?.[0]===expectedOrder && newest[1].startsWith('FINISH: ') && (await read('rev-parse','HEAD')).trim()===expectedOrder,
-    'inputs: HEAD is not the authenticated newest first-parent FINISH order. Refresh the trusted order check before retrying.');
+    'inputs: HEAD is not the authenticated newest first-parent FINISH order. Hold and watch S8 without rerunning FINISH.');
   const obj = await read('cat-file','commit',expectedOrder);
   const separator = obj.indexOf('\n\n');
   need(separator>0,'inputs: invalid FINISH commit object.');
@@ -205,7 +205,8 @@ export async function finishToolProvenance(root, signal) {
   const files=[
     'tools/desktop-finish.mjs','tools/lib/desktop-finish-custody.mjs','tools/lib/desktop-finish-lock.mjs',
     'tools/lib/desktop-finish-media.mjs','tools/lib/desktop-finish-qa.mjs','tools/lib/desktop-finish-presentation.mjs',
-    'tools/lib/desktop-finish-native.mjs','tools/desktop-finish-launch.sh',
+    'tools/lib/desktop-finish-native.mjs','tools/lib/desktop-finish-task.mjs','tools/lib/desktop-finish-disposable.mjs',
+    'tools/desktop-finish-launch.sh','tools/desktop-finish-player.ps1',
     'tools/desktop-join-check.mjs','package-lock.json',
   ];
   signal?.throwIfAborted();

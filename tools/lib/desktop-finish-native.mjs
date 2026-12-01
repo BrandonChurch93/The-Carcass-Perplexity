@@ -8,6 +8,7 @@ import { need } from './desktop-proof.mjs';
 import { assertDirectory, assertFixedNtfsVolume, claimFinish, directoryIdentity, exclusiveStage, freeBytes,
   hashRecord, publishRecord, validRecord, writeNewJson } from './desktop-finish-custody.mjs';
 import { audioProof, inspectMediaTools, recheckMediaTools, run, STRICT, videoAndPackets, withMediaTools } from './desktop-finish-media.mjs';
+import { taskChild } from './desktop-finish-task.mjs';
 
 const SELF=fileURLToPath(import.meta.url);
 const RECEIPT='the-carcass/native-finish-selftest/v1';
@@ -54,7 +55,7 @@ export async function testDisposableTransaction(scratch,{signal}={}) {
   need(nested.length>=222&&nested.length<=248,'Cannot exercise an ordinary long Windows path in the disposable folder.');
   const leaf=path.join(nested,'name Ω.dat'), renamed=path.join(nested,'move Ω.dat');
   const marker=await fs.promises.open(leaf,'wx');
-  try { await marker.writeFile('NTFS durable rename check\n');await marker.sync(); } finally { await marker.close(); }
+  try { await marker.writeFile('NTFS file flush and rename readback check\n');await marker.sync(); } finally { await marker.close(); }
   const old=await hashRecord(leaf);
   await fs.promises.rename(leaf,renamed);
   assertLong();
@@ -78,12 +79,12 @@ export async function testDisposableTransaction(scratch,{signal}={}) {
   need(!fs.lstatSync(alias,{throwIfNoEntry:false})&&await validRecord(renamed,old),'Disposable alias check changed the rename bytes.');
   await fs.promises.writeFile(path.join(scratch,CHILD_FILE),token,{flag:'wx'});
   signal?.throwIfAborted();
-  const p=fork(SELF,['--disposable-child',scratch,token],{stdio:['ignore','ignore','pipe','ipc'],windowsHide:true,execArgv:[]});
-  let stderr='';
+  const p=taskChild(process.execPath,()=>fork(SELF,['--disposable-child',scratch,token],{stdio:['ignore','ignore','pipe','ipc'],windowsHide:true,execArgv:[]}));
+  let stderr='', spawnFault;
   p.stderr.on('data',d=>{stderr=(stderr+d.toString()).slice(-4000);});
+  p.once('error',error=>{spawnFault=error;});
   const closed=new Promise(resolve=>{
-    p.once('exit',(code,why)=>resolve({code,why}));
-    p.once('error',error=>resolve({error}));
+    p.once('close',(code,why)=>resolve({code,why,error:spawnFault}));
   });
   const announcing=new Promise(resolve=>p.once('message',resolve));
   const abort=()=>p.kill('SIGKILL');
@@ -157,9 +158,11 @@ export async function nativeFinishSelfTest(runDir,order,signal) {
   const {assert:assertScratch}=exclusiveStage(scratch);
   const checks=await testDisposableTransaction(scratch,{signal});
   const media=await testDisposableMedia(scratch,toolchain,signal);
+  const {testDisposableLifecycle}=await import('./desktop-finish-disposable.mjs');
+  const lifecycle=await testDisposableLifecycle(scratch,order,toolchain,signal);
   await recheckMediaTools(toolchain);
   await writeNewJson(path.join(runDir,'native-selftest.json'),{schema:RECEIPT,order,task:path.basename(runDir),platform:process.platform,
-    checks:{...checks,media},toolchain},()=>{assertRun();assertScratch();});
+    checks:{...checks,media,lifecycle},toolchain},()=>{assertRun();assertScratch();});
 }
 
 export async function verifyNativeSelfTest(file,order,toolchain) {
@@ -169,6 +172,7 @@ export async function verifyNativeSelfTest(file,order,toolchain) {
     receipt.task===path.basename(path.dirname(file))&&
     ['rename','longPath','aliasRefused','leaseInterruptedAndResumed','injectedEnospc','noClobber'].every(k=>receipt.checks?.[k]===true)&&
     receipt.checks?.media?.checkedFrames===12&&receipt.checks?.media?.checkedSamples===9600&&
+    ['nativeNumberedTask','restartedLiveRecovery','restartedEndedRecovery','separateAcceptance','unendedTaskRefused'].every(k=>receipt.checks?.lifecycle?.[k]===true)&&
     Number.isSafeInteger(receipt.checks.freeBytes)&&receipt.checks.freeBytes>=16*1024*1024&&
     JSON.stringify(receipt.toolchain)===JSON.stringify(toolchain),'Native disposable self-test receipt or current toolchain is not the one verified by this task.');
   return before.sha256;

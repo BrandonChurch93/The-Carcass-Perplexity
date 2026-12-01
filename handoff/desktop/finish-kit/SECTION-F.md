@@ -8,7 +8,7 @@ Make a one-parent first-parent commit on main with the subject `FINISH: ...`, an
 
 ```text
 FINISH-MANIFEST-SHA256: b50d2516a013aedbc30cfc569e91e435efac21c4debc2febcf94ab976caccc9c
-FINISH-TOOLS-SHA256: a7e7bb8677230c379f39f7f75e089af0dbd9b5cf32a2a018eb135527de040fe1
+FINISH-TOOLS-SHA256: 8f5cae23a7f03a1e74f17cfbe0adb5fd847cc8663cd5ffb5508292b912a8f864
 
 BEGIN CARCASS FINISH CAPTURE V1
 ACCEPTED_CAPTURE_DIR: <ACCEPTED_CAPTURE_DIR>
@@ -24,12 +24,13 @@ Use the fixed film clone F and its existing W on the PC's internal fixed NTFS dr
 
 Use the last fresh authenticated S8 round and verify its newest named order SHA agrees with the Builder's separately stated FINISH SHA. Then S8-in that exact SHA while idle. The literal bootstrap below is copied from that authenticated order, not run from an unknown checkout. It checks the fixed origin, the immutable first-parent order and both audited SHA-256 pins before executing any checkout code, and compares each tracked tool and dependency-source file to its exact committed bytes. The local run requires Node 22 or newer and matching first FFmpeg and ffprobe version lines from both accepted capture receipts. It records the absolute executables, executable byte hashes, complete build-string hashes and QA-file identity, and refuses stale proofs. The capture-time executable bytes are UNKNOWN because READY records only the version lines. Leave the normal S2 tools installed; do not install or substitute a new build at this step.
 
-Run this exact native Git Bash block in one **background** task. Record the task ID independently in the session and retain the printed log location. The existing PowerShell self-test mode in W must already exist and the process probe must return exit 0 and exactly `TOOL CLEAR`. One person operates this PC: do not run a second writer or change the binaries, packages, inputs, capture, or work and output folders while FINISH is working. The native disposable self-test covers same-volume NTFS, a long Unicode path, a junction refusal, free-space reporting, durable rename and no-clobber, interrupted lease and resumption, a controlled disk-full error, and small FFmpeg/ffprobe operations. Native behavior is UNKNOWN until the self-test passes on this PC. It does not open capture receipts or chunks, fill the drive, or render the film. A failure before a task log is created is still a failed launch; retain its task output and exit and send R1.
+Run this exact native Git Bash block in one **background** task. Record the task ID independently in the session and retain the printed numbered log and journal locations. The existing PowerShell self-test mode in W must already exist and the process probe must return exit 0 and exactly `TOOL CLEAR`. One person operates this PC: do not run a second writer or change the binaries, packages, inputs, capture, or work and output folders while FINISH is working. The native disposable self-test checks same-volume NTFS, a long Unicode path, a junction refusal, reported free space, file flush then rename with exact readback, no-clobber, interrupted lease and resumption, and injected disk-full refusal. It also runs the actual finish worker on a tiny synthetic dual delivery in a disposable folder, uses fresh observers to recover the live descendant and the ended numbered task, and checks both files again in a separate acceptance process. Scratch AAC is decoded and compared to its local prepared stream; that does not compare the codec to a golden independent PCM hash or establish authored sync. File flush and rename readback do not prove rename persistence across power loss. The actual Windows Bash/CIM/process and NTFS lifecycle is UNKNOWN until this self-test passes on this PC. It does not open capture receipts or chunks, fill the drive, or render the film. A failure before a task log is created is still a failed launch; retain its task output and exit and send R1.
 
 ```bash
 # FINISH (background, no checkout or remote write)
 set -e -o pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+unset GIT_COMMON_DIR GIT_NAMESPACE GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS
 unset NODE_OPTIONS NODE_PATH FFREPORT
 export GIT_OPTIONAL_LOCKS=0 GIT_NO_REPLACE_OBJECTS=1 GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
 export PATH="/c/Users/Brandon/AppData/Local/Microsoft/WinGet/Links:/c/Program Files/nodejs:$PATH"
@@ -41,23 +42,25 @@ case "${ORDER#* }" in 'FINISH: '*) ;; *) exit 64 ;; esac
 ORDER="${ORDER%% *}"
 [[ "$ORDER" =~ ^[0-9a-f]{40}$ ]]
 test "$(git rev-parse HEAD)" = "$ORDER"
-test -z "$(git status --porcelain=v1 --untracked-files=all)"
+STATUS="$(git status --porcelain=v1 --untracked-files=all)"
+test -z "$STATUS"
 BODY="$(git cat-file commit "$ORDER" | sed '1,/^$/d')"
 MF='b50d2516a013aedbc30cfc569e91e435efac21c4debc2febcf94ab976caccc9c'
-TOOLS='a7e7bb8677230c379f39f7f75e089af0dbd9b5cf32a2a018eb135527de040fe1'
+TOOLS='8f5cae23a7f03a1e74f17cfbe0adb5fd847cc8663cd5ffb5508292b912a8f864'
 test "$(printf '%s\n' "$BODY" | sed -n '/^FINISH-MANIFEST-SHA256:/p')" = "FINISH-MANIFEST-SHA256: $MF"
 test "$(printf '%s\n' "$BODY" | sed -n '/^FINISH-TOOLS-SHA256:/p')" = "FINISH-TOOLS-SHA256: $TOOLS"
 MF_ACTUAL="$(sha256sum -- handoff/desktop/finish.json)"
 test "${MF_ACTUAL%% *}" = "$MF"
 LIST_SHA="$(git ls-tree -r -z "$ORDER" -- tools package.json package-lock.json config cut assets-src/subs | sha256sum)"
 test "${LIST_SHA%% *}" = "$TOOLS"
+git ls-tree -r -z "$ORDER" -- tools package.json package-lock.json config cut assets-src/subs |
 while IFS= read -r -d '' row; do
   META="${row%%$'\t'*}"
   NAME="${row#*$'\t'}"
   case "$META" in '100644 blob '*|'100755 blob '*) ;; *) exit 65 ;; esac
-  test -f "$NAME"
-  git cat-file blob "${META##* }" | cmp -s -- "$NAME" -
-done < <(git ls-tree -r -z "$ORDER" -- tools package.json package-lock.json config cut assets-src/subs)
+  test -f "$NAME" && test ! -L "$NAME" || exit 65
+  git cat-file blob "${META##* }" | cmp -s -- "$NAME" - || exit 65
+done
 BLOCK="$(printf '%s\n' "$BODY" | sed -n '/^BEGIN CARCASS FINISH CAPTURE V1$/,/^END CARCASS FINISH CAPTURE V1$/p')"
 printf '%s\n' "$BLOCK" | node tools/desktop-finish.mjs --check-order-block -
 case "$(printf '%s\n' "$BLOCK" | sed -n '2p')" in
@@ -79,37 +82,98 @@ carcass_finish_run "$ORDER" "$CAPTURE" "$F/out/work/desktop/finish/inputs"
 
 ## Monitor, recover and report
 
-- **While live:** Continue READY S8-round in the read-only watch form while checking the same task and numbered log. Do not call S8-in, write a marker, start another task that writes film data or kill the current authorized worker when a newer named order is observed. Log the newer SHA, let the worker end with the lease, and hold acceptance. The worker emits its Node ID and then phase, indexed progress, elapsed time and estimate every 25 seconds; readiness, packet flush and hash phases can have an estimate of pending. Linux held-native calibration measured 27.31 seconds for 162 frames of whole-picture QA and 19.67 seconds for the mandatory exact replay, about 57.3 minutes combined if linearly extrapolated to 11,861. This is not a forecast or timeout: the PC runtime is UNKNOWN. A long active run or a projected hour has no authority to kill it or clear its lease.
-- **On failure, fetch failure, interruption, a newer named order or missing/inconsistent verdict:** Preserve capture, the exact task output, log, exit, release files, stage and journal. Do not clear the lease due to age or a missing task ID, remove a marker, salvage a filename, edit parameters or rerun FINISH. Account for the exact shell, Node and FFmpeg children independently under P. If stopped after an interrupt, use the P1 conditions for a stranded empty start lock. Note the safe result via R1 and await the Builder, idle at S8. A cached order, a network refusal or any newer named order cannot authorize acceptance even if local verification ended. No automatic retry.
-- **On genuine background task exit 0:** Set the two variables below from the same authenticated FINISH order and its independently recorded task line. Run the separate read-only file verification below while idle. Verify both films in both intended local players, explicitly checking 16:9 display without stretch, normal sound, captions end to end and sync. The two films and reports stay local while the Builder obtains local playback and review acceptance. Output names are `The Carcass - Final Film 4K 60 fps - 3840x2160.mp4` and `The Carcass - Final Film 60 fps from the 4K picture - 1920x1080.mp4`, in `F/out/work/desktop/finish/release` with the report, 24 native JPEGs and conditional byte parts. Reassemble parts only into an empty separate folder, then verify the exact full file hash.
-- **Safe R1 note:** In the separate approved R1 note-only channel send order SHA, relative capture directory/backend and accepted gate hash, first-parent capture provenance, take, task exit/final verdict, both byte counts and SHA-256s, measured QA minima and their indices, AAC ledger/PCM proof, and any failure or player-review status. Do not send the media, sound, full path-bearing reports, screenshots or the task command. FINISH itself never sends a report or writes to GitHub. Keep power unchanged unless separately ordered.
+- **While live:** Continue READY S8-round in watch-only form while checking the exact numbered FINISH task. Do not call S8-in, write a marker, start another writer, or kill the active worker if a newer named order is observed. Record the new SHA, let the worker end with the lease, and hold acceptance. The worker emits its Node ID, phase, index, elapsed time and estimate every 25 seconds; static phases can show pending. Linux held-native calibration measured 27.31 seconds for 162 frames of whole-picture QA and 19.67 seconds for mandatory replay, about 57.3 minutes combined if linearly extrapolated. That is not a forecast or timeout; PC runtime is UNKNOWN. Neither age nor a missing task ID is proof for clearing a lease.
+- **On failure, fetch failure, interruption, new order or ambiguous verdict:** Keep the capture, task output, numbered log, journal, exit, release and stage. Use the literal FINISH-only recovery below even after restarting the agent. Do not use READY P-log, P3, H-stop or cutoff for FINISH. Do not salvage output names, edit parameters, synthesize receipts or rerun FINISH. Send safe R1 and continue watch-only S8.
+- **P1 is proof-only for FINISH:** A journaled live or unknown PID, missing journal/exit, reused PID, missing child exit, unreadable process inventory, or mismatched task identity is a hold, not permission to remove anything. The recovery command does not kill, clear or write. If the empty `W/start.lock` is stranded, preserve it until independent evidence establishes that this exact Bash launcher, both Node phases and all descendants are gone and that no other writer owns it. A verified Windows reboot after this exact journal's launch, with independently verified no new run, may establish that the old processes ended. Check for any new activity; get separate Builder clearance before using only `rmdir -- '/c/Users/Brandon/Desktop/The-Carcass-4K/work/start.lock'` on the confirmed empty stranded directory. No force or substitution. In FINISH the stock P1 instruction to repeat the call does not apply, even after proof and clearance. Report and continue watch-only S8 without rerunning FINISH.
+- **On genuine background task exit 0:** Use the same exact FINISH SHA and numbered log from its journal. Run the separate read-only acceptance check while idle. The two films and reports stay local, including 24 native review JPEGs and any conditional byte parts. Reassemble parts only into an empty separate folder and verify the full file hash. Machine PASS does not wait on players or a human reply.
+- **Safe R1 note:** In the approved R1 note-only channel send order SHA, relative capture directory/backend and accepted gate hash, first-parent capture provenance, take, numbered task name, task exit/final verdict, both byte counts and SHA-256s, QA minima and indices, AAC ledger/PCM proof, and the player names, versions and status or exact failed point. Report machine PASS as pending human review until answered. Record Brandon's answer word for word, with UTC, in the local session and relay it verbatim via the approved note channel if safe. Do not send media, sound, full path-bearing reports, screenshots or the task command. FINISH writes nothing to GitHub. Keep power unchanged and continue watch-only S8.
 
-Run this while idle after resolving the player review. It requires the same numbered task's native receipt, shell exit and fresh verdict, not a reused verdict from another task. It independently reads both final movie lengths, SHA-256s, presentation records, observed AVC and AAC packet ledgers and playback PCM against the approved local inputs and report. It performs one successful authenticated S8 look after the file checks and immediately verifies that the newest named first-parent SHA is still this exact FINISH SHA. Until the task exits 0 and its last line says `FINISH CURRENT ORDER: OK` with that SHA, there is no acceptance. A noisy result, cached result, fetch fault or different SHA means leave all files alone, send safe R1 and wait at S8 without rerunning FINISH.
+Run this entire block for either recovery or the separate check. For recovery keep `MODE=recover` and `TASK=''` to enumerate the exact SHA's numbered tasks. If more than one exists, use only a name independently identified by the original background task or its receipt, set it in `TASK` and run the read-only command again. Never choose newest by timestamp. If the journal was not written, report the discovered numbered path and whatever independent task output survives; do not infer process death. For acceptance set `MODE=accept` and `LOG` to the exact numbered `FINISH LOG` recovered or independently recorded for this run. The same guard authenticates every pinned blob before either mode executes checkout code. The exact local FINISH checkout must still be in place, even if a newer order has been observed. No checkout or remote write.
+
+Acceptance requires the numbered task's native receipt, journaled worker and shell exit 0 and fresh PASS line. It independently checks both final movie lengths, SHA-256s, presentation, indexed seeks, observed AVC and AAC packet ledgers and playback PCM against approved local inputs and the report. It then performs one successful authenticated S8 look and verifies the newest named first-parent SHA is still this exact FINISH SHA. Machine verification ends only at exit 0 with last line `FINISH CURRENT ORDER: OK` and that SHA. A noisy or cached result, fetch fault or different SHA is a hold, not a rerun. Builder acceptance additionally waits for the recorded local player review below; do a fresh read-only check after the reply if the earlier S8 does not cover that acceptance.
 
 ```bash
-# Separate local acceptance, no checkout, no media transfer
+# FINISH-only recovery or separate local acceptance
 set -e -o pipefail
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+unset GIT_COMMON_DIR GIT_NAMESPACE GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS
 unset NODE_OPTIONS NODE_PATH FFREPORT
 export GIT_OPTIONAL_LOCKS=0 GIT_NO_REPLACE_OBJECTS=1 GIT_TERMINAL_PROMPT=0 GCM_INTERACTIVE=never
 export PATH="/c/Users/Brandon/AppData/Local/Microsoft/WinGet/Links:/c/Program Files/nodejs:$PATH"
 cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity
 ORDER='EXACT_AUTHENTICATED_FINISH_SHA'
-LOG='EXACT_NUMBERED_FINISH_LOG_FROM_THIS_TASK'
+MODE=recover
+TASK=''
+LOG=''
 [[ "$ORDER" =~ ^[0-9a-f]{40}$ ]]
+test "$(git config --local --get-all remote.origin.url)" = 'https://github.com/BrandonChurch93/The-Carcass-Perplexity.git'
 test "$(git rev-parse HEAD)" = "$ORDER"
-git show "$ORDER:tools/desktop-finish-launch.sh" | cmp -s -- tools/desktop-finish-launch.sh -
-node tools/desktop-finish.mjs --check-local-acceptance "$ORDER" "$LOG"
-. tools/desktop-finish-launch.sh
-carcass_finish_fresh_order "$ORDER"
+STATUS="$(git status --porcelain=v1 --untracked-files=all)"
+test -z "$STATUS"
+BODY="$(git cat-file commit "$ORDER" | sed '1,/^$/d')"
+MF='b50d2516a013aedbc30cfc569e91e435efac21c4debc2febcf94ab976caccc9c'
+TOOLS='8f5cae23a7f03a1e74f17cfbe0adb5fd847cc8663cd5ffb5508292b912a8f864'
+test "$(printf '%s\n' "$BODY" | sed -n '/^FINISH-MANIFEST-SHA256:/p')" = "FINISH-MANIFEST-SHA256: $MF"
+test "$(printf '%s\n' "$BODY" | sed -n '/^FINISH-TOOLS-SHA256:/p')" = "FINISH-TOOLS-SHA256: $TOOLS"
+MF_ACTUAL="$(sha256sum -- handoff/desktop/finish.json)"
+test "${MF_ACTUAL%% *}" = "$MF"
+LIST_SHA="$(git ls-tree -r -z "$ORDER" -- tools package.json package-lock.json config cut assets-src/subs | sha256sum)"
+test "${LIST_SHA%% *}" = "$TOOLS"
+git ls-tree -r -z "$ORDER" -- tools package.json package-lock.json config cut assets-src/subs |
+while IFS= read -r -d '' row; do
+  META="${row%%$'\t'*}"
+  NAME="${row#*$'\t'}"
+  case "$META" in '100644 blob '*|'100755 blob '*) ;; *) exit 65 ;; esac
+  test -f "$NAME" && test ! -L "$NAME" || exit 65
+  git cat-file blob "${META##* }" | cmp -s -- "$NAME" - || exit 65
+done
+case "$MODE" in
+  recover)
+    if [ -n "$TASK" ]; then node tools/desktop-finish.mjs --inspect-task "$ORDER" "$TASK"
+    else node tools/desktop-finish.mjs --inspect-task "$ORDER"; fi ;;
+  accept)
+    test -n "$LOG"
+    node tools/desktop-finish.mjs --check-local-acceptance "$ORDER" "$LOG"
+    . tools/desktop-finish-launch.sh
+    carcass_finish_fresh_order "$ORDER" ;;
+  *) exit 64 ;;
+esac
 ```
+
+### Local player review
+
+After authenticating the checkout as above, run this read-only inventory in Windows PowerShell, not a player installer or update. The OS build chooses Media Player (`Microsoft.ZuneMusic`) on Windows 11 or Movies & TV (`Microsoft.ZuneVideo`) on Windows 10. The other player is Microsoft Edge. Use only the exact detected pair and record both versions before opening either film.
+
+```powershell
+Set-Location 'C:\Users\Brandon\Desktop\The-Carcass-4K\The-Carcass-Perplexity'
+$playerProof = [scriptblock]::Create((Get-Content -LiteralPath '.\tools\desktop-finish-player.ps1' -Raw))
+& $playerProof -Action Check
+```
+
+Review both `The Carcass - Final Film 4K 60 fps - 3840x2160.mp4` and `The Carcass - Final Film 60 fps from the 4K picture - 1920x1080.mp4` in `F/out/work/desktop/finish/release`, one film and one player at a time:
+
+- **Media Player or Movies & TV:** In File Explorer, right-click each exact MP4, choose Open with, select exactly the named installed player, and choose Just once if Windows offers that choice. Do not change the default app. Close any other session of that player. For each of the five seek points, run the line below in Windows PowerShell with the literal listed value and visually check the paused picture before the next seek. A refused, rounded beyond one frame or unprovable seek is a failed point.
+- **Microsoft Edge:** Open the exact `msedge.exe` printed by the check, then use Ctrl+O and select the exact MP4 in the release folder. Confirm the address begins with `file:` and names that film, not a web page. Use the local file's playback controls for the continuous review. For exact seek times open DevTools with F12, select Console, and type the line below with the listed number, one at a time. Verify it returns the requested time within one frame and inspect the paused picture after each seek. If local playback or console seeks are unavailable, record a hold without changing browser policy or downloading anything.
+- **Five seeks per film per player:** `0.00`, `0.20`, `49.40`, `108.70` and `168.00` seconds. Play the first few seconds before seeking back to zero so the first check exercises restart, not just opening. Require the expected picture at each point, not blank, frozen on the previous position or visibly the wrong point. Also play each film end to end in each player and verify unstretched 16:9, normal sound, captions end to end and audio/caption sync. If a player is missing, will not open either film, or fails any point, send safe R1 with its exact name and point, then watch-only S8. No alternative player, install, download or FINISH retry.
+
+```powershell
+& $playerProof -Action PackagedSeek -Seconds '0.20'
+```
+
+```javascript
+await (async (t) => { const v=document.querySelector('video'); if(location.protocol!=='file:'||!v||!Number.isFinite(v.duration)||v.duration<=t) throw Error('FINISH PLAYER HOLD'); v.pause(); if(Math.abs(v.currentTime-t)>0.001) { await new Promise((ok,fail)=>{const timer=setTimeout(()=>fail(Error('FINISH PLAYER HOLD')),5000);v.addEventListener('seeked',()=>{clearTimeout(timer);ok()},{once:true});v.currentTime=t;}); } if(!v.paused||v.readyState<2||Math.abs(v.currentTime-t)>1/60) throw Error('FINISH PLAYER HOLD'); return v.currentTime; })(0.20)
+```
+
+The PC agent cannot supply the visual or listening evidence. After both players pass inventory, ask Brandon this one time. Do not count no answer, uncertainty or a machine PASS as a passed player review. If Brandon confirms every point and the separate machine check is still current, send the successful safe R1 note with the recorded answer and return to watch-only S8 without rerunning anything.
 
 ## What a PASS proves
 
 Both the strict decoded 4K and one-pass Lanczos HD pictures are compared against an independently rebuilt caption composite at all 11,861 indexed frames, including f0 through f3 and both ends of all 112 pieces. Every Y, U and V sample belongs to an evaluated local tile, including the HD boundary rows. Minimum full-frame PSNR is 37 dB and minimum per-plane tile PSNR is 27 dB. The sampled outside-band floor remains 37.489 dB, with the original strict distinct-neighbour and hard-cut checks unchanged. There are also 54 gated decoded caption witnesses at each size: band floor 36 dB, glyph-support signal floor 8 dB and a strictly positive margin against the tested small spatial translations. Decode metrics are complemented by mandatory independently regenerated, exact indexed H.264 packet ledgers at both sizes; neither a raw timing tie nor a more similar opposing raw hypothesis can bypass that replay.
 
-Both output containers are fast-start, exact-duration 60 fps H.264. The container proof and the every-index QA each check square pixels and a 16:9 display, including explicit MP4 `pasp`, exact coded and track dimensions and the AVC SPS VUI. The MP4 `colr` and VUI must both declare limited-range BT.709 primaries, transfer and matrix. Movie and track transforms must be identity, with no display-matrix side data. Both tracks must be enabled, in the movie and default, with no extra tracks. Movie rate, movie volume and audio-track volume must each be 1.0.
+Both output containers are fast-start, exact-duration 60 fps H.264. The container proof and every-index QA check square pixels and 16:9, including explicit MP4 `pasp`, exact coded and track dimensions and the AVC SPS VUI. The MP4 `colr` and VUI must both declare limited-range BT.709 primaries, transfer and matrix. Movie and track transforms must be identity, with no display-matrix side data. Both tracks must be enabled, in the movie and default, with no extra tracks. Movie rate, movie volume and audio-track volume must each be 1.0. User metadata, a substituted title and chapters are refused. Every MP4 sync sample row must identify a true AVC IDR and every true IDR must have its sync entry; the exact decode-order IDR set is included in each independent replay ledger. Five ordinary pre-input seeks at each size must decode the same indexed frame bytes as sequential playback.
 
 The only allowed edit per track is one continuous full-duration entry at rate 1.0, with no empty, repeated or shortened segments. The video edit starts at the first composition sample proved on the exact 60 Hz grid (normally 2,000 ticks on the 60 kHz clock for AVC decode reorder). The AAC edit skips exactly 1,024 priming samples and ends at the exact 9,488,800 playable stereo sample pairs; neither trim of playable content nor a late start is allowed. Both outputs retain the identical AAC-LC packet order and decoded playback PCM. The proof cannot certify the approved input's originally authored audio sync, wrong source frames, or local players.
 
-The fixed capture is held read-only against the stock writer. Both newly muxed movies are hashed before QA and rehashed against those same records after QA and at create-only promotion, with stage identities checked across those operations. All release bytes are rehashed before the PASS receipt. The checks are for one authorized operator and the stock writer lock. They do not prove that a concurrent program with the same access never temporarily swapped bytes or changed the operating system, DLLs or permissions. Normal disk/device failure must still be treated as a stop.
+The fixed capture is held read-only against the stock writer. Both newly muxed movies are hashed before QA and rehashed against those same records after QA and at create-only promotion, with stage identities checked across those operations. All release bytes are rehashed before the PASS receipt. The checks are for one authorized operator and the cooperating stock writer. They cannot exclude temporary same-privilege swaps, changed ACLs, OS or DLLs, storage faults or a write after verification. Normal disk/device failure must still be treated as a stop.
+
+Brandon, please review both local FINISH films in the two players named above and tell me whether all picture, sound, caption, sync and seek checks pass, or name the player, film and point that fails.
