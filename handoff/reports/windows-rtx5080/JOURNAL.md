@@ -22,3 +22,6 @@
 2026-11-30 21:07:52 -0700 W1 hourly progress for 21:00 MST sent (task bt8uh6l56); chunks 15/112 at 21:07, no restarts.
 2026-11-30 22:09:20 -0700 W1 hourly progress for 22:00 MST sent (task bx1duumgr); chunks 47/112 at 22:09, no restarts.
 2026-11-30 23:10:50 -0700 W1 hourly progress for 23:00 MST sent (task b1j55ft63); chunks 79/112 at 23:10, no restarts.
+2026-12-01 00:12:21 -0700 W1 hourly progress for 00:00 MST sent (task bkaxtcwqv); chunks 109/112 at 00:12, no restarts.
+2026-12-01 00:18:10 -0700 capture vulkan run 1 ended, exit 0: CAPTURE: COMPLETE chunks=112 frames=11861 gate=LOOK
+2026-12-01 00:18:34 -0700 C2 capture vulkan run 1 ended exit 0: CAPTURE: COMPLETE chunks=112 frames=11861 gate=LOOK (provisional until FINISH). 0 restarts/retries. Sending C4 (R2 capture).

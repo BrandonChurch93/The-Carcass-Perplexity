@@ -1,0 +1,62 @@
+{
+  "schema": "the-carcass/desktop-progress/v1",
+  "chunksDone": 112,
+  "chunksTotal": 112,
+  "framesDone": 11861,
+  "framesTotal": 11861,
+  "secondsPerFrame": 1.3390565213583578,
+  "drawSecondsPerFrame": 1.0325657522300034,
+  "warmDrawSecondsPerFrame": 1.0257710313747104,
+  "totalSecondsPerFrame": 1.1199596138099654,
+  "activeSeconds": 13283.8409794,
+  "etaHours": 0,
+  "estimatedFinish": "2026-12-01T07:18:07Z",
+  "startedAt": "2026-12-01T03:36:44.911Z",
+  "updatedAt": "2026-12-01T07:18:07.754Z",
+  "restarts": 0,
+  "recoveries": 0,
+  "retries": 0,
+  "failedChunks": 0,
+  "failedChunkIndexes": [],
+  "browserStartFailures": 0,
+  "plannedBrowserRecycles": 6,
+  "backend": "vulkan",
+  "chrome": {
+    "path": "C:\\Users\\Brandon\\AppData\\Local\\ms-playwright\\chromium-1217\\chrome-win64\\chrome.exe",
+    "sha256": "392187401c8583b0312798976fb8d50edb93f143195f3dca7cbf64b9bb314697",
+    "version": "147.0.7727.15",
+    "source": "pinned"
+  },
+  "identity": {
+    "engine": "10ef2df13d6e1058",
+    "units": {
+      "heart": "45229c736911dcd4",
+      "ribs": "a47e1bb458475047",
+      "breath": "a50bc51f294f7a1c",
+      "marsh": "21a5beac24efc1b3",
+      "spine": "13d6af953b6ec3cb",
+      "eye": "29bc6d19859873e9",
+      "reveal": "05069ab891b92f17",
+      "film": "a811eb13089eda90"
+    },
+    "commit": "79a62f6ffce4922fc880ca0f30668e6e8b6b436a"
+  },
+  "nodeRssBytes": 3574185984,
+  "gateVerdict": "LOOK",
+  "provisional": true,
+  "gate": {
+    "gateVerdict": "LOOK",
+    "provisional": true,
+    "manifestSha256": "232581864468c59f99d25cc80ed26c78cf6a25d576d83c7f56dc09934e401dc3",
+    "reportSha256": "f79b6133efdc0099cd6432236ca243dd265df6333600fbb52093c8d6997198ec",
+    "commit": "79a62f6ffce4922fc880ca0f30668e6e8b6b436a",
+    "startedAt": "2026-12-01T03:30:06.872Z",
+    "endedAt": "2026-12-01T03:33:17.001Z",
+    "secondsPerFrame": 0.9571361606060601,
+    "framesTimed": 66,
+    "estimateHours": 3.153497778041244
+  },
+  "containsProvisionalChunks": true,
+  "staleRedraws": 0,
+  "freeDiskGb": 1228.562825216
+}
