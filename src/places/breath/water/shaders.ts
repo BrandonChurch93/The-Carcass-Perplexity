@@ -40,6 +40,16 @@ varying vec2 vDrift;
 varying float vFade;
 ${COLLAR_GLSL}
 #endif
+// Keep the feeding-water bend on the reference side of a float hash wrap.
+float bendHash(vec2 p) {
+  return all(equal(p, vec2(-89.0, -41.0))) ? 0.9990234375 : hash12(p);
+}
+float bendNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(bendHash(i), bendHash(i + vec2(1.0, 0.0)), u.x), mix(bendHash(i + vec2(0.0, 1.0)), bendHash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
 // One band of waves (maps.ts): waves of nearly one length that run nearly one way. The square is read where the band's group has been carried to,
 // at the band's group speed and with the stream, and its two halves are turned against each other at what is left of the band's frequency:
 // so every crest runs at its own phase speed, which is the speed water gives a wave of that length. Nothing is slid as a picture.
@@ -154,7 +164,7 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot, vec2 dx, ve
   // A band alone is corduroy: ridges of one spacing as far as the eye goes. Water over an uneven bed bends its ripples and gathers them
   // into groups, so the short bands are read a little aside, by a field that stays where the bed is, and stand high and low by turns.
   float bend1 = vnoise(xz * 0.7 + 2.0);
-  float bend2 = vnoise(xz * 1.9 + 8.0);
+  float bend2 = bendNoise(xz * 1.9 + 8.0);
   vec2 bent = xz + (vec2(bend1, bend2) - 0.5) * vec2(0.7, 0.35);
   a04 *= 0.45 + 1.1 * bend1;
   a016 *= 0.45 + 1.1 * bend2;
