@@ -3,6 +3,7 @@ import { NOISE_GLSL, RIG_GLSL } from '../shared/glsl';
 import { FASTEST } from './flow';
 import { COLLAR_GLSL } from './collar';
 import { PACKETS_GLSL } from './packets';
+import { EXACT_BEND_GLSL } from './hash-exact';
 
 export const VERTEX = /* glsl */ `
 varying vec3 vWorld;
@@ -14,6 +15,7 @@ void main() {
 
 export const FRAGMENT = /* glsl */ `
 precision highp float;
+precision highp int;
 varying vec3 vWorld;
 uniform sampler2D tBedFar;
 uniform vec4 uBedFar;
@@ -30,6 +32,7 @@ uniform sampler2D tLines;
 uniform sampler2D tCarried;
 uniform vec4 uFlowRect;
 ${NOISE_GLSL}
+${EXACT_BEND_GLSL}
 ${RIG_GLSL}
 ${PACKETS_GLSL}
 // Drawn twice: as the level sheet, and with COLLAR as the lifted discs round what stands in the water (collar.ts).
@@ -154,7 +157,7 @@ vec4 water(vec2 xz, float depth, vec4 land, float shelf, float foot, vec2 dx, ve
   // A band alone is corduroy: ridges of one spacing as far as the eye goes. Water over an uneven bed bends its ripples and gathers them
   // into groups, so the short bands are read a little aside, by a field that stays where the bed is, and stand high and low by turns.
   float bend1 = vnoise(xz * 0.7 + 2.0);
-  float bend2 = vnoise(xz * 1.9 + 8.0);
+  float bend2 = bendNoiseExact(xz * 1.9 + 8.0);
   vec2 bent = xz + (vec2(bend1, bend2) - 0.5) * vec2(0.7, 0.35);
   a04 *= 0.45 + 1.1 * bend1;
   a016 *= 0.45 + 1.1 * bend2;
