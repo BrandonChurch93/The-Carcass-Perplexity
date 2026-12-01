@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { videoArgs } from './film-core.mjs';
 import { need, sha256File, singleLine } from './desktop-proof.mjs';
+import { inspectFinalPresentation } from './desktop-finish-presentation.mjs';
 
 export const RATE = 60;
 export const VTB = 60000;
@@ -41,7 +42,9 @@ export async function inspectMediaTools(pathValue=process.env.PATH??'',signal) {
 
 export function exactCaptureToolVersions(tools,receipt,report) {
   need(['ffmpeg','ffprobe'].every(n=>tools[n].firstLine===receipt?.[n]&&tools[n].firstLine===report?.[n]),
-    'Installed FFmpeg and ffprobe must match the exact build strings in both accepted capture receipts.');
+    'Installed FFmpeg and ffprobe must match the exact first version lines in both accepted capture receipts.');
+  return {versionLines:{ffmpeg:receipt.ffmpeg,ffprobe:receipt.ffprobe},captureTimeExecutableBytes:'UNKNOWN',
+    reason:'READY records only the first version lines, not the capture-time executable hashes.'};
 }
 
 export const withMediaTools=(tools,fn)=>MEDIA.run(tools,fn);
@@ -246,8 +249,8 @@ export function bandGraph({ y, height, fullHeight, width }, hd, auditIndices) {
   return [before, ...split,
     `[1:v]${stamp}[colour];[2:v]${stamp}[opacity]`,
     '[bottom][colour][opacity]maskedmerge[covered]',
-    `[untouched][covered]vstack=shortest=1,${colourTag}[composited]`,
-    ...(hd ? ['[composited]split=3[master][smaller][qa]', `[smaller]scale=${hd.width}:${hd.height}:flags=lanczos,${colourTag}[hd]`,
+    `[untouched][covered]vstack=shortest=1,${colourTag},setsar=1[composited]`,
+    ...(hd ? ['[composited]split=3[master][smaller][qa]', `[smaller]scale=${hd.width}:${hd.height}:flags=lanczos,${colourTag},setsar=1[hd]`,
       `[qa]${selectFrames(auditIndices)}[audit]`] : ['[composited]null[master]'])].join(';');
 }
 
@@ -262,7 +265,8 @@ export function finishArguments({ cfg, dimensions, hd, band, clip, movies, sampl
   const enc = encoderArguments(cfg);
   const graph = bandGraph({ ...band, fullHeight: dimensions.height }, hd, samples);
   const mux = (name, where, video) => ['-map', `[${name}]`, '-map', '3:a:0', ...video, '-fps_mode', 'passthrough', '-c:a', 'copy',
-    '-map_metadata', '-1', '-map_chapters', '-1', '-fflags', '+bitexact', '-movflags', '+faststart', '-movie_timescale', String(ATB),
+    '-disposition:v', 'default', '-disposition:a', 'default',
+    '-map_metadata', '-1', '-map_chapters', '-1', '-fflags', '+bitexact', '-movflags', '+faststart+write_colr', '-use_editlist', '1', '-movie_timescale', String(ATB),
     '-video_track_timescale', String(VTB), '-f', 'mp4', where];
   return [...STRICT, '-n', '-noauto_conversion_filters', '-filter_complex_threads', '4', '-progress', 'pipe:1', ...rawin(dimensions.width, dimensions.height),
     '-threads', '2', '-i', clip.colour, '-threads', '2', '-i', clip.alpha, '-i', clip.aac, '-filter_complex', graph,
@@ -275,16 +279,31 @@ export function ptsGrid(pts, first, step, count, label) {
     `${label} has a dropped/duplicated frame, nonzero start or wrong timestamp grid.`);
 }
 
+export async function inspectPlaybackPresentation(file,dims,count,signal) {
+  const presentation=await inspectFinalPresentation(file,dims,count);
+  const metadata=await probe(file,['-show_streams','-show_format'],signal);
+  const [v,a]=metadata.streams??[];
+  need(metadata.streams?.length===2&&v?.codec_type==='video'&&a?.codec_type==='audio'&&a.codec_name==='aac',
+    `Expected exactly one video and one AAC stream with no stray stream: ${path.basename(file)}.`);
+  need(v.sample_aspect_ratio==='1:1'&&v.display_aspect_ratio==='16:9',`Wrong explicit stream sample or display aspect ratio: ${path.basename(file)}.`);
+  need([v,a].every(s=>s.disposition?.default===1),`Both audio and video must have default stream disposition: ${path.basename(file)}.`);
+  need([v,a].every(s=>!s.side_data_list?.some(d=>/display matrix/i.test(d.side_data_type??'')||Object.hasOwn(d,'displaymatrix')||Object.hasOwn(d,'rotation'))),
+    `Unexpected stream display-matrix side data: ${path.basename(file)}.`);
+  need(v.color_space==='bt709'&&v.color_range==='tv'&&v.color_primaries==='bt709'&&v.color_transfer==='bt709',
+    `Wrong BT.709 TV-range tags: ${path.basename(file)}.`);
+  return {metadata,presentation:{...presentation,streamDispositions:{video:'default',audio:'default'},streamDisplayMatrix:false}};
+}
+
 export async function videoAndPackets(file, dims, count, signal, { strip = false } = {}) {
-  const m = await probe(file, ['-show_streams', '-show_format'], signal);
+  const inspected=strip?null:await inspectPlaybackPresentation(file,dims,count,signal);
+  const m=inspected?.metadata??await probe(file,['-show_streams','-show_format'],signal);
   const v = m.streams[0];
   const tb = strip ? Number(v?.time_base?.split('/')[1]) : VTB;
   const step = tb / RATE;
   need(Number.isInteger(step) && step > 0 && v?.time_base === `1/${tb}` && m.streams.length === (strip ? 1 : 2) && v.codec_type === 'video' && v.codec_name === 'h264' &&
     v.width === dims.width && v.height === dims.height && v.pix_fmt === 'yuv420p' && v.avg_frame_rate === '60/1' && v.r_frame_rate === '60/1' &&
     v.start_pts === 0 && Number(v.duration_ts) === count * step && Number(v.nb_frames) === count, `Unexpected video facts: ${path.basename(file)}.`);
-  if (!strip) need(v.color_space === 'bt709' && v.color_range === 'tv' && v.color_primaries === 'bt709' && v.color_transfer === 'bt709',
-    `Wrong BT.709 TV-range tags: ${path.basename(file)}.`);
+  if(inspected)m.presentation=inspected.presentation;
   const { packets } = await probe(file, ['-select_streams', 'v:0', '-show_packets', '-show_entries', 'packet=pts,duration'], signal);
   need(packets.every((p) => Number(p.duration) === step), `Unexpected video packet durations: ${path.basename(file)}.`);
   ptsGrid(packets.map(({ pts }) => Number(pts)).sort((a,b) => a-b), 0, step, count, path.basename(file));
@@ -309,7 +328,7 @@ export function replayArguments(cfg, dims, hd, output, label) {
   // Both production branches receive BT.709 limited samples from vstack;
   // here the independent compositor and scaler already produced those bytes.
   return [...STRICT,'-n',...rawin(dims.width,dims.height),'-map','0:v:0','-an',
-    '-vf','settb=expr=1/60000,setpts=N*1000,setparams=range=limited:colorspace=bt709:color_primaries=bt709:color_trc=bt709',
+    '-vf','settb=expr=1/60000,setpts=N*1000,setparams=range=limited:colorspace=bt709:color_primaries=bt709:color_trc=bt709,setsar=1',
     ...encoderArguments(cfg)[label],'-fps_mode','passthrough','-map_metadata','-1','-map_chapters','-1',
     '-fflags','+bitexact','-video_track_timescale',String(VTB),'-f','mp4',output];
 }

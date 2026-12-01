@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { setImmediate as yieldLoop } from 'node:timers/promises';
 import { need, sha256File } from './desktop-proof.mjs';
-import { audioProof, decodedVideo, decodeStripPairs, isFastStart, measureLoudness, rawin, rawSize, readRawFrames, replayArguments, run, scaleDeck,
+import { audioProof, decodedVideo, decodeStripPairs, inspectPlaybackPresentation, isFastStart, measureLoudness, rawin, rawSize, readRawFrames, replayArguments, run, scaleDeck,
   scaledReference, start, STRICT, videoAndPackets, videoPacketLedger, writeFrame } from './desktop-finish-media.mjs';
 
 export const HARD_CUTS = [1440,1652,2507,4221,5618,7015,8305,9541];
@@ -181,7 +181,7 @@ export async function proveOutput({file,dims,total,rehearsal,preparedAudio,signa
   if (measured&&!rehearsal) need(measured.dbtp<=-1.0, `Final mix true peak ${measured.dbtp} exceeds −1.0 dBTP.`);
   need(Math.abs(Number(m.format.duration)-total/60)<.000002 && Math.abs(Number(m.streams[0].duration)-audio.duration)<=1/60,
     `Container duration differs from the locked timeline for ${path.basename(file)}.`);
-  return { video:m.streams[0], audio, duration:Number(m.format.duration), fastStart:true,
+  return { video:m.streams[0], audio, presentation:m.presentation, duration:Number(m.format.duration), fastStart:true,
     ...(measured?{loudness:measured}:{}) };
 }
 
@@ -356,6 +356,10 @@ async function* independentReferences({dims,hd,clip,chunks,files,signal}) {
 
 export async function proveEveryFrame({movies,dims,hd,clip,chunks,files,samples,signal,progress=()=>{}}) {
   const n=dims.framesTotal;
+  const [presentMaster,presentHd]=await Promise.all([
+    inspectPlaybackPresentation(movies.master,dims,n,signal),inspectPlaybackPresentation(movies.hd,hd,n,signal),
+  ]);
+  const presentation={master:presentMaster.presentation,hd:presentHd.presentation};
   const cover={floors:LOCALS,frames:n,chunkEndpoints:unique(chunks.flatMap(c=>[c.first,c.last])),
     openings:[0,1,2,3].filter(x=>dims.first<=x&&x<=dims.last),elapsedSeconds:null};
   const makeSummary=()=>({frames:0,tiles:0,distinctNeighbours:0,identicalNeighbours:0,ambiguities:0,firstAmbiguities:[],frameMinimum:null,tileMinimum:null});
@@ -383,7 +387,7 @@ export async function proveEveryFrame({movies,dims,hd,clip,chunks,files,samples,
     check(null);
     need((await Promise.all(readers.map(r=>r.next()))).every(r=>r.done),'Decoded media has extra raw frames.');
     cover.elapsedSeconds=(performance.now()-started)/1000;
-    return {coverage:cover,master,smaller};
+    return {coverage:cover,master,smaller,presentation};
   } finally {await Promise.allSettled(readers.map(r=>r.return()));}
 }
 
@@ -394,6 +398,10 @@ export async function proveEveryFrame({movies,dims,hd,clip,chunks,files,samples,
 export async function proveExactPackets({movies,dims,hd,clip,chunks,files,timing,cfg,stage,signal,
   progress=()=>{},assertStage=()=>{}}) {
   assertStage();
+  const presentation=Object.fromEntries(await Promise.all(['master','hd'].map(async k=>{
+    const r=await inspectPlaybackPresentation(movies[k],k==='master'?dims:hd,dims.framesTotal,signal);
+    return [k,r.presentation];
+  })));
   const jobs=['master','hd'].map(k=>{
     const file=path.join(stage,`exact-reference-${k}.mp4.partial`);
     const p=start('ffmpeg',replayArguments(cfg,k==='master'?dims:hd,hd,file,k),{input:true,signal});
@@ -416,7 +424,7 @@ export async function proveExactPackets({movies,dims,hd,clip,chunks,files,timing
       assertStage();
       await fs.promises.unlink(file);
     }
-    return {required,ledgers,timing,elapsedSeconds:(performance.now()-started)/1000};
+    return {required,ledgers,presentation,timing,elapsedSeconds:(performance.now()-started)/1000};
   } finally {for(const {p} of jobs)p.kill();await Promise.allSettled(jobs.map(({p})=>p.closed));}
 }
 

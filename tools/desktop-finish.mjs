@@ -1,33 +1,37 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { ROOT, config } from './lib/paths.mjs';
 import { need, sha256File, singleLine } from './lib/desktop-proof.mjs';
-import { audioProof, decodeChunk, finishArguments, inspectMediaTools, recheckMediaTools, run, start, videoAndPackets, withMediaTools,
+import { audioProof, decodeChunk, finishArguments, inspectMediaTools, recheckMediaTools, run, start, videoAndPackets,
+  videoPacketLedger, withMediaTools,
   writeFrame } from './lib/desktop-finish-media.mjs';
 import { assertDirectory, assertFixedNtfsVolume, captureProof, claimCaptureRead, claimFinish, clipFor, createDir, digest, directoryIdentity,
-  diskFloor, equal, exclusiveStage, finishOrderDigest, finishToolProvenance, freeBytes, hashRecord, inputFiles, json, manifestAt, parseFinishOrderBlock,
+  diskFloor, equal, exclusiveStage, finishOrderDigest, finishToolProvenance, freeBytes, hashRecord, hashUniqueRecord, inputFiles, json, manifestAt, parseFinishOrderBlock,
   partsText, publishRecord, safeName, sameIdentityOnDisk, splitFile, validRecord, validateFinishPaths, verifyAcceptedGateFiles, verifyInputs,
   writeNewJson } from './lib/desktop-finish-custody.mjs';
 import { orderedRawHash, proveEveryFrame, proveExactPackets, proveOutput, proveSamples, reviewJpegs, samplePlan } from './lib/desktop-finish-qa.mjs';
+import { nativeFinishSelfTest, verifyNativeSelfTest } from './lib/desktop-finish-native.mjs';
 
 export const FINISH_ROOT = 'out/work/desktop/finish';
-const FINISH_REPORT = 'the-carcass/desktop-finish-result/v2';
-const JOURNAL = 'the-carcass/desktop-finish-journal/v2';
+const FINISH_REPORT = 'the-carcass/desktop-finish-result/v3';
+const JOURNAL = 'the-carcass/desktop-finish-journal/v3';
 
 export function argumentsOf(argv) {
   const {values:v}=parseArgs({args:argv,strict:true,allowPositionals:false,options:{capture:{type:'string'},assets:{type:'string'},
-    rehearsal:{type:'boolean'},take:{type:'string'},'order-commit':{type:'string'},'accept-provisional-gate':{type:'string'}}});
+    rehearsal:{type:'boolean'},take:{type:'string'},'order-commit':{type:'string'},'accept-provisional-gate':{type:'string'},
+    'native-receipt':{type:'string'}}});
   need(v.capture && v.assets !== '', 'Usage: node tools/desktop-finish.mjs --capture DIR (--order-commit SHA | --rehearsal) [--assets DIR] [--take 2..9999] [--accept-provisional-gate SHA256]');
   need(v.take===undefined || (/^[1-9]\d{0,3}$/.test(v.take) && Number(v.take)>=2), '--take must be a whole number from 2 through 9999.');
-  need(!v.rehearsal || (!v['order-commit'] && !v.take), 'Rehearsal cannot carry a FINISH order or a production take number.');
+  need(!v.rehearsal || (!v['order-commit'] && !v.take && !v['native-receipt']), 'Rehearsal cannot carry a FINISH order, native receipt or a production take number.');
   need(v['accept-provisional-gate']===undefined||/^[0-9a-f]{64}$/i.test(v['accept-provisional-gate']),
     '--accept-provisional-gate must be an exact 64-character SHA-256.');
   return { capture:path.resolve(v.capture), assets:v.assets?path.resolve(v.assets):null, take:Number(v.take??1),
-    rehearsal:v.rehearsal===true, orderCommit:v['order-commit'], acceptedGate:v['accept-provisional-gate']?.toLowerCase()??null };
+    rehearsal:v.rehearsal===true, orderCommit:v['order-commit'], acceptedGate:v['accept-provisional-gate']?.toLowerCase()??null,
+    nativeReceipt:v['native-receipt']??null };
 }
 
 export function namesFor(take,rehearsal=false) {
@@ -99,6 +103,9 @@ function markdownOf(report) {
     '# The Carcass: desktop finish proof','',
     `MEASURED: ${report.frames} frames at 60 fps, from native f${report.source.first} to f${report.source.last}. The two H.264 streams decoded strictly; both copied the same verified AAC packet stream.`,
     `MEASURED: Both decoded movies were checked at every index against a separately rebuilt composite, with Y/U/V tile bounds and adjacent-image position checks. Whole-coverage replay took ${report.coverage.elapsedSeconds.toFixed(2)} seconds.`,
+    'MEASURED: Both MP4 presentations explicitly declare square pixels, 16:9 display and matching limited BT.709 tags. Each has the identity playback transform, two active default tracks at normal volume and only its exact priming or decode-reorder edit.',
+    'MEASURED: FINISH hashes the executables it uses, checks those hashes again before promotion, and matches the first FFmpeg and ffprobe version lines in both capture receipts.',
+    'UNKNOWN: The bytes of the media executables at capture time. READY stores only first version lines, not capture-time executable hashes.',
     ...(report.source.acceptedProvisional?[`STATED: The operator supplied the Builder's approved provisional LOOK gate SHA-256. MEASURED: \`${report.source.acceptedProvisional.gateReportSha256}\` matched every provisional chunk (${report.source.acceptedProvisional.chunks.length}).`]:[]),
     `MEASURED: ${s.preEncodeOutsideBandBitExact} sampled YUV rasters bit-exact before encoding outside the crop and each sampled caption index verified by independent packed blending. The decoded master measured ${summarize(s.rows4k)}; the smaller copy measured ${summarize(s.rowsHd)}. Each distinct captured neighbor must score strictly worse than the indexed frame; only byte-identical captured neighbors are exempt.`,
     report.calibration ? `MEASURED: Gross-fault floor ${s.absoluteFloor.toFixed(3)} dB. Calibration at the real sizes measured ${report.calibration.minimumOutside.master.psnrDb.toFixed(3)} dB on master f${report.calibration.minimumOutside.master.frame} and ${report.calibration.minimumOutside.hd.psnrDb.toFixed(3)} dB on HD f${report.calibration.minimumOutside.hd.frame}.` : 'STATED: The 540p rehearsal has no absolute PSNR gate; it does not calibrate the full-size outputs.',
@@ -117,7 +124,8 @@ function safeRel(file) {
   return tokens.length<=2 && tokens.every(safeName);
 }
 
-export async function publishJournal(j, stageRoot, release, assertRoots=()=>{}, publish=publishRecord) {
+export async function publishJournal(j, stageRoot, release, assertRoots=()=>{}, publish=publishRecord,
+  beforeReceipt=async()=>{}, verifyInputsAgain=async()=>{}) {
   need(/^\.partial-t\d+-[a-f0-9-]+$/.test(j.stage)&&j.publish.at(-1)?.relative===j.names.report&&
     j.publish.filter(r=>r.relative===j.names.report).length===1&&new Set(j.publish.map(r=>r.relative)).size===j.publish.length,
     'Invalid proved publication journal.');
@@ -128,9 +136,14 @@ export async function publishJournal(j, stageRoot, release, assertRoots=()=>{}, 
     assertPaths();
     need(safeRel(row.relative) && safeName(row.staged), 'Invalid path in proved publication journal.');
     const out=path.join(release,...row.relative.split('/'));
-    if(row.relative===j.names.report) for(const [prev,r] of checked) {
+    if(row.relative===j.names.report) {
+      await verifyInputsAgain();
+      for(const [prev,r] of checked) {
+        assertPaths();
+        need(await validRecord(prev,r),`Release bytes changed before the final PASS receipt: ${prev}.`);
+      }
+      await beforeReceipt();
       assertPaths();
-      need(await validRecord(prev,r),`Release bytes changed before the final PASS receipt: ${prev}.`);
     }
     const parent=path.dirname(out);
     if(parent!==release)createDir(parent);
@@ -140,7 +153,7 @@ export async function publishJournal(j, stageRoot, release, assertRoots=()=>{}, 
   }
 }
 
-async function useExisting(j, journal, stageRoot, release, key, names,assertRoots) {
+async function useExisting(j, journal, stageRoot, release, key, names,assertRoots,assertAuthority,assertInputs) {
   need(j.schema===JOURNAL && j.key===key && equal(names,j.names), 'A different film or proof provenance is already recorded for this take; preserve it and report.');
   const outputs=['master','hd'].map((k)=>j.publish.find((r)=>r.relative===names[k]));
   need(outputs.every((r)=>r?.bytes>0), 'Local proved journal is incomplete; report and wait.');
@@ -150,21 +163,118 @@ async function useExisting(j, journal, stageRoot, release, key, names,assertRoot
   assertRoots();assertDirectory(path.join(stageRoot,j.stage),j.stageIdentity);
   const reportFile=fs.lstatSync(final,{throwIfNoEntry:false})?final:provisional;
   need(await validRecord(reportFile,record),'Staged proof report changed or is absent.');
-  const report=json(reportFile);
+  const report=JSON.parse(await safeTaskText(reportFile,record));
   need(report.schema===FINISH_REPORT && report.verdict==='PASS' && report.key===key &&
     report.coverage?.master?.frames===report.frames && report.coverage?.hd?.frames===report.frames &&
     ['master','hd'].every(k=>/^[a-f0-9]{64}$/.test(report.coverage?.exactReplay?.ledgers?.[k])) &&
-    ['master','hd'].every((k,i)=>report.outputs[k].sha256===outputs[i].sha256 && report.outputs[k].strictDecode && report.outputs[k].fastStart),
+    ['master','hd'].every((k,i)=>report.outputs[k].sha256===outputs[i].sha256 && report.outputs[k].strictDecode && report.outputs[k].fastStart &&
+      report.outputs[k].presentation?.video.sampleAspectRatio==='1:1'&&report.outputs[k].presentation?.video.displayAspectRatio==='16:9'&&
+      equal(report.outputs[k].presentation,report.coverage.exactReplay.presentation?.[k])),
     `Report does not prove both finished files. ${path.basename(journal)} retained for inspection.`);
-  await publishJournal(j,stageRoot,release,assertRoots);
+  await publishJournal(j,stageRoot,release,assertRoots,publishRecord,assertAuthority,assertInputs);
   return { ...j,report,reused:true };
 }
 
-async function finishOne({opts,managed,release,capture,clip,key,names,samples,manifest,provenance,signal,say,tick,assertRoots}) {
+export async function holdMovieProofBytes(movies,assertPaths=()=>{}) {
+  const hashBoth=async()=>{
+    assertPaths();
+    const records=Object.fromEntries(await Promise.all(Object.entries(movies).map(async([k,file])=>[k,await hashUniqueRecord(file)])));
+    assertPaths();
+    return records;
+  };
+  const expected=await hashBoth();
+  return {expected,verify:async()=>need(equal(await hashBoth(),expected),'Staged movie bytes changed between initial mux, QA and promotion.')};
+}
+
+export async function assertMovieReceipt({file,dims,frames,record,packetLedger,expectedAudio,signal}) {
+  need(await validRecord(file,record),`Local delivery bytes or SHA-256 do not match the proof: ${path.basename(file)}.`);
+  const {presentation}=await videoAndPackets(file,dims,frames,signal);
+  need(equal(presentation,record.presentation),`Local delivery MP4 presentation does not match the proof: ${path.basename(file)}.`);
+  need(await videoPacketLedger(file,frames,signal)===packetLedger,`Local delivery AVC ledger does not match the proof: ${path.basename(file)}.`);
+  const audio=await audioProof(file,frames,signal);
+  need(audio.timelineSamples===frames*800&&audio.packetSha256===expectedAudio.packetSha256&&
+    audio.playbackPcmSha256===expectedAudio.playbackPcmSha256&&audio.packetSha256===record.audio?.packetSha256&&
+    audio.playbackPcmSha256===record.audio?.playbackPcmSha256,`Local delivery AAC packet or playback PCM proof changed: ${path.basename(file)}.`);
+  need(await validRecord(file,record),`Local delivery bytes changed during the separate check: ${path.basename(file)}.`);
+  return {bytes:record.bytes,sha256:record.sha256,presentation};
+}
+
+const verdictFor=(frames,master,hd)=>`FINISH: PASS frames=${frames} film4k=${master} film1080=${hd}`;
+const requireTaskLog=(root,log,order)=>{
+  const full=path.resolve(log), logs=directoryIdentity(path.resolve(root,'..','work','logs')).path;
+  const run=directoryIdentity(path.dirname(full)).path;
+  need(path.dirname(run)===logs&&new RegExp(`^finish-${order.slice(0,12)}-[A-Za-z0-9]{8}$`).test(path.basename(run))&&path.basename(full)==='finish.log',
+    'Supply the numbered finish.log from the exact authenticated task.');
+  return path.join(run,'finish.log');
+};
+
+function requireOpenTask(log) {
+  const file=fs.lstatSync(log,{throwIfNoEntry:false});
+  need(file?.isFile()&&!file.isSymbolicLink()&&!fs.lstatSync(log+'.exit',{throwIfNoEntry:false}),
+    'The numbered FINISH log is not an open task.');
+  directoryIdentity(path.resolve(path.dirname(log),'..','..','start.lock'));
+}
+
+async function safeTaskText(file,expected) {
+  const cap=8*1024*1024, r=expected??await hashRecord(file);
+  need(r.bytes>0&&r.bytes<=cap,'Task record is missing or unexpectedly large.');
+  const b=await fs.promises.readFile(file);
+  need(b.length===r.bytes&&createHash('sha256').update(b).digest('hex')===r.sha256,'Task record changed while reading.');
+  return b.toString('utf8').replace(/\r\n/g,'\n');
+}
+
+export async function checkLocalAcceptance(root,order,log,toolchain,signal) {
+  const frames=11861, names=namesFor(1), release=directoryIdentity(path.join(root,FINISH_ROOT,'release')).path;
+  need(!fs.lstatSync(path.resolve(root,'..','work','start.lock'),{throwIfNoEntry:false}),
+    'Local acceptance requires the PC to be idle with no start lock.');
+  const logFile=requireTaskLog(root,log,order.commit), line=await safeTaskText(logFile);
+  const nativeReceipt=await verifyNativeSelfTest(path.join(path.dirname(logFile),'native-selftest.json'),order.commit,toolchain);
+  need(await safeTaskText(logFile+'.exit')==='0\n'&&line.split('\n').includes(`finish: authenticated order=${order.commit}`)&&
+    line.split('\n').includes(`finish: native self-test sha256=${nativeReceipt}`),
+    'Independent task exit, native self-test or authenticated order is missing from this numbered FINISH run.');
+  const reportFile=path.join(release,names.report), reportRecord=await hashRecord(reportFile);
+  const report=JSON.parse(await safeTaskText(reportFile));
+  const checker=await finishToolProvenance(root,signal);
+  need(report.schema===FINISH_REPORT&&report.verdict==='PASS'&&report.rehearsal===false&&report.take===1&&report.frames===frames&&report.rate===60&&
+    equal(report.provenance?.order,order)&&equal(report.provenance?.toolchain,toolchain)&&equal(report.provenance?.tools,checker)&&
+    report.provenance?.nativeReceipt===nativeReceipt&&equal(report.names,names)&&report.coverage?.master?.frames===frames&&
+    report.coverage?.hd?.frames===frames&&equal(report.coverage?.exactReplay?.required,['master','hd'])&&
+    ['master','hd'].every(k=>report.outputs?.[k]?.strictDecode===true&&report.outputs[k].fastStart===true&&
+      /^[a-f0-9]{64}$/.test(report.coverage.exactReplay.ledgers?.[k])&&equal(report.outputs[k].presentation,report.coverage.exactReplay.presentation?.[k])),
+    'Local FINISH report lacks the exact order, span or both coverage and replay proofs.');
+  const wanted=verdictFor(frames,report.outputs?.master?.bytes,report.outputs?.hd?.bytes), last=line.trimEnd().split('\n').at(-1);
+  need(last===wanted,'This task did not produce the exact fresh verdict and report sizes.');
+  const cut=json(path.join(root,'cut','CUTLIST.json'));
+  const manifest=await manifestAt(root,config(),cut,path.join(root,'handoff','desktop','finish.json'),{authorizedSha256:order.sha256});
+  const clip=clipFor(manifest.mf,{rehearsal:false,width:3840,height:2160,first:0,last:frames-1,framesTotal:frames});
+  const localInputs=await verifyInputs(path.join(root,FINISH_ROOT,'inputs'),clip);
+  const expectedAudio=await audioProof(localInputs.aac,frames,signal);
+  const result={};
+  for(const [k,dims] of [['master',{width:3840,height:2160}],['hd',{width:1920,height:1080}]]) {
+    result[k]=await assertMovieReceipt({file:path.join(release,names[k]),dims,frames,record:report.outputs[k],
+      packetLedger:report.coverage.exactReplay.ledgers[k],expectedAudio,signal});
+  }
+  await verifyInputs(path.dirname(localInputs.aac),clip);
+  await recheckMediaTools(toolchain);
+  need(equal(checker,await finishToolProvenance(root,signal))&&await validRecord(reportFile,reportRecord),
+    'The local report or checker bytes changed during the separate acceptance check.');
+  for(const k of ['master','hd'])need(await validRecord(path.join(release,names[k]),result[k]),
+    `Local delivery bytes changed before the final S8 look: ${names[k]}.`);
+  return result;
+}
+
+export async function assertSourceProofBytes(capture) {
+  sameIdentityOnDisk(capture.identity);
+  for (const [f,h] of Object.entries(capture.proofs)) need((await hashRecord(path.join(capture.dir,f))).sha256===h,`Capture proof changed: ${f}.`);
+  for (const [i,c] of capture.chunks.entries()) need(await validRecord(capture.files[i],c),`Capture chunk bytes changed: ${c.file}.`);
+}
+
+async function finishOne({opts,managed,release,capture,clip,key,names,samples,manifest,provenance,signal,say,tick,assertRoots,
+  assertAuthority,assertInputs}) {
   const n=capture.spec.framesTotal, begin=performance.now(), hd=opts.rehearsal?{width:480,height:270}:{width:1920,height:1080};
   const journal=path.join(managed,`proved-t${opts.take}.json`);
   assertRoots();
-  if(fs.lstatSync(journal,{throwIfNoEntry:false}))return useExisting(json(journal),journal,managed,release,key,names,assertRoots);
+  if(fs.lstatSync(journal,{throwIfNoEntry:false}))return useExisting(json(journal),journal,managed,release,key,names,assertRoots,assertAuthority,assertInputs);
   for (const name of Object.values(names)) need(!fs.lstatSync(path.join(release,name),{throwIfNoEntry:false}),
     `Output ${name} already exists without the matching proof; do not overwrite it. Use another --take.`);
   const required=diskFloor(capture,opts.rehearsal), startBytes=freeBytes(release);
@@ -182,6 +292,7 @@ async function finishOne({opts,managed,release,capture,clip,key,names,samples,ma
   say(`finish: encoding both outputs from one ${capture.spec.width}x${capture.spec.height} composite pass`);
   tick('encode',0);
   const feed=await compose({capture,hd,clip,movies,samples,audit,sources,signal,heartbeat:(at)=>tick('encode',at),assertPaths});
+  const verifiedMovies=await holdMovieProofBytes(movies,assertPaths);
   say('finish: strict media decode, AAC packet identity, position and caption proofs');
   tick('media and AAC ledgers',0);
   const [master, smaller]=await Promise.all([
@@ -192,6 +303,8 @@ async function finishOne({opts,managed,release,capture,clip,key,names,samples,ma
   tick('every-index decoded QA',0);
   const decoded=await proveEveryFrame({movies,dims:capture.spec,hd,clip,chunks:capture.chunks,files:capture.files,samples,signal,
     progress:done=>tick('every-index decoded QA',done)});
+  need(equal(decoded.presentation.master,master.presentation)&&equal(decoded.presentation.hd,smaller.presentation),
+    'MP4 presentation changed between the container proof and per-index QA.');
   master.strictDecode=true;smaller.strictDecode=true;
   tick('caption and cut witnesses',0,samples.positions.length);
   const proof=await proveSamples({decoded,dims:capture.spec,hd,clip,samples,sources,auditFile:audit,signal,absoluteFloor:manifest.absoluteFloor,progress:tick});
@@ -207,14 +320,8 @@ async function finishOne({opts,managed,release,capture,clip,key,names,samples,ma
   tick('independent exact AVC replay',0);
   const exactReplay=await proveExactPackets({movies,dims:capture.spec,hd,clip,chunks:capture.chunks,files:capture.files,
     timing:proof.timingAmbiguities,cfg:config(),stage,signal,progress:done=>tick('independent exact AVC replay',done),assertStage:assertPaths});
+  need(equal(decoded.presentation,exactReplay.presentation),'MP4 presentation changed between per-index QA and exact replay.');
   tick('publication and file hashes',0);
-  assertPaths();
-  sameIdentityOnDisk(capture.identity);
-  for (const [f,h] of Object.entries(capture.proofs)) need(await sha256File(path.join(capture.dir,f))===h,`Capture proof changed: ${f}.`);
-  for (const [i,c] of capture.chunks.entries()) need(await sha256File(capture.files[i])===c.sha256,`Capture chunk bytes changed: ${c.file}.`);
-  await verifyInputs(path.dirname(clip.files.aac),clip);
-  await recheckMediaTools(provenance.toolchain);
-  need(equal(provenance.tools,await finishToolProvenance(ROOT,signal)),'FINISH checker bytes changed during proof.');
   assertPaths();
   const reviews=await reviewJpegs(stage,proof.reviewDeck,samples.review,capture.spec,signal,assertPaths);
   assertPaths();
@@ -228,7 +335,7 @@ async function finishOne({opts,managed,release,capture,clip,key,names,samples,ma
   if(splits.length) await fs.promises.writeFile(path.join(stage,'parts.txt.partial'),partsText(splits),{flag:'wx'});
   const record=(relative,staged)=>hashRecord(path.join(stage,staged)).then((r)=>({relative,staged,...r}));
   const publish=await Promise.all([
-    record(names.master,path.basename(movies.master)),record(names.hd,path.basename(movies.hd)),
+    ...['master','hd'].map(k=>({relative:names[k],staged:path.basename(movies[k]),...verifiedMovies.expected[k]})),
     ...reviews.map((r)=>record(`${names.review}/${r.name}`,r.name)),
     ...splits.flatMap((s)=>s.parts.map((r)=>record(r.name,r.name))),
     ...(splits.length?[record(names.parts,'parts.txt.partial')]:[]),
@@ -239,7 +346,7 @@ async function finishOne({opts,managed,release,capture,clip,key,names,samples,ma
   }
   const report={schema:FINISH_REPORT,verdict:'PASS',key,names,take:opts.take,rehearsal:opts.rehearsal,frames:n,rate:60,
     identity:capture.identity,provenance,source:{first:capture.spec.first,last:capture.spec.last,captureKey:capture.captureKey,backend:capture.backend,
-      completedGate:capture.currentGate,gateEvidence:capture.gateEvidence,
+      completedGate:capture.currentGate,gateEvidence:capture.gateEvidence,mediaTools:capture.captureMediaTools,
       totalChunks:capture.chunks.length,captureBytes:capture.bytes,proofReceipts:capture.proofs,rawIndexedSha256:feed.sourceDigest,
       acceptedProvisional:capture.acceptedProvisional,
       chunks:capture.chunks.map(({index,first,last,sha256,bytes})=>({index,first,last,sha256,bytes}))},
@@ -251,10 +358,10 @@ async function finishOne({opts,managed,release,capture,clip,key,names,samples,ma
   await writeNewJson(path.join(stage,'report.json.partial'),report,assertPaths);
   publish.push(await record(names.markdown,'report.md.partial'),await record(names.report,'report.json.partial'));
   const j={schema:JOURNAL,key,names,stage:path.basename(stage),stageIdentity:owner.identity,publish,splits};
+  await verifiedMovies.verify();
+  await assertAuthority();
   await writeNewJson(journal,j,assertPaths);
-  if(provenance.order)need(equal(capture.gateEvidence,verifyAcceptedGateFiles(path.dirname(capture.dir),provenance.order,
-    capture.currentGate,capture.acceptedProvisional?.gateReportSha256)),'Accepted numbered gate evidence changed before promotion.');
-  await publishJournal(j,managed,release,assertRoots);
+  await publishJournal(j,managed,release,assertRoots,publishRecord,assertAuthority,assertInputs);
   return {...j,report,reused:false};
 }
 
@@ -264,16 +371,35 @@ export async function main(argv,{say=console.log,signal}={}) {
     const checked=parseFinishOrderBlock(fs.readFileSync(argv[1]==='-'?0:argv[1],'utf8'));
     return `FINISH ORDER BLOCK: OK backend=${checked.backend} gate=${checked.gateReportSha256}`;
   }
-  if(argv[0]==='--check-launch') {
+  if(argv[0]==='--check-current-order') {
+    need(argv.length===2,'Supply the exact authenticated FINISH order SHA.');
+    const order=await finishOrderDigest(ROOT,argv[1],signal);
+    return `FINISH CURRENT ORDER: OK ${order.commit}`;
+  }
+  if(argv[0]==='--native-selftest') {
+    need(argv.length===3&&process.platform==='win32','The local FINISH self-test requires Windows, the numbered task directory and authenticated order SHA.');
+    const order=await finishOrderDigest(ROOT,argv[2],signal);
+    const log=requireTaskLog(ROOT,path.join(argv[1],'finish.log'),order.commit);
+    requireOpenTask(log);
+    await nativeFinishSelfTest(path.dirname(log),order.commit,signal);
+    return 'FINISH NATIVE SELF-TEST: OK';
+  }
+  if(argv[0]==='--check-local-acceptance') {
+    need(argv.length===3&&process.platform==='win32','The local FINISH acceptance check requires Windows, the authenticated order SHA and exact task log.');
+    const order=await finishOrderDigest(ROOT,argv[1],signal);
+    const toolchain=await inspectMediaTools(undefined,signal);
+    const results=await withMediaTools(toolchain,()=>checkLocalAcceptance(ROOT,order,argv[2],toolchain,signal));
+    for(const [role,r] of Object.entries(results))say(`FINISH FILE ${role} bytes=${r.bytes} sha256=${r.sha256} SAR=1:1 DAR=16:9`);
+    return 'FINISH LOCAL CHECK: OK, pending the separate fresh authenticated S8 round and player review';
+  }
+  if(argv[0]==='--check-launch-layout') {
     need(argv.length===3&&process.platform==='win32','The local FINISH launch check requires Windows, the capture path and the authenticated order SHA.');
     const order=await finishOrderDigest(ROOT,argv[2],signal);
     const work=path.resolve(ROOT,'..','work'),capture=path.resolve(argv[1]);
     need(capture===path.join(work,order.directory),'The local FINISH launch capture is not the fixed ordered directory.');
     for(const dir of [path.join(work,'logs'),path.join(work,'start.lock'),path.join(ROOT,FINISH_ROOT)])validateFinishPaths(capture,dir);
     await assertFixedNtfsVolume(capture,signal);
-    const expected=['capture-run.json','inventory.json','capture-report.json'];
-    for(const f of expected)await hashRecord(path.join(capture,f));
-    return 'FINISH LAUNCH CHECK: OK';
+    return 'FINISH LAUNCH LAYOUT: OK';
   }
   const started=performance.now();
   let count=0,total=11861,phase='read-only preflight',phaseStarted=started,phaseTotal=total;
@@ -288,6 +414,7 @@ export async function main(argv,{say=console.log,signal}={}) {
   },25000);
   let unlock,releaseCapture;
   try {
+    say(`finish: nodePid=${process.pid}`);
     let opts;
     try { opts=argumentsOf(argv); } catch(e) { throw new Error(`inputs: ${singleLine(e)}`,{cause:e}); }
     const planned=path.resolve(ROOT,FINISH_ROOT);
@@ -306,19 +433,31 @@ export async function main(argv,{say=console.log,signal}={}) {
       if(order) {
         need(process.platform==='win32','Production FINISH requires the fixed native Windows PC.');
         need(!opts.acceptedGate,'Production accepts only the gate digest pinned by the FINISH order.');
+        need(opts.assets===path.join(ROOT,FINISH_ROOT,'inputs'),'Production FINISH requires the explicit fixed local inputs folder and never retrieves media.');
         const fixed=path.resolve(ROOT,'..','work',order.directory);
         need(paths.capture===directoryIdentity(fixed).path && path.basename(paths.capture)===order.directory,
           'The capture is not the fixed directory in the FINISH order.');
+        say(`finish: authenticated order=${order.commit}`);
       }
       manifest=await manifestAt(ROOT,cfg,cut,path.join(ROOT,'handoff/desktop/finish.json'),{...opts,authorizedSha256});
     }
     catch (e) { throw new Error(singleLine(e).startsWith('inputs:')?singleLine(e):`inputs: ${singleLine(e)}`,{cause:e}); }
     say('finish: verifying checkout, COMPLETE receipt, all chunk SHA-256s and decoded counts');
-    releaseCapture=await claimCaptureRead(paths.capture).catch(e=>{throw new Error(`inputs: ${singleLine(e)}`,{cause:e});});
-    const captureIdentity=directoryIdentity(paths.capture);
     await assertFixedNtfsVolume(paths.managed,signal);
     const toolchain=await inspectMediaTools(undefined,signal);
-    const provenance={qa:FINISH_REPORT,order,tools:await finishToolProvenance(ROOT,signal),toolchain};
+    let nativeReceipt=null,nativeFile=null;
+    if(order) {
+      need(opts.nativeReceipt&&path.basename(opts.nativeReceipt)==='native-selftest.json','The native self-test receipt is required before reading capture receipts.');
+      const log=requireTaskLog(ROOT,path.join(path.dirname(opts.nativeReceipt),'finish.log'),order.commit);
+      requireOpenTask(log);
+      nativeFile=path.join(path.dirname(log),'native-selftest.json');
+      nativeReceipt=await verifyNativeSelfTest(nativeFile,order.commit,toolchain);
+      say(`finish: native self-test sha256=${nativeReceipt}`);
+    }
+    releaseCapture=await claimCaptureRead(paths.capture).catch(e=>{throw new Error(`inputs: ${singleLine(e)}`,{cause:e});});
+    const captureIdentity=directoryIdentity(paths.capture);
+    const keyProvenance={qa:FINISH_REPORT,order,tools:await finishToolProvenance(ROOT,signal),toolchain};
+    const provenance={...keyProvenance,nativeReceipt};
     say(`finish: preflight media builds ${toolchain.ffmpeg.firstLine}; ${toolchain.ffprobe.firstLine}; Node ${toolchain.node.version}`);
     return await withMediaTools(toolchain,async()=>{
     const capture=await captureProof(paths.capture,ROOT,cfg,cut,opts.rehearsal,signal,
@@ -355,11 +494,28 @@ export async function main(argv,{say=console.log,signal}={}) {
     const names=namesFor(opts.take,opts.rehearsal);
     const key=digest({manifest:opts.rehearsal?digest({encoder:manifest.mf.encoder,cueFingerprint:manifest.mf.cueFingerprint,
       assets:clip.assets,band:clip.band}):manifest.sha256,take:opts.take,rehearsal:opts.rehearsal,spec:capture.spec,identity:capture.identity,
-      captureKey:capture.captureKey,captureProofReceipts:capture.proofs,backend:capture.backend,provenance,
+      captureKey:capture.captureKey,captureProofReceipts:capture.proofs,captureMediaTools:capture.captureMediaTools,backend:capture.backend,provenance:keyProvenance,
       ...(capture.acceptedProvisional?{acceptedGate:capture.acceptedProvisional.gateReportSha256}:{}),
       chunks:capture.chunks.map(({first,last,bytes,sha256})=>[first,last,bytes,sha256])});
     const samples=samplePlan(cut,capture.spec,manifest.witnesses);
-    const done=await finishOne({opts,managed,release,capture,clip,key,names,samples,manifest,provenance,signal,say,assertRoots,tick});
+    const assertAuthority=async()=>{
+      if(order)need(equal(await finishOrderDigest(ROOT,order.commit,signal),order),'Authenticated FINISH order changed during local proof.');
+    };
+    const assertInputs=async()=>{
+      assertRoots();
+      await assertSourceProofBytes(capture);
+      await verifyInputs(path.dirname(clip.files.aac),clip);
+      if(order){
+        need(equal(capture.gateEvidence,verifyAcceptedGateFiles(path.dirname(capture.dir),order,capture.currentGate,
+          capture.acceptedProvisional?.gateReportSha256)),'Accepted numbered gate evidence changed before promotion.');
+        need(await verifyNativeSelfTest(nativeFile,order.commit,toolchain)===nativeReceipt,'Native self-test receipt changed before promotion.');
+      }
+      await recheckMediaTools(toolchain);
+      need(equal(provenance.tools,await finishToolProvenance(ROOT,signal)),'FINISH checker bytes changed during proof.');
+      assertRoots();
+    };
+    const done=await finishOne({opts,managed,release,capture,clip,key,names,samples,manifest,provenance,signal,say,assertRoots,tick,assertAuthority,assertInputs});
+    await assertAuthority();
     say(qualityLine(done.report.samples.minimumOutside));
     const sizeLabels=opts.rehearsal?['master540','scaled270']:['film4k','film1080'];
     return `FINISH: PASS frames=${total} ${sizeLabels[0]}=${done.report.outputs.master.bytes} ${sizeLabels[1]}=${done.report.outputs.hd.bytes}${done.reused?' reused=yes':''}`;

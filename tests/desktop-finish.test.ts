@@ -2,14 +2,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { Readable } from 'node:stream';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FINISH_ROOT, argumentsOf, main, namesFor, publishJournal } from '../tools/desktop-finish.mjs';
+import { setTimeout as pause } from 'node:timers/promises';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { FINISH_ROOT, argumentsOf, assertMovieReceipt, assertSourceProofBytes, holdMovieProofBytes, main, namesFor, publishJournal } from '../tools/desktop-finish.mjs';
 import { audioProof, bandGraph, encoderArguments, exactCaptureToolVersions, finishArguments, inspectMediaTools, ptsGrid, rawin, rawSize,
-  readRawFrames, recheckMediaTools, run, STRICT, videoAndPackets } from '../tools/lib/desktop-finish-media.mjs';
+  probe, readRawFrames, recheckMediaTools, run, STRICT, videoAndPackets, videoPacketLedger } from '../tools/lib/desktop-finish-media.mjs';
+import { inspectFinalPresentation } from '../tools/lib/desktop-finish-presentation.mjs';
+import { nativeFinishSelfTest, testDisposableMedia, testDisposableTransaction, verifyNativeSelfTest } from '../tools/lib/desktop-finish-native.mjs';
 import { CAPTURE_MANIFEST_SHA256, FINISH_BLOCK_END, FINISH_BLOCK_START, FROZEN_ENGINE, FROZEN_READY_COMMIT, acceptedCaptureGate,
   acceptedOrderGate, assertPinnedCaptureGates, calibratedFloor, captureProof, claimCaptureRead, claimFinish, cueWitnesses,
   exclusiveStage, finishOrderDigest, hashRecord, inputFiles, manifestAt, parseFinishOrderBlock, partsText, publishRecord, splitFile,
@@ -18,6 +21,7 @@ import { claimDesktopFolder } from '../tools/lib/desktop-lock.mjs';
 import { compareDecks, exactStripBlend, metricGate, proveEveryFrame, proveExactPackets, proveOutput,
   regionMetrics, sameTop, samplePlan } from '../tools/lib/desktop-finish-qa.mjs';
 import { config } from '../tools/lib/paths.mjs';
+import { state } from '../tools/lib/hash.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
 const temps:string[]=[];
@@ -27,6 +31,89 @@ const auditedManifestSha='b50d2516a013aedbc30cfc569e91e435efac21c4debc2febcf94ab
 const sha256=(data:Buffer|string)=>createHash('sha256').update(data).digest('hex');
 const orderBlock=(backend='d3d11',gate='a'.repeat(64))=>
   [FINISH_BLOCK_START,`ACCEPTED_CAPTURE_DIR: $W/capture-${backend}`,`ACCEPTED_GATE_REPORT_SHA256: ${gate}`,FINISH_BLOCK_END].join('\n');
+
+const fixedOrigin='https://github.com/BrandonChurch93/The-Carcass-Perplexity.git';
+const gitFixturePaths=['tools','package.json','package-lock.json','config','cut','assets-src/subs'];
+function gitFixture(dir:string,...args:string[]) {
+  const p=spawnSync('git',['-C',dir,...args],{encoding:'utf8',timeout:15000});
+  expect(p.status,p.stderr||p.error?.message).toBe(0);
+  return p.stdout;
+}
+const shellQuote=(s:string)=>"'"+s.replaceAll("'","'\"'\"'")+"'";
+const bashPath=()=>{
+  if(process.platform!=='win32')return 'bash';
+  const p=gitFixture(root,'--exec-path').trim();
+  return path.join(path.dirname(path.dirname(path.dirname(p))),'bin','bash.exe');
+};
+const shellPath=(p:string)=>process.platform==='win32'?p.replaceAll('\\','/'):p;
+function orderFixture() {
+  const top=temp(), origin=path.join(top,'local origin'), film=path.join(top,'film with space'), work=path.join(top,'work');
+  fs.mkdirSync(origin);
+  gitFixture(origin,'init','-q','-b','main');
+  gitFixture(origin,'config','user.name','Brandon Church');
+  gitFixture(origin,'config','user.email','200545962+BrandonChurch93@users.noreply.github.com');
+  fs.writeFileSync(path.join(origin,'.gitignore'),'/out/\n/node_modules\n');
+  fs.writeFileSync(path.join(origin,'.gitattributes'),'* -text\n');
+  for(const name of [...gitFixturePaths,'handoff/desktop/finish.json']) {
+    const dst=path.join(origin,name);
+    fs.mkdirSync(path.dirname(dst),{recursive:true});
+    fs.cpSync(path.join(root,name),dst,{recursive:true});
+  }
+  gitFixture(origin,'add','.');
+  gitFixture(origin,'commit','-qm','READY: synthetic test origin');
+  const tree=sha256(gitFixture(origin,'ls-tree','-r','-z','HEAD','--',...gitFixturePaths));
+  gitFixture(origin,'commit','--allow-empty','-qm','FINISH: disposable first-parent order','-m',
+    `FINISH-MANIFEST-SHA256: ${auditedManifestSha}\nFINISH-TOOLS-SHA256: ${tree}\n\n${orderBlock()}`);
+  gitFixture(top,'clone','-q','--no-local',origin,film);
+  gitFixture(film,'remote','set-url','origin',fixedOrigin);
+  gitFixture(film,'config','--local',`url.${pathToFileURL(origin).href}.insteadOf`,fixedOrigin);
+  const sha=gitFixture(film,'rev-parse','HEAD').trim();
+  gitFixture(film,'checkout','-q','--detach',sha);
+  fs.symlinkSync(path.join(root,'node_modules'),path.join(film,'node_modules'),process.platform==='win32'?'junction':'dir');
+  const capture=path.join(work,'capture-d3d11'), logs=path.join(work,'logs');
+  fs.mkdirSync(capture,{recursive:true});fs.mkdirSync(logs);
+  fs.writeFileSync(path.join(capture,'inventory.json'),'Preserve disposable fixed capture receipts.\n');
+  fs.writeFileSync(path.join(work,'powershell-way.txt'),'plain\n');
+  const note=(subject:string)=>{
+    gitFixture(origin,'commit','--allow-empty','-qm',subject);
+    return gitFixture(origin,'rev-parse','HEAD').trim();
+  };
+  const shell=(code:string,env:NodeJS.ProcessEnv=process.env)=>spawnSync(bashPath(),
+    ['--noprofile','--norc','-c',code],{cwd:film,env,encoding:'utf8',timeout:30000});
+  return {top,origin,film,work,logs,capture,sha,tree,note,shell};
+}
+
+function literalOrder(f:ReturnType<typeof orderFixture>) {
+  const doc=fs.readFileSync(path.join(root,'handoff/desktop/finish-kit/SECTION-F.md'),'utf8');
+  const source=doc.match(/^```bash\n(# FINISH \(background[^]*?)^```$/m)?.[1];
+  if(!source)throw new Error('The literal FINISH launch block is absent.');
+  return source.replace(/^cd \/c\/Users\/.*$/m,`cd ${shellQuote(shellPath(f.film))}`)
+    .replace(/^TOOLS='[a-f0-9]{64}'$/m,`TOOLS='${f.tree}'`);
+}
+
+function literalStandIns(f:ReturnType<typeof orderFixture>) {
+  const bin=path.join(f.top,'stub-bin');fs.mkdirSync(bin);
+  const sh=(name:string,lines:string[])=>fs.writeFileSync(path.join(bin,name),['#!/bin/bash',...lines,''].join('\n'),{mode:0o755});
+  sh('powershell',['printf "%s\\n" "${PROBE_TEXT:-TOOL CLEAR}"','exit "${PROBE_EXIT:-0}"']);
+  sh('node',[
+    'case "$2" in',
+    '  --check-launch-layout) test -d "$3"; printf "%s\\n" "FINISH LAUNCH LAYOUT: TEST DOUBLE"; exit 0 ;;',
+    '  --native-selftest)',
+    '    test -d "$CARCASS_WORK_WIN/start.lock" || exit 98',
+    '    printf "%s\\n" "$$" > "$CARCASS_WORK_WIN/stub-native-child.pid"',
+    '    if [ -n "$PROBE_HOLD" ]; then while :; do sleep 0.1; done; fi',
+    '    printf "%s\\n" "disposable platform double" > "$3/native-selftest.json"',
+    '    exit "${NATIVE_EXIT:-0}" ;;',
+    '  --capture)',
+    '    test "$8" = "--native-receipt" && test -f "$9" || exit 97',
+    '    test -d "$CARCASS_WORK_WIN/start.lock" || exit 98',
+    '    printf "%s\\n" "FINISH: test double worker ended"',
+    '    exit "${WORKER_EXIT:-0}" ;;',
+    'esac',
+    `exec ${shellQuote(process.execPath)} "$@"`,
+  ]);
+  return {...process.env,PATH:bin+path.delimiter+process.env.PATH};
+}
 
 function isolatedFinish() {
   const d=temp(), tools=path.join(d,'tools'), ignored=path.join(d,'.gitignore');
@@ -49,8 +136,8 @@ function directoryLedger(dir:string):string[] {
   }).sort();
 }
 
-const muxDims={width:128,height:96,first:0,last:23,framesTotal:24}, muxHd={width:64,height:48};
-const muxBand={width:128,height:32,y:64};
+const muxDims={width:128,height:72,first:0,last:23,framesTotal:24}, muxHd={width:64,height:36};
+const muxBand={width:128,height:32,y:40};
 const muxSamples={positions:[0,14,23]};
 const muxTiming={master:[],hd:[]};
 function solidYuv(w:number,h:number,luma:number) {
@@ -62,8 +149,9 @@ function setGlyph(b:Buffer,frame:number,shift=0,strength=214) {
     if(shape)b[y*muxBand.width+x+shift]=strength+(frame%3);
   }
 }
-async function muxFixture(d:string,fault:string) {
-  const {width:w,height:h,framesTotal:n}=muxDims;
+async function muxFixture(d:string,fault:string,height=muxDims.height) {
+  const dims={...muxDims,height},hd={...muxHd,height:height/2},band={...muxBand,y:height-muxBand.height};
+  const {width:w,height:h,framesTotal:n}=dims;
   const chunks=[{first:0,last:5,frames:6},{first:6,last:17,frames:12},{first:18,last:23,frames:6}];
   const source=Array.from({length:n},(_,i)=>{
     const b=solidYuv(w,h,47+i*3);
@@ -87,12 +175,12 @@ async function muxFixture(d:string,fault:string) {
       '-movie_timescale','48000','-movflags','+faststart',f]);
     return f;
   };
-  const clip={band:muxBand,files:{
+  const clip={band,files:{
     colour:await lossless('colour',colours,muxBand),
     alpha:await lossless('alpha',alphas,muxBand),
     aac:await tune('approved audio'),
   }};
-  const files=await Promise.all(chunks.map((c,i)=>lossless(`capture ${i}`,source.slice(c.first,c.last+1),muxDims)));
+  const files=await Promise.all(chunks.map((c,i)=>lossless(`capture ${i}`,source.slice(c.first,c.last+1),dims)));
   const movies={master:path.join(d,'finished master.mp4'),hd:path.join(d,'finished HD.mp4')};
   const actualSource=[...source], actualFiles={...clip.files};
   switch(fault) {
@@ -118,9 +206,9 @@ async function muxFixture(d:string,fault:string) {
   case 'AAC offset by one frame': actualFiles.aac=await tune('offset audio',true);break;
   }
   const audit=path.join(d,'preencode.yuv');
-  await run('ffmpeg',finishArguments({cfg:config(),dimensions:muxDims,hd:muxHd,band:muxBand,clip:actualFiles,movies,samples:muxSamples.positions,audit}),
+  await run('ffmpeg',finishArguments({cfg:config(),dimensions:dims,hd,band,clip:actualFiles,movies,samples:muxSamples.positions,audit}),
     {input:Buffer.concat(actualSource)});
-  return {movies,clip,files,chunks,dims:muxDims,hd:muxHd,samples:muxSamples,cfg:config(),stage:d,timing:muxTiming};
+  return {movies,clip,files,chunks,dims,hd,samples:muxSamples,cfg:config(),stage:d,timing:muxTiming};
 }
 
 describe('desktop finish custody and Windows paths',()=>{
@@ -362,8 +450,8 @@ describe('desktop finish custody and Windows paths',()=>{
     expect(tools.node.version).toBe(process.version);
     expect(tools.ffmpeg.sha256).toMatch(/^[a-f0-9]{64}$/);
     const old={ffmpeg:tools.ffmpeg.firstLine,ffprobe:tools.ffprobe.firstLine};
-    expect(()=>exactCaptureToolVersions(tools,old,old)).not.toThrow();
-    expect(()=>exactCaptureToolVersions(tools,{...old,ffmpeg:'ffmpeg version replacement'},old)).toThrow(/exact build strings/);
+    expect(exactCaptureToolVersions(tools,old,old)).toMatchObject({versionLines:old,captureTimeExecutableBytes:'UNKNOWN'});
+    expect(()=>exactCaptureToolVersions(tools,{...old,ffmpeg:'ffmpeg version replacement'},old)).toThrow(/exact first version lines/);
     await expect(recheckMediaTools({...tools,ffmpeg:{...tools.ffmpeg,sha256:'f'.repeat(64)}})).rejects.toThrow(/executable changed/);
   },15000);
   it('does not let inherited FFREPORT write an unrelated filesystem receipt',async()=>{
@@ -636,4 +724,384 @@ describe('finish QA on real stock-encoded and muxed files with legal PTS',()=>{
     await expect(proveOutput({file:p.movies.master,dims:muxDims,total:muxDims.framesTotal,
       rehearsal:true,preparedAudio,loudness:false})).rejects.toThrow(/AAC packet payload, order, timeline PCM/);
   },30000);
+});
+
+describe('FINISH literal order, local recovery and authenticated S8',()=>{
+  const fresh=(f:ReturnType<typeof orderFixture>)=>
+    f.shell(`set -e -o pipefail; . tools/desktop-finish-launch.sh; carcass_finish_fresh_order ${f.sha}`);
+  const launched=(f:ReturnType<typeof orderFixture>)=>fs.readdirSync(f.logs).map(n=>path.join(f.logs,n,'finish.log')).sort();
+  it('accepts one successful fresh stock S8 look over status only and refuses an origin failure despite a cached valid order',async()=>{
+    const f=orderFixture(), status=f.note('Status: not an order'), original=directoryLedger(f.capture);
+    const first=fresh(f);
+    expect(first.status,first.stderr).toBe(0);
+    expect(first.stdout).toMatch(/WAIT: no new order on main \(looked 1 times/);
+    expect(first.stdout.trimEnd().split('\n').at(-1)).toBe(`FINISH CURRENT ORDER: OK ${f.sha}`);
+    expect(gitFixture(f.film,'rev-parse','refs/remotes/origin/main').trim()).toBe(status);
+    fs.renameSync(f.origin,f.origin+' offline');
+    const fault=fresh(f);
+    expect(fault.status).toBe(75);
+    expect(fault.stdout).toMatch(/last fetch failed/);
+    expect(fault.stdout).not.toContain('FINISH CURRENT ORDER: OK');
+    await expect(finishOrderDigest(f.film,f.sha)).resolves.toMatchObject({commit:f.sha});
+    expect(gitFixture(f.film,'rev-parse','HEAD').trim()).toBe(f.sha);
+    expect(directoryLedger(f.capture)).toEqual(original);
+  },30000);
+  it.skipIf(process.platform==='win32')('runs the literal bootstrap and refuses TOOL CLEAR when the actual probe exit is nonzero',()=>{
+    const f=orderFixture(), original=directoryLedger(f.capture), code=literalOrder(f), base=literalStandIns(f);
+    const falseClear=f.shell(code,{...base,PROBE_TEXT:'TOOL CLEAR',PROBE_EXIT:'19'});
+    expect(falseClear.status,falseClear.stderr).toBe(76);
+    expect(falseClear.stdout).toContain('TOOL CLEAR');
+    expect(launched(f)).toEqual([]);
+    expect(fs.existsSync(path.join(f.work,'start.lock'))).toBe(false);
+    const polluted=f.shell(code,{...base,PROBE_TEXT:'TOOL CLEAR\nUNEXPECTED'});
+    expect(polluted.status,polluted.stderr).toBe(76);
+    expect(polluted.stdout).toContain('UNEXPECTED');
+    expect(launched(f)).toEqual([]);
+    expect(directoryLedger(f.capture)).toEqual(original);
+  },30000);
+  it.skipIf(process.platform==='win32')('runs the literal bootstrap, retains numbered failed and interrupted native tasks and never starts around a stale shell lease',async()=>{
+    const f=orderFixture(), original=directoryLedger(f.capture), code=literalOrder(f), base=literalStandIns(f);
+    const failed=f.shell(code,{...base,NATIVE_EXIT:'31'});
+    expect(failed.status,failed.stderr).toBe(31);
+    let logs=launched(f);
+    expect(logs).toHaveLength(1);
+    expect(fs.readFileSync(logs[0]+'.exit','utf8')).toBe('31\n');
+    expect(fs.readFileSync(logs[0],'utf8')).not.toContain('test double worker ended');
+    expect(fs.existsSync(path.join(f.work,'start.lock'))).toBe(false);
+    const marker=path.join(f.work,'stub-native-child.pid'); fs.unlinkSync(marker);
+    const child=spawn(bashPath(),['--noprofile','--norc','-c',code],{cwd:f.film,env:{...base,PROBE_HOLD:'1'},detached:true,
+      stdio:['ignore','pipe','pipe']});
+    const closed=once(child,'close'); child.stdout.resume(); child.stderr.resume();
+    const lock=path.join(f.work,'start.lock');
+    try {
+      for(let attempts=0;!fs.existsSync(marker)&&attempts<150;attempts++)await pause(50);
+      expect(fs.existsSync(marker)).toBe(true);
+      expect(fs.existsSync(lock)).toBe(true);
+      process.kill(-child.pid!,'SIGKILL');
+      expect(await closed).toEqual([null,'SIGKILL']);
+      expect(fs.existsSync(lock)).toBe(true);
+      logs=launched(f);
+      expect(logs).toHaveLength(2);
+      expect(logs.filter(l=>!fs.existsSync(l+'.exit'))).toHaveLength(1);
+      const competing=f.shell(code,base);
+      expect(competing.status,competing.stderr).toBe(75);
+      expect(launched(f)).toEqual(logs);
+      expect(directoryLedger(f.capture)).toEqual(original);
+      // The fixture just killed its own entire process group and waited for the
+      // shell. Model separately authorized recovery, not an operator auto-retry.
+      fs.rmdirSync(lock);
+      const refused=f.shell(code,{...base,WORKER_EXIT:'23'});
+      expect(refused.status,refused.stderr).toBe(23);
+      expect(launched(f)).toHaveLength(3);
+      expect(launched(f).filter(l=>fs.existsSync(l+'.exit')).map(l=>fs.readFileSync(l+'.exit','utf8')).sort()).toEqual(['23\n','31\n']);
+      expect(directoryLedger(f.capture)).toEqual(original);
+    } finally { if(child.exitCode===null&&child.signalCode===null)process.kill(-child.pid!,'SIGKILL');await closed; }
+  },45000);
+  it('exercises actual disposable files, a competing writer and interrupted OS lease recovery',async()=>{
+    const d=path.join(temp(),'finish-native-0123456789ab');fs.mkdirSync(d);
+    const result=await testDisposableTransaction(d);
+    expect(result).toMatchObject({rename:true,longPath:true,aliasRefused:true,leaseInterruptedAndResumed:true,injectedEnospc:true,noClobber:true});
+    expect(result.freeBytes).toBeGreaterThanOrEqual(16*1024*1024);
+    expect(fs.readdirSync(path.join(d,'release')).sort()).toEqual(['first.bin','second.bin']);
+    expect(fs.readdirSync(d).some(name=>fs.lstatSync(path.join(d,name)).isSymbolicLink())).toBe(false);
+  },20000);
+  it('runs the portable side of the native self-test on an actual 12-frame H.264 and 9,600-sample AAC file',async()=>{
+    const toolchain=await inspectMediaTools();
+    await expect(testDisposableMedia(temp(),toolchain)).resolves.toEqual({checkedFrames:12,checkedSamples:9600});
+  },15000);
+  it.runIf(process.platform==='win32')('runs the literal native disposable checks and refuses a real junction before writing beside the capture',async()=>{
+    const g=orderFixture(), target=g.capture+', preserved';fs.renameSync(g.capture,target);
+    fs.symlinkSync(target,g.capture,'junction');
+    const ledger=directoryLedger(target);
+    const refused=g.shell(literalOrder(g));
+    expect(refused.status,refused.stderr).toBe(1);
+    expect(refused.stdout).toMatch(/symlink or junction|alias/);
+    expect(launched(g)).toEqual([]);
+    expect(directoryLedger(target)).toEqual(ledger);
+    const f=orderFixture(), original=directoryLedger(f.capture);
+    const result=f.shell(literalOrder(f)), logs=launched(f);
+    expect(result.status,result.stderr||result.stdout).toBe(1);
+    expect(logs).toHaveLength(1);
+    const r=fs.readFileSync(logs[0],'utf8');
+    expect(r).toContain('FINISH NATIVE SELF-TEST: OK');
+    expect(r).toMatch(/FINISH: FAIL inputs:/);
+    expect(fs.readFileSync(logs[0]+'.exit','utf8')).toMatch(/^1\r?\n$/);
+    const receipt=path.join(path.dirname(logs[0]),'native-selftest.json');
+    await expect(verifyNativeSelfTest(receipt,f.sha,await inspectMediaTools())).resolves.toMatch(/^[a-f0-9]{64}$/);
+    expect(directoryLedger(f.capture)).toEqual(original);
+  },90000);
+  it.skipIf(process.platform==='win32')('refuses to issue a native self-test receipt on Linux',async()=>{
+    const d=temp(), order='a'.repeat(40);
+    await expect(nativeFinishSelfTest(d,order)).rejects.toThrow(/requires native Windows/);
+    expect(fs.readdirSync(d)).toEqual([]);
+  });
+  for(const name of ['HALT','CURE'])it(`refuses local PASS and acceptance when a newer fetched ${name} arrives during release promotion`,async()=>{
+    const f=orderFixture(), capLedger=directoryLedger(f.capture), out=temp(), release=path.join(out,'release');
+    const stage=path.join(out,'.partial-t1-a740-ace'), owner=exclusiveStage(stage);fs.mkdirSync(release);
+    const p=await muxFixture(stage,'none');
+    await proveEveryFrame(p);const replay=await proveExactPackets(p);
+    const proof=path.join(stage,'report.partial');
+    fs.writeFileSync(proof,JSON.stringify({verdict:'PASS',ledgers:replay.ledgers}));
+    const rows=await Promise.all([['Master.mp4',p.movies.master],['Smaller.mp4',p.movies.hd],['proof.json',proof]].map(async([relative,file])=>
+      ({relative,staged:path.basename(file),...await hashRecord(file)})));
+    await expect(finishOrderDigest(f.film,f.sha)).resolves.toMatchObject({commit:f.sha});
+    let newest='';
+    await expect(publishJournal({stage:path.basename(stage),stageIdentity:owner.identity,names:{report:'proof.json'},publish:rows},
+      out,release,owner.assert,async(src,dst,row,opts)=>{
+        await publishRecord(src,dst,row,opts);
+        if(row.relative==='Master.mp4'){
+          newest=f.note(`${name}: arrives during the authorized local task`);
+          const watch=spawnSync(process.execPath,['tools/desktop-wait.mjs','--minutes','0','--every','60'],{cwd:f.film,encoding:'utf8'});
+          expect(watch.status,watch.stderr).toBe(0);
+          expect(watch.stdout).toContain(`ORDER: ${newest} ${name}:`);
+        }
+      },()=>finishOrderDigest(f.film,f.sha))).rejects.toThrow(/not the authenticated newest first-parent FINISH order/);
+    expect(await hashRecord(path.join(release,'Master.mp4'))).toMatchObject({sha256:rows[0].sha256});
+    expect(await hashRecord(path.join(release,'Smaller.mp4'))).toMatchObject({sha256:rows[1].sha256});
+    expect(await hashRecord(proof)).toMatchObject({sha256:rows[2].sha256});
+    expect(fs.readdirSync(release).sort()).toEqual(['Master.mp4','Smaller.mp4']);
+    const after=fresh(f);
+    expect(after.status).toBe(75);
+    expect(after.stdout).toContain(`ORDER: ${newest}`);
+    expect(after.stdout).not.toContain('FINISH CURRENT ORDER: OK');
+    expect(gitFixture(f.film,'rev-parse','HEAD').trim()).toBe(f.sha);
+    expect(directoryLedger(f.capture)).toEqual(capLedger);
+  },45000);
+  it('refuses a staging movie changed after media proof and a capture chunk changed during promotion',async()=>{
+    const out=temp(), release=path.join(out,'release'), stage=path.join(out,'.partial-t1-c5-eea5'), cap=path.join(out,'capture');
+    const owner=exclusiveStage(stage);fs.mkdirSync(release);fs.mkdirSync(cap);
+    const p=await muxFixture(stage,'none'), held=await holdMovieProofBytes(p.movies,owner.assert);
+    await proveEveryFrame(p);await proveExactPackets(p);
+    const original=fs.readFileSync(p.movies.hd), changed=Buffer.from(original), x=fixtureMp4(changed);
+    changed.writeUInt16BE(0,x.audio.tkhd+36);
+    fs.writeFileSync(p.movies.hd,changed);
+    await expect(held.verify()).rejects.toThrow(/movie bytes changed between initial mux, QA and promotion/);
+    fs.writeFileSync(p.movies.hd,original);
+    await expect(held.verify()).resolves.toBeUndefined();
+    const receipt=path.join(cap,'capture-run.json'), chunk=path.join(cap,'chunk0.mp4');
+    fs.writeFileSync(receipt,'read-only receipt');fs.copyFileSync(p.files[0],chunk);
+    const source={identity:state(),proofs:{'capture-run.json':sha256('read-only receipt')},dir:cap,files:[chunk],
+      chunks:[{file:'chunk0.mp4',...await hashRecord(chunk)}]};
+    const proof=path.join(stage,'report.partial');fs.writeFileSync(proof,'{"verdict":"PASS"}');
+    const rows=await Promise.all([['Master.mp4',p.movies.master],['Smaller.mp4',p.movies.hd],['proof.json',proof]].map(async([relative,file])=>
+      ({relative,staged:path.basename(file),...await hashRecord(file)})));
+    await expect(assertSourceProofBytes(source)).resolves.toBeUndefined();
+    await expect(publishJournal({stage:path.basename(stage),stageIdentity:owner.identity,names:{report:'proof.json'},publish:rows},
+      out,release,owner.assert,async(src,dst,row,opts)=>{
+        await publishRecord(src,dst,row,opts);
+        if(row.relative==='Master.mp4')fs.copyFileSync(p.files[1],chunk);
+      },undefined,()=>assertSourceProofBytes(source))).rejects.toThrow(/Capture chunk bytes changed/);
+    expect(fs.existsSync(path.join(release,'proof.json'))).toBe(false);
+    expect(fs.readFileSync(receipt,'utf8')).toBe('read-only receipt');
+    expect(fs.readFileSync(proof,'utf8')).toBe('{"verdict":"PASS"}');
+  },45000);
+});
+
+type TestBox={start:number;body:number;end:number};
+function fixtureBoxes(b:Buffer,start:number,end:number,kind:string):TestBox[] {
+  const found:TestBox[]=[];
+  for(let at=start;at<end;) {
+    const size=b.readUInt32BE(at);
+    if(size<8||at+size>end)throw new Error('Malformed test fixture box');
+    if(b.toString('latin1',at+4,at+8)===kind)found.push({start:at,body:at+8,end:at+size});
+    at+=size;
+  }
+  return found;
+}
+function fixtureChild(b:Buffer,box:TestBox,kind:string,skip=0):TestBox {
+  const rows=fixtureBoxes(b,box.body+skip,box.end,kind);
+  if(rows.length!==1)throw new Error(`Expected one ${kind} in test fixture`);
+  return rows[0];
+}
+function fixtureMp4(b:Buffer) {
+  const moov=fixtureChild(b,{start:0,body:0,end:b.length},'moov');
+  const mvhd=fixtureChild(b,moov,'mvhd').body;
+  const [v,a]=fixtureBoxes(b,moov.body,moov.end,'trak');
+  const track=(tr:TestBox)=>{
+    const md=fixtureChild(b,tr,'mdia'), minf=fixtureChild(b,md,'minf'), stbl=fixtureChild(b,minf,'stbl');
+    return {tkhd:fixtureChild(b,tr,'tkhd').body,mdhd:fixtureChild(b,md,'mdhd').body,hdlr:fixtureChild(b,md,'hdlr').body,
+      elst:fixtureChild(b,fixtureChild(b,tr,'edts'),'elst').body,stbl,stsd:fixtureChild(b,stbl,'stsd'),
+      url:fixtureChild(b,fixtureChild(b,fixtureChild(b,minf,'dinf'),'dref'),'url ',8).body};
+  };
+  const video=track(v),audio=track(a);
+  const avc=fixtureChild(b,video.stsd,'avc1',8);
+  return {mvhd,video,audio,avc,
+    pasp:fixtureChild(b,avc,'pasp',78),colr:fixtureChild(b,avc,'colr',78),avcC:fixtureChild(b,avc,'avcC',78)};
+}
+
+describe('FINISH MP4 presentation, independent from exact picture and AAC bytes',()=>{
+  let d:string, p:Awaited<ReturnType<typeof muxFixture>>, preparedAudio:Awaited<ReturnType<typeof audioProof>>;
+  beforeAll(async()=>{
+    d=fs.mkdtempSync(path.join(os.tmpdir(),'finish presentation '));
+    p=await muxFixture(d,'none');
+    preparedAudio=await audioProof(p.clip.files.aac,muxDims.framesTotal);
+  },15000);
+  afterAll(()=>{if(d)fs.rmSync(d,{recursive:true,force:true});});
+  const proof=(file:string,dims={width:muxDims.width,height:muxDims.height})=>
+    proveOutput({file,dims,total:muxDims.framesTotal,rehearsal:true,preparedAudio,loudness:false});
+  const rejectAtBothGates=async(file:string,why:RegExp,label:'master'|'hd'='master',base=p)=>{
+    const variant={...base,movies:{...base.movies,[label]:file}};
+    await expect(proof(file,label==='master'?base.dims:base.hd)).rejects.toThrow(why);
+    await expect(proveEveryFrame(variant)).rejects.toThrow(why);
+    await expect(proveExactPackets(variant)).rejects.toThrow(why);
+  };
+  const payloads=async(file:string,original:string,audio=preparedAudio)=>{
+    const raster=(f:string)=>run('ffmpeg',[...STRICT,'-i',f,'-map','0:v:0','-an','-c:v','rawvideo','-threads:v','1',
+      '-f','hash','-hash','sha256','-']).then(r=>r.stdout.toString('utf8'));
+    expect(await videoPacketLedger(file,muxDims.framesTotal)).toBe(await videoPacketLedger(original,muxDims.framesTotal));
+    expect(await raster(file)).toEqual(await raster(original));
+    expect(await audioProof(file,muxDims.framesTotal)).toMatchObject({
+      packetSha256:audio.packetSha256,playbackPcmSha256:audio.playbackPcmSha256,
+    });
+  };
+  it('proves explicit square-pixel 16:9 in both outputs, exact clocks and continuous normal playback',async()=>{
+    const [main,hd]=await Promise.all([proof(p.movies.master,muxDims),proof(p.movies.hd,muxHd)]);
+    for(const result of [main,hd])expect(result.presentation).toMatchObject({
+      format:'mp4',timescale:48000,duration:19200,rate:1,volume:1,streamDispositions:{video:'default',audio:'default'},
+      streamDisplayMatrix:false,video:{enabled:true,inMovie:true,mediaTimescale:60000,sampleAspectRatio:'1:1',displayAspectRatio:'16:9',
+        colour:{primaries:1,transfer:1,matrix:1,fullRange:false},spsVui:{sampleAspectRatio:'1:1'},edit:{rate:1,segmentDuration:19200}},
+      audio:{enabled:true,inMovie:true,mediaTimescale:48000,mediaDuration:20224,volume:1,edit:{rate:1,segmentDuration:19200,mediaStart:1024}},
+    });
+  });
+  it('rejects the exact stream-copy 16:9 to 4:3 presentation mutation on both outputs, without altering payloads',async()=>{
+    for(const [label,dims] of [['master',muxDims],['hd',muxHd]] as const) {
+      const file=path.join(temp(),`4x3 ${label}.mp4`), original=p.movies[label];
+      await run('ffmpeg',[...STRICT,'-n','-i',original,'-map','0','-c','copy','-aspect','4:3',
+        '-movflags','+faststart','-movie_timescale','48000','-video_track_timescale','60000',file]);
+      const meta=await probe(file,['-show_streams']);
+      expect(meta.streams[0]).toMatchObject({width:dims.width,height:dims.height,sample_aspect_ratio:'3:4',display_aspect_ratio:'4:3'});
+      await payloads(file,original);
+      await rejectAtBothGates(file,/pasp sample aspect ratio must be 1:1/,label);
+    }
+  },15000);
+  it('rejects the natural 4:3 fixture relabeled to 16:9 at both sizes without changing AVC, raw or AAC',async()=>{
+    const base=await muxFixture(temp(),'none',96), audio=await audioProof(base.clip.files.aac,muxDims.framesTotal);
+    for(const [label,dims] of [['master',base.dims],['hd',base.hd]] as const) {
+      const file=path.join(temp(),`relabelled 16x9 ${label}.mp4`), original=base.movies[label];
+      expect((await probe(original,['-show_streams'])).streams[0]).toMatchObject({sample_aspect_ratio:'1:1',display_aspect_ratio:'4:3'});
+      await run('ffmpeg',[...STRICT,'-n','-i',original,'-map','0','-c','copy','-aspect','16:9',
+        '-movflags','+faststart','-movie_timescale','48000','-video_track_timescale','60000',file]);
+      expect((await probe(file,['-show_streams'])).streams[0]).toMatchObject({width:dims.width,height:dims.height,
+        sample_aspect_ratio:'4:3',display_aspect_ratio:'16:9'});
+      await payloads(file,original,audio);
+      // A stretched display ratio alone cannot fix the wrong coded geometry.
+      await rejectAtBothGates(file,/expected 16:9 coded geometry/,label,base);
+    }
+  },15000);
+  for(const size of ['master','hd'] as const)for(const kind of ['disabled video track','zero audio track volume'] as const) {
+    it(`rejects ${kind} in the ${size} mux even though AVC, rasters and AAC match`,async()=>{
+      const original=p.movies[size], b=fs.readFileSync(original), file=path.join(temp(),`${size} ${kind}.mp4`);
+      const x=fixtureMp4(b);
+      let why;
+      if(kind==='disabled video track'){
+        expect(b.readUIntBE(x.video.tkhd+1,3)).toBe(3);
+        b.writeUIntBE(0,x.video.tkhd+1,3);
+        why=/video tkhd enabled\/in-movie/;
+      }else{
+        expect(b.readUInt16BE(x.audio.tkhd+36)).toBe(256);
+        b.writeUInt16BE(0,x.audio.tkhd+36);
+        why=/audio tkhd volume must be 1.0/;
+      }
+      fs.writeFileSync(file,b);
+      await payloads(file,original);
+      await rejectAtBothGates(file,why,size);
+    },15000);
+  }
+  it('separately verifies both local delivery sizes, hashes, presentation, AVC and ready AAC without trusting the report',async()=>{
+    for(const [role,dims] of [['master',muxDims],['hd',muxHd]] as const) {
+      const file=p.movies[role], frames=muxDims.framesTotal, state=await proof(file,dims);
+      const record={...await hashRecord(file),presentation:state.presentation,audio:state.audio};
+      const opts={file,dims,frames,record,packetLedger:await videoPacketLedger(file,frames),expectedAudio:preparedAudio};
+      await expect(assertMovieReceipt(opts)).resolves.toMatchObject({bytes:record.bytes,sha256:record.sha256,presentation:record.presentation});
+      await expect(assertMovieReceipt({...opts,record:{...record,bytes:record.bytes+1}})).rejects.toThrow(/delivery bytes or SHA-256/);
+      await expect(assertMovieReceipt({...opts,record:{...record,sha256:'f'.repeat(64)}})).rejects.toThrow(/delivery bytes or SHA-256/);
+      await expect(assertMovieReceipt({...opts,record:{...record,presentation:{}}})).rejects.toThrow(/presentation does not match/);
+      await expect(assertMovieReceipt({...opts,packetLedger:'e'.repeat(64)})).rejects.toThrow(/AVC ledger does not match/);
+      await expect(assertMovieReceipt({...opts,expectedAudio:{...preparedAudio,playbackPcmSha256:'d'.repeat(64)}}))
+        .rejects.toThrow(/AAC packet or playback PCM proof changed/);
+    }
+  },15000);
+  type Mutate=(b:Buffer,x:ReturnType<typeof fixtureMp4>)=>void;
+  const variants:[string,RegExp,Mutate][]=[
+    ['pasp missing',/expected exactly one pasp/, (b,x)=>{b.write('btrt',x.pasp.start+4);}],
+    ['tkhd presentation width',/video tkhd width and height/, (b,x)=>{b.writeUInt32BE(96*65536,x.video.tkhd+76);}],
+    ['tkhd presentation height',/video tkhd width and height/, (b,x)=>{b.writeUInt32BE(96*65536,x.video.tkhd+80);}],
+    ['video tkhd flags 3 to 0 and default disposition 1 to 0',/video tkhd enabled\/in-movie/,
+      (b,x)=>{expect(b.readUIntBE(x.video.tkhd+1,3)).toBe(3);b.writeUIntBE(0,x.video.tkhd+1,3);}],
+    ['audio tkhd in-movie flag',/audio tkhd enabled\/in-movie/, (b,x)=>{b.writeUIntBE(1,x.audio.tkhd+1,3);}],
+    ['audio tkhd alternate group',/audio tkhd layer or alternate group/, (b,x)=>{b.writeUInt16BE(0,x.audio.tkhd+34);}],
+    ['video external data reference',/video self-contained data reference/, (b,x)=>{b.writeUInt32BE(0,x.video.url);}],
+    ['audio external data reference',/audio self-contained data reference/, (b,x)=>{b.writeUInt32BE(0,x.audio.url);}],
+    ['audio tkhd volume 1.0 to 0.0',/audio tkhd volume must be 1.0/,
+      (b,x)=>{expect(b.readUInt16BE(x.audio.tkhd+36)).toBe(256);b.writeUInt16BE(0,x.audio.tkhd+36);}],
+    ['video tkhd rotation and display matrix side data',/video tkhd matrix/,
+      (b,x)=>{b.writeInt32BE(0,x.video.tkhd+40);b.writeInt32BE(65536,x.video.tkhd+44);
+        b.writeInt32BE(-65536,x.video.tkhd+52);b.writeInt32BE(0,x.video.tkhd+56);}],
+    ['video tkhd horizontal flip',/video tkhd matrix/, (b,x)=>{b.writeInt32BE(-65536,x.video.tkhd+40);}],
+    ['audio tkhd matrix',/audio tkhd matrix/, (b,x)=>{b.writeInt32BE(1,x.audio.tkhd+40);}],
+    ['mvhd matrix',/mvhd matrix/, (b,x)=>{b.writeInt32BE(1,x.mvhd+36);}],
+    ['mvhd rate',/mvhd playback rate must be 1.0/, (b,x)=>{b.writeUInt32BE(32768,x.mvhd+20);}],
+    ['mvhd volume',/mvhd volume must be 1.0/, (b,x)=>{b.writeUInt16BE(0,x.mvhd+24);}],
+    ['mvhd timescale',/mvhd timescale or duration/, (b,x)=>{b.writeUInt32BE(24000,x.mvhd+12);}],
+    ['mvhd duration',/mvhd timescale or duration/, (b,x)=>{b.writeUInt32BE(19201,x.mvhd+16);}],
+    ['video tkhd duration',/video tkhd ID or duration/, (b,x)=>{b.writeUInt32BE(19201,x.video.tkhd+20);}],
+    ['audio tkhd duration',/audio tkhd ID or duration/, (b,x)=>{b.writeUInt32BE(19201,x.audio.tkhd+20);}],
+    ['video mdhd timescale',/video mdhd timescale or duration/, (b,x)=>{b.writeUInt32BE(30000,x.video.mdhd+12);}],
+    ['video mdhd duration',/video mdhd timescale or duration/, (b,x)=>{b.writeUInt32BE(24001,x.video.mdhd+16);}],
+    ['audio mdhd timescale',/audio mdhd timescale or duration/, (b,x)=>{b.writeUInt32BE(24000,x.audio.mdhd+12);}],
+    ['audio mdhd duration',/audio mdhd timescale or duration/, (b,x)=>{b.writeUInt32BE(20225,x.audio.mdhd+16);}],
+    ['video elst shifts the selected span',/video elst media start would trim or shift/, (b,x)=>{b.writeInt32BE(-1,x.video.elst+12);}],
+    ['video elst trims the movie',/video elst segment duration/, (b,x)=>{b.writeUInt32BE(18400,x.video.elst+8);}],
+    ['video elst repeats or inserts an empty edit',/video elst must have exactly one continuous edit/, (b,x)=>{b.writeUInt32BE(2,x.video.elst+4);}],
+    ['audio elst media rate',/audio elst playback rate/, (b,x)=>{b.writeInt32BE(0,x.audio.elst+16);}],
+    ['audio elst changes priming',/audio elst media start would trim or shift/, (b,x)=>{b.writeInt32BE(1000,x.audio.elst+12);}],
+    ['audio elst playable duration',/audio elst segment duration/, (b,x)=>{b.writeUInt32BE(19201,x.audio.elst+8);}],
+    ['colr primaries',/colr must explicitly declare BT.709/, (b,x)=>{b.writeUInt16BE(6,x.colr.body+4);}],
+    ['colr transfer',/colr must explicitly declare BT.709/, (b,x)=>{b.writeUInt16BE(6,x.colr.body+6);}],
+    ['colr matrix',/colr must explicitly declare BT.709/, (b,x)=>{b.writeUInt16BE(6,x.colr.body+8);}],
+    ['colr full range',/colr must explicitly declare BT.709/, (b,x)=>{b.writeUInt8(0x80,x.colr.body+10);}],
+    ['stray text handler',/no stray tracks/, (b,x)=>{b.write('text',x.audio.hdlr+8);}],
+  ];
+  for(const [label,why,edit] of variants)it(`rejects only changed ${label}`,async()=>{
+    const b=fs.readFileSync(p.movies.master), file=path.join(temp(),'mutated header.mp4');
+    edit(b,fixtureMp4(b));fs.writeFileSync(file,b);
+    if(label.includes('default disposition')) {
+      const {streams}=await probe(file,['-show_streams']);
+      expect(streams[0].disposition.default).toBe(0);
+    }
+    if(label.includes('rotation')) {
+      const {streams}=await probe(file,['-show_streams']);
+      expect(streams[0].side_data_list).toEqual(expect.arrayContaining([expect.objectContaining({side_data_type:'Display Matrix'})]));
+    }
+    if(label.includes('volume 1.0 to 0.0')) {
+      expect(await videoPacketLedger(file,muxDims.framesTotal)).toBe(await videoPacketLedger(p.movies.master,muxDims.framesTotal));
+      expect(await audioProof(file,muxDims.framesTotal)).toMatchObject({
+        packetSha256:preparedAudio.packetSha256,playbackPcmSha256:preparedAudio.playbackPcmSha256,
+      });
+    }
+    await rejectAtBothGates(file,why);
+  });
+  for(const role of ['video','audio'])it(`rejects a remux with a second ${role} track`,async()=>{
+    const file=path.join(temp(),'extra track.mp4');
+    await run('ffmpeg',[...STRICT,'-n','-i',p.movies.master,'-map','0','-map',role==='video'?'0:v:0':'0:a:0',
+      '-c','copy','-movflags','+faststart','-movie_timescale','48000','-video_track_timescale','60000',file]);
+    await rejectAtBothGates(file,/exactly one video track and one audio track/);
+  });
+  for(const [key,val,why] of [
+    ['sample_aspect_ratio','4/3',/SPS VUI sample aspect ratio must be 1:1/],
+    ['colour_primaries','6',/SPS VUI primaries, transfer and matrix must be BT.709/],
+    ['transfer_characteristics','6',/SPS VUI primaries, transfer and matrix must be BT.709/],
+    ['matrix_coefficients','6',/SPS VUI primaries, transfer and matrix must be BT.709/],
+    ['video_full_range_flag','1',/SPS VUI range must be limited/],
+  ] as const)it(`rejects changed SPS-only VUI field ${key}`,async()=>{
+    const file=path.join(temp(),'mutated SPS.mp4'), donor=path.join(temp(),'SPS donor.mp4');
+    await run('ffmpeg',[...STRICT,'-n','-i',p.movies.master,'-map','0','-c','copy',
+      '-bsf:v',`h264_metadata=${key}=${val}`,'-movflags','+faststart','-movie_timescale','48000','-video_track_timescale','60000',donor]);
+    const current=fs.readFileSync(p.movies.master), changed=fs.readFileSync(donor);
+    const a=fixtureMp4(current).avcC, b=fixtureMp4(changed).avcC;
+    expect(changed.readUInt16BE(b.body+6)).toBe(current.readUInt16BE(a.body+6));
+    changed.copy(current,a.body+8,b.body+8,b.body+8+changed.readUInt16BE(b.body+6));
+    fs.writeFileSync(file,current);
+    await rejectAtBothGates(file,why);
+  });
 });

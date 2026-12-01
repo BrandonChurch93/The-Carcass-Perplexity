@@ -172,8 +172,9 @@ export async function finishOrderDigest(root, expectedOrder, signal, git = run) 
   const read = async (...argv) => (await git('git',['--no-replace-objects','-C',root,...argv],{env,signal,ms:45000})).stdout.toString();
   need((await read('config','--local','--get-all','remote.origin.url')).trim()===FILM_ORIGIN,
     'inputs: the checkout origin is not the fixed film repository.');
-  const newest = (await read('log','--first-parent','--format=%H%x09%s','refs/remotes/origin/main')).split(/\r?\n/)
+  const named = async () => (await read('log','--first-parent','--format=%H%x09%s','refs/remotes/origin/main')).split(/\r?\n/)
     .map(line=>line.split('\t',2)).find(([,subject])=>/^(READY|CURE|HALT|FINISH)(?:[ :]|$)/.test(subject??''));
+  const newest = await named();
   need(newest?.[0]===expectedOrder && newest[1].startsWith('FINISH: ') && (await read('rev-parse','HEAD')).trim()===expectedOrder,
     'inputs: HEAD is not the authenticated newest first-parent FINISH order. Refresh the trusted order check before retrying.');
   const obj = await read('cat-file','commit',expectedOrder);
@@ -195,13 +196,17 @@ export async function finishOrderDigest(root, expectedOrder, signal, git = run) 
   need(listing.length>0&&digest(listing)===toolsSha256,
     'inputs: the order checkout does not contain the exact independently audited tracked tools and inputs.');
   need((await read('status','--porcelain=v1','--untracked-files=all')).trim()==='','inputs: the authorized FINISH checkout is not clean.');
+  need((await read('rev-parse','HEAD')).trim()===expectedOrder&&(await named())?.[0]===expectedOrder,
+    'inputs: the newest authenticated first-parent order changed during the local check.');
   return {sha256,toolsSha256,commit:expectedOrder,...parseFinishOrderBlock(body.join('\n'),{embedded:true})};
 }
 
 export async function finishToolProvenance(root, signal) {
   const files=[
     'tools/desktop-finish.mjs','tools/lib/desktop-finish-custody.mjs','tools/lib/desktop-finish-lock.mjs',
-    'tools/lib/desktop-finish-media.mjs','tools/lib/desktop-finish-qa.mjs','tools/desktop-join-check.mjs','package-lock.json',
+    'tools/lib/desktop-finish-media.mjs','tools/lib/desktop-finish-qa.mjs','tools/lib/desktop-finish-presentation.mjs',
+    'tools/lib/desktop-finish-native.mjs','tools/desktop-finish-launch.sh',
+    'tools/desktop-join-check.mjs','package-lock.json',
   ];
   signal?.throwIfAborted();
   return Object.fromEntries(await Promise.all(files.map(async f=>[f,await sha256File(path.join(root,f))])));
@@ -435,7 +440,7 @@ export async function captureProof(dir, root, cfg, cut, rehearsal, signal,
   need(receipt.schema === RUN && inv.schema === INVENTORY && report.schema === REPORT && report.verdict === 'COMPLETE', 'No COMPLETE capture proof.');
   const { spec, chunks } = inv;
   need(Array.isArray(chunks),'No indexed capture chunks.');
-  if(toolchain)exactCaptureToolVersions(toolchain,receipt.versions,report.versions);
+  const captureMediaTools=toolchain?exactCaptureToolVersions(toolchain,receipt.versions,report.versions):null;
   let gateEvidence;
   if(!rehearsal) {
     acceptedGate=acceptedOrderGate(order,receipt,inv,report,chunks);
@@ -502,7 +507,7 @@ export async function captureProof(dir, root, cfg, cut, rehearsal, signal,
   const bytes = chunks.reduce((sum,c) => sum+c.bytes,0);
   need(bytes === report.bytes, 'Capture byte total differs from the completed report.');
   return {dir,identity,backend:receipt.backend,spec,chunks,files,captureKey:inv.captureKey,bytes,proofs,acceptedProvisional:accepted,
-    currentGate:receipt.currentGate,gateEvidence};
+    currentGate:receipt.currentGate,gateEvidence,captureMediaTools};
 }
 
 export function diskFloor(capture, rehearsal) {
@@ -539,6 +544,12 @@ async function fileLedger(file) {
 
 export async function hashRecord(file) {
   const {bytes,sha256}=await fileLedger(file);
+  return {bytes,sha256};
+}
+
+export async function hashUniqueRecord(file) {
+  const {bytes,sha256,links}=await fileLedger(file);
+  need(links===1n,`FINISH staging file has another hard link: ${file}`);
   return {bytes,sha256};
 }
 
