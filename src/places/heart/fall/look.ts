@@ -791,6 +791,19 @@ vec2 stream(vec4 flow, float speed, vec2 away, vec2 at, float station) {
     float packed = smoothstep(0.35, 0.6, vnoise(mp / 6.0 + 7.0) + 0.5 * dark - 0.3 * bright + 0.35 * smoothstep(0.5, 0.95, u) - 0.3 * fast - 0.1 * behind);
     float plate = (1.0 - smoothstep(0.04, 0.16, m.z)) * packed;
     float heat = mix(body, 0.13 + 0.08 * behind, plate);
+    // On the wider lenses the photographed creases fall below the picture's detail. Carry the heat in broad packets instead.
+    float coarse = 1.0 - smoothstep(6.7, 8.0, projectionMatrix[1][1]);
+    if (coarse > 0.0) {
+      float packetAge = flow.x - 4.65 * uTime;
+      float wave = 0.76 * sin(1.18 * packetAge + 0.82 * lane + 0.26 * lane * lane)
+                 + 0.24 * sin(0.83 * packetAge - 0.62 * lane + 1.0);
+      float footprint = 1.18 * (abs(gFlowDx.x) + abs(gFlowDy.x));
+      float contrast = 1.0 - 0.72 * smoothstep(0.64, 2.1, footprint);
+      float packet = mix(0.64, smoothstep(-0.58, 0.55, wave), contrast);
+      float packetHeat = mix(0.61, 1.035, packet);
+      float coreOn = (1.0 - smoothstep(0.72, 0.98, u)) * smoothstep(-2.0, 3.0, len);
+      heat = mix(heat, packetHeat, 0.92 * coarse * coreOn);
+    }
     heat *= 1.0 - 0.85 * rind;
     // The rind glows where the melt runs against it.
     heat = max(heat, 0.55 * smoothstep(0.07, 0.0, abs(rindAt - 0.8)) * (1.0 - 0.5 * rind));
@@ -818,6 +831,7 @@ varying vec3 vIn;
 varying float vApron;
 varying vec4 vCurrent;
 varying float vSpillShift;
+uniform mat4 projectionMatrix;
 uniform sampler2D tCliff;
 uniform sampler2D tCrust;
 uniform sampler2D tCrustNh;
