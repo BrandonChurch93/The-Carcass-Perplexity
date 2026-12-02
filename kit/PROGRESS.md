@@ -4807,7 +4807,7 @@ The record round, Round 32 (run 1 of at most 2), judged on `84ca86c7` (the froze
 
 ## QA results
 
-none
+- Pass 1 of at most 2 (`quality.gauntletMaxPasses`): started on 2026-12-02 at about 21:12 UTC (2:12 PM Mountain Time) at commit `ab961d8cf2ba0fb08d810ce0a8df3a0714ab1b3f`, on six helpers side by side with step 10 (decision 44, logged with Status 458). Items 1 to 3 are with `/root/master_assessor_458`, 4 to 10 with `/root/qa_film_checker_458`, 11 to 16 with `/root/qa_frames_checker_458`, 17 to 21 with `/root/qa_sound_checker_458`, 22 to 25 and 30 to 32 with `/root/qa_card_repo_checker_458`, 26 to 29 with `/root/qa_build_checker_458`, and 33 and 34 with the Builder. No item has its evidence yet; each gets its own line here as its report comes in.
 
 ## Failed QA items
 
