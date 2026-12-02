@@ -1,0 +1,97 @@
+(copy for the report as clean text; the original stays on the PC: C:/Users/Brandon/Desktop/The-Carcass-4K/work/logs/gate-vulkan-3.log)
+desktop-gate: nodePid=31560
+order check: fresh origin/main; no order ahead of this checkout
+desktop-gate: starting visible Chrome with vulkan at C:\Users\Brandon\AppData\Local\ms-playwright\chromium-1217\chrome-win64\chrome.exe
+desktop-gate: Chrome 147.0.7727.15; ANGLE (NVIDIA, Vulkan 1.4.351 (NVIDIA NVIDIA GeForce RTX 5080 (0x00002C02)), NVIDIA-616.92.0.0)
+desktop-gate: f00084 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f02081 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f03120 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f04218 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f04972 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f05253 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f06158 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f06420 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f07875 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f08172 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f08780 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f09504 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f10027 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f11743 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f11744 comparison (cold shaders; up to 15 minutes)
+desktop-gate: f04218 determinism repeat (cold shaders; up to 15 minutes)
+desktop-gate: f10027 determinism repeat (cold shaders; up to 15 minutes)
+desktop-gate: f00084 speed 1/12 (untimed warmup) (cold shaders; up to 15 minutes)
+desktop-gate: f00085 speed 2/12
+desktop-gate: f00086 speed 3/12
+desktop-gate: f00087 speed 4/12
+desktop-gate: f00088 speed 5/12
+desktop-gate: f00089 speed 6/12
+desktop-gate: f00090 speed 7/12
+desktop-gate: f00091 speed 8/12
+desktop-gate: f00092 speed 9/12
+desktop-gate: f00093 speed 10/12
+desktop-gate: f00094 speed 11/12
+desktop-gate: f00095 speed 12/12
+desktop-gate: f03120 speed 1/12 (untimed warmup) (cold shaders; up to 15 minutes)
+desktop-gate: f03121 speed 2/12
+desktop-gate: f03122 speed 3/12
+desktop-gate: f03123 speed 4/12
+desktop-gate: f03124 speed 5/12
+desktop-gate: f03125 speed 6/12
+desktop-gate: f03126 speed 7/12
+desktop-gate: f03127 speed 8/12
+desktop-gate: f03128 speed 9/12
+desktop-gate: f03129 speed 10/12
+desktop-gate: f03130 speed 11/12
+desktop-gate: f03131 speed 12/12
+desktop-gate: f05253 speed 1/12 (untimed warmup) (cold shaders; up to 15 minutes)
+desktop-gate: f05254 speed 2/12
+desktop-gate: f05255 speed 3/12
+desktop-gate: f05256 speed 4/12
+desktop-gate: f05257 speed 5/12
+desktop-gate: f05258 speed 6/12
+desktop-gate: f05259 speed 7/12
+desktop-gate: f05260 speed 8/12
+desktop-gate: f05261 speed 9/12
+desktop-gate: f05262 speed 10/12
+desktop-gate: f05263 speed 11/12
+desktop-gate: f05264 speed 12/12
+desktop-gate: f06158 speed 1/12 (untimed warmup) (cold shaders; up to 15 minutes)
+desktop-gate: f06159 speed 2/12
+desktop-gate: f06160 speed 3/12
+desktop-gate: f06161 speed 4/12
+desktop-gate: f06162 speed 5/12
+desktop-gate: f06163 speed 6/12
+desktop-gate: f06164 speed 7/12
+desktop-gate: f06165 speed 8/12
+desktop-gate: f06166 speed 9/12
+desktop-gate: f06167 speed 10/12
+desktop-gate: f06168 speed 11/12
+desktop-gate: f06169 speed 12/12
+desktop-gate: f08172 speed 1/12 (untimed warmup) (cold shaders; up to 15 minutes)
+desktop-gate: f08173 speed 2/12
+desktop-gate: f08174 speed 3/12
+desktop-gate: f08175 speed 4/12
+desktop-gate: f08176 speed 5/12
+desktop-gate: f08177 speed 6/12
+desktop-gate: f08178 speed 7/12
+desktop-gate: f08179 speed 8/12
+desktop-gate: f08180 speed 9/12
+desktop-gate: f08181 speed 10/12
+desktop-gate: f08182 speed 11/12
+desktop-gate: f08183 speed 12/12
+desktop-gate: f10027 speed 1/12 (untimed warmup) (cold shaders; up to 15 minutes)
+desktop-gate: f10028 speed 2/12
+desktop-gate: f10029 speed 3/12
+desktop-gate: f10030 speed 4/12
+desktop-gate: f10031 speed 5/12
+desktop-gate: f10032 speed 6/12
+desktop-gate: f10033 speed 7/12
+desktop-gate: f10034 speed 8/12
+desktop-gate: f10035 speed 9/12
+desktop-gate: f10036 speed 10/12
+desktop-gate: f10037 speed 11/12
+desktop-gate: f10038 speed 12/12
+desktop-gate: slowest successful draw/readback f03120 comparison: 27.989 s (cold)
+desktop-gate: report pack C:\Users\Brandon\Desktop\The-Carcass-4K\work\gate-vulkan-3\pack (58839416 bytes, 77 files)
+GATE: LOOK backend=vulkan secondsPerFrame=0.958415 estimateHours=3.1577 capture=allowed frames=2081
