@@ -6,6 +6,28 @@ The whole film has 11,861 frames at 3840 × 2160, 60 frames a second, in 112 sil
 
 ## The newest order
 
+**MEND parts, Wednesday 2 December 2026: share review copy 2 in two parts.** The drawing, the check and both encodes of 1 December are done and are not repeated. The review step stopped before any upload because the 4K file, 2,250,153,636 bytes, is larger than one release file may be (2,147,483,648 bytes). Brandon asked on 1 December at 11:44 PM Mountain Time that it be split in two parts, shared that way and joined again by the Builder. This order does only that. It draws nothing, tests nothing and encodes nothing. One command reads the two finished files in `review-copy-2`, checks each against the size and the SHA-256 beginning this PC reported, cuts the 4K file by bytes into two parts in the new folder `review-copy-2/parts` while the whole file stays unchanged where it is, proves that the two parts read back in order are the whole file, and puts four files into the new private release `review-copy-2`: the two parts, the 1080p copy whole, and a text file that says how to join the parts.
+
+1. Start only when no test, capture, report, review or checkout is active and nothing heavy runs. Use the pinned order SHA in the pasted prompt and a successful fresh S8-round, then S8-in. The end must give `IDENTITY: OK engine=10ef2df13d6e1058` and `ORDER: BROUGHT IN` with the exact SHA. Reread this file from the updated clone. Start nothing if HALT exists, if an order is newer, or if any result disagrees.
+2. Run none of the steps of the order of 1 December below: no MEND-manifest, gate, intent, write, capture or MEND-review. The capture folders, both drawings and both finished files stay untouched.
+3. Run MEND-parts as a background task and wait for it. It needs 3 GB free beside the checkout. The cut and its proof take minutes. The upload of about 2.9 GB may take up to three hours. Start nothing else while it runs, and do not stop it for being slow.
+4. Require exit 0 and the last line `MEND: REVIEW COPY 2 PARTS UPLOADED review-copy-2`. Send a short R1 note with the `WHOLE:` line and the four `ASSET:` lines of its log, which give each name, its bytes and its SHA-256, and the release tag. Then wait at S8. Do not start FINISH or restore power.
+
+Any other end stops this order: the last line `MEND: REVIEW COPY 2 PARTS STOP`, a `NOT STARTED` line, a missing line or a nonzero exit. Keep every file, the parts and any draft release. Do not run MEND-parts a second time, do not delete a draft, and do not cut or upload by another command. Write the `STOP:` line of the log and the exit to the journal, send R1 with the last ten lines of the log, then wait at S8. Do not ask Brandon, sign in, look at credentials or change settings. After a restart during MEND-parts, account for tasks and locks as in restart and P below, do not repeat it, send R1 and wait.
+
+If, on Brandon's own word, you cut or uploaded the 4K file by another way before this order reached you, run nothing here. Send R1 saying what you made, with each file's name, bytes and SHA-256 and where it was put, then wait at S8. The Builder checks it from there.
+
+### MEND-parts command
+
+~~~bash
+# MEND-parts (background)
+cd /c/Users/Brandon/Desktop/The-Carcass-4K/The-Carcass-Perplexity && . tools/desktop-pc.sh && TZ=MST7 carcass_review_parts
+~~~
+
+## The order before this one, done on 1 December
+
+Kept as the record of what was done under the order `6a73c8f13f5386632d50352ac066950c5e01ba2e` and for the commands the helper still names. Under the MEND parts order above, run none of it.
+
 **MEND, Tuesday 1 December 2026: patch the second Vulkan drawing.** Brandon named three motion faults after watching the first review copy. This order draws only the pieces in `handoff/review-copy/mend.json`, using the renewed Heart, Spine and Eye. The finished copies for Brandon are for review, not FINISH. Keep both earlier capture folders, their logs, receipts, chunks and old override exactly as they are. Do not move, rename, overwrite or write into either earlier drawing.
 
 1. Start only when Brandon has stopped watching and no earlier test, capture, report, review or checkout is active. Use the pinned order SHA in the pasted prompt and a successful fresh S8-round, then S8-in. The old watcher does not name MEND; the prompt tells you how to confirm this exact newest order on the fetched first-parent main. The end must give `IDENTITY: OK engine=10ef2df13d6e1058` and `ORDER: BROUGHT IN` with the exact SHA. Reread this file from the updated clone. Start nothing if HALT exists, if an order is newer, or if any result disagrees.

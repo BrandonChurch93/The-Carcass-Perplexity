@@ -629,6 +629,31 @@ carcass_mend_review() (
   return "$x"
 )
 
+# Shares the finished review copy 2 in two byte parts. It draws, tests and encodes nothing, and it
+# owns the start lock until the cut, its proof and the private release end.
+carcass_review_parts() (
+  local S L x=0
+  _carcass_start_lock || return $?
+  trap '_carcass_start_unlock' EXIT
+  _carcass_free_to_start || return $?
+  S="$(_carcass_mend_head)" || return 67
+  L="$W/logs/review-parts-$S.log"
+  if [ -e "$CARCASS_HALT" ] || [ -L "$CARCASS_HALT" ] || [ -e "$L.exit" ] || [ -L "$L.exit" ] ||
+    ! ( set -o noclobber; : > "$L" ); then
+    echo 'NOT STARTED: review parts need no HALT and no earlier parts attempt under this order'
+    return 67
+  fi
+  if ! carcass_note "MEND $S: review parts start, log $L"; then
+    printf '1\n' > "$L.exit"; echo 'MEND: review parts start could not be recorded'; return 1
+  fi
+  echo "MEND: review parts log $L"
+  ( cd "$F" && node tools/desktop-review-parts.mjs "$S" ) > "$L" 2>&1 || x=$?
+  printf '%s\n' "$x" > "$L.exit" || { echo 'MEND: review parts exit could not be recorded'; return 1; }
+  carcass_note "MEND $S: review parts ended, exit $x: $(tail -n 1 "$L" | tr -d '\r')" || return 1
+  tail -n 1 "$L"
+  return "$x"
+)
+
 # ---------------------------------------------------------------------------------------------------
 # carcass_state   what is true right now, read from the disk. Safe at any time; it changes nothing.
 # carcass_round   one round of the watch: waits up to 7 minutes for an order, then prints the state,
