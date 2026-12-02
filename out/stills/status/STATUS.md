@@ -1,8 +1,8 @@
-# Status 456
+# Status 457
 
-2026-12-02 20:36 UTC. Phase 6, polish and deliver.
+2026-12-02 21:03 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-1044.png`: Still 1044, eight frames of the mended web copy of the card loop as read back from the release page, one for each of its 8 seconds.
-- `02-the-carcass-still-1045.png`: Still 1045, a plot of what is left of Phase 6 and when the Builder expects it, as of 1:30 PM Mountain Time on 2 December.
+- `01-the-carcass-still-1046.png`: Still 1046, the card's picture in two forms at 2 by 1: the 16 by 9 web copy squeezed, as the site's card draws it, beside the top eight ninths of the 4K card still, the form ordered for the new file. A sheet by the Builder.
+- `02-the-carcass-still-1047.png`: Still 1047, what is left of Phase 6 against Mountain Time after the README went in and the card form of the loop was ordered. A plot by the Builder.
 
-No new video: nothing was rendered or encoded since Clip 37 of Status 455.
+No new video: no finished video is new since Clip 37 of Status 455. The card form of the loop is in work at a helper.
