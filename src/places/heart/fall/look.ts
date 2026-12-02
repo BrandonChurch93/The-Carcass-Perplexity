@@ -443,6 +443,7 @@ const float STREAM_RIDE = 2.4;
 const float DELTA_CREEP = 0.3;
 uniform vec4 uSurge;
 uniform vec4 uPass;
+uniform vec3 uSheetMotion;
 // How much of the stream is under a pack of crust where the lava that left the lip so many seconds ago is. The lights of the
 // fall read the same wave (packWave of index.ts) and dim as a pack passes under them.
 float packWave(float ride) {
@@ -773,6 +774,7 @@ vec2 stream(vec4 flow, float speed, vec2 away, vec2 at, float station) {
   if (sheetOn > 0.0) {
     // The visible sheet outruns the deeper bed flow, but takes the same route and keeps its changes of pace at the ledges.
     float sheetAge = flow.x - 3.4 * uTime;
+    if (uSheetMotion.x > 0.0) sheetAge -= 8.2 * (uTime - uSheetMotion.z);
     vec2 mp = vec2(s, STREAM_RIDE * sheetAge);
     vec3 m = meltAt(mp, 15.0, vec2(gFlowDx.y, STREAM_RIDE * gFlowDx.x), vec2(gFlowDy.y, STREAM_RIDE * gFlowDy.x), 3.0);
     float rindAt = u + 0.16 * (vnoise(vec2(len * 0.5, s > 0.0 ? 2.0 : 9.0)) - 0.5) + 0.07 * (vnoise(vec2(len * 1.9, s * 1.3)) - 0.5);
@@ -791,6 +793,16 @@ vec2 stream(vec4 flow, float speed, vec2 away, vec2 at, float station) {
     float packed = smoothstep(0.35, 0.6, vnoise(mp / 6.0 + 7.0) + 0.5 * dark - 0.3 * bright + 0.35 * smoothstep(0.5, 0.95, u) - 0.3 * fast - 0.1 * behind);
     float plate = (1.0 - smoothstep(0.04, 0.16, m.z)) * packed;
     float heat = mix(body, 0.13 + 0.08 * behind, plate);
+    if (uSheetMotion.x > 0.0) {
+      // The lobes travel with the sheet. Cooling the trough more than warming the crest keeps breaks in pale melt readable.
+      float phase = 0.64 * sheetAge + 0.92 * lane + 0.42 * lane * lane;
+      float footprint = 0.64 * length(vec2(gFlowDx.x, gFlowDy.x));
+      float primary = sin(phase) * (1.0 - smoothstep(1.2, 2.7, footprint));
+      float harmonic = cos(2.0 * phase) * (1.0 - smoothstep(0.6, 1.35, footprint));
+      float packet = 0.73 * primary + 0.27 * harmonic;
+      float coreOn = (1.0 - smoothstep(0.64, 0.97, u)) * smoothstep(-4.0, 5.0, len);
+      heat *= 1.0 + uSheetMotion.x * coreOn * (packet + uSheetMotion.y);
+    }
     heat *= 1.0 - 0.85 * rind;
     // The rind glows where the melt runs against it.
     heat = max(heat, 0.55 * smoothstep(0.07, 0.0, abs(rindAt - 0.8)) * (1.0 - 0.5 * rind));
@@ -818,6 +830,7 @@ varying vec3 vIn;
 varying float vApron;
 varying vec4 vCurrent;
 varying float vSpillShift;
+uniform mat4 projectionMatrix;
 uniform sampler2D tCliff;
 uniform sampler2D tCrust;
 uniform sampler2D tCrustNh;
