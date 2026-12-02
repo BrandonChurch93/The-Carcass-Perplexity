@@ -1,9 +1,8 @@
-# Status 440
+# Status 441
 
-2026-12-02 08:08 UTC. Phase 6, polish and deliver.
+2026-12-02 08:53 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-985.jpg`: Still 985, Heart lava fall at 1m10 (film frame 4200) as the PC drew it in the third 4K drawing with the mend, the capture report's sample at half size.
-- `02-the-carcass-still-986.jpg`: Still 986, Spine walker at 2m16 (film frame 8172) as the PC drew it in the third 4K drawing with the mend, the capture report's sample at half size.
-- `03-the-carcass-still-987.jpg`: Still 987, Eye drinkers at 2m30 (film frame 9000) as the PC drew them in the third 4K drawing with the mend, the capture report's sample at half size.
+- `01-the-carcass-still-988.png`: Still 988, Spine walker's body movement from each frame to the next across its walk (film frames 8140 to 8304), the PC's second and third 4K drawing, a measure plot by the Builder.
+- `02-the-carcass-still-989.jpg`: Still 989, Spine walker in twelve frames in a row at 2m16 (film frames 8161 to 8172), the PC's second 4K drawing above the third with the mend.
 
-The film stays below the bar. The three mends are in the PC's third 4K drawing. Its 4K review copy of 2,250,153,636 bytes is up in two byte parts as the release `review-copy-2-split`, cut and uploaded by the PC on Brandon's own word; the Builder read both parts as one stream and measured the size and the SHA-256 of the PC's whole file. Single frames do not show motion: the mends show only in the film. The finishing tools failed both audits in their third and last version and are an open item; both FINISH orders stay held.
+The film stays below the bar. Brandon watched the joined 4K review copy 2 and wrote to Partner that it is perfect (note 66); he ordered no render, FINISH run or release. The Spine's mend holds in the 4K file by the Builder's measure and look; the Eye and the Heart are being measured. Partner made the one public review page (note 67, decision 25): https://www.perplexity.ai/computer/a/the-carcass-review-page-7QI3VL4UT7SHInYTED6jvw
