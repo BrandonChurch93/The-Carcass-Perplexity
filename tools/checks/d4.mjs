@@ -73,16 +73,19 @@ export function heardBeside(mix, film, rate = LISTEN_RATE) {
   return { shift, compared, lowest: lowest.value, lowestAt: lowest.second, mixSeconds: mix.length / rate, filmSeconds: film.length / rate };
 }
 
-export function soundFaults({ file, probe, record, mixExists, heard }) {
+export function soundFaults({ file, probe, record, mixExists, heard, requireRecord = true }) {
   const faults = [];
   const info = [];
   if (!probe.sound) return { faults: [`${file} has no sound stream, so it does not carry the mix.`], info };
 
-  const named = record?.sound ?? null;
   if (!mixExists) faults.push(`There is no ${MIX}, so ${file} cannot be heard beside it.`);
-  if (named === null) faults.push(`The record of ${file} names no sound, so it is not known which mix it carries.`);
-  else if (named !== MIX) faults.push(`The record of ${file} names ${named} as its sound, and the mix is ${MIX}.`);
-  else info.push(`The record of ${file} names ${MIX} as its sound.`);
+  // D4 requires the preview's record; D5 asks only that the film carry the mix.
+  if (requireRecord) {
+    const named = record?.sound ?? null;
+    if (named === null) faults.push(`The record of ${file} names no sound, so it is not known which mix it carries.`);
+    else if (named !== MIX) faults.push(`The record of ${file} names ${named} as its sound, and the mix is ${MIX}.`);
+    else info.push(`The record of ${file} names ${MIX} as its sound.`);
+  }
 
   if (mixExists && heard) {
     const lengths = `the sound of ${file} is ${num(heard.filmSeconds, 3)} s long and ${MIX} is ${num(heard.mixSeconds, 3)} s long`;
