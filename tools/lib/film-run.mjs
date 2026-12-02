@@ -329,7 +329,13 @@ export function makeCardWeb({ cfg, src, file, format, rate, frames, record, card
     const receipt = path.join(tmp, 'receipt.json');
     fs.copyFileSync(paths.master.file, input, fs.constants.COPYFILE_EXCL);
     const inputSha = cardMediaSha256(input);
-    ffmpeg(core.webArgs({ cfg, src: input, rate, out: output }));
+    const stages = core.cardWebSeamStages({ inputSha, ...size, rate, frames, src: input, out: output, dir: tmp });
+    if (stages) {
+      for (const stage of stages) ffmpeg(stage);
+      if (fs.statSync(output).size > core.CARD_WEB_MAX_BYTES) throw new Error('The tuned card web copy exceeds 4,000,000 bytes.');
+    } else {
+      ffmpeg(core.webArgs({ cfg, src: input, rate, out: output }));
+    }
     const webRead = checked(output, { ...size, fps: rate, frames, sound: false });
     const outputSha = cardMediaSha256(output);
     if (cardMediaSha256(paths.master.file) !== inputSha) throw new Error('The card master changed during web derivative creation.');

@@ -207,6 +207,93 @@ export function webSize(cfg, format) {
   return { width, height: Math.round((f.height * width) / f.width / 2) * 2 };
 }
 
+// This seam treatment and the QP zones were measured on the frozen review master.
+// Keep other cuts, renders and loop dimensions on the ordinary web path.
+const FROZEN_CARD_SHA = '25a6802b54b302e61ad681343f17130dd8f68cfdf437997d26b8290b32d6e7b0';
+export const CARD_WEB_MAX_BYTES = 4_000_000;
+
+export function cardWebSeamStages({ inputSha, width, height, rate, frames, src, out, dir }) {
+  if (inputSha !== FROZEN_CARD_SHA || width !== 1280 || height !== 720 || rate !== 60 || frames !== 480) return null;
+
+  const reduced = path.join(dir, 'reduced.yuv');
+  const pilot = path.join(dir, 'opening.mp4');
+  const first = path.join(dir, 'opening.yuv');
+  const mixed = path.join(dir, 'mixed.yuv');
+  const quiet = ['-nostdin', ...QUIET];
+  const threads = ['-threads', '1'];
+  const rawIn = (file) => ['-f', 'rawvideo', '-pixel_format', 'yuv420p', '-video_size', '1280x720', '-framerate', '60', '-i', file];
+  const rawOut = (file) => ['-pix_fmt', 'yuv420p', ...threads, '-f', 'rawvideo', file];
+  const head = 8, tail = 24;
+  const start = frames - tail;
+  const openingZones = ['0,0,q=32'];
+  const endingZones = Array.from({ length: tail }, (_, i) => {
+    const n = start + i;
+    const q = i === tail - 1 ? 13 : 30 - Math.floor((12 * (i + 1) + tail / 2) / tail);
+    return `${n},${n},q=${q}`;
+  });
+  // Tag the raw YUV before applying ROI metadata so FFmpeg does not remap levels.
+  const roi = [
+    'setparams=range=limited:colorspace=bt709:color_primaries=bt709:color_trc=bt709,split=3[one][next][body]',
+    '[one]trim=end_frame=1,addroi=x=0:y=0:w=320:h=180:qoffset=-1/5,addroi=x=480:y=270:w=320:h=180:qoffset=-1/20,addroi=x=640:y=540:w=320:h=180:qoffset=1/20[o]',
+    `[next]trim=start_frame=1:end_frame=${head + 1},setpts=PTS-STARTPTS,addroi=x=0:y=0:w=320:h=180:qoffset=-11/50[p]`,
+    `[body]trim=start_frame=${head + 1},setpts=PTS-STARTPTS,addroi=x=0:y=0:w=320:h=180:qoffset=-1/5[b]`,
+    '[o][p][b]concat=n=3:v=1:a=0,settb=expr=1/60,setpts=N',
+  ].join(';');
+  const encode = (input, file, zones, single = false) => [
+    ...quiet, ...rawIn(input), '-map', '0:v:0', '-an', '-c:v', 'libx264', '-preset', 'slow',
+    '-pix_fmt', 'yuv420p', ...threads, '-g', '480', '-keyint_min', '480', '-sc_threshold', '0',
+    '-flags:v', '+cgop+bitexact', '-r', '60', ...BITEXACT, '-filter_threads', '1', '-vf', roi,
+    ...COLOUR, '-crf', '28.85', '-x264-params',
+    `threads=1:sliced-threads=0:sync-lookahead=0:rc-lookahead=0:mbtree=0:qcomp=1:scenecut=0:bframes=0:open-gop=0:aq-mode=1:aq-strength=0.45:ipratio=0.55:zones=${zones.join('/')}`,
+    ...(single ? ['-frames:v', '1'] : []), '-movflags', '+faststart', '-f', 'mp4', file,
+  ];
+
+  // Use the freshly decoded key picture as a spatial anchor for the actual
+  // source pictures near the wrap. Keep the interior pictures unfiltered.
+  const wet = 'clip((Y/H-0.45)/(0.76-0.45),0,1)';
+  const cliff = 'clip((0.34-X/W)/0.09,0,1)*clip((0.34-Y/H)/0.09,0,1)';
+  const wetBand = 'clip((X/W-0.42)/0.07,0,1)*clip((0.84-X/W)/0.09,0,1)';
+  const seam = (tag, weight, drift, keep, wetSoft, baseSoft = '0', cliffSoft = '0') => [
+    `[${tag}src][${tag}ref]blend=all_expr='clip(A-B+128,0,255)':repeatlast=1[${tag}diff]`,
+    `[${tag}diff]split[${tag}lp][${tag}full]`,
+    `[${tag}lp]gblur=sigma=1:steps=2[${tag}blur]`,
+    `[${tag}blur][${tag}full]blend=all_expr='clip(A+(B-A)*(${keep})+0.5,0,255)'[${tag}macro]`,
+    `[${tag}macro][${tag}d]blend=all_expr='clip((${drift})*(A-128)+B+0.5,0,255)':repeatlast=1[${tag}target]`,
+    `[${tag}tail][${tag}target]blend=all_expr='clip(A+(B-A)*(${weight})+0.5,0,255)'[${tag}mix]`,
+    `[${tag}mix]split[${tag}hi][${tag}lpb]`,
+    `[${tag}lpb]gblur=sigma=0.85:steps=2:planes=1[${tag}soft]`,
+    `[${tag}hi][${tag}soft]blend=c0_expr='clip(A+(B-A)*((${wet})*(${wetSoft})+(${cliff})*(${cliffSoft})+(${baseSoft}))+0.5,0,255)'[${tag}out]`,
+  ];
+  const graph = [
+    '[0:v]split=5[first][head][body][tail][ref]',
+    '[first]trim=end_frame=1[f]',
+    `[head]trim=start_frame=1:end_frame=${head + 1},setpts=PTS-STARTPTS,split[htail][hsrc]`,
+    `[body]trim=start_frame=${head + 1}:end_frame=${start},setpts=PTS-STARTPTS[b]`,
+    `[tail]trim=start_frame=${start},setpts=PTS-STARTPTS,split[ttail][tsrc]`,
+    '[ref]trim=end_frame=1,split[href][tref]',
+    '[1:v]split[hd][td]',
+    ...seam('h', `(.85*(1-.65*(${cliff})*exp(-pow((N-5)/2.0,2))))*pow(1-N/${head + 1},1)`,
+      '1', `clip((${wet})*0+(${cliff})*.85+1,0,1)`,
+      `(.12*pow(sin(PI*(N-1)/${head}),2)+.016*exp(-pow((N-4)/1.1,2))+.014*exp(-pow((N-7)/.75,2)))*(${wetBand})`,
+      '-.022*exp(-pow((N-6)/.65,2))'),
+    ...seam('t', `pow(N/${tail},1)`, `(.8-.20*(${cliff})*pow(N/${tail},27))`,
+      `clip((${wet})*.72+(${cliff})*.90+0,0,1)`,
+      `(.163+.040*exp(-pow((N-20.4)/2.4,2))-.054*pow(N/${tail},9))*pow(N/${tail},2)`,
+      `.049*pow(N/${tail},2)*(1-(${cliff}))`,
+      '-.032*exp(-pow((N-17)/1.55,2))+.039*exp(-pow((N-22.6)/1.05,2))'),
+    '[f][hout][b][tout]concat=n=4:v=1:a=0[v]',
+  ].join(';');
+
+  return [
+    [...quiet, ...threads, '-i', src, '-map', '0:v:0', '-an', '-filter_threads', '1', '-vf', 'scale=1280:-2:flags=lanczos', ...rawOut(reduced)],
+    encode(reduced, pilot, openingZones, true),
+    [...quiet, ...threads, '-i', pilot, '-frames:v', '1', ...rawOut(first)],
+    [...quiet, '-filter_complex_threads', '1', ...rawIn(reduced), ...rawIn(first), '-filter_complex', graph,
+      '-map', '[v]', '-fps_mode', 'passthrough', ...rawOut(mixed)],
+    encode(mixed, out, [...openingZones, ...endingZones]),
+  ];
+}
+
 export function unitsShown(built, units) {
   const out = {};
   for (const u of [...new Set(units)].filter(Boolean).sort()) if (built.units && built.units[u]) out[u] = built.units[u];

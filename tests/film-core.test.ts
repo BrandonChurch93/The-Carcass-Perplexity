@@ -254,6 +254,31 @@ describe('the join', () => {
     expect(s.width).toBe(cfg.deliver.cardLoop.webWidth);
     expect(s.height).toBe((cfg.formats.master.height * s.width) / cfg.formats.master.width);
   });
+
+  it('uses the single-thread seam treatment only for the measured card master and web format', () => {
+    const args = {
+      inputSha: '25a6802b54b302e61ad681343f17130dd8f68cfdf437997d26b8290b32d6e7b0',
+      width: 1280, height: 720, rate: 60, frames: 480,
+      src: 'loop.mp4', out: 'out.mp4', dir: 'temp',
+    };
+    const stages = core.cardWebSeamStages(args)!;
+    expect(stages).toHaveLength(5);
+    expect(stages[0]).toContain('scale=1280:-2:flags=lanczos');
+    expect(has(stages[1], '-frames:v', '1')).toBe(true);
+    expect(stages[3][stages[3].indexOf('-filter_complex') + 1]).toContain('trim=start_frame=1:end_frame=9');
+    expect(stages[3][stages[3].indexOf('-filter_complex') + 1]).toContain('trim=start_frame=456');
+    expect(stages.every((a: string[]) => has(a, '-threads', '1'))).toBe(true);
+    expect(stages[4].at(-1)).toBe('out.mp4');
+    expect(has(stages[4], '-g', '480')).toBe(true);
+    expect(has(stages[4], '-movflags', '+faststart')).toBe(true);
+    const params = stages[4][stages[4].indexOf('-x264-params') + 1];
+    expect(params).toContain('zones=0,0,q=32/456,456,q=29');
+    expect(params).toContain('/460,460,q=27/461,461,q=27');
+    expect(params).toContain('/479,479,q=13');
+    for (const other of [{ inputSha: '0'.repeat(64) }, { width: 640 }, { height: 480 }, { rate: 30 }, { frames: 479 }]) {
+      expect(core.cardWebSeamStages({ ...args, ...other })).toBeNull();
+    }
+  });
 });
 
 describe('the records', () => {
