@@ -1,0 +1,393 @@
+{
+  "schema": "the-carcass/desktop-capture-run/v1",
+  "captureKey": "ecf818edd9726f4cb18a1fed0262a04dffb7baaefa4b4d46c87e1c17e53095c2",
+  "startedAt": "2026-12-02T05:31:22.420Z",
+  "startFreeGb": 1208.672763904,
+  "identity": {
+    "engine": "10ef2df13d6e1058",
+    "units": {
+      "heart": "be4e22ffcbe9b278",
+      "ribs": "a47e1bb458475047",
+      "breath": "a80db67eb4b1638c",
+      "marsh": "21a5beac24efc1b3",
+      "spine": "9fe0112538ad3b5e",
+      "eye": "5e934e78c096af5f",
+      "reveal": "05069ab891b92f17",
+      "film": "a811eb13089eda90"
+    },
+    "commit": "6a73c8f13f5386632d50352ac066950c5e01ba2e"
+  },
+  "backend": "vulkan",
+  "chrome": {
+    "path": "C:\\Users\\Brandon\\AppData\\Local\\ms-playwright\\chromium-1217\\chrome-win64\\chrome.exe",
+    "sha256": "392187401c8583b0312798976fb8d50edb93f143195f3dca7cbf64b9bb314697",
+    "version": "147.0.7727.15",
+    "source": "pinned"
+  },
+  "gpu": {
+    "renderer": "ANGLE (NVIDIA, Vulkan 1.4.351 (NVIDIA NVIDIA GeForce RTX 5080 (0x00002C02)), NVIDIA-616.92.0.0)",
+    "vendor": "Google Inc. (NVIDIA)",
+    "webgl": "enabled",
+    "captureWebgl2": true,
+    "devices": [
+      {
+        "vendorId": 4318,
+        "deviceId": 11266,
+        "deviceString": "NVIDIA GeForce RTX 5080",
+        "driverVersion": "32.0.16.1692"
+      },
+      {
+        "vendorId": 4098,
+        "deviceId": 5056,
+        "deviceString": "AMD Radeon(TM) Graphics",
+        "driverVersion": "32.0.13018.6"
+      },
+      {
+        "vendorId": 5140,
+        "deviceId": 140,
+        "deviceString": "Microsoft Basic Render Driver",
+        "driverVersion": "10.0.26100.9818"
+      }
+    ]
+  },
+  "spec": {
+    "rehearsal": false,
+    "format": "uhd",
+    "tier": "final",
+    "width": 3840,
+    "height": 2160,
+    "rate": 60,
+    "first": 2507,
+    "last": 9164,
+    "framesTotal": 2467,
+    "filmFrames": 11861
+  },
+  "encoding": [
+    "-hide_banner",
+    "-loglevel",
+    "error",
+    "-y",
+    "-f",
+    "rawvideo",
+    "-pix_fmt",
+    "rgba",
+    "-s",
+    "3840x2160",
+    "-r",
+    "60",
+    "-i",
+    "pipe:0",
+    "-an",
+    "-vf",
+    "vflip,scale=out_color_matrix=bt709:out_range=tv:flags=bicubic+accurate_rnd+full_chroma_int",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "medium",
+    "-pix_fmt",
+    "yuv420p",
+    "-crf",
+    "10",
+    "-g",
+    "60",
+    "-flags:v",
+    "+cgop+bitexact",
+    "-colorspace",
+    "bt709",
+    "-color_primaries",
+    "bt709",
+    "-color_trc",
+    "bt709",
+    "-color_range",
+    "tv",
+    "-r",
+    "60",
+    "-fflags",
+    "+bitexact",
+    "-map_metadata",
+    "-1",
+    "-f",
+    "mp4",
+    "<chunk.mp4>"
+  ],
+  "versions": {
+    "ffmpeg": "ffmpeg version 9.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers",
+    "ffprobe": "ffprobe version 9.1-full_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers"
+  },
+  "mend": {
+    "listSha256": "858254bcbe1041150b2a41af582410b5028284111e57c26f96e90e2d93c03bc5",
+    "pieces": [
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      75,
+      76,
+      77,
+      78,
+      85,
+      86,
+      87
+    ]
+  },
+  "plan": [
+    {
+      "index": 23,
+      "first": 2507,
+      "last": 2626,
+      "shot": "heart-01",
+      "unit": "heart"
+    },
+    {
+      "index": 24,
+      "first": 2627,
+      "last": 2746,
+      "shot": "heart-01",
+      "unit": "heart"
+    },
+    {
+      "index": 25,
+      "first": 2747,
+      "last": 2866,
+      "shot": "heart-01",
+      "unit": "heart"
+    },
+    {
+      "index": 26,
+      "first": 2867,
+      "last": 2936,
+      "shot": "heart-01",
+      "unit": "heart"
+    },
+    {
+      "index": 27,
+      "first": 2937,
+      "last": 3056,
+      "shot": "heart-02",
+      "unit": "heart"
+    },
+    {
+      "index": 28,
+      "first": 3057,
+      "last": 3176,
+      "shot": "heart-02",
+      "unit": "heart"
+    },
+    {
+      "index": 29,
+      "first": 3177,
+      "last": 3296,
+      "shot": "heart-02",
+      "unit": "heart"
+    },
+    {
+      "index": 30,
+      "first": 3297,
+      "last": 3374,
+      "shot": "heart-02",
+      "unit": "heart"
+    },
+    {
+      "index": 31,
+      "first": 3375,
+      "last": 3494,
+      "shot": "heart-03",
+      "unit": "heart"
+    },
+    {
+      "index": 32,
+      "first": 3495,
+      "last": 3578,
+      "shot": "heart-03",
+      "unit": "heart"
+    },
+    {
+      "index": 33,
+      "first": 3579,
+      "last": 3698,
+      "shot": "heart-04",
+      "unit": "heart"
+    },
+    {
+      "index": 34,
+      "first": 3699,
+      "last": 3790,
+      "shot": "heart-04",
+      "unit": "heart"
+    },
+    {
+      "index": 35,
+      "first": 3791,
+      "last": 3910,
+      "shot": "heart-05",
+      "unit": "heart"
+    },
+    {
+      "index": 36,
+      "first": 3911,
+      "last": 4030,
+      "shot": "heart-05",
+      "unit": "heart"
+    },
+    {
+      "index": 37,
+      "first": 4031,
+      "last": 4150,
+      "shot": "heart-05",
+      "unit": "heart"
+    },
+    {
+      "index": 38,
+      "first": 4151,
+      "last": 4220,
+      "shot": "heart-05",
+      "unit": "heart"
+    },
+    {
+      "index": 75,
+      "first": 7875,
+      "last": 7994,
+      "shot": "spine-05",
+      "unit": "spine"
+    },
+    {
+      "index": 76,
+      "first": 7995,
+      "last": 8114,
+      "shot": "spine-05",
+      "unit": "spine"
+    },
+    {
+      "index": 77,
+      "first": 8115,
+      "last": 8234,
+      "shot": "spine-05",
+      "unit": "spine"
+    },
+    {
+      "index": 78,
+      "first": 8235,
+      "last": 8304,
+      "shot": "spine-05",
+      "unit": "spine"
+    },
+    {
+      "index": 85,
+      "first": 8842,
+      "last": 8961,
+      "shot": "eye-04",
+      "unit": "eye"
+    },
+    {
+      "index": 86,
+      "first": 8962,
+      "last": 9081,
+      "shot": "eye-04",
+      "unit": "eye"
+    },
+    {
+      "index": 87,
+      "first": 9082,
+      "last": 9164,
+      "shot": "eye-04",
+      "unit": "eye"
+    }
+  ],
+  "gateVerdict": "LOOK",
+  "provisional": true,
+  "initialGate": {
+    "gateVerdict": "LOOK",
+    "provisional": true,
+    "manifestSha256": "34f25d258fd9c1e2236ede9bbf2d54e31bf7657860b98f3e131109e4e61518be",
+    "reportSha256": "dac6cd1c532caf56bd2b15e6d3bc81376ecf7e14072b2cf9179a5bec5dd75107",
+    "commit": "6a73c8f13f5386632d50352ac066950c5e01ba2e",
+    "startedAt": "2026-12-02T05:27:12.291Z",
+    "endedAt": "2026-12-02T05:29:58.362Z",
+    "secondsPerFrame": 0.958415427272726,
+    "framesTimed": 66,
+    "estimateHours": 3.1577126063560566
+  },
+  "currentGate": {
+    "gateVerdict": "LOOK",
+    "provisional": true,
+    "manifestSha256": "34f25d258fd9c1e2236ede9bbf2d54e31bf7657860b98f3e131109e4e61518be",
+    "reportSha256": "dac6cd1c532caf56bd2b15e6d3bc81376ecf7e14072b2cf9179a5bec5dd75107",
+    "commit": "6a73c8f13f5386632d50352ac066950c5e01ba2e",
+    "startedAt": "2026-12-02T05:27:12.291Z",
+    "endedAt": "2026-12-02T05:29:58.362Z",
+    "secondsPerFrame": 0.958415427272726,
+    "framesTimed": 66,
+    "estimateHours": 3.1577126063560566
+  },
+  "currentChrome": {
+    "path": "C:\\Users\\Brandon\\AppData\\Local\\ms-playwright\\chromium-1217\\chrome-win64\\chrome.exe",
+    "sha256": "392187401c8583b0312798976fb8d50edb93f143195f3dca7cbf64b9bb314697",
+    "version": "147.0.7727.15",
+    "source": "pinned"
+  },
+  "coldFrames": [
+    {
+      "frame": 2507,
+      "shot": "heart-01",
+      "seconds": 27.807231699999996,
+      "ok": true,
+      "at": "2026-12-02T05:31:52.895Z"
+    },
+    {
+      "frame": 2937,
+      "shot": "heart-02",
+      "seconds": 1.1766312000000034,
+      "ok": true,
+      "at": "2026-12-02T05:39:28.310Z"
+    },
+    {
+      "frame": 3375,
+      "shot": "heart-03",
+      "seconds": 1.1911949000000022,
+      "ok": true,
+      "at": "2026-12-02T05:46:58.027Z"
+    },
+    {
+      "frame": 3579,
+      "shot": "heart-04",
+      "seconds": 1.127374499999918,
+      "ok": true,
+      "at": "2026-12-02T05:50:42.435Z"
+    },
+    {
+      "frame": 3791,
+      "shot": "heart-05",
+      "seconds": 1.017276300000027,
+      "ok": true,
+      "at": "2026-12-02T05:54:18.711Z"
+    },
+    {
+      "frame": 7875,
+      "shot": "spine-05",
+      "seconds": 6.136935700000031,
+      "ok": true,
+      "at": "2026-12-02T06:00:54.424Z"
+    },
+    {
+      "frame": 8842,
+      "shot": "eye-04",
+      "seconds": 5.419494400000199,
+      "ok": true,
+      "at": "2026-12-02T06:09:00.213Z"
+    }
+  ],
+  "staleRedraws": [],
+  "staleRedrawCount": 0
+}

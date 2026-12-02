@@ -1,0 +1,222 @@
+{
+  "schema": "the-carcass/desktop-cut-samples/v1",
+  "width": 1920,
+  "height": 1080,
+  "jpegQuality": 90,
+  "sampling": "decoded from the verified H.264 chunks in presentation order",
+  "samplesDone": 21,
+  "samplesTotal": 21,
+  "bytes": 9625664,
+  "samples": [
+    {
+      "frame": 2507,
+      "shotId": "heart-01",
+      "chunk": 23,
+      "file": "sample-f02507.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-002507-002626.mp4",
+      "rawSha256": "614cdf8ba3f23eff1a676aeda7d6e6cf2c5f558894b5fa1f7572af54a9484bb0",
+      "sha256": "68254b7d9e2f60f1ba6307d63fcbf7fec39876168c629185072ceaf03db2462b",
+      "bytes": 463919
+    },
+    {
+      "frame": 2936,
+      "shotId": "heart-01",
+      "chunk": 26,
+      "file": "sample-f02936.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-002867-002936.mp4",
+      "rawSha256": "c8d96e7a28f4dcb58b2e761869d9b8b5d171d9f0c5e2282a472a56e7bdfe700b",
+      "sha256": "0635181577be09f26322a456d610cdd97ecdea6f8224621303d06ee37c87fa49",
+      "bytes": 479657
+    },
+    {
+      "frame": 2937,
+      "shotId": "heart-02",
+      "chunk": 27,
+      "file": "sample-f02937.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-002937-003056.mp4",
+      "rawSha256": "57527ad424bfb15c8154aa7ba67fe8beb9cd6acf3494cef430d269f5ac5d41cb",
+      "sha256": "ed9749301d6ca72883a8a7d3ed69d7a62c5afbcea1cd4e7c8aee7e304f5d79cd",
+      "bytes": 343794
+    },
+    {
+      "frame": 3000,
+      "shotId": "heart-02",
+      "chunk": 27,
+      "file": "sample-f03000.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-002937-003056.mp4",
+      "rawSha256": "91f6d698382580be7d5489522950b04e217b9a01af40cbece597a5017d30ce11",
+      "sha256": "8914ba70cf8bafe5b9167ff10fa466c5d8fcfeae5daab188228643f59ebaeb34",
+      "bytes": 341760
+    },
+    {
+      "frame": 3120,
+      "shotId": "heart-02",
+      "chunk": 28,
+      "file": "sample-f03120.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003057-003176.mp4",
+      "rawSha256": "3d70c42f44b62803038caa0443c20d01b2cd1b161b3a3adde58cb7cb4861a845",
+      "sha256": "e5a7294df5be788422b8268270a2d8d3a5c16e6035a73be3ed22859adfd3dd4c",
+      "bytes": 350022
+    },
+    {
+      "frame": 3374,
+      "shotId": "heart-02",
+      "chunk": 30,
+      "file": "sample-f03374.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003297-003374.mp4",
+      "rawSha256": "b067ae9d41fe4e200f8cd02fcc53d6f5b862e595160a92eca644645c393f9026",
+      "sha256": "653f15310f35888a27616e6c059cb6ac307d3f0f7bec9e99d90bb2353e073aef",
+      "bytes": 417629
+    },
+    {
+      "frame": 3375,
+      "shotId": "heart-03",
+      "chunk": 31,
+      "file": "sample-f03375.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003375-003494.mp4",
+      "rawSha256": "8da0526f82a8b50658c97cab21cd5025f55338fbe3e09629ec71b1827bc14560",
+      "sha256": "7d88b5657272910ab072301b74daff306d5526727e9d65286f520893db16fdbe",
+      "bytes": 486121
+    },
+    {
+      "frame": 3578,
+      "shotId": "heart-03",
+      "chunk": 32,
+      "file": "sample-f03578.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003495-003578.mp4",
+      "rawSha256": "25416f04248badcdae22470d62e91d8a3d59e8db96393acc950db0eb9b450768",
+      "sha256": "e4c015144503eb6002a1678e5f6def6f1637096197741b117202c3b76ee8555c",
+      "bytes": 371505
+    },
+    {
+      "frame": 3579,
+      "shotId": "heart-04",
+      "chunk": 33,
+      "file": "sample-f03579.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003579-003698.mp4",
+      "rawSha256": "84962a9146c0a460ecff521a5ad0eb9a3444087ef3c45a6de53ad4c93b355d6e",
+      "sha256": "6ae22858340311dee5aa53d3e85053a0d6031f9be537b991c683fa9fb3473e20",
+      "bytes": 413556
+    },
+    {
+      "frame": 3600,
+      "shotId": "heart-04",
+      "chunk": 33,
+      "file": "sample-f03600.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003579-003698.mp4",
+      "rawSha256": "a1371ca784bb213196768a424a002a3a439b8913ad52701041bbcccb98f10044",
+      "sha256": "8cf63021daf26ea9360e450762a2db3f2d18639b92a58268b35bf3caa48c0f61",
+      "bytes": 408391
+    },
+    {
+      "frame": 3790,
+      "shotId": "heart-04",
+      "chunk": 34,
+      "file": "sample-f03790.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003699-003790.mp4",
+      "rawSha256": "affcf8a7b6f152bb3a1eb6e58cf073366ab36a6897ff5f8983696d7bb726383b",
+      "sha256": "4486bf9fee4bc87e2cc108b3390a2102ecc10777397f72d0acdc5d9f5148f4f6",
+      "bytes": 401651
+    },
+    {
+      "frame": 3791,
+      "shotId": "heart-05",
+      "chunk": 35,
+      "file": "sample-f03791.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-003791-003910.mp4",
+      "rawSha256": "48c074e1816cc0ba6c3f9bf4fdc1aa44a05e429a02d422a324c10a5bb6dc7ebb",
+      "sha256": "4d7b865000c55c6eb2b2ab5063cba99df24b9d881e90f4188cbfe2a57240fb01",
+      "bytes": 437101
+    },
+    {
+      "frame": 4200,
+      "shotId": "heart-05",
+      "chunk": 38,
+      "file": "sample-f04200.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-004151-004220.mp4",
+      "rawSha256": "86057870965024767e6539fff13e36fe7ae8fd1151526714f3935af71b22849d",
+      "sha256": "056c0d6b9b16bd4632e31a906385b7ecf78f6c3b923eae9b8c5fdc6ad3f7a419",
+      "bytes": 529207
+    },
+    {
+      "frame": 4218,
+      "shotId": "heart-05",
+      "chunk": 38,
+      "file": "sample-f04218.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-004151-004220.mp4",
+      "rawSha256": "759896a6d90d7636787bab4568b1c1094add2762b1c79a0bc1cea8f966b74a41",
+      "sha256": "c33b752eef145f75ecae3b1451fdf79df34da20025a9aa9c923c865b1c80d46e",
+      "bytes": 528362
+    },
+    {
+      "frame": 4220,
+      "shotId": "heart-05",
+      "chunk": 38,
+      "file": "sample-f04220.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-004151-004220.mp4",
+      "rawSha256": "1de2a0dceedc7e8e134e30a435a42c0c0af3383f094c7a7dbc184912b3926f53",
+      "sha256": "1a7192a5c90e0c457ccc12c0083389f8c3efd3ee810370be8a80201df2e9adf1",
+      "bytes": 529159
+    },
+    {
+      "frame": 7875,
+      "shotId": "spine-05",
+      "chunk": 75,
+      "file": "sample-f07875.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-007875-007994.mp4",
+      "rawSha256": "9107b2d08438d2300e744be24df0b832c9fb934bdba3544e031ce045e0ef923a",
+      "sha256": "50fd6a35797c89d9638aa020767438a28753ff60fa3578d2ee047343fa5289d2",
+      "bytes": 426641
+    },
+    {
+      "frame": 8172,
+      "shotId": "spine-05",
+      "chunk": 77,
+      "file": "sample-f08172.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008115-008234.mp4",
+      "rawSha256": "4a6c78542286deab599df566a06cdd405b5db50e627076950115592764cccef2",
+      "sha256": "c816b605ce144a9715a2bdc7f82579dfe12ea7daf067856db2121790e90498a3",
+      "bytes": 499306
+    },
+    {
+      "frame": 8304,
+      "shotId": "spine-05",
+      "chunk": 78,
+      "file": "sample-f08304.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008235-008304.mp4",
+      "rawSha256": "7b13092fbaa2a14d702f5dadb8e00bf67a982de34233568b05b556aaa7258a58",
+      "sha256": "9196765043d1f886105f9489fb15fcef388ecdaaf0a6e4bd71481316efbd0355",
+      "bytes": 523649
+    },
+    {
+      "frame": 8842,
+      "shotId": "eye-04",
+      "chunk": 85,
+      "file": "sample-f08842.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008842-008961.mp4",
+      "rawSha256": "5d978f9ad7702f03a6e817278b2acf8e65886d7b528d1c4ac13d7382d2fc1992",
+      "sha256": "f9cadbd11a14806f3023b9a88e4a5b400435cde47a04e5965a2a8f597e0a591a",
+      "bytes": 560667
+    },
+    {
+      "frame": 9000,
+      "shotId": "eye-04",
+      "chunk": 86,
+      "file": "sample-f09000.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-008962-009081.mp4",
+      "rawSha256": "65152d9a2f72cb5fa0465c758493ce8192420ca2f85c7da241897e1d72f1c2ca",
+      "sha256": "7b371eaeaaf55846c3f390fa83867f84b224e68f0246fe0e31a6924b22a73a26",
+      "bytes": 544858
+    },
+    {
+      "frame": 9164,
+      "shotId": "eye-04",
+      "chunk": 87,
+      "file": "sample-f09164.jpg",
+      "chunkFile": "chunks/film-uhd-final-60fps-009082-009164.mp4",
+      "rawSha256": "67b34f42d760dec762feb0586c8fdf2f029321ed45bb2ce420cd37c589557ed3",
+      "sha256": "052b245746e8869be53da0ece91e55f4668b938145ae85a5ec0e93c809a3b327",
+      "bytes": 568709
+    }
+  ]
+}
