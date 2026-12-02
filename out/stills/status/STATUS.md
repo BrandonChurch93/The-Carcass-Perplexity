@@ -1,10 +1,10 @@
-# Status 449
+# Status 450
 
-2026-12-02 13:45 UTC. Phase 6, polish and deliver.
+2026-12-02 14:22 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-1016.jpg`: Still 1016, loop frame 300 at the Ribs, cut by a helper from the finished 4K part of the card loop itself and shown at half size.
-- `02-the-carcass-still-1017.png`: Still 1017, a window of the same frame at full 4K size with no scaling: the near waders, the wet ground and the waterline.
-- `03-the-carcass-still-1018.png`: Still 1018, a plot by the Builder: a test outside the repo of why the render tool's memory grows with every frame, with the frame sent as a typed array and as a Blob.
-- `04-the-carcass-still-1019.png`: Still 1019, a plot by the Builder: the four parts of the card loop against Mountain Time, one finished and three running, with their projected ends.
+- `01-the-carcass-still-1020.jpg`: Still 1020, eight frames across the finished 4K part of the card loop, loop frames 240 to 359, a helper's sheet.
+- `02-the-carcass-still-1021.png`: Still 1021, loop frames 300 to 311 in a row in a window at full 4K size with no scaling: a wader lowers its head to the ground.
+- `03-the-carcass-still-1022.jpg`: Still 1022, loop frame 359, the last frame of the finished part, shown at half size.
+- `04-the-carcass-still-1023.png`: Still 1023, a plot by the Builder: the four parts of the card loop against Mountain Time, one finished and three past their half, with their projected ends.
 
-The film stays below the bar. It is finished at its limit and not by the pass bar, and Brandon approved that quality (note 45); he called the 4K review copy 2 perfect (note 66) and ordered no render, no FINISH run and no release. Since Status 448 no pixel of the film changed and no commit was made. The first of the four parts of the card loop at 4K is finished, loop frames 240 to 359, at 6:19:06 AM Mountain Time after 2 h 15 min 34 s: the proof that a part ends on swap space. The other three are expected to end at about 7:33 to 7:58 AM. A test by the Builder outside the repo shows why the render tool's memory grows: the browser-control library keeps the bodies of the newest 91 to 102 frames that the page posts as typed arrays, about 3.0 to 3.3 GB at 4K. A fresh joiner takes the join, the seam check and the D6 check (decision 35), since the render helpers reach their limit at 8:03 AM. The card is expected at about 8:30 to 9:15 AM. Left: the card, then the proof of the local render, the README, the final page with the hand-over, the QA gauntlet and the BUILD COMPLETE block. The one public review page is Partner's (decision 25): https://www.perplexity.ai/computer/a/the-carcass-review-page-7QI3VL4UT7SHInYTED6jvw
+The film stays below the bar. It is finished at its limit and not by the pass bar, and Brandon approved that quality (note 45); he called the 4K review copy 2 perfect (note 66) and ordered no render, no FINISH run and no release. Left are the card, the proof of the local render, the README, the final page with the hand-over of the files, the QA gauntlet and the BUILD COMPLETE block. The public review page is Partner's: https://www.perplexity.ai/computer/a/the-carcass-review-page-7QI3VL4UT7SHInYTED6jvw
