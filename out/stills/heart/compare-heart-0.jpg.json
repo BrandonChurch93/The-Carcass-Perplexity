@@ -1,6 +1,6 @@
 {
   "kind": "compare",
-  "made": "2026-11-25T14:29:02Z",
+  "made": "2026-12-02T23:51:14Z",
   "key": "heart-0",
   "approved": "references/approved/2-heart/heart-0-establishing.jpg",
   "frame": "out/work/stills/key-heart-0-uhd-final.png",
@@ -56,9 +56,9 @@
   ],
   "stills": [
     {
-      "engine": "01fc9a2b137a3169",
+      "engine": "10ef2df13d6e1058",
       "units": {
-        "heart": "c555aa9c875af518"
+        "heart": "be4e22ffcbe9b278"
       },
       "format": "uhd",
       "tier": "final",
@@ -69,8 +69,8 @@
       "loop": null,
       "key": "heart-0",
       "machine": "space-sandbox",
-      "made": "2026-11-25T14:29:02Z",
-      "seconds": 237.779,
+      "made": "2026-12-02T23:38:25Z",
+      "seconds": 165.626,
       "portableOnly": false,
       "id": null
     }
@@ -78,6 +78,6 @@
   "keep": true,
   "phase": 3,
   "units": {
-    "heart": "c555aa9c875af518"
+    "heart": "be4e22ffcbe9b278"
   }
 }
