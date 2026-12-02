@@ -1,10 +1,10 @@
-# Status 434
+# Status 435
 
-2026-12-02 02:26 UTC. Phase 6, polish and deliver.
+2026-12-02 03:38 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-962.png`: Still 962, the Heart's lava fall in the wide view at 0m45, the first mended version at the left and the third at the right, one frame of the fix agent's early draft clip.
-- `02-the-carcass-still-963.png`: Still 963, the Heart's lava fall in the wide view in twelve frames in a row at 0m45 enlarged three times, the first mended version above the third, a look by the Builder.
-- `03-the-carcass-still-964.jpg`: Still 964, the Heart's lava fall in the wide view across 60 frames as time pictures along its centre line, the first mended version beside the third, the sheet of the wide view's blind judge.
-- `04-the-carcass-still-965.jpg`: Still 965, the Heart's lava fall behind the feeding animals across 60 frames as time pictures at five places, the third mended version beside the first, the sheet of the feeding view's blind judge.
+- `01-the-carcass-still-966.png`: Still 966, the Heart's crust walkers before the lava fall at 0m52 with the third version of the fall, the reference frame for the PC's check drawn anew, the whole frame reduced.
+- `02-the-carcass-still-967.png`: Still 967, the Heart's lava fall under the cave arch at 1m10 with the mend of the rock bounds, the reference frame for the PC's check drawn anew, the whole frame reduced.
+- `03-the-carcass-still-968.png`: Still 968, the dark scree below the fall at 1m10 at full 4K size, the lower left window of the same reference frame.
+- `04-the-carcass-still-969.png`: Still 969, the lava fall at 1m10 at full 4K size, the centre window of the same reference frame.
 
-The film stays below the bar. The Eye, the Spine and the Heart are mended in the film's code, each in its first version, and none is in the 4K film yet. The Eye's check is complete: 26 of 26 sampled pairs outside its fourth shot are the same before and after the mend, and the control frame inside it differs (STATED by its agent). The Heart's round 3 is judged: three fresh blind judges each call the third version better in motion, and by decision 15 it is to be merged; it is not on main at this stamp. Four reference frames were drawn anew from a trial merge; one of them, frame 4218 in the close view, differs from its kept file though the third version does not change it. The cause is found (MEASURED by the reference agent): the frame depended on the frame drawn before it, through the bounds of the Heart's rock groups. Three added lines mend it, and by decision 16 they go to main with the third version; they are on a trial branch, and the reference frames drawn anew from it are handed over: frame 4218 now comes out the same alone and after another frame (MEASURED by the reference agent). The PC's order has not gone out. All four pictures are drafts drawn in software or judges' sheets made from such drafts; none shows the 4K film.
+The film stays below the bar. The Eye, the Spine and the Heart are mended in the film's code, the Heart in its third version with the mend of its rock bounds, and none is in the 4K film yet. The order for the PC is on main as `6a73c8f13f5386632d50352ac066950c5e01ba2e`: 23 of 112 pieces, 2,467 of 11,861 frames, are drawn anew and joined with the 89 kept pieces into review copy 2. The prompt for Claude Code goes to Brandon with this status and to Partner in the same step. All four pictures are reference frames drawn in software; none shows the PC's 4K film.
