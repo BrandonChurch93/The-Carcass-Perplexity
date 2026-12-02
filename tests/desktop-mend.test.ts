@@ -8,9 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { captureArgs } from '../tools/desktop-capture.mjs';
 import { parseGateArgs } from '../tools/desktop-gate.mjs';
+import { readReferencePictures } from '../tools/lib/desktop-gate-evidence.mjs';
 import { isOrder } from '../tools/desktop-wait.mjs';
 import { assertMendGate, comparisonsInPieces, exactMendSpan, mendInventoryText, mendReferenceBindings,
-  parseMendList, pieceFile, selectMendPieces, validateBasePieces } from '../tools/lib/desktop-mend.mjs';
+  parseMendList, pieceFile, readMendReferences, selectMendPieces, validateBasePieces } from '../tools/lib/desktop-mend.mjs';
 import { planCutSamples } from '../tools/lib/desktop-samples.mjs';
 import { INVENTORY, REPORT, RUN } from '../tools/lib/desktop-proof.mjs';
 import { mixedPieces } from '../handoff/review-copy/mixed-pieces.mjs';
@@ -20,6 +21,12 @@ const json = (p, v) => fs.writeFileSync(p, JSON.stringify(v));
 const read = (name) => JSON.parse(fs.readFileSync(new URL(name, import.meta.url), 'utf8'));
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const listBytes = (pieces) => JSON.stringify({ schema: 'the-carcass/mend-list/v1', pieces });
+const realScope = () => {
+  const m = read('../handoff/desktop/manifest.json');
+  const rows = validateBasePieces(read('../handoff/review-copy/pieces.json'));
+  const list = parseMendList(fs.readFileSync(new URL('../handoff/review-copy/mend.json', import.meta.url)), rows.length);
+  return { m, rows, pieces: selectMendPieces(list, rows) };
+};
 const d = 'd'.repeat(64), g = 'e'.repeat(64), key = 'f'.repeat(64), commit = 'c'.repeat(40);
 const temps: string[] = [];
 const temp = () => { const t = fs.mkdtempSync(path.join(os.tmpdir(), 'mend-')); temps.push(t); return t; };
@@ -82,18 +89,17 @@ describe('one MEND piece list', () => {
   it.each([[], [2, 1], [1, 1], [3], [-1], ['1'], [0.5]].map((value) => [value]))(
     'refuses an invalid list %j', (indexes) => expect(() => parseMendList(listBytes(indexes), 3)).toThrow(/in-range/));
 
-  it('finds only the existing gate comparison frames that land in the real draft list', () => {
-    const base = read('../handoff/review-copy/pieces.json');
-    const m = read('../handoff/desktop/manifest.json');
-    const rows = validateBasePieces(base);
+  it('covers every Heart piece, with four comparison frames in the real MEND list', () => {
+    const { m, rows, pieces } = realScope();
+    const heart = read('../cut/CUTLIST.json').shots.filter(({ unit }) => unit === 'heart');
+    const heartPieces = rows.filter(({ first, last }) => heart.some((shot) => first <= shot.last && last >= shot.first));
     expect(rows).toHaveLength(112);
-    const list = parseMendList(fs.readFileSync(new URL('../handoff/review-copy/mend.json', import.meta.url)), rows.length);
-    const refs = comparisonsInPieces(m.frames, selectMendPieces(list, rows)).map((row) => row.frame);
-    expect(refs).toContain(3120);
-    expect(refs).toContain(4218);
-    expect(refs).toContain(8172);
-    expect(refs.includes(7875)).toBe(list.pieces.includes(75));
-    expect(refs.some((n) => n >= 8842 && n <= 9164)).toBe(false);
+    expect(pieces).toHaveLength(23);
+    expect(pieces.reduce((sum, piece) => sum + piece.frames, 0)).toBe(2467);
+    expect(heartPieces).toHaveLength(16);
+    expect(pieces).toEqual(expect.arrayContaining(heartPieces));
+    expect(comparisonsInPieces(m.frames, pieces).map((row) => row.frame)).toEqual([3120, 4218, 7875, 8172]);
+    expect(m.determinismFrames).toContain(4218);
   });
 
   it('disallows production overrides and routes a true MEND order through the watcher', () => {
@@ -108,6 +114,15 @@ describe('one MEND piece list', () => {
 });
 
 describe('renewed gate and mixed picture', () => {
+  it('binds all four real software receipts and their PNGs to the tracked manifest', async () => {
+    const { m, pieces } = realScope();
+    const root = fileURLToPath(new URL('../', import.meta.url));
+    const chosen = comparisonsInPieces(m.frames, pieces);
+    expect(readMendReferences(m, pieces, root).map(({ frame }) => frame)).toEqual(chosen.map(({ frame }) => frame));
+    const dir = path.resolve(root, m.referenceDir);
+    for (const row of chosen) expect(await readReferencePictures(dir, row)).toHaveLength(4);
+  });
+
   it('rejects the old software reference and a report that did not actually compare the renewed files', () => {
     const files = Object.fromEntries(['a', 'b', 'c', 'whole'].map((n) => [n, { image: n, sha256: d }]));
     const identity = { engine: 'a'.repeat(16), units: { heart: 'b'.repeat(16), film: 'c'.repeat(16) } };
