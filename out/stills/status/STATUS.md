@@ -1,10 +1,9 @@
-# Status 437
+# Status 438
 
-2026-12-02 04:41 UTC. Phase 6, polish and deliver.
+2026-12-02 05:42 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-974.jpg`: Still 974, the Heart's crust walkers before the lava fall at 0m52 at 4K at the final tier in the third mended version, with the fall at full 4K size, the fix agent's sheet.
-- `02-the-carcass-still-975.jpg`: Still 975, the Heart's haze above the cave lip in four frames in a row at 0m51, going out between two frames in the first mended version, the third and the PC's film alike, the fix agent's sheet.
-- `03-the-carcass-still-976.jpg`: Still 976, the Heart's lava fall in the fourth shot in 24 frames in a row at 1m01, the first mended version above the third, the blind judge's sheet of round 3.
-- `04-the-carcass-still-977.jpg`: Still 977, the Heart's lava chute behind the feeding animals in 60 frames in a row at 0m51 and 0m52, the third mended version above the first in pairs of rows, the blind judge's sheet.
+- `01-the-carcass-still-978.jpg`: Still 978, the Heart's lava fall in the fourth shot across 24 frames at 1m01 as time pictures along its path from the cave lip, the first mended version beside the third, the blind judge's sheet of round 3.
+- `02-the-carcass-still-979.jpg`: Still 979, the same fall and frames as the change from each frame to the next, the first mended version above the third, the same judge's sheet.
+- `03-the-carcass-still-980.jpg`: Still 980, the Heart's lava chute behind the feeding animals at 0m51 and 0m52 as the change from frame to frame across 60 frames, the third mended version above the first in pairs of rows, the blind judge's sheet.
 
-The film stays below the bar. The Eye, the Spine and the Heart are mended in the film's code and none is in the 4K film yet. The order for the PC is on main as `6a73c8f13f5386632d50352ac066950c5e01ba2e` and its prompt is with Brandon; no push of the PC is on the repo yet. The order to finish is drafted and held: its two tools came from the order's engineer as one patch at 04:33 UTC and are audited by two fresh agents before anything of them goes to main. Decision 19: the Builder starts every judge of the record round's second run, and only the pack files that differ from Round 32's kept ones are sent to it. The four pictures are sheets by the Heart's fix agent and by two blind judges of round 3, software drawings and not the PC's 4K film.
+The film stays below the bar. The Eye, the Spine and the Heart are mended in the film's code and none is in the 4K film yet. The order for the PC is on main as `6a73c8f13f5386632d50352ac066950c5e01ba2e`, and its prompt went to Brandon once more at about 9:58 PM Mountain Time on his word (note 61); Brandon pasted it, and the PC brought the order in at about 10:26 PM (STATED by the PC's journal), ran its third Vulkan test and pushed the report at 10:30 PM as `6c224a5f` on `local-render-report`: `GATE: LOOK`, one difference to inspect in the Ribs frame 2081 and none listed in the mended places; the Builder looks at the test's pictures next. The two finishing tools failed their audit by two fresh agents and are not on main; a second version, built against the Builder's list F1 to F20, came at 05:22 UTC and goes to two fresh auditors (decision 20).
