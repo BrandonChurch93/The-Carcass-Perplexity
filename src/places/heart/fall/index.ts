@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { MOUTH, smooth } from '../layout';
 import type { HeartContext, HeartPiece } from '../shared/context';
-import { secondsInPlace, shotById } from '../../../film/cut';
+import { keyPart, secondsInPlace, shotById, shotLength } from '../../../film/cut';
 import { UNIT } from '../shared/anchors';
 import { blackbody } from '../shared/rig';
 import { stagedSeconds } from '../shared/stage';
@@ -54,6 +54,8 @@ export function create(ctx: HeartContext): HeartPiece {
     // x: 1 in the shot of the feeding group, where the stream is seen small behind the walkers. y: how much of the light of the
     // fall's body its fume has, less while a pack of crust passes under it.
     uPass: { value: new THREE.Vector4(0, 1, 0, 0) },
+    // Contrast, heat bias and phase reference. The sheet matches V1's phase at the feeding key.
+    uSheetMotion: { value: new THREE.Vector3() },
     uFalls: { value: Array.from({ length: 12 }, (_, i) => course.falls[i] ?? 1e4) },
     tCliff: { value: ctx.assets.texture('mat/cliff.jpg') },
     tCliffNh: { value: ctx.assets.texture('mat/cliff-nh.png', { kind: 'data' }) },
@@ -134,6 +136,13 @@ export function create(ctx: HeartContext): HeartPiece {
   const feedShot = shotById('heart-02');
   const feedFrom = secondsInPlace(UNIT, feedShot.first) - 0.3 / 60;
   const feedTo = secondsInPlace(UNIT, feedShot.last) + 0.7 / 60;
+  const wideShot = shotById('heart-01');
+  const wideFrom = secondsInPlace(UNIT, wideShot.first) - 0.3 / 60;
+  const wideTo = secondsInPlace(UNIT, wideShot.last) + 0.7 / 60;
+  const fourthShot = shotById('heart-04');
+  const fourthFrom = secondsInPlace(UNIT, fourthShot.first) - 0.3 / 60;
+  const fourthTo = secondsInPlace(UNIT, fourthShot.last) + 0.7 / 60;
+  const feedKey = secondsInPlace(UNIT, feedShot.first + keyPart(feedShot) * shotLength(feedShot));
   const fallShot = shotById('heart-05');
   const fallFrom = secondsInPlace(UNIT, fallShot.first) - 0.3 / 60;
   const fallTo = secondsInPlace(UNIT, fallShot.last) + 0.7 / 60;
@@ -266,6 +275,12 @@ export function create(ctx: HeartContext): HeartPiece {
       shared.uFlare.value = (1 + up * (0.6 + 1.4 * Math.exp(-after / 0.9))) * (1 - 0.16 * mouthUnder * (1 - up));
       const feeding = seconds >= feedFrom && seconds < feedTo ? 1 : 0;
       shared.uPass.value.set(feeding, 1 - 0.4 * bodyUnder * (1 - up), 0, 0);
+      const sheetFeeding = staged >= feedFrom && staged < feedTo;
+      const sheetWide = staged >= wideFrom && staged < wideTo;
+      const sheetFourth = staged >= fourthFrom && staged < fourthTo;
+      const sheetContrast = sheetFeeding ? 0.10 : (sheetWide || sheetFourth) ? 0.16 : 0;
+      const sheetBias = sheetFeeding ? -0.15 : sheetFourth ? 0.145 : sheetWide ? -0.035 : 0;
+      shared.uSheetMotion.value.set(sheetContrast, sheetBias, feedKey);
       for (let i = 0; i < heats.length; i++) (heats[i] as (typeof heats)[number]).strength = 0.8 * (1.25 - 0.5 * under(heatTau[i] as number));
       for (const f of fumes) f.source.strength = f.strength * (1 + 0.25 * Math.sin((6.2832 * seconds) / f.beat + f.phase));
       shared.uSurge.value.set(front, smooth(-LEAD, 0.1, since), smooth(-LEAD, 0, since) * Math.exp(-after / 0.5), course.length);

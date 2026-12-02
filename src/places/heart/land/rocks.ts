@@ -1155,6 +1155,9 @@ function draw(ctx: HeartContext, shared: Record<string, THREE.IUniform>, shapes:
     for (const b of buckets) {
       if (!b) continue;
       b.mesh.count = b.count;
+      // Three uses the bounds for sorting even when frustum culling is off.
+      b.mesh.computeBoundingSphere();
+      if (b.mesh.boundingBox !== null) b.mesh.computeBoundingBox();
       if (!b.count) continue;
       b.mesh.instanceMatrix.clearUpdateRanges();
       b.mesh.instanceMatrix.addUpdateRange(0, b.count * 16);
