@@ -317,9 +317,13 @@ export async function makeStill({ cfg = config(), format, tier, dir = LOOP_DIR, 
   return { file, record: want, reused: false };
 }
 
-export function makeCardWeb({ cfg, src, file, format, rate, frames, record, cardRoles = {} }) {
-  const size = core.webSize(cfg, format);
+export function makeCardWeb({ cfg, src, file, format, rate, frames, record, cardRoles = {}, webOptions = null }) {
+  const variant = webOptions ? core.cardWebVariant(webOptions) : null;
+  const size = variant ? { width: variant.width, height: variant.height } : core.webSize(cfg, format);
   if (path.basename(src) === path.basename(file)) throw new Error('The card master and web derivative require distinct filenames.');
+  if (variant && path.basename(file) === cfg.export.files.cardLoopWeb) {
+    throw new Error('A custom web derivative requires a distinct output name from the standard card.');
+  }
   const paths = cardPaths({ ...cardRoles, master: [src], web: [file, false], receipt: [`${file}.json`, false] });
   const tmp = fs.mkdtempSync(path.join(path.dirname(paths.web.file), '.card-web-'));
   try {
@@ -329,11 +333,12 @@ export function makeCardWeb({ cfg, src, file, format, rate, frames, record, card
     const receipt = path.join(tmp, 'receipt.json');
     fs.copyFileSync(paths.master.file, input, fs.constants.COPYFILE_EXCL);
     const inputSha = cardMediaSha256(input);
-    const stages = core.cardWebSeamStages({ inputSha, ...size, rate, frames, src: input, out: output, dir: tmp });
+    const stages = core.cardWebSeamStages({ inputSha, ...size, rate, frames, src: input, out: output, dir: tmp, variant });
     if (stages) {
       for (const stage of stages) ffmpeg(stage);
-      if (fs.statSync(output).size > core.CARD_WEB_MAX_BYTES) throw new Error('The tuned card web copy exceeds 4,000,000 bytes.');
+      if (!variant && fs.statSync(output).size > core.CARD_WEB_MAX_BYTES) throw new Error('The tuned card web copy exceeds 4,000,000 bytes.');
     } else {
+      if (variant) throw new Error('Custom seam options require the exact frozen whole card master.');
       ffmpeg(core.webArgs({ cfg, src: input, rate, out: output }));
     }
     const webRead = checked(output, { ...size, fps: rate, frames, sound: false });
@@ -341,6 +346,7 @@ export function makeCardWeb({ cfg, src, file, format, rate, frames, record, card
     if (cardMediaSha256(paths.master.file) !== inputSha) throw new Error('The card master changed during web derivative creation.');
     const webRecord = {
       ...record, name: path.basename(file), from: path.basename(src), ...size,
+      ...(variant ? { webVariant: { crop: variant.crop, bitrateMbps: variant.bitrateMbps } } : {}),
       derivation: {
         kind: CARD_WEB_RECEIPT,
         master: { file: path.basename(src), sha256: inputSha },

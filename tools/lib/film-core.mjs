@@ -208,12 +208,38 @@ export function webSize(cfg, format) {
 }
 
 // This seam treatment and the QP zones were measured on the frozen review master.
-// Keep other cuts, renders and loop dimensions on the ordinary web path.
+// Only an explicit derivative of this master may opt into another geometry.
 const FROZEN_CARD_SHA = '25a6802b54b302e61ad681343f17130dd8f68cfdf437997d26b8290b32d6e7b0';
 export const CARD_WEB_MAX_BYTES = 4_000_000;
+const CARD_SOURCE_WIDTH = 3840;
+const CARD_SOURCE_HEIGHT = 2160;
 
-export function cardWebSeamStages({ inputSha, width, height, rate, frames, src, out, dir }) {
-  if (inputSha !== FROZEN_CARD_SHA || width !== 1280 || height !== 720 || rate !== 60 || frames !== 480) return null;
+export function cardWebVariant({ crop = null, size = null, bitrateMbps = null } = {}) {
+  const even = (n) => Number.isSafeInteger(n) && n >= 0 && n % 2 === 0;
+  const box = crop ?? { width: CARD_SOURCE_WIDTH, height: CARD_SOURCE_HEIGHT, x: 0, y: 0 };
+  if (![box.width, box.height, box.x, box.y].every(even) || !box.width || !box.height ||
+      box.x + box.width > CARD_SOURCE_WIDTH || box.y + box.height > CARD_SOURCE_HEIGHT) {
+    throw new Error('The crop must be an even-aligned, nonempty rectangle inside the frozen card master.');
+  }
+  const output = size ?? { width: 1280, height: 2 * Math.round(box.height * 1280 / box.width / 2) };
+  if (![output.width, output.height].every(even) || !output.width || !output.height ||
+      output.width > box.width || output.height > box.height) {
+    throw new Error('The web size must have positive even dimensions no bigger than the crop.');
+  }
+  if (bitrateMbps !== null && (!Number.isFinite(bitrateMbps) || bitrateMbps <= 0)) {
+    throw new Error('The web bitrate must be a positive number in Mbps.');
+  }
+  return { crop: box, width: output.width, height: output.height, bitrateMbps };
+}
+
+export function cardWebSeamStages({ inputSha, width, height, rate, frames, src, out, dir, variant = null }) {
+  if (inputSha !== FROZEN_CARD_SHA || rate !== 60 || frames !== 480 ||
+      (!variant && (width !== 1280 || height !== 720))) return null;
+  const crop = variant?.crop;
+  const size = `${width}x${height}`;
+  const reduce = crop
+    ? `crop=${crop.width}:${crop.height}:${crop.x}:${crop.y},scale=${width}:${height}:flags=lanczos,setsar=1`
+    : 'scale=1280:-2:flags=lanczos';
 
   const reduced = path.join(dir, 'reduced.yuv');
   const pilot = path.join(dir, 'opening.mp4');
@@ -221,38 +247,61 @@ export function cardWebSeamStages({ inputSha, width, height, rate, frames, src, 
   const mixed = path.join(dir, 'mixed.yuv');
   const quiet = ['-nostdin', ...QUIET];
   const threads = ['-threads', '1'];
-  const rawIn = (file) => ['-f', 'rawvideo', '-pixel_format', 'yuv420p', '-video_size', '1280x720', '-framerate', '60', '-i', file];
+  const rawIn = (file) => ['-f', 'rawvideo', '-pixel_format', 'yuv420p', '-video_size', size, '-framerate', '60', '-i', file];
   const rawOut = (file) => ['-pix_fmt', 'yuv420p', ...threads, '-f', 'rawvideo', file];
   const head = 8, tail = 24;
   const start = frames - tail;
   const openingZones = ['0,0,q=32'];
+  // The card crop benefits from a small opening P-frame budget, not a higher
+  // body rate. This profile was measured only for this exact crop and CRF.
+  const portfolioHeadZones = width === 1600 && height === 800 &&
+    crop?.width === CARD_SOURCE_WIDTH && crop.height === 1920 &&
+    crop.x === 0 && crop.y === 0 && variant.bitrateMbps === null
+    ? ['2,7,b=1.10'] : [];
   const endingZones = Array.from({ length: tail }, (_, i) => {
     const n = start + i;
     const q = i === tail - 1 ? 13 : 30 - Math.floor((12 * (i + 1) + tail / 2) / tail);
     return `${n},${n},q=${q}`;
   });
+  // Keep the regions attached to the same parts of the original picture.
+  const roiAt = (x, y, w, h, q) => {
+    if (crop) {
+      const clip = (n, extent) => Math.min(extent, Math.max(0, Math.round(n)));
+      const left = clip((3 * x - crop.x) * width / crop.width, width);
+      const top = clip((3 * y - crop.y) * height / crop.height, height);
+      w = clip((3 * (x + w) - crop.x) * width / crop.width, width) - left;
+      h = clip((3 * (y + h) - crop.y) * height / crop.height, height) - top;
+      if (!w || !h) return '';
+      x = left;
+      y = top;
+    }
+    return `,addroi=x=${x}:y=${y}:w=${w}:h=${h}:qoffset=${q}`;
+  };
+  const cliffRoi = (q) => roiAt(0, 0, 320, 180, q);
   // Tag the raw YUV before applying ROI metadata so FFmpeg does not remap levels.
   const roi = [
     'setparams=range=limited:colorspace=bt709:color_primaries=bt709:color_trc=bt709,split=3[one][next][body]',
-    '[one]trim=end_frame=1,addroi=x=0:y=0:w=320:h=180:qoffset=-1/5,addroi=x=480:y=270:w=320:h=180:qoffset=-1/20,addroi=x=640:y=540:w=320:h=180:qoffset=1/20[o]',
-    `[next]trim=start_frame=1:end_frame=${head + 1},setpts=PTS-STARTPTS,addroi=x=0:y=0:w=320:h=180:qoffset=-11/50[p]`,
-    `[body]trim=start_frame=${head + 1},setpts=PTS-STARTPTS,addroi=x=0:y=0:w=320:h=180:qoffset=-1/5[b]`,
+    `[one]trim=end_frame=1${cliffRoi('-1/5')}${roiAt(480, 270, 320, 180, '-1/20')}${roiAt(640, 540, 320, 180, '1/20')}[o]`,
+    `[next]trim=start_frame=1:end_frame=${head + 1},setpts=PTS-STARTPTS${cliffRoi('-11/50')}[p]`,
+    `[body]trim=start_frame=${head + 1},setpts=PTS-STARTPTS${cliffRoi('-1/5')}[b]`,
     '[o][p][b]concat=n=3:v=1:a=0,settb=expr=1/60,setpts=N',
   ].join(';');
   const encode = (input, file, zones, single = false) => [
     ...quiet, ...rawIn(input), '-map', '0:v:0', '-an', '-c:v', 'libx264', '-preset', 'slow',
     '-pix_fmt', 'yuv420p', ...threads, '-g', '480', '-keyint_min', '480', '-sc_threshold', '0',
     '-flags:v', '+cgop+bitexact', '-r', '60', ...BITEXACT, '-filter_threads', '1', '-vf', roi,
-    ...COLOUR, '-crf', '28.85', '-x264-params',
+    ...COLOUR, ...(variant?.bitrateMbps != null ? ['-b:v', `${variant.bitrateMbps}M`] : ['-crf', '28.85']), '-x264-params',
     `threads=1:sliced-threads=0:sync-lookahead=0:rc-lookahead=0:mbtree=0:qcomp=1:scenecut=0:bframes=0:open-gop=0:aq-mode=1:aq-strength=0.45:ipratio=0.55:zones=${zones.join('/')}`,
     ...(single ? ['-frames:v', '1'] : []), '-movflags', '+faststart', '-f', 'mp4', file,
   ];
 
   // Use the freshly decoded key picture as a spatial anchor for the actual
   // source pictures near the wrap. Keep the interior pictures unfiltered.
-  const wet = 'clip((Y/H-0.45)/(0.76-0.45),0,1)';
-  const cliff = 'clip((0.34-X/W)/0.09,0,1)*clip((0.34-Y/H)/0.09,0,1)';
-  const wetBand = 'clip((X/W-0.42)/0.07,0,1)*clip((0.84-X/W)/0.09,0,1)';
+  const x = crop ? `((X/W*${crop.width}+${crop.x})/${CARD_SOURCE_WIDTH})` : 'X/W';
+  const y = crop ? `((Y/H*${crop.height}+${crop.y})/${CARD_SOURCE_HEIGHT})` : 'Y/H';
+  const wet = `clip((${y}-0.45)/(0.76-0.45),0,1)`;
+  const cliff = `clip((0.34-${x})/0.09,0,1)*clip((0.34-${y})/0.09,0,1)`;
+  const wetBand = `clip((${x}-0.42)/0.07,0,1)*clip((0.84-${x})/0.09,0,1)`;
   const seam = (tag, weight, drift, keep, wetSoft, baseSoft = '0', cliffSoft = '0') => [
     `[${tag}src][${tag}ref]blend=all_expr='clip(A-B+128,0,255)':repeatlast=1[${tag}diff]`,
     `[${tag}diff]split[${tag}lp][${tag}full]`,
@@ -285,12 +334,12 @@ export function cardWebSeamStages({ inputSha, width, height, rate, frames, src, 
   ].join(';');
 
   return [
-    [...quiet, ...threads, '-i', src, '-map', '0:v:0', '-an', '-filter_threads', '1', '-vf', 'scale=1280:-2:flags=lanczos', ...rawOut(reduced)],
+    [...quiet, ...threads, '-i', src, '-map', '0:v:0', '-an', '-filter_threads', '1', '-vf', reduce, ...rawOut(reduced)],
     encode(reduced, pilot, openingZones, true),
     [...quiet, ...threads, '-i', pilot, '-frames:v', '1', ...rawOut(first)],
     [...quiet, '-filter_complex_threads', '1', ...rawIn(reduced), ...rawIn(first), '-filter_complex', graph,
       '-map', '[v]', '-fps_mode', 'passthrough', ...rawOut(mixed)],
-    encode(mixed, out, [...openingZones, ...endingZones]),
+    encode(mixed, out, [...openingZones, ...portfolioHeadZones, ...endingZones]),
   ];
 }
 

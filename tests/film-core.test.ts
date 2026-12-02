@@ -5,6 +5,7 @@ import fs from 'node:fs';
 const tool = (name) => import(new URL(`../tools/${name}.mjs`, import.meta.url).href);
 const core = await tool('lib/film-core');
 const local = await tool('render-local');
+const card = await tool('card-web');
 const { config, rel } = await tool('lib/paths');
 
 const cfg = config();
@@ -277,6 +278,71 @@ describe('the join', () => {
     expect(params).toContain('/479,479,q=13');
     for (const other of [{ inputSha: '0'.repeat(64) }, { width: 640 }, { height: 480 }, { rate: 30 }, { frames: 479 }]) {
       expect(core.cardWebSeamStages({ ...args, ...other })).toBeNull();
+    }
+  });
+
+  it('uses the same seam stages for an explicit frozen-master web variant', () => {
+    const crop = { width: 3840, height: 1920, x: 0, y: 0 };
+    const variant = core.cardWebVariant({ crop, size: { width: 1600, height: 800 }, bitrateMbps: 5.2 });
+    const options = {
+      inputSha: '25a6802b54b302e61ad681343f17130dd8f68cfdf437997d26b8290b32d6e7b0',
+      width: 1600, height: 800, rate: 60, frames: 480,
+      src: 'loop.mp4', out: 'out.mp4', dir: 'temp', variant,
+    };
+    const stages = core.cardWebSeamStages(options)!;
+    expect(stages).toHaveLength(5);
+    expect(has(stages[0], '-vf', 'crop=3840:1920:0:0,scale=1600:800:flags=lanczos,setsar=1')).toBe(true);
+    for (const stage of [stages[1], stages[4]]) {
+      expect(has(stage, '-video_size', '1600x800')).toBe(true);
+      expect(has(stage, '-b:v', '5.2M')).toBe(true);
+      expect(stage).not.toContain('-crf');
+      expect(stage[stage.indexOf('-vf') + 1]).toContain('addroi=x=800:y=675:w=400:h=125:qoffset=1/20');
+    }
+    expect(stages[3][stages[3].indexOf('-filter_complex') + 1]).toContain('((Y/H*1920+0)/2160)');
+    expect(core.cardWebSeamStages({ ...options, inputSha: '0'.repeat(64) })).toBeNull();
+    expect(() => core.cardWebVariant({ crop: { ...crop, y: 242 } })).toThrow(/rectangle/);
+    expect(() => core.cardWebVariant({ size: { width: 1601, height: 800 } })).toThrow(/even dimensions/);
+    expect(() => core.cardWebVariant({ bitrateMbps: 0 })).toThrow(/positive/);
+  });
+
+  it('requires an explicit output for optional geometry or bitrate on the standalone web command', () => {
+    expect(card.cardWebOptions([], cfg)).toMatchObject({ webOptions: null });
+    expect(card.cardWebOptions(['--help'], cfg)).toBeNull();
+    expect(card.cardWebOptions([
+      '--master', 'loop.mp4', '--crop', '3840:1920:0:0', '--size', '1600x800',
+      '--bitrate', '5.2', '--output', 'card.mp4',
+    ], cfg)).toMatchObject({
+      webOptions: { crop: { width: 3840, height: 1920, x: 0, y: 0 }, size: { width: 1600, height: 800 }, bitrateMbps: 5.2 },
+    });
+    expect(() => card.cardWebOptions(['--crop', '3840:1920:0:0'], cfg)).toThrow(/requires --output/);
+    expect(() => card.cardWebOptions(['--size', '1600:800', '--output', 'card.mp4'], cfg)).toThrow(/Invalid --size/);
+    expect(() => card.cardWebOptions(['--master', 'a', '--master', 'b'], cfg)).toThrow(/at most once/);
+  });
+
+  it('reserves the extra opening P-frame budget for the exact stock-CRF portfolio crop', () => {
+    const args = {
+      inputSha: '25a6802b54b302e61ad681343f17130dd8f68cfdf437997d26b8290b32d6e7b0',
+      width: 1600, height: 800, rate: 60, frames: 480,
+      src: 'loop.mp4', out: 'out.mp4', dir: 'temp',
+    };
+    const crop = { width: 3840, height: 1920, x: 0, y: 0 };
+    const size = { width: 1600, height: 800 };
+    const stagesFor = (variant: ReturnType<typeof core.cardWebVariant> | null,
+                       dimensions = size) => core.cardWebSeamStages({ ...args, ...dimensions, variant })!;
+    const params = (stage: string[]) => stage[stage.indexOf('-x264-params') + 1];
+    const chosen = stagesFor(core.cardWebVariant({ crop, size }));
+    expect(params(chosen[1])).toMatch(/:zones=0,0,q=32$/);
+    expect(params(chosen[4])).toContain('zones=0,0,q=32/2,7,b=1.10/456,456,q=29');
+    expect(params(chosen[4])).toContain('/479,479,q=13');
+    for (const [variant, dimensions] of [
+      [core.cardWebVariant({ crop, size, bitrateMbps: 5.2 }), size],
+      [core.cardWebVariant({ crop: { ...crop, y: 2 }, size }), size],
+      [core.cardWebVariant({ crop: { ...crop, height: 1918 }, size }), size],
+      [null, { width: 1280, height: 720 }],
+    ] as const) {
+      const other = stagesFor(variant, dimensions);
+      expect(params(other[4])).toContain('zones=0,0,q=32/456,456,q=29');
+      expect(params(other[4])).not.toContain('2,7,b=1.10');
     }
   });
 });
