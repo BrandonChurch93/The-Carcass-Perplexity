@@ -1,10 +1,10 @@
-# Status 443
+# Status 444
 
-2026-12-02 09:54 UTC. Phase 6, polish and deliver.
+2026-12-02 10:17 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-994.jpg`: Still 994, Heart, Spine walker and Eye drinkers (film frames 2718, 8172 and 9000) in the 1080p web copy beside the PC's third 4K drawing reduced to 1080p, whole frames and crops at full size, a helper's sheet.
-- `02-the-carcass-still-995.jpg`: Still 995, how close the 1080p web copy stays to the 4K film in every one of its 11,861 frames, PSNR and SSIM across the film, a helper's plot.
-- `03-the-carcass-still-996.jpg`: Still 996, Reveal at 2m41 (film frame 9688) in the 1080p web copy beside the PC's third 4K drawing reduced to 1080p, the frame that differs most, with the sea at full size, a helper's sheet.
-- `04-the-carcass-still-997.jpg`: Still 997, sound of the 1080p web copy laid over the sound of the 4K film, 20 milliseconds at 1m09 and the spectrum above 12 kHz, a helper's plot.
+- `01-the-carcass-still-998.jpg`: Still 998, shore, spray, Spine walker and sea (film frames 1244, 2493, 8172 and 9688) at full size in the 4K film reduced to 1080p, the present web copy and trial encodes A and B, a helper's sheet.
+- `02-the-carcass-still-999.png`: Still 999, the Spine walker's coat at 2m16 (film frame 8172) at full size in the same four versions, cut from the helper's sheet by the Builder.
+- `03-the-carcass-still-1000.png`: Still 1000, the Ribs' spray at 0m41 (film frame 2493) at full size in the same four versions, cut from the helper's sheet by the Builder.
+- `04-the-carcass-still-1001.png`: Still 1001, how close the present web copy and trial encodes A and B stay to the 4K film, PSNR and SSIM over all 11,861 frames and at five frames, a plot by the Builder from the helper's figures.
 
-The film stays below the bar. No pixel of it changed since Status 442. Partner's 1080p web copy for the public page is in step with the 4K film in every frame and in the sound, with fine detail softened in the busiest scenes (STATED by a helper as MEASURED); Partner accepted the verdict and takes a sharper copy, two candidates are being encoded and measured, and Partner chooses. The page's words hold against the build but for one phrase on the ground behind the words on screen, which goes to Partner (decision 27). The one public review page is Partner's (decision 25): https://www.perplexity.ai/computer/a/the-carcass-review-page-7QI3VL4UT7SHInYTED6jvw
+The film stays below the bar. No pixel of it changed since Status 443. A helper made and measured two trial encodes of a sharper 1080p copy for the public page (STATED by it as MEASURED): trial A keeps the size and lifts the worst frames by 1 to 2 dB; trial B is closer at the walker's coat and 82 percent larger. Partner chooses; the Builder's reading is A (decision 28). Partner took the Builder's three wordings for the page's words. The budget tool cannot run in the Builder's sandbox, whose disk is too small for a site build, so the card loop goes to render helpers (decision 28). The one public review page is Partner's (decision 25): https://www.perplexity.ai/computer/a/the-carcass-review-page-7QI3VL4UT7SHInYTED6jvw
