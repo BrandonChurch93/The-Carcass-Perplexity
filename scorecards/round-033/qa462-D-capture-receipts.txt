@@ -1,0 +1,94 @@
+MEASURED ribs; all sizes bytes; each digest SHA-256. Columns: role, bytes, digest, path.
+key=ribs-0 frame=1241 made_utc=2026-12-02T23:39:56Z seconds=75.93 browser=147.0.7727.15 engine=10ef2df13d6e1058 unit_hash=a47e1bb458475047
+fresh-raw	15992311	d2defc47aa679def07560ca2f8de9b7046b927fba68dd9fec87a9ab6e74ea3d2	out/work/stills/key-ribs-0-uhd-final.png
+original-raw-sidecar	359	e4e283c3049db16a1ff93c2e097e89b2d97e158f9bdaca603e13afe4577dc23f	out/work/stills/key-ribs-0-uhd-final.png.json
+keep-updated-raw-sidecar	389	4356045043cc4cdf1928934cbb956d3805c85187ebec106132059124b6fa1252	out/work/stills/key-ribs-0-uhd-final.png.json
+kept-jpeg	1986274	bb180b7edbc1f30f6cbd2b5fa5815036c0123fbc7b494858a22515b4167a9519	out/stills/ribs/still-key-ribs-0-uhd-final.jpg
+kept-jpeg-sidecar	389	4356045043cc4cdf1928934cbb956d3805c85187ebec106132059124b6fa1252	out/stills/ribs/still-key-ribs-0-uhd-final.jpg.json
+compare-source-png	2438986	f7465625eac1c046c12b25822d1103fb8128f6892882a679d3114868387c439a	out/work/compare/ribs-0.png
+compare-kept-jpeg	361430	c4f64cdf402616377b891d8eb96c052cc6d4d934ff0abe4abe767ac5942f3771	out/stills/ribs/compare-ribs-0.jpg
+compare-kept-sidecar	1602	ec2af0fa4ccda62e330712c4b86c4ff13a8ddf844ceb99405bbe6d29d60ffeed	out/stills/ribs/compare-ribs-0.jpg.json
+key=ribs-1 frame=2081 made_utc=2026-12-02T23:41:28Z seconds=84.89 browser=147.0.7727.15 engine=10ef2df13d6e1058 unit_hash=a47e1bb458475047
+fresh-raw	14834317	2c8ce8d9d9730ec5a6fa4eb2a4d1b601d7f469d2dba822137afe491ab88e1f27	out/work/stills/key-ribs-1-uhd-final.png
+original-raw-sidecar	359	83c3d6aa0873d73e6f428f091f058b250597e53823a2fe08612b7dae6000f05f	out/work/stills/key-ribs-1-uhd-final.png.json
+keep-updated-raw-sidecar	389	18ed49e6e1a715d1bf499344f9d4b0c4ab2982163fd680ffad34ec30317bb2ca	out/work/stills/key-ribs-1-uhd-final.png.json
+kept-jpeg	1232558	4902419255ff29ec904c09aca03c9910cda9bc86f2726fc02e14607badf13284	out/stills/ribs/still-key-ribs-1-uhd-final.jpg
+kept-jpeg-sidecar	389	18ed49e6e1a715d1bf499344f9d4b0c4ab2982163fd680ffad34ec30317bb2ca	out/stills/ribs/still-key-ribs-1-uhd-final.jpg.json
+compare-source-png	2473620	07bccbceaa0009f49485379f00411e1eec1999bc00b208eabef68850a757a85c	out/work/compare/ribs-1.png
+compare-kept-jpeg	301048	5f837b859bb2ac97b3e385b67dabd0058796526931ebc5566b209e0c11b1e1b2	out/stills/ribs/compare-ribs-1.jpg
+compare-kept-sidecar	1618	9c13a35e44d04aa56f1c5139a15bccfebee00f7ff99dfcb0f0df1a27c5917a26	out/stills/ribs/compare-ribs-1.jpg.json
+key=ribs-2 frame=1759 made_utc=2026-12-02T23:43:04Z seconds=90.008 browser=147.0.7727.15 engine=10ef2df13d6e1058 unit_hash=a47e1bb458475047
+fresh-raw	12663737	8b0b7a3ef2049a75dc54cf0b9b8d6711f048afc6ca4057a5ee5588df4bb04fd7	out/work/stills/key-ribs-2-uhd-final.png
+original-raw-sidecar	360	d43e009e0dfd9489965b5025a8f8a1230fc572b1194abbba71e68707d3b4136f	out/work/stills/key-ribs-2-uhd-final.png.json
+keep-updated-raw-sidecar	390	e1cc84bf09dc2c8991cd738523d1f0e824682c69a4c7b70fe8a109cd2dc1631b	out/work/stills/key-ribs-2-uhd-final.png.json
+kept-jpeg	1116202	a0994197b94e8c7efa1dc5d5ff755055cd718153675c7e9469fdd695e84db0ce	out/stills/ribs/still-key-ribs-2-uhd-final.jpg
+kept-jpeg-sidecar	390	e1cc84bf09dc2c8991cd738523d1f0e824682c69a4c7b70fe8a109cd2dc1631b	out/stills/ribs/still-key-ribs-2-uhd-final.jpg.json
+compare-source-png	1953104	400a39d0f956e74547209bde6bd0a155f0eef738dcb12b9ee0700b657b54c3e4	out/work/compare/ribs-2.png
+compare-kept-jpeg	243807	f5c9914efb4ea8aca71777e3fc4b85226cec93a12106a7745b0d89eac265cc0a	out/stills/ribs/compare-ribs-2.jpg
+compare-kept-sidecar	1605	9826dc7cb2ffaa292e57bbc0660d6bfdea50409ca094db323845dd399b5662e0	out/stills/ribs/compare-ribs-2.jpg.json
+key=ribs-3 frame=1546 made_utc=2026-12-02T23:44:25Z seconds=74.766 browser=147.0.7727.15 engine=10ef2df13d6e1058 unit_hash=a47e1bb458475047
+fresh-raw	15900797	81ae9d6a1c975b6dd23898d82e9d42ceec725c1f2dca08c394ffebab81160573	out/work/stills/key-ribs-3-uhd-final.png
+original-raw-sidecar	360	d62832b9d2c1c187676e8c110f03dd5e77fd2f607d3aae9255422be5cf4abf7f	out/work/stills/key-ribs-3-uhd-final.png.json
+keep-updated-raw-sidecar	390	e85d213a4909ca2d07399efc8b56bf2a4c25c4377b6a293d357900b4b7107b08	out/work/stills/key-ribs-3-uhd-final.png.json
+kept-jpeg	1823516	418fd3b7cacef551930119c330350174ab36436411bbf26c5e33c2d37da5334a	out/stills/ribs/still-key-ribs-3-uhd-final.jpg
+kept-jpeg-sidecar	390	e85d213a4909ca2d07399efc8b56bf2a4c25c4377b6a293d357900b4b7107b08	out/stills/ribs/still-key-ribs-3-uhd-final.jpg.json
+compare-source-png	2416441	91f09183020eafa562ef2f3faa62718bcf62fa0ba193d2470d1e13bbfdb732a1	out/work/compare/ribs-3.png
+compare-kept-jpeg	323656	9fd2029b1e4877f8bb4351510d52a4beef76d7f95b7ddf87651f251b690da5a8	out/stills/ribs/compare-ribs-3.jpg
+compare-kept-sidecar	1599	7bd2776baf07499d16cf81c4c6526ebfc5b71d5e308f23ab6005184e1e3f0ef0	out/stills/ribs/compare-ribs-3.jpg.json
+key=ribs-4 frame=2401 made_utc=2026-12-02T23:45:58Z seconds=87.244 browser=147.0.7727.15 engine=10ef2df13d6e1058 unit_hash=a47e1bb458475047
+fresh-raw	13450228	d52461484302088bc0d817fd68211141bb9e845488f22301b16c0a4d2f2c71f6	out/work/stills/key-ribs-4-uhd-final.png
+original-raw-sidecar	360	527f0816f1279870a248ac970c490de5a1256df3fd65e044272ea1f94cb13404	out/work/stills/key-ribs-4-uhd-final.png.json
+keep-updated-raw-sidecar	390	77c0e715a4d66658be9461ba50f69b6adcd275a0e18f704a85a69b0714c4a928	out/work/stills/key-ribs-4-uhd-final.png.json
+kept-jpeg	1291662	a3f24274054f6c9d9de4856bc0cd63ddee31ecbb943395494cb073a4e0d9fc14	out/stills/ribs/still-key-ribs-4-uhd-final.jpg
+kept-jpeg-sidecar	390	77c0e715a4d66658be9461ba50f69b6adcd275a0e18f704a85a69b0714c4a928	out/stills/ribs/still-key-ribs-4-uhd-final.jpg.json
+compare-source-png	2145278	df912d154bf563555d97850e8f5a4e0589efd4f3bb8d312375d9ce422f8b3c99	out/work/compare/ribs-4.png
+compare-kept-jpeg	259391	f6846e95558f3547b709931f418335da3d28d5504e92d9bd9861b0abc8335680	out/stills/ribs/compare-ribs-4.jpg
+compare-kept-sidecar	1605	dec86882e5277b61b6eae9bd1b103b8fe45f5fc226e31e55563ca59a95616022	out/stills/ribs/compare-ribs-4.jpg.json
+measure-record	4863	b51d10ac77c764b33b2bb68fda1a7ce3d2075cee3354a5a1cf4ffc607c1bf8b7	scorecards/round-033/measures-ribs.json
+MEASURED marsh; all sizes bytes; each digest SHA-256. Columns: role, bytes, digest, path.
+key=marsh-0 frame=5725 made_utc=2026-12-02T23:47:47Z seconds=101.597 browser=147.0.7727.15 engine=10ef2df13d6e1058 unit_hash=21a5beac24efc1b3
+fresh-raw	14222888	614bc75b75be0bf380850130e4f179643919b1e653fa3d1ce950ce3772de9ea6	out/work/stills/key-marsh-0-uhd-final.png
+original-raw-sidecar	363	5893c6fcadb2389e88b44aaecd271ba3154c27d1e4c71092ad03ae7c8565760b	out/work/stills/key-marsh-0-uhd-final.png.json
+keep-updated-raw-sidecar	393	a731a083b8745b04c67d4d45972603c8fd6085c514c78b7a9ca8eb932da84dfb	out/work/stills/key-marsh-0-uhd-final.png.json
+kept-jpeg	1703781	cee384b6e938fc83dc0939589c41a607dc6f4ec4221c71bd7979e9f74fbf31d3	out/stills/marsh/still-key-marsh-0-uhd-final.jpg
+kept-jpeg-sidecar	393	a731a083b8745b04c67d4d45972603c8fd6085c514c78b7a9ca8eb932da84dfb	out/stills/marsh/still-key-marsh-0-uhd-final.jpg.json
+compare-source-png	2240930	0fefe494469c9479d226bf55d6fd76bc6c90b4023092e4b14ad5aa521ff7d06a	out/work/compare/marsh-0.png
+compare-kept-jpeg	323994	768d8c898c34680cddcbab7198c9caa91a01d24b817235f3002cf78a8e1a56b4	out/stills/marsh/compare-marsh-0.jpg
+compare-kept-sidecar	1608	b58acefcfa1b4efaccc59222af0d3371fe1347291f37d1ff4595f0024f5e1a90	out/stills/marsh/compare-marsh-0.jpg.json
+key=marsh-1 frame=6102 made_utc=2026-12-02T23:49:34Z seconds=100.606 browser=147.0.7727.15 engine=10ef2df13d6e1058 unit_hash=21a5beac24efc1b3
+fresh-raw	14211525	3941a67f96afb89446235335b6d6b0b84bda01187acca27a06a738d5a44b0923	out/work/stills/key-marsh-1-uhd-final.png
+original-raw-sidecar	363	3480fc07ee73c9b88d7e9a6fe3f4cfdb6d66a35ce538b9265eac22b2b0c2988c	out/work/stills/key-marsh-1-uhd-final.png.json
+keep-updated-raw-sidecar	393	4fe277ee3e20889498331a68249bd21443b49e5530f0388d8972084612ceb062	out/work/stills/key-marsh-1-uhd-final.png.json
+kept-jpeg	1306941	48b1d958d4bbd11ad448fdc07fd7dcf8978863861a3d769c5cd93e57ea75917f	out/stills/marsh/still-key-marsh-1-uhd-final.jpg
+kept-jpeg-sidecar	393	4fe277ee3e20889498331a68249bd21443b49e5530f0388d8972084612ceb062	out/stills/marsh/still-key-marsh-1-uhd-final.jpg.json
+compare-source-png	2083552	761c572e19c0876d5b58eff6f23643e4936ea4960009350977163e2b0247ea1f	out/work/compare/marsh-1.png
+compare-kept-jpeg	268579	dde1062717a1d74c5d93bb1b828409db041b41ee8987821db636ab04425df66a	out/stills/marsh/compare-marsh-1.jpg
+compare-kept-sidecar	1621	9b5280b15dd2437556e45e62ee755fb00dcd4213fa895b40848f5573153e1755	out/stills/marsh/compare-marsh-1.jpg.json
+key=marsh-2 frame=5940 made_utc=2026-12-02T23:51:14Z seconds=93.603 browser=147.0.7727.15 engine=10ef2df13d6e1058 unit_hash=21a5beac24efc1b3
+fresh-raw	14767208	6dba42fa4b795310ae07498cdfbc90195d2c05ccf626fafe6547c6a4dd9a5683	out/work/stills/key-marsh-2-uhd-final.png
+original-raw-sidecar	362	1342b5900754f9a7304563f03c79442603c84bcc132dad1f2e6d17ce2a4f28df	out/work/stills/key-marsh-2-uhd-final.png.json
+keep-updated-raw-sidecar	392	4515276b050115468c0f04758c2c46645c38c67aaeee9746b8b45bce6f193cdd	out/work/stills/key-marsh-2-uhd-final.png.json
+kept-jpeg	1348475	50c10dcbac9cc40d87b1d96221e061f5538065456a13ce77a0f0d6b8b44f8245	out/stills/marsh/still-key-marsh-2-uhd-final.jpg
+kept-jpeg-sidecar	392	4515276b050115468c0f04758c2c46645c38c67aaeee9746b8b45bce6f193cdd	out/stills/marsh/still-key-marsh-2-uhd-final.jpg.json
+compare-source-png	2330555	e0ffbfd46f1edd128c8c4b0de7aa5397a0753aa48609ad1e33cc6a4bce500c38	out/work/compare/marsh-2.png
+compare-kept-jpeg	303875	29ef00f747347d28f10bc3e98d5cfedb55819c92eaf65cf83edf4e150af26703	out/stills/marsh/compare-marsh-2.jpg
+compare-kept-sidecar	1610	5aafdb0e497e1d4b3af64800fb1c4770d54ebb6a9f6a45af70e9df2e424f0f42	out/stills/marsh/compare-marsh-2.jpg.json
+key=marsh-3 frame=6424 made_utc=2026-12-02T23:52:56Z seconds=95.723 browser=147.0.7727.15 engine=10ef2df13d6e1058 unit_hash=21a5beac24efc1b3
+fresh-raw	15685607	7ca922f66e951bb074ac5420e9e34a7b59d456daf123b80172352e57489e283d	out/work/stills/key-marsh-3-uhd-final.png
+original-raw-sidecar	362	8bd5a9b1b998609a13ad0f7767a771aeda9199c6fbe675ebadbe47dd5b7197cd	out/work/stills/key-marsh-3-uhd-final.png.json
+keep-updated-raw-sidecar	392	777f36d9f7698f97ea00affe62d47fbc07caea55d2a39be802056625d9fd7ea5	out/work/stills/key-marsh-3-uhd-final.png.json
+kept-jpeg	1617741	4dcc0c5f1977afe88b964b41e73907dc5f326336482f95b1671b867c52c1740d	out/stills/marsh/still-key-marsh-3-uhd-final.jpg
+kept-jpeg-sidecar	392	777f36d9f7698f97ea00affe62d47fbc07caea55d2a39be802056625d9fd7ea5	out/stills/marsh/still-key-marsh-3-uhd-final.jpg.json
+compare-source-png	2278609	046f8a35ef681f2d489dec94989cbc097f2419f44170656222db78ca08c8c25c	out/work/compare/marsh-3.png
+compare-kept-jpeg	301515	67321f443e8b095281a3419ee969832cdbe08ba7c912d64037ea3a8bc79d46aa	out/stills/marsh/compare-marsh-3.jpg
+compare-kept-sidecar	1610	801b4310646cea762b91276ba5edb4da8f2c475e6ebee2156650ead6f295e650	out/stills/marsh/compare-marsh-3.jpg.json
+key=marsh-4 frame=6800 made_utc=2026-12-02T23:54:51Z seconds=108.023 browser=147.0.7727.15 engine=10ef2df13d6e1058 unit_hash=21a5beac24efc1b3
+fresh-raw	14157833	4c6814d0c84388c924e1946055399edc1b7e49f6509af065f73ac65b8bc968f8	out/work/stills/key-marsh-4-uhd-final.png
+original-raw-sidecar	363	3c868aa741df4477ab1e4a7bf621854fe7eee61ad3075ed3ec769bc253d94e46	out/work/stills/key-marsh-4-uhd-final.png.json
+keep-updated-raw-sidecar	393	b914eec783fcb91031384f60626c452018378e7a563e27f6dfc48e46891d2c5f	out/work/stills/key-marsh-4-uhd-final.png.json
+kept-jpeg	1310922	bb60d2de539edc250081e6e29dfd93d508b8739f5ed4ba19a10451de504779a4	out/stills/marsh/still-key-marsh-4-uhd-final.jpg
+kept-jpeg-sidecar	393	b914eec783fcb91031384f60626c452018378e7a563e27f6dfc48e46891d2c5f	out/stills/marsh/still-key-marsh-4-uhd-final.jpg.json
+compare-source-png	2181276	f310a6d0b667ab3ac40e174cc77595e845083ffc7ddb97332c998310e8c7ccb2	out/work/compare/marsh-4.png
+compare-kept-jpeg	298272	3ac3b72ce018deb6df5b80ede051e3a6ad3cdafcd2d7dd7602e7ab57b1102aa1	out/stills/marsh/compare-marsh-4.jpg
+compare-kept-sidecar	1624	8fdb35c59a2efb9ed8f6ded87259e1e843866ea47fef0ede5e503f57ff86b35e	out/stills/marsh/compare-marsh-4.jpg.json
+measure-record	4893	145cb8f95d015bfd1a3e45d3c6b545165ef0e07d4bf9d12d1fe5db94c27b85ad	scorecards/round-033/measures-marsh.json
