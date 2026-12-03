@@ -1,0 +1,22 @@
+{
+  "engine": "10ef2df13d6e1058",
+  "units": {
+    "eye": "5e934e78c096af5f",
+    "film": null
+  },
+  "format": "uhd",
+  "tier": "final",
+  "diag": null,
+  "part": null,
+  "browser": "147.0.7727.15",
+  "frame": 8305,
+  "loop": null,
+  "key": null,
+  "machine": "space-sandbox",
+  "made": "2026-12-03T00:04:00Z",
+  "seconds": 63.742,
+  "portableOnly": false,
+  "id": null,
+  "phase": 5,
+  "keep": true
+}
