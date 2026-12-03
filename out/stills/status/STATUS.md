@@ -1,8 +1,8 @@
-# Status 465
+# Status 466
 
-2026-12-03 00:27 UTC. Phase 6, polish and deliver.
+2026-12-03 00:53 UTC. Phase 6, polish and deliver.
 
-- `01-the-carcass-still-1067.png`: Still 1067, the Breath at 1m27 and the Reveal at 2m47 and 3m05 in Preview 15 as it lies on the release page, three frames read back by the Builder and reduced to 640 x 360 each. A sheet by the Builder.
-- `02-the-carcass-still-1068.png`: Still 1068, the Breath's waders at 1m27 in Preview 15 at its own size, 960 x 540, the first of those frames with nothing scaled.
+- `01-the-carcass-still-1069.png`: Still 1069, the stand-ins view at the film's first Eye frame as it is in the build, 960 x 540, where the sky and the far cliffs show in their own colours and the rest is black. Helper E's picture of a diagnostic, not a frame of the film.
+- `02-the-carcass-still-1070.png`: Still 1070, the stand-ins view at card loop frame 0 as it is in the build, 960 x 540, where the rib arches, the cliffs and the water show in their own colours before a black sky. Helper E's picture of a diagnostic, not a frame of the loop.
 
 No clip goes with this status's message.
