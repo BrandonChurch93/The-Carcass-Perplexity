@@ -15,6 +15,8 @@ import { addLook } from '../look.mjs';
 export const SITE = rel('out', 'work', 'site');
 export const STILLS = rel('out', 'work', 'stills');
 export const LOCK = rel('out', 'work', 'render.lock');
+const STANDINS_PAGE = 'tools/standins-tool.html';
+const standinsToolHash = () => filesHash([STANDINS_PAGE, 'tools/standins-tool.ts', 'tools/standins-tool.config.ts']);
 
 export const FLAGS = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-webgl', '--no-sandbox'];
 const TYPES = {
@@ -77,19 +79,23 @@ export function ensureSite(site = SITE, { pictureOnly = false, reusePinnedSiteOn
   const file = path.join(site, 'build.json');
   const mark = path.join(site, 'register.json');
   const register = filesHash(['parts/PARTS.json']);
+  const tool = site === SITE;
+  const inputs = tool ? { register, standinsTool: standinsToolHash() } : { register };
   const same = (f, v) => fs.existsSync(f) && JSON.stringify(readJson(f)) === JSON.stringify(v);
-  if (same(file, now) && same(mark, { register })) return now;
+  if (same(file, now) && same(mark, inputs) && (!tool || fs.existsSync(path.join(site, STANDINS_PAGE)))) return now;
   if (reusePinnedSiteOnly) throw new Error('The existing pinned site does not match the current build/register. It was not rebuilt.');
   const viteCli = path.join(path.dirname(require.resolve('vite/package.json')), 'bin', 'vite.js');
   const env = { ...process.env, CARCASS_OUT_DIR: site };
   if (pictureOnly) env.CARCASS_CAPTURE_NO_WEB_MIX = '1';
   else delete env.CARCASS_CAPTURE_NO_WEB_MIX;
-  const r = spawnSync(process.execPath, [viteCli, 'build', '--logLevel', 'error'], { cwd: ROOT, env, encoding: 'utf8',
+  const viteArgs = [viteCli, 'build', '--logLevel', 'error'];
+  if (tool) viteArgs.push('--config', 'tools/standins-tool.config.ts');
+  const r = spawnSync(process.execPath, viteArgs, { cwd: ROOT, env, encoding: 'utf8',
     ...(site === SITE ? {} : { timeout: 180000 }) });
   if (r.error) throw new Error(`The site builder could not start: ${r.error.message}`);
   if (r.status !== 0) throw new Error(`The site did not build:\n${(r.stdout + r.stderr).trim().split('\n').slice(-20).join('\n')}`);
   if (pictureOnly && fs.existsSync(path.join(site, WEB_MIX))) throw new Error('A picture-only build unexpectedly contains a web mix.');
-  writeJson(mark, { register });
+  writeJson(mark, inputs);
   return now;
 }
 
@@ -192,6 +198,8 @@ export function closeServer(s) {
 
 async function openPage(s, { portableOnly = false } = {}) {
   const page = await s.browser.newPage({ viewport: { width: 640, height: 360 } });
+  page.standinsTool = s.standinsTool;
+  page.captureOrigin = s.origin;
   const problems = [];
   page.on('pageerror', (e) => problems.push(String(e.message)));
   page.on('console', (m) => {
@@ -214,15 +222,21 @@ async function openPage(s, { portableOnly = false } = {}) {
       };
     }, readJson(rel('config', 'portable.json')).portable);
   }
-  await page.goto(`${s.origin}/index.html?mode=capture`);
+  page.problems = problems;
+  await loadCapturePage(page, false);
+  return page;
+}
+
+async function loadCapturePage(page, standins) {
+  const name = standins ? STANDINS_PAGE : 'index.html?mode=capture';
+  await page.goto(`${page.captureOrigin}/${name}`);
   try {
     await page.waitForFunction(() => Boolean(window.__carcass), null, { timeout: 180000 });
     await page.evaluate(() => window.__carcass.ready);
   } catch (e) {
-    throw new Error(`The capture page did not start: ${problems.join(' | ') || e.message}`);
+    throw new Error(`The capture page did not start: ${page.problems.join(' | ') || e.message}`);
   }
-  page.problems = problems;
-  return page;
+  page.captureStandins = standins;
 }
 
 async function open() {
@@ -234,6 +248,7 @@ async function open() {
   const built = ensureSite(site, { pictureOnly: options?.pictureOnly === true, reusePinnedSiteOnly: options?.reusePinnedSiteOnly === true });
   const s = startServer(site);
   s.built = built;
+  s.standinsTool = site === SITE ? standinsToolHash() : null;
   s.formats = new Map(Object.values(config().formats).map((f) => [f.id, f]));
   opening = s;
   const current = () => {
@@ -326,6 +341,8 @@ function unitsShown(s, at) {
 // `held` is the hold in seconds: the frame's camera with the world that many seconds on.
 async function draw(page, at, tier, format, diag, part = null, lens = null, held = 0) {
   const started = process.hrtime.bigint();
+  const standins = diag === 'standins' && Boolean(page.standinsTool);
+  if (standins !== page.captureStandins) await loadCapturePage(page, standins);
   await page.evaluate(
     async ({ at, tier, format, diag, part, lens, held }) => {
       const c = window.__carcass;
@@ -475,6 +492,7 @@ export async function renderStill({
   const lensName = over ? `${over.aperture === null ? '' : `-a${over.aperture}`}${over.focus === null ? '' : `-f${over.focus}`}` : '';
   const file = path.join(STILLS, `${name ?? `${at.what}-${format}-${tier}${diag ? `-${diag}` : ''}${partName}${lensName}${hold ? `-h${hold}` : ''}`}.png`);
   const want = { engine: s.built.engine, units: unitsShown(s, at), format, tier, diag: diag ?? null, part: part ?? null, browser: s.version, frame: at.frame, loop: at.loop, key: at.key, ...(over ? { lens: over } : {}), ...(hold ? { hold } : {}) };
+  if (diag === 'standins' && s.standinsTool) want.standinsTool = s.standinsTool;
   if (!force && !fresh && !portableOnly && fs.existsSync(file) && fs.existsSync(`${file}.json`)) {
     const record = readJson(`${file}.json`);
     const same = Object.keys(want).every((k) => JSON.stringify(record[k]) === JSON.stringify(want[k]));
