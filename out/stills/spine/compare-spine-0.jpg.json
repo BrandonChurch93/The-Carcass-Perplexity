@@ -1,6 +1,6 @@
 {
   "kind": "compare",
-  "made": "2026-11-26T09:16:34Z",
+  "made": "2026-12-03T00:26:04Z",
   "key": "spine-0",
   "approved": "references/approved/5-spine/spine-0-establishing.jpg",
   "frame": "out/work/stills/key-spine-0-uhd-final.png",
@@ -56,9 +56,9 @@
   ],
   "stills": [
     {
-      "engine": "e35f4e2b11964eaf",
+      "engine": "10ef2df13d6e1058",
       "units": {
-        "spine": "ea8f780fc0fcf460"
+        "spine": "9fe0112538ad3b5e"
       },
       "format": "uhd",
       "tier": "final",
@@ -69,8 +69,8 @@
       "loop": null,
       "key": "spine-0",
       "machine": "space-sandbox",
-      "made": "2026-11-26T09:16:33Z",
-      "seconds": 71.429,
+      "made": "2026-12-02T23:39:33Z",
+      "seconds": 127.179,
       "portableOnly": false,
       "id": null
     }
@@ -78,6 +78,6 @@
   "keep": true,
   "phase": 4,
   "units": {
-    "spine": "ea8f780fc0fcf460"
+    "spine": "9fe0112538ad3b5e"
   }
 }

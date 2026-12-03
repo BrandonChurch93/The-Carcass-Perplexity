@@ -1,0 +1,229 @@
+{
+  "unit": "eye",
+  "tier": "final",
+  "format": "uhd",
+  "measures": [
+    "M1",
+    "M2",
+    "M3"
+  ],
+  "colour": {
+    "M1": "green",
+    "M2": "green",
+    "M3": "green"
+  },
+  "missing": [],
+  "frames": [
+    {
+      "id": "eye-0",
+      "frame": 8412,
+      "key": true
+    },
+    {
+      "id": "eye-1",
+      "frame": 9003,
+      "key": true
+    },
+    {
+      "id": "eye-2",
+      "frame": 8600,
+      "key": true
+    },
+    {
+      "id": "eye-3",
+      "frame": 8761,
+      "key": true
+    },
+    {
+      "id": "eye-4",
+      "frame": 9221,
+      "key": true
+    }
+  ],
+  "results": [
+    {
+      "measure": "M1",
+      "id": "eye-0",
+      "frame": 8412,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "eye-1",
+      "frame": 9003,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "eye-2",
+      "frame": 8600,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "eye-3",
+      "frame": 8761,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "eye-4",
+      "frame": 9221,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M2",
+      "id": "eye-0",
+      "frame": 8412,
+      "status": "pass",
+      "share": 0.091556,
+      "floor": 0.03,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M2",
+      "id": "eye-1",
+      "frame": 9003,
+      "status": "pass",
+      "share": 0.340666,
+      "floor": 0.03,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M2",
+      "id": "eye-2",
+      "frame": 8600,
+      "status": "pass",
+      "share": 0.58541,
+      "floor": 0.03,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M2",
+      "id": "eye-3",
+      "frame": 8761,
+      "status": "pass",
+      "share": 0.458622,
+      "floor": 0.03,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M2",
+      "id": "eye-4",
+      "frame": 9221,
+      "status": "pass",
+      "share": 0.393072,
+      "floor": 0.03,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M3",
+      "id": "eye-0",
+      "frame": 8412,
+      "status": "pass",
+      "ratio": 1.4914,
+      "floor": 0.75,
+      "frameEnergy": 570.2454,
+      "approvedEnergy": 382.3567,
+      "size": {
+        "width": 1672,
+        "height": 941
+      },
+      "approved": "references/approved/6-eye/eye-0-establishing.jpg"
+    },
+    {
+      "measure": "M3",
+      "id": "eye-1",
+      "frame": 9003,
+      "status": "pass",
+      "ratio": 1.0192,
+      "floor": 0.75,
+      "frameEnergy": 190.8422,
+      "approvedEnergy": 187.256,
+      "size": {
+        "width": 1672,
+        "height": 941
+      },
+      "approved": "references/approved/6-eye/eye-1-drinkers-at-the-shore.jpg"
+    },
+    {
+      "measure": "M3",
+      "id": "eye-2",
+      "frame": 8600,
+      "status": "pass",
+      "ratio": 3.2148,
+      "floor": 0.75,
+      "frameEnergy": 727.4266,
+      "approvedEnergy": 226.2773,
+      "size": {
+        "width": 1671,
+        "height": 940
+      },
+      "approved": "references/approved/6-eye/eye-2-the-iris-amber-mats.jpg"
+    },
+    {
+      "measure": "M3",
+      "id": "eye-3",
+      "frame": 8761,
+      "status": "pass",
+      "ratio": 2.1921,
+      "floor": 0.75,
+      "frameEnergy": 524.9893,
+      "approvedEnergy": 239.4957,
+      "size": {
+        "width": 1672,
+        "height": 941
+      },
+      "approved": "references/approved/6-eye/eye-3-the-edge-where-the-floor-stops.jpg"
+    },
+    {
+      "measure": "M3",
+      "id": "eye-4",
+      "frame": 9221,
+      "status": "pass",
+      "ratio": 3.0547,
+      "floor": 0.75,
+      "frameEnergy": 264.9342,
+      "approvedEnergy": 86.7295,
+      "size": {
+        "width": 1671,
+        "height": 940
+      },
+      "approved": "references/approved/6-eye/eye-4-what-rises-from-the-centre.jpg"
+    }
+  ],
+  "usual": {
+    "tier": "final",
+    "format": "uhd"
+  },
+  "thresholds": {
+    "pixelThreshold": 4,
+    "checkGapSeconds": 1,
+    "minSharpnessRatio": 0.75
+  },
+  "sharpness": "The mean squared response of a four neighbour Laplacian on the Rec. 709 luminance of the 8 bit picture, over every pixel that is not on the border. The approved picture is cropped at its centre to the shape of the frame, and both pictures go through the same lanczos3 resize to the size of that crop.",
+  "state": {
+    "engine": "10ef2df13d6e1058",
+    "units": {
+      "heart": "be4e22ffcbe9b278",
+      "ribs": "a47e1bb458475047",
+      "breath": "a80db67eb4b1638c",
+      "marsh": "21a5beac24efc1b3",
+      "spine": "9fe0112538ad3b5e",
+      "eye": "5e934e78c096af5f",
+      "reveal": "05069ab891b92f17",
+      "film": "a811eb13089eda90"
+    },
+    "browser": "147.0.7727.15"
+  }
+}

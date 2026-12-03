@@ -1,6 +1,6 @@
 {
   "kind": "compare",
-  "made": "2026-11-26T09:16:11Z",
+  "made": "2026-12-03T00:46:48Z",
   "key": "eye-1",
   "approved": "references/approved/6-eye/eye-1-drinkers-at-the-shore.jpg",
   "frame": "out/work/stills/key-eye-1-uhd-final.png",
@@ -56,9 +56,9 @@
   ],
   "stills": [
     {
-      "engine": "e35f4e2b11964eaf",
+      "engine": "10ef2df13d6e1058",
       "units": {
-        "eye": "61d3287a3dda1632"
+        "eye": "5e934e78c096af5f"
       },
       "format": "uhd",
       "tier": "final",
@@ -69,8 +69,8 @@
       "loop": null,
       "key": "eye-1",
       "machine": "space-sandbox",
-      "made": "2026-11-26T09:16:10Z",
-      "seconds": 51.524,
+      "made": "2026-12-02T23:49:46Z",
+      "seconds": 73.133,
       "portableOnly": false,
       "id": null
     }
@@ -78,6 +78,6 @@
   "keep": true,
   "phase": 4,
   "units": {
-    "eye": "61d3287a3dda1632"
+    "eye": "5e934e78c096af5f"
   }
 }
