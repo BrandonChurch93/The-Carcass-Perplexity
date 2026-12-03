@@ -1,0 +1,222 @@
+{
+  "unit": "film",
+  "tier": "final",
+  "format": "uhd",
+  "measures": [
+    "M1"
+  ],
+  "colour": {
+    "M1": "red"
+  },
+  "missing": [],
+  "frames": [
+    {
+      "id": "film-first",
+      "frame": 0,
+      "key": false
+    },
+    {
+      "id": "film-hook",
+      "frame": 120,
+      "key": false
+    },
+    {
+      "id": "film-open-heart",
+      "frame": 2507,
+      "key": false
+    },
+    {
+      "id": "film-open-breath",
+      "frame": 4221,
+      "key": false
+    },
+    {
+      "id": "film-open-marsh",
+      "frame": 5618,
+      "key": false
+    },
+    {
+      "id": "film-open-spine",
+      "frame": 7015,
+      "key": false
+    },
+    {
+      "id": "film-open-eye",
+      "frame": 8305,
+      "key": false
+    },
+    {
+      "id": "film-open-reveal",
+      "frame": 9541,
+      "key": false
+    },
+    {
+      "id": "film-titan",
+      "frame": 10027,
+      "key": false
+    },
+    {
+      "id": "film-last",
+      "frame": 11743,
+      "key": false
+    },
+    {
+      "id": "loop-0",
+      "loop": 0,
+      "key": false
+    },
+    {
+      "id": "loop-1",
+      "loop": 120,
+      "key": false
+    },
+    {
+      "id": "loop-2",
+      "loop": 240,
+      "key": false
+    },
+    {
+      "id": "loop-3",
+      "loop": 360,
+      "key": false
+    }
+  ],
+  "results": [
+    {
+      "measure": "M1",
+      "id": "film-first",
+      "frame": 0,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "film-hook",
+      "frame": 120,
+      "status": "fail",
+      "flagged": 1,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "film-open-heart",
+      "frame": 2507,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "film-open-breath",
+      "frame": 4221,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "film-open-marsh",
+      "frame": 5618,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "film-open-spine",
+      "frame": 7015,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "film-open-eye",
+      "frame": 8305,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "film-open-reveal",
+      "frame": 9541,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "film-titan",
+      "frame": 10027,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "film-last",
+      "frame": 11743,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "loop-0",
+      "loop": 0,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "loop-1",
+      "loop": 120,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "loop-2",
+      "loop": 240,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    },
+    {
+      "measure": "M1",
+      "id": "loop-3",
+      "loop": 360,
+      "status": "pass",
+      "flagged": 0,
+      "pixels": 8294400
+    }
+  ],
+  "usual": {
+    "tier": "final",
+    "format": "uhd"
+  },
+  "thresholds": {
+    "pixelThreshold": 4,
+    "checkGapSeconds": 1,
+    "minSharpnessRatio": 0.75
+  },
+  "sharpness": "The mean squared response of a four neighbour Laplacian on the Rec. 709 luminance of the 8 bit picture, over every pixel that is not on the border. The approved picture is cropped at its centre to the shape of the frame, and both pictures go through the same lanczos3 resize to the size of that crop.",
+  "state": {
+    "engine": "10ef2df13d6e1058",
+    "units": {
+      "heart": "be4e22ffcbe9b278",
+      "ribs": "a47e1bb458475047",
+      "breath": "a80db67eb4b1638c",
+      "marsh": "21a5beac24efc1b3",
+      "spine": "9fe0112538ad3b5e",
+      "eye": "5e934e78c096af5f",
+      "reveal": "05069ab891b92f17",
+      "film": "a811eb13089eda90"
+    },
+    "browser": "147.0.7727.15"
+  }
+}
