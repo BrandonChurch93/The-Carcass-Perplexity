@@ -353,7 +353,7 @@ export class Engine {
     }
   }
 
-  private accumulate(stage: Stage, frame: number, seq: number, samples: readonly RenderSample[], worldShift: number, withVolume: boolean, background: THREE.Color | null = null, depthFirst = true): void {
+  private accumulate(stage: Stage, frame: number, seq: number, samples: readonly RenderSample[], worldShift: number, withVolume: boolean, background: THREE.Color | null = null, depthFirst = true, drawStandIns?: () => void): void {
     const r = this.renderer;
     const scene = this.sceneTarget as THREE.WebGLRenderTarget;
     const volume = this.volumeTarget as THREE.WebGLRenderTarget;
@@ -399,7 +399,8 @@ export class Engine {
         r.setRenderTarget(scene);
       }
       this.seenOn.value = first ? 1 : 0;
-      r.render(stage.scene, stage.camera);
+      if (drawStandIns) drawStandIns();
+      else r.render(stage.scene, stage.camera);
       this.seenOn.value = 0;
       const fume = withVolume ? stage.volume : null;
       const warp = withVolume ? (stage.warp ?? null) : null;
@@ -464,27 +465,30 @@ export class Engine {
   private renderStandIns(stage: Stage, frame: number, seq: number): void {
     const r = this.renderer;
     const { parts, effect } = this.flagged(stage);
-    const swapped: [Drawn, THREE.Material | THREE.Material[]][] = [];
-    const muted = new Set<THREE.Material>();
-    stage.scene.traverse((o) => {
-      if (!isDrawn(o)) return;
-      const id = partOf(o);
-      const list = Array.isArray(o.material) ? o.material : [o.material];
-      if (id !== null && parts.has(id)) {
-        swapped.push([o, o.material]);
-        const twins = list.map((m) => flagMaterial(m, FLAG_SOLID));
-        o.material = Array.isArray(o.material) ? twins : (twins[0] as THREE.Material);
-      } else {
-        for (const m of list) if (m.colorWrite) muted.add(m);
+    this.accumulate(stage, frame, seq, [CENTRE], this.hold, false, effect ? FLAG_EFFECT : null, false, () => {
+      // The stage can replace materials in setTime or beforeSample; mask the ones this sample will draw.
+      const swapped: [Drawn, THREE.Material | THREE.Material[]][] = [];
+      const muted = new Set<THREE.Material>();
+      try {
+        stage.scene.traverse((o) => {
+          if (!isDrawn(o)) return;
+          const id = partOf(o);
+          const list = Array.isArray(o.material) ? o.material : [o.material];
+          if (id !== null && parts.has(id)) {
+            swapped.push([o, o.material]);
+            const twins = list.map((m) => flagMaterial(m, FLAG_SOLID));
+            o.material = Array.isArray(o.material) ? twins : (twins[0] as THREE.Material);
+          } else {
+            for (const m of list) if (m.colorWrite) muted.add(m);
+          }
+        });
+        for (const m of muted) m.colorWrite = false;
+        r.render(stage.scene, stage.camera);
+      } finally {
+        for (const m of muted) m.colorWrite = true;
+        for (const [o, m] of swapped) o.material = m;
       }
     });
-    for (const m of muted) m.colorWrite = false;
-    try {
-      this.accumulate(stage, frame, seq, [CENTRE], this.hold, false, effect ? FLAG_EFFECT : null, false);
-    } finally {
-      for (const m of muted) m.colorWrite = true;
-      for (const [o, m] of swapped) o.material = m;
-    }
     this.show(stage, seq, 'standins');
   }
 
